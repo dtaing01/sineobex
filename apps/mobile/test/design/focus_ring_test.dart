@@ -1,0 +1,836 @@
+// The phone's focus ring (plan risk 15, phase 5's VX4; design 13.4, card IF-ring): the design
+// system's `outline: 2px solid var(--focus-ring); outline-offset: 2px` around whatever the keyboard
+// focuses, at 3:1 or more in Day, Night run and High contrast (contrast_test.dart), never for a
+// touch. Where the outside ring would be cut off (a row that fills its card, a tab of the bottom
+// navigation) it is drawn inside the edge, as the design system's row button (`outline-offset:
+// -2px`).
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/api/generated/api.dart' show MatchBand;
+import 'package:sineobex_field/design/theme.dart';
+import 'package:sineobex_field/design/tokens.dart';
+import 'package:sineobex_field/design/widgets/focus_ring.dart';
+import 'package:sineobex_field/features/patients/patient_row.dart';
+import 'package:sineobex_field/features/patients/patient_widgets.dart';
+import 'package:sineobex_field/features/patients/patients_screen.dart' show ChosenFilterChip;
+import 'package:sineobex_field/patients/patient_search.dart';
+
+import '../features/patients/patient_kit.dart';
+
+/// The ring outside an edge: 2 px wide, 2 px out, its corners following the edge's (a square corner
+/// stays square, as a browser draws an outline).
+(RRect, RRect) outside(RRect edge) => (grow(edge, 4), grow(edge, 2));
+
+/// The ring inside an edge: 2 px wide, flush with it.
+(RRect, RRect) inside(RRect edge) => (edge, grow(edge, -2));
+
+RRect grow(RRect r, double by) {
+  Radius g(Radius c) => c == Radius.zero ? Radius.zero : Radius.circular(math.max(0, c.x + by));
+  return RRect.fromRectAndCorners(
+    r.outerRect.inflate(by),
+    topLeft: g(r.tlRadius),
+    topRight: g(r.trRadius),
+    bottomRight: g(r.brRadius),
+    bottomLeft: g(r.blRadius),
+  );
+}
+
+/// A colour as its 8-bit ARGB: a painted colour comes back through float32, never quite `==`.
+String hex(Color c) => c.toARGB32().toRadixString(16).padLeft(8, '0');
+
+bool _near(RRect a, RRect b) {
+  bool n(double x, double y) => (x - y).abs() < 0.01;
+  return n(a.left, b.left) &&
+      n(a.top, b.top) &&
+      n(a.right, b.right) &&
+      n(a.bottom, b.bottom) &&
+      n(a.tlRadiusX, b.tlRadiusX) &&
+      n(a.trRadiusX, b.trRadiusX) &&
+      n(a.brRadiusX, b.brRadiusX) &&
+      n(a.blRadiusX, b.blRadiusX);
+}
+
+/// Paints the ring: [outer] less [inner], filled in [color] (to a hundredth of a pixel).
+PaintPattern drawsRing((RRect, RRect) ring, Color color) => paints
+  ..something((method, args) {
+    if (method != #drawDRRect) return false;
+    final (outer, inner) = ring;
+    final paint = args[2] as Paint;
+    if (!_near(args[0] as RRect, outer) || !_near(args[1] as RRect, inner)) {
+      throw 'drew ${args[0]} less ${args[1]}, not $outer less $inner';
+    }
+    if (hex(paint.color) != hex(color) || paint.style != PaintingStyle.fill) {
+      throw 'drew it in ${hex(paint.color)} (${paint.style}), not ${hex(color)}';
+    }
+    return true;
+  });
+
+/// The ring the app's root draws (every control but a text field, which draws its own).
+RenderObject ringPainter(WidgetTester tester) => tester.renderObject(find.byKey(FocusRing.ringKey));
+
+/// A box's edge on screen, with [radius] at each corner (null: half its height, a stadium).
+RRect edgeOf(WidgetTester tester, Finder box, {double? radius = FieldRadius.md}) {
+  final rect = tester.getRect(box);
+  return RRect.fromRectAndRadius(rect, Radius.circular(radius ?? rect.shortestSide / 2));
+}
+
+/// Presses Tab until [control], or something in it, has the focus (a lazy list builds it only as
+/// focus scrolls near).
+Future<void> tabTo(WidgetTester tester, Finder control) async {
+  for (var i = 0; i < 80; i++) {
+    final target = control.evaluate().singleOrNull;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    var within = target != null && focused == target;
+    if (target != null) focused?.visitAncestorElements((e) => !(within = within || e == target));
+    if (within) return;
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+  }
+  fail('Tab never reached $control');
+}
+
+final shot = GlobalKey();
+
+/// The app as a test page runs it: the theme, the root that draws the ring, at [run]'s text size
+/// and width.
+Future<void> pumpPage(WidgetTester tester, Run run, Widget home) async {
+  usePhoneSize(tester);
+  if (run.narrow) tester.view.physicalSize = const Size(960, 1920);
+  if (run.scale != 1) {
+    tester.platformDispatcher.textScaleFactorTestValue = run.scale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: shot,
+      child: MaterialApp(
+        theme: buildFieldTheme(run.theme),
+        builder: (context, child) => FocusRing(child: child!),
+        home: home,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// The colour on screen at [at], as the last frame composited it.
+Future<Color> colorAt(WidgetTester tester, Offset at) async {
+  final boundary = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final data = await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final i = (at.dy.floor() * image.width + at.dx.floor()) * 4;
+    image.dispose();
+    return [for (var k = 0; k < 4; k++) bytes!.getUint8(i + k)];
+  });
+  return Color.fromARGB(data![3], data[0], data[1], data[2]);
+}
+
+const demoPatient = FoundPatient(
+  patientId: 'demo-row',
+  score: 1,
+  band: MatchBand.likely,
+  reasons: [],
+  preferredName: 'Demo Robin',
+  visualDescriptor: 'Demo: green jacket',
+);
+
+/// One of each control the app focuses.
+class Controls extends StatefulWidget {
+  const Controls({super.key});
+
+  @override
+  State<Controls> createState() => _ControlsState();
+}
+
+class _ControlsState extends State<Controls> {
+  var _on = false;
+  var _ticked = false;
+  var _radio = 'a';
+  var _chip = 'a';
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = SizedBox(height: FieldSpace.s3);
+    const start = AlignmentDirectional.centerStart;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Demo: controls')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(FieldSpace.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton(onPressed: () {}, child: const Text('Demo: filled')),
+            gap,
+            OutlinedButton(onPressed: () {}, child: const Text('Demo: outlined')),
+            gap,
+            TextButton(onPressed: () {}, child: const Text('Demo: text')),
+            gap,
+            Align(
+              alignment: start,
+              child: IconButton(tooltip: 'Demo: close', onPressed: () {}, icon: const Icon(Icons.close)),
+            ),
+            gap,
+            const TextField(decoration: InputDecoration(labelText: 'Demo: what they go by')),
+            gap,
+            RadioChips<String>(
+              options: const {'a': 'Demo: yes', 'b': 'Demo: no'},
+              selected: _chip,
+              onSelected: (v) => setState(() => _chip = v),
+            ),
+            gap,
+            Align(
+              alignment: start,
+              child: ActionChip(label: const Text('Demo: action'), onPressed: () {}),
+            ),
+            gap,
+            Align(
+              alignment: start,
+              child: ChosenFilterChip(
+                label: 'Demo: allergy',
+                spoken: 'Demo: allergy filter',
+                clearTooltip: 'Demo: clear the filter',
+                onPressed: () {},
+                onCleared: () {},
+              ),
+            ),
+            gap,
+            SwitchListTile(value: _on, onChanged: (v) => setState(() => _on = v), title: const Text('Demo: switch')),
+            CheckboxListTile(
+              value: _ticked,
+              onChanged: (v) => setState(() => _ticked = v!),
+              title: const Text('Demo: checkbox'),
+            ),
+            RadioGroup<String>(
+              groupValue: _radio,
+              onChanged: (v) => setState(() => _radio = v!),
+              child: const Column(
+                children: [
+                  RadioListTile<String>(value: 'a', title: Text('Demo: radio a')),
+                  RadioListTile<String>(value: 'b', title: Text('Demo: radio b')),
+                ],
+              ),
+            ),
+            ListTile(title: const Text('Demo: list row'), onTap: () {}),
+            gap,
+            PatientRow(patient: demoPatient, today: fixtureNow, onTap: () {}),
+            gap,
+            const WideButton(label: 'Demo: wide', filled: true, onPressed: _none),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void _none() {}
+
+/// A control, the box its ring goes round, and whether the ring goes outside it or in.
+typedef Case = ({String name, Finder control, Finder box, double? radius, bool inside});
+
+Finder _in(Finder of, Type type) => find.descendant(of: of, matching: find.byType(type)).first;
+
+final cases = <Case>[
+  (
+    name: 'a filled button',
+    control: find.byType(FilledButton).first,
+    box: _in(find.byType(FilledButton).first, Material),
+    radius: FieldRadius.md,
+    inside: false,
+  ),
+  (
+    name: 'an outlined button',
+    control: find.byType(OutlinedButton),
+    box: _in(find.byType(OutlinedButton), Material),
+    radius: FieldRadius.md,
+    inside: false,
+  ),
+  (
+    name: 'a text button',
+    control: find.byType(TextButton),
+    box: _in(find.byType(TextButton), Material),
+    radius: FieldRadius.md,
+    inside: false,
+  ),
+  (
+    name: 'an icon button',
+    control: find.widgetWithIcon(IconButton, Icons.close),
+    box: _in(find.widgetWithIcon(IconButton, Icons.close), Material),
+    radius: null,
+    inside: false,
+  ),
+  (
+    name: 'a chosen chip',
+    control: find.widgetWithText(ChoiceChip, 'Demo: yes'),
+    box: _in(find.widgetWithText(ChoiceChip, 'Demo: yes'), Material),
+    radius: FieldRadius.md,
+    inside: false,
+  ),
+  (
+    name: 'a chip',
+    control: find.byType(ActionChip),
+    box: _in(find.byType(ActionChip), Material),
+    radius: FieldRadius.md,
+    inside: false,
+  ),
+  (
+    name: 'a chip’s clear button',
+    control: _in(find.byType(ChosenFilterChip), IconButton),
+    box: _in(_in(find.byType(ChosenFilterChip), IconButton), Material),
+    radius: null,
+    inside: false,
+  ),
+  (
+    name: 'a switch',
+    control: find.byType(SwitchListTile),
+    box: _in(find.byType(SwitchListTile), InkWell),
+    radius: 0,
+    inside: false,
+  ),
+  (
+    name: 'a checkbox',
+    control: find.byType(CheckboxListTile),
+    box: _in(find.byType(CheckboxListTile), InkWell),
+    radius: 0,
+    inside: false,
+  ),
+  // A radio group is one Tab stop, its chosen radio; arrow keys move within it.
+  (
+    name: 'a radio button',
+    control: find.widgetWithText(RadioListTile<String>, 'Demo: radio a'),
+    box: _in(find.widgetWithText(RadioListTile<String>, 'Demo: radio a'), InkWell),
+    radius: 0,
+    inside: false,
+  ),
+  (
+    name: 'a list row',
+    control: find.widgetWithText(ListTile, 'Demo: list row'),
+    box: _in(find.widgetWithText(ListTile, 'Demo: list row'), InkWell),
+    radius: 0,
+    inside: false,
+  ),
+  (
+    name: 'a patient row',
+    control: find.byType(PatientRow),
+    box: _in(find.byType(PatientRow), Material),
+    radius: FieldRadius.md,
+    inside: false,
+  ),
+  (
+    name: 'a wide button',
+    control: find.byType(WideButton),
+    box: _in(find.byType(WideButton), Material),
+    radius: FieldRadius.md,
+    inside: false,
+  ),
+];
+
+void main() {
+  for (final run in runs) {
+    group(runName(run), () {
+      final colors = FieldColors.of(run.theme);
+
+      testWidgets('each control the keyboard reaches is ringed in the theme’s focus ring colour', (tester) async {
+        await pumpPage(tester, run, const Controls());
+        for (final c in cases) {
+          printOnFailure('control: ${c.name}');
+          await tabTo(tester, c.control);
+          final edge = edgeOf(tester, c.box, radius: c.radius);
+          expect(
+            ringPainter(tester),
+            drawsRing(c.inside ? inside(edge) : outside(edge), colors.focusRing),
+            reason: c.name,
+          );
+        }
+      });
+
+      testWidgets('a text field draws the ring round its box, open where its label crosses it', (tester) async {
+        await pumpPage(tester, run, const Controls());
+        await tabTo(tester, find.byType(TextField));
+        // The field's border draws it: the label that sits across the top edge leaves it a gap, as
+        // it does the border's own line.
+        expect(ringPainter(tester), paintsNothing);
+        final box = InputDecorator.containerOf(tester.element(find.byType(EditableText)))!;
+        final edge = RRect.fromRectAndRadius(Offset.zero & box.size, const Radius.circular(FieldRadius.md));
+        final label = tester.getRect(find.text('Demo: what they go by'));
+        final labelLeft = box.globalToLocal(label.topLeft).dx;
+        final labelRight = box.globalToLocal(label.topRight).dx;
+        expect(
+          box,
+          paints
+            ..something((method, args) {
+              if (method != #clipRect) return false;
+              final gap = args[0] as Rect;
+              // Cut out of the ring's top side, across the label's width.
+              if (gap.left > labelLeft || gap.right < labelRight || gap.top > -4 || gap.bottom < -2 || gap.bottom > 0) {
+                throw 'cut $gap out of the ring, not the label’s ${Rect.fromLTRB(labelLeft, -4, labelRight, -2)}';
+              }
+              return true;
+            })
+            ..something((method, args) {
+              if (method != #drawDRRect) return false;
+              final (outer, inner) = outside(edge);
+              if (!_near(args[0] as RRect, outer) || !_near(args[1] as RRect, inner)) {
+                throw 'drew ${args[0]} less ${args[1]}, not $outer less $inner';
+              }
+              if (hex((args[2] as Paint).color) != hex(colors.focusRing)) {
+                throw 'drew it in ${hex((args[2] as Paint).color)}';
+              }
+              return true;
+            }),
+        );
+      });
+
+      testWidgets('a field with an error keeps its red border and is ringed', (tester) async {
+        await pumpPage(
+          tester,
+          run,
+          const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(FieldSpace.s4),
+              child: TextField(
+                decoration: InputDecoration(labelText: 'Demo: date', errorText: 'Demo: not a date'),
+              ),
+            ),
+          ),
+        );
+        await tabTo(tester, find.byType(TextField));
+        final box = InputDecorator.containerOf(tester.element(find.byType(EditableText)))!;
+        final edge = RRect.fromRectAndRadius(Offset.zero & box.size, const Radius.circular(FieldRadius.md));
+        expect(box, paints..path(color: colors.critical));
+        expect(box, drawsRing(outside(edge), colors.focusRing));
+      });
+
+      testWidgets('the tabs of the bottom navigation are ringed inside their edge', (tester) async {
+        await pumpPage(tester, run, const _Tabs());
+        for (final tab in ['Demo: home', 'Demo: patients', 'Demo: start']) {
+          final destination = find.widgetWithText(NavigationDestination, tab);
+          await tabTo(tester, destination);
+          // Each fills the bar edge to edge and runs to the foot of the screen: outside, the ring
+          // would be cut off by both.
+          expect(
+            ringPainter(tester),
+            drawsRing(inside(edgeOf(tester, destination, radius: 0)), colors.focusRing),
+            reason: tab,
+          );
+        }
+      });
+
+      testWidgets('a button filling a card that clips it is ringed inside, in on-accent on a filled one', (
+        tester,
+      ) async {
+        await pumpPage(
+          tester,
+          run,
+          Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(FieldSpace.s4),
+              child: Column(
+                children: [
+                  for (final filled in [false, true])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: FieldSpace.s4),
+                      child: Material(
+                        clipBehavior: Clip.hardEdge,
+                        child: WideButton(
+                          label: filled ? 'Demo: filled' : 'Demo: outlined',
+                          filled: filled,
+                          onPressed: _none,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tabTo(tester, find.byType(OutlinedButton));
+        final outlined = edgeOf(tester, _in(find.byType(OutlinedButton), Material));
+        expect(ringPainter(tester), drawsRing(inside(outlined), colors.focusRing));
+        await tabTo(tester, find.byType(FilledButton));
+        final filled = edgeOf(tester, _in(find.byType(FilledButton), Material));
+        expect(ringPainter(tester), drawsRing(inside(filled), colors.onAccent));
+      });
+
+      testWidgets('a button the chip’s card clips is ringed inside, its corners the card’s', (tester) async {
+        await pumpPage(tester, run, const Controls());
+        final chip = find.byType(ChosenFilterChip);
+        final words = _in(chip, InkWell);
+        await tabTo(tester, words);
+        // The words fill the chip's left side, which clips them to its rounded corners.
+        final rect = tester.getRect(words);
+        const round = Radius.circular(FieldRadius.md);
+        final edge = RRect.fromRectAndCorners(rect, topLeft: round, bottomLeft: round);
+        expect(ringPainter(tester), drawsRing(inside(edge), colors.focusRing));
+      });
+
+      testWidgets('with a touch, nothing is ringed', (tester) async {
+        await pumpPage(tester, run, const Controls());
+        await tester.tap(find.byType(OutlinedButton));
+        await tester.pumpAndSettle();
+        expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+        expect(ringPainter(tester), paintsNothing);
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        expect(FocusManager.instance.primaryFocus?.context?.widget, isA<Focus>());
+        final box = InputDecorator.containerOf(tester.element(find.byType(EditableText)))!;
+        expect(box, isNot(paints..drrect()));
+        expect(ringPainter(tester), paintsNothing);
+      });
+
+      testWidgets('a field ringed from the keyboard loses the ring when touched, and gets it back', (tester) async {
+        await pumpPage(tester, run, const Controls());
+        await tabTo(tester, find.byType(TextField));
+        final box = InputDecorator.containerOf(tester.element(find.byType(EditableText)))!;
+        final rect = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+        // The middle of the ring's left side, 3 px out from the field's edge.
+        final ring = Offset(rect.left - 3, rect.center.dy);
+        expect(hex(await colorAt(tester, ring)), hex(colors.focusRing));
+        await tester.tap(find.byType(TextField));
+        await tester.pump();
+        expect(hex(await colorAt(tester, ring)), isNot(hex(colors.focusRing)));
+        await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        expect(hex(await colorAt(tester, ring)), hex(colors.focusRing));
+      });
+
+      testWidgets('a place focus is sent but Tab never stops draws no ring', (tester) async {
+        final heading = FocusNode(debugLabel: 'demo heading');
+        addTearDown(heading.dispose);
+        await pumpPage(
+          tester,
+          run,
+          Scaffold(
+            body: Column(
+              children: [
+                Focus(focusNode: heading, skipTraversal: true, child: const Text('Demo: heading')),
+                OutlinedButton(onPressed: () {}, child: const Text('Demo: next')),
+              ],
+            ),
+          ),
+        );
+        await tabTo(tester, find.byType(OutlinedButton));
+        heading.requestFocus();
+        await tester.pumpAndSettle();
+        expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+        expect(ringPainter(tester), paintsNothing);
+      });
+    });
+  }
+
+  final day = runs.first;
+  final colors = FieldColors.of(day.theme);
+
+  testWidgets('the ring moves with a focused row as its list scrolls, in the same frame', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: ListView(
+          controller: scroll,
+          padding: const EdgeInsets.all(FieldSpace.s4),
+          children: [
+            for (var i = 0; i < 30; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: FieldSpace.s2),
+                child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+              ),
+          ],
+        ),
+      ),
+    );
+    final row = find.widgetWithText(OutlinedButton, 'Demo: row 4');
+    await tabTo(tester, row);
+    final before = tester.getRect(row);
+    expect(hex(await colorAt(tester, Offset(before.left - 3, before.center.dy))), hex(colors.focusRing));
+    scroll.jumpTo(100);
+    await tester.pump();
+    final after = tester.getRect(row);
+    expect(after.top, closeTo(before.top - 100, 0.01));
+    expect(hex(await colorAt(tester, Offset(after.left - 3, after.center.dy))), hex(colors.focusRing));
+    expect(hex(await colorAt(tester, Offset(before.left - 3, before.center.dy))), isNot(hex(colors.focusRing)));
+  });
+
+  testWidgets('the ring follows a focused field as its list scrolls', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: ListView(
+          controller: scroll,
+          padding: const EdgeInsets.all(FieldSpace.s4),
+          children: [
+            for (var i = 0; i < 20; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: FieldSpace.s4),
+                child: TextField(decoration: InputDecoration(labelText: 'Demo: field $i')),
+              ),
+          ],
+        ),
+      ),
+    );
+    final field = find.widgetWithText(TextField, 'Demo: field 3');
+    await tabTo(tester, field);
+    final before = tester.getRect(field);
+    scroll.jumpTo(120);
+    await tester.pump();
+    final after = tester.getRect(field);
+    expect(after.top, closeTo(before.top - 120, 0.01));
+    final box = InputDecorator.containerOf(
+      tester.element(find.descendant(of: field, matching: find.byType(EditableText))),
+    )!;
+    final rect = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+    expect(hex(await colorAt(tester, Offset(rect.left - 3, rect.center.dy))), hex(colors.focusRing));
+  });
+
+  testWidgets('the ring follows a control that moves without a scroll, a frame later', (tester) async {
+    final above = ValueNotifier<double>(40);
+    addTearDown(above.dispose);
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: ValueListenableBuilder<double>(
+          valueListenable: above,
+          builder: (context, height, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: height),
+              Padding(
+                padding: const EdgeInsets.all(FieldSpace.s4),
+                child: OutlinedButton(onPressed: () {}, child: const Text('Demo: moves')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final button = _in(find.byType(OutlinedButton), Material);
+    await tabTo(tester, find.byType(OutlinedButton));
+    final before = tester.getRect(button);
+    // Something above it grows: no focus change, no scroll, nothing to tell the ring.
+    above.value = 100;
+    await tester.pump();
+    await tester.pump();
+    final after = tester.getRect(button);
+    expect(after.top, closeTo(before.top + 60, 0.01));
+    expect(hex(await colorAt(tester, Offset(after.left - 3, after.center.dy))), hex(colors.focusRing));
+    expect(hex(await colorAt(tester, Offset(before.left - 3, before.center.dy))), isNot(hex(colors.focusRing)));
+  });
+
+  testWidgets('the ring keeps up, frame by frame, with a control an animation moves', (tester) async {
+    final open = ValueNotifier(false);
+    addTearDown(open.dispose);
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ValueListenableBuilder<bool>(
+              valueListenable: open,
+              builder: (context, opened, _) =>
+                  AnimatedContainer(duration: const Duration(milliseconds: 200), height: opened ? 200 : 40),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(FieldSpace.s4),
+              child: OutlinedButton(onPressed: () {}, child: const Text('Demo: moves')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final button = _in(find.byType(OutlinedButton), Material);
+    await tabTo(tester, find.byType(OutlinedButton));
+    open.value = true;
+    await tester.pump();
+    final start = tester.getRect(button);
+    var last = start;
+    for (var frame = 1; frame <= 6; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final now = tester.getRect(button);
+      // Above the middle of its top side: where the ring is this frame, and where it was the last.
+      expect(
+        hex(await colorAt(tester, Offset(now.center.dx, now.top - 3))),
+        hex(colors.focusRing),
+        reason: 'frame $frame',
+      );
+      if (now.top - last.top > 4) {
+        expect(hex(await colorAt(tester, Offset(last.center.dx, last.top - 3))), isNot(hex(colors.focusRing)));
+      }
+      last = now;
+    }
+    // It moved a long way in those frames, not a pixel or two.
+    expect(last.top - start.top, greaterThan(40));
+  });
+
+  testWidgets('the ring moves with a control the keyboard pushes up, in the same frame', (tester) async {
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.all(FieldSpace.s4),
+              child: OutlinedButton(onPressed: () {}, child: const Text('Demo: at the foot')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final button = _in(find.byType(OutlinedButton), Material);
+    await tabTo(tester, find.byType(OutlinedButton));
+    final before = tester.getRect(button);
+    // A keyboard a third of the screen tall (physical pixels, at 3 to the logical one).
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pump();
+    final after = tester.getRect(button);
+    expect(after.top, closeTo(before.top - 300, 0.01));
+    expect(hex(await colorAt(tester, Offset(after.left - 3, after.center.dy))), hex(colors.focusRing));
+    expect(hex(await colorAt(tester, Offset(before.left - 3, before.center.dy))), isNot(hex(colors.focusRing)));
+  });
+
+  testWidgets('a control whose place never settles does not keep the app drawing frames', (tester) async {
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(FieldSpace.s4),
+          child: _Restless(
+            child: OutlinedButton(onPressed: () {}, child: const Text('Demo: restless')),
+          ),
+        ),
+      ),
+    );
+    // tabTo settles after each Tab: it would time out if the ring asked for frame after frame.
+    await tabTo(tester, find.byType(OutlinedButton));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a field is ringed as soon as it takes the focus, not when its border has finished changing', (
+    tester,
+  ) async {
+    await pumpPage(tester, day, const Controls());
+    // The control before the field, then one Tab and a few frames of the border's change.
+    await tabTo(tester, find.widgetWithIcon(IconButton, Icons.close));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    final box = InputDecorator.containerOf(tester.element(find.byType(EditableText)))!;
+    final edge = RRect.fromRectAndRadius(Offset.zero & box.size, const Radius.circular(FieldRadius.md));
+    expect(box, drawsRing(outside(edge), colors.focusRing));
+  });
+
+  testWidgets('a dialog’s focused button is ringed above the page and the dialog', (tester) async {
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: Center(
+          child: Builder(
+            builder: (context) => OutlinedButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  content: const Text('Demo: keep this change?'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Demo: undo')),
+                    FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Demo: keep')),
+                  ],
+                ),
+              ),
+              child: const Text('Demo: open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tabTo(tester, find.byType(OutlinedButton));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    final keep = find.widgetWithText(FilledButton, 'Demo: keep');
+    await tabTo(tester, keep);
+    final edge = edgeOf(tester, _in(keep, Material));
+    expect(ringPainter(tester), drawsRing(outside(edge), colors.focusRing));
+    // Drawn over the dialog's surface and the page's scrim, not under them.
+    final rect = edge.outerRect;
+    expect(hex(await colorAt(tester, Offset(rect.center.dx, rect.top - 3))), hex(colors.focusRing));
+    expect(hex(await colorAt(tester, Offset(rect.left - 3, rect.center.dy))), hex(colors.focusRing));
+  });
+
+  for (final run in runs) {
+    testWidgets('the app draws the ring on its own screens (${runName(run)})', (tester) async {
+      usePhoneSize(tester);
+      if (run.narrow) tester.view.physicalSize = const Size(960, 1920);
+      if (run.scale != 1) {
+        tester.platformDispatcher.textScaleFactorTestValue = run.scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      final h = AppHarness(theme: run.theme);
+      await tester.pumpWidget(h.build());
+      await tester.pumpAndSettle();
+      final ringColor = FieldColors.of(run.theme).focusRing;
+      final email = find.widgetWithText(TextField, 'Email');
+      await tabTo(tester, email);
+      final box = InputDecorator.containerOf(
+        tester.element(find.descendant(of: email, matching: find.byType(EditableText))),
+      )!;
+      final edge = RRect.fromRectAndRadius(Offset.zero & box.size, const Radius.circular(FieldRadius.md));
+      expect(box, drawsRing(outside(edge), ringColor));
+      final next = find.widgetWithText(FilledButton, 'Continue');
+      await tabTo(tester, next);
+      expect(ringPainter(tester), drawsRing(outside(edgeOf(tester, _in(next, Material))), ringColor));
+      await expectGuidelines(tester);
+    });
+  }
+}
+
+/// Gives a new place for its child each time anything asks where it is: a place that never settles.
+class _Restless extends SingleChildRenderObjectWidget {
+  const _Restless({super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderRestless();
+}
+
+class _RenderRestless extends RenderProxyBox {
+  var _asked = 0;
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble((++_asked).toDouble(), 0, 0, 1);
+}
+
+/// The app's three tabs (lib/app.dart's TabShell), under a page with nothing else to focus.
+class _Tabs extends StatelessWidget {
+  const _Tabs();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: const Center(child: Text('Demo: a tab')),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Demo: home'),
+        NavigationDestination(icon: Icon(Icons.people_outline), label: 'Demo: patients'),
+        NavigationDestination(icon: Icon(Icons.add), label: 'Demo: start'),
+      ],
+    ),
+  );
+}

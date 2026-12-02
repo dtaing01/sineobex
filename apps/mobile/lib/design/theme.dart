@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show ClipOp, lerpDouble;
+
 import 'package:flutter/material.dart';
 
 import 'tokens.dart';
@@ -144,11 +147,18 @@ ThemeData buildFieldTheme(FieldTheme theme) {
         borderRadius: BorderRadius.circular(FieldRadius.md),
         borderSide: BorderSide(color: c.lineStrong, width: 1.5),
       ),
-      focusedBorder: OutlineInputBorder(
+      focusedBorder: FieldFocusedBorder(
+        ring: c.focusRing,
         borderRadius: BorderRadius.circular(FieldRadius.md),
         borderSide: BorderSide(color: c.focusRing, width: 2),
       ),
       errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(FieldRadius.md),
+        borderSide: BorderSide(color: c.critical, width: 2),
+      ),
+      // Material's own for a focused field with an error (2 px in the error colour), with the ring.
+      focusedErrorBorder: FieldFocusedBorder(
+        ring: c.focusRing,
         borderRadius: BorderRadius.circular(FieldRadius.md),
         borderSide: BorderSide(color: c.critical, width: 2),
       ),
@@ -189,6 +199,110 @@ ThemeData buildFieldTheme(FieldTheme theme) {
       behavior: SnackBarBehavior.floating,
     ),
   );
+}
+
+/// The design system's focus ring (apps/website/src/styles/sineobex-field.css): `outline: 2px solid
+/// var(--focus-ring); outline-offset: 2px` round a focused control, and `outline-offset: -2px` on a
+/// row button that fills its card. lib/design/widgets/focus_ring.dart draws it for every control but
+/// a text field, which draws its own ([FieldFocusedBorder]).
+abstract final class FieldRing {
+  static const width = 2.0;
+  static const offset = 2.0;
+
+  /// The ring round [edge]: what it covers is the outer rounded rectangle less the inner one.
+  static (RRect, RRect) outside(RRect edge) => (_grow(edge, offset + width), _grow(edge, offset));
+
+  /// The ring inside [edge], flush with it: for a control whose outside ring would be cut off.
+  static (RRect, RRect) inside(RRect edge) => (edge, _grow(edge, -width));
+
+  /// [r] moved out by [by] (in, when negative), each rounded corner with it; a square corner stays
+  /// square, as a browser draws an outline.
+  static RRect _grow(RRect r, double by) {
+    Radius corner(Radius c) => c == Radius.zero ? c : Radius.elliptical(math.max(0, c.x + by), math.max(0, c.y + by));
+    return RRect.fromRectAndCorners(
+      r.outerRect.inflate(by),
+      topLeft: corner(r.tlRadius),
+      topRight: corner(r.trRadius),
+      bottomRight: corner(r.brRadius),
+      bottomLeft: corner(r.blRadius),
+    );
+  }
+}
+
+/// A focused text field's border, and the focus ring round it while the keyboard is in use, never
+/// for a touch (the design system's `.sx-input:focus-within`). The field draws its own ring, not
+/// the app's root, so the ring can leave the gap the border leaves where the floating label crosses
+/// the top edge: drawn across the label, it would cut through its words.
+class FieldFocusedBorder extends OutlineInputBorder {
+  const FieldFocusedBorder({required this.ring, super.borderSide, super.borderRadius, super.gapPadding});
+
+  final Color ring;
+
+  @override
+  FieldFocusedBorder copyWith({BorderSide? borderSide, BorderRadius? borderRadius, double? gapPadding}) =>
+      FieldFocusedBorder(
+        ring: ring,
+        borderSide: borderSide ?? this.borderSide,
+        borderRadius: borderRadius ?? this.borderRadius,
+        gapPadding: gapPadding ?? this.gapPadding,
+      );
+
+  /// Focus animates the border from the field's resting one; the ring is there from the start (as
+  /// OutlineInputBorder.lerpFrom, which would lose it).
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
+    if (a is OutlineInputBorder) {
+      return FieldFocusedBorder(
+        ring: ring,
+        borderRadius: BorderRadius.lerp(a.borderRadius, borderRadius, t)!,
+        borderSide: BorderSide.lerp(a.borderSide, borderSide, t),
+        gapPadding: a.gapPadding,
+      );
+    }
+    return super.lerpFrom(a, t);
+  }
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0.0,
+    double gapPercentage = 0.0,
+    TextDirection? textDirection,
+  }) {
+    super.paint(
+      canvas,
+      rect,
+      gapStart: gapStart,
+      gapExtent: gapExtent,
+      gapPercentage: gapPercentage,
+      textDirection: textDirection,
+    );
+    // FocusRing repaints the field when the mode changes.
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
+    final (outer, inner) = FieldRing.outside(borderRadius.toRRect(rect));
+    canvas.save();
+    if (gapStart != null && gapExtent > 0 && gapPercentage > 0) {
+      // The label's gap, where OutlineInputBorder.paint leaves it in the border, through the ring's
+      // top side.
+      final extent = lerpDouble(0, gapExtent + gapPadding * 2, gapPercentage)!;
+      final start = switch (textDirection!) {
+        TextDirection.rtl => gapStart + gapPadding - extent,
+        TextDirection.ltr => gapStart - gapPadding,
+      };
+      final left = rect.left + math.max(0, start);
+      canvas.clipRect(Rect.fromLTRB(left, outer.top, left + extent, inner.top), clipOp: ClipOp.difference);
+    }
+    canvas.drawDRRect(outer, inner, Paint()..color = ring);
+    canvas.restore();
+  }
+
+  @override
+  bool operator ==(Object other) => other is FieldFocusedBorder && other.ring == ring && super == other;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, ring);
 }
 
 /// Picks the theme: the user's explicit choice, else the platform's high-contrast setting, else

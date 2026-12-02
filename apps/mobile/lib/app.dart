@@ -10,6 +10,7 @@ import 'auth/session_controller.dart';
 import 'design/theme.dart';
 import 'design/tokens.dart';
 import 'design/widgets/demo_banner.dart';
+import 'design/widgets/focus_ring.dart';
 import 'encounters/encounter_api.dart' show SecondAct;
 import 'features/encounters/encounter_labels.dart' show startTabLabel;
 import 'features/encounters/encounter_screen.dart';
@@ -237,7 +238,9 @@ class _SineobexAppState extends ConsumerState<SineobexApp> {
       builder: (context, child) => IdleLock(
         session: session,
         idle: config.idleLock,
-        child: DemoFrame(enabled: config.isDemo, child: child ?? const SizedBox.shrink()),
+        child: FocusRing(
+          child: DemoFrame(enabled: config.isDemo, child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }
