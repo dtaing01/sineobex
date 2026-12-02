@@ -42,7 +42,7 @@ void main() {
       );
     await pumpField(
       tester,
-      FieldHost(field: followUp, path: 'plan.follow_up', answers: answers),
+      FieldHost(field: followUp, path: 'plan.follow_up', answers: answers, today: formsDay),
       run: run,
     );
     expect(find.text('Follow-up date'), findsOneWidget);
@@ -67,7 +67,7 @@ void main() {
         by: ConflictBy.teammate,
         onChoose: (_) async {},
       );
-    await pumpField(tester, FieldHost(field: followUp, path: 'plan.follow_up', answers: answers));
+    await pumpField(tester, FieldHost(field: followUp, path: 'plan.follow_up', answers: answers, today: formsDay));
     expect(find.text('November 10, 2026'), findsOneWidget);
     expect(find.text('November 3, 2026'), findsOneWidget);
     // The field itself still shows what it holds.
@@ -90,7 +90,7 @@ void main() {
         by: ConflictBy.teammate,
         onChoose: (_) async {},
       );
-    await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers));
+    await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers, today: formsDay));
     expect(find.text('Demo nose cut (S01.21XA)'), findsOneWidget);
     expect(find.text('Demo nose (S00.03XA)'), findsOneWidget);
   });
@@ -146,7 +146,13 @@ void main() {
     for (final MapEntry(key: json, value: type) in kinds.entries) {
       await pumpField(
         tester,
-        FieldHost(field: fieldOf(json), path: 'demo.x', answers: TestAnswers(), actions: (_, _) => () {}),
+        FieldHost(
+          field: fieldOf(json),
+          path: 'demo.x',
+          answers: TestAnswers(),
+          actions: (_, _) => () {},
+          today: formsDay,
+        ),
       );
       expect(find.byType(type), findsOneWidget, reason: '${json['kind']}');
     }
@@ -154,7 +160,7 @@ void main() {
 
   testWidgets('a change goes to the field’s own path', (tester) async {
     final answers = TestAnswers();
-    await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers));
+    await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers, today: formsDay));
     await tester.tap(find.text('Patient consented'));
     await tester.pump();
     expect(answers.changes, [('gu.consented', true)]);
@@ -162,10 +168,10 @@ void main() {
 
   testWidgets('Waiting to send shows only for an answer the server hasn’t confirmed', (tester) async {
     final answers = TestAnswers({'gu.consented': true});
-    await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers));
+    await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers, today: formsDay));
     expect(find.text('Waiting to send'), findsNothing);
     answers.pending.add('gu.consented');
-    await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers));
+    await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers, today: formsDay));
     expect(find.text('Waiting to send'), findsOneWidget);
   });
 
@@ -178,7 +184,7 @@ void main() {
           by: by,
           onChoose: paused ? null : (keepMine) async => chosen.add(keepMine),
         );
-      await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers));
+      await pumpField(tester, FieldHost(field: consented, path: 'gu.consented', answers: answers, today: formsDay));
       return chosen;
     }
 
@@ -230,7 +236,7 @@ void main() {
     final answers = TestAnswers({'eyes.reactive.left': true})..pending.add('eyes.reactive.left');
     await pumpField(
       tester,
-      FieldHost(field: pupils, path: 'eyes.reactive', answers: answers),
+      FieldHost(field: pupils, path: 'eyes.reactive', answers: answers, today: formsDay),
       run: run,
     );
     expect(find.text('Right'), findsOneWidget);
@@ -282,7 +288,7 @@ void main() {
     ]) {
       await pumpField(
         tester,
-        FieldHost(field: field, path: 'demo.${field.id}', answers: TestAnswers(), enabled: enabled),
+        FieldHost(field: field, path: 'demo.${field.id}', answers: TestAnswers(), enabled: enabled, today: formsDay),
       );
       final heard = tester.semantics.simulatedAccessibilityTraversal().map((n) => n.label).toList();
       final at = heard.indexWhere((l) => label is RegExp ? label.hasMatch(l) : l == label);
@@ -296,7 +302,10 @@ void main() {
     final handle = tester.ensureSemantics();
     final answers = TestAnswers({'plan.follow_up': '2026-10-27'})
       ..conflicts['plan.follow_up'] = AnswerConflict(theirs: null, by: ConflictBy.teammate, onChoose: (_) async {});
-    await pumpField(tester, FieldHost(field: followUp, path: 'plan.follow_up', answers: answers, enabled: false));
+    await pumpField(
+      tester,
+      FieldHost(field: followUp, path: 'plan.follow_up', answers: answers, enabled: false, today: formsDay),
+    );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Follow-up date')),
       isSemantics(isReadOnly: true, isEnabled: false, hasEnabledState: true, value: 'October 27, 2026'),
@@ -334,7 +343,7 @@ void main() {
       ],
     });
     final answers = TestAnswers({'lungs.heard.right': 'other', 'lungs.heard_other.right': 'Demo: a whistle'});
-    await pumpField(tester, FieldHost(field: heard, path: 'lungs.heard', answers: answers));
+    await pumpField(tester, FieldHost(field: heard, path: 'lungs.heard', answers: answers, today: formsDay));
     final box = find.byKey(const ValueKey('phi.form.heard_other'));
     expect(tester.widget<TextField>(box).controller!.text, 'Demo: a whistle');
     await tester.enterText(box, 'Demo: a squeak');
@@ -384,7 +393,7 @@ void main() {
       final answers = TestAnswers({'sec.pick': 'other', 'sec.pick_other': 'Demo: a whistle'});
       await expectShown(
         tester,
-        FieldHost(field: fieldOf(pick()), path: 'sec.pick', answers: answers),
+        FieldHost(field: fieldOf(pick()), path: 'sec.pick', answers: answers, today: formsDay),
         answers,
         'sec.pick_other',
       );
@@ -394,7 +403,7 @@ void main() {
       final answers = TestAnswers({'sec.pick.left': 'other', 'sec.pick_other.left': 'Demo: a whistle'});
       await expectShown(
         tester,
-        FieldHost(field: fieldOf(pick(sides: true)), path: 'sec.pick', answers: answers),
+        FieldHost(field: fieldOf(pick(sides: true)), path: 'sec.pick', answers: answers, today: formsDay),
         answers,
         'sec.pick_other.left',
       );
@@ -413,7 +422,7 @@ void main() {
       final answers = TestAnswers({'sec.grid.a': 'other', 'sec.grid.a_other': 'Demo: a whistle'});
       await expectShown(
         tester,
-        FieldHost(field: grid, path: 'sec.grid', answers: answers),
+        FieldHost(field: grid, path: 'sec.grid', answers: answers, today: formsDay),
         answers,
         'sec.grid.a_other',
       );
@@ -430,7 +439,10 @@ void main() {
       'unit': '°F',
       'label': 'Temperature',
     });
-    await pumpField(tester, FieldHost(field: temp, path: 'vitals.temp', answers: TestAnswers({'vitals.temp': 98.6})));
+    await pumpField(
+      tester,
+      FieldHost(field: temp, path: 'vitals.temp', answers: TestAnswers({'vitals.temp': 98.6}), today: formsDay),
+    );
     expect(find.text('Temperature'), findsOneWidget);
   });
 
@@ -439,7 +451,7 @@ void main() {
     final measurements = presetField('wound_care', 'wound.measurements');
     const at = 'wound.e0000001.measurements';
     final answers = TestAnswers({'$at.length': 4.5, '$at.unable': true})..pending.add('$at.unable');
-    await pumpField(tester, FieldHost(field: measurements, path: at, answers: answers));
+    await pumpField(tester, FieldHost(field: measurements, path: at, answers: answers, today: formsDay));
     expect(find.text('Measurements'), findsOneWidget);
     expect(find.text('Waiting to send'), findsOneWidget);
     expect(
@@ -456,7 +468,10 @@ void main() {
     tester,
   ) async {
     final infection = presetField('wound_care', 'wound.infection');
-    await pumpField(tester, FieldHost(field: infection, path: 'wound.e0000001.infection', answers: TestAnswers()));
+    await pumpField(
+      tester,
+      FieldHost(field: infection, path: 'wound.e0000001.infection', answers: TestAnswers(), today: formsDay),
+    );
     expect(find.text('Infection details'), findsOneWidget);
     expect(find.bySemanticsLabel('Infection findings'), findsNothing);
     await pumpField(
@@ -468,6 +483,7 @@ void main() {
           'wound.e0000002.infection.systemic_other': 'Demo: shivers',
           'wound.e0000002.infection.systemic': ['other'],
         }),
+        today: formsDay,
       ),
     );
     expect(find.bySemanticsLabel('Infection findings'), findsOneWidget);
@@ -482,7 +498,7 @@ void main() {
     final answers = TestAnswers({left: 'two_plus'})
       ..pending.add(left)
       ..conflicts[left] = const AnswerConflict(theirs: 'one_plus', by: ConflictBy.server);
-    await pumpField(tester, FieldHost(field: pulses, path: 'cv_perfusion.pulses', answers: answers));
+    await pumpField(tester, FieldHost(field: pulses, path: 'cv_perfusion.pulses', answers: answers, today: formsDay));
     expect(find.text('Waiting to send'), findsOneWidget);
     expect(find.text('This field already had a different value. Choose which one to keep.'), findsOneWidget);
     final chip = find
@@ -518,6 +534,7 @@ void main() {
         path: 'lymphatic.node_findings',
         answers: answers,
         rows: gridRows(grid, options: nodes.options, picked: ['inguinal']),
+        today: formsDay,
       ),
     );
     expect(find.bySemanticsLabel('Cervical'), findsNothing);
@@ -536,7 +553,7 @@ void main() {
     const at = 'wound.e0000001.location';
     final answers = TestAnswers({'$at.side': 'left'})
       ..conflicts['$at.side'] = const AnswerConflict(theirs: 'bilateral', by: ConflictBy.teammate);
-    await pumpField(tester, FieldHost(field: location, path: at, answers: answers));
+    await pumpField(tester, FieldHost(field: location, path: at, answers: answers, today: formsDay));
     // The chip, and their value beside the conflict's choice.
     expect(find.text('Bilateral'), findsNWidgets(2));
     expect(find.text('Left'), findsNWidgets(2));
@@ -557,7 +574,7 @@ void main() {
 
     testWidgets('labels itself, and is written as its code and its label together', (tester) async {
       final answers = TestAnswers();
-      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers));
+      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers, today: formsDay));
       expect(find.text('Diagnosis or problem'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('phi.form.diagnosis')), 'scalp laceration');
       await tester.pumpAndSettle();
@@ -571,7 +588,7 @@ void main() {
 
     testWidgets('shows Waiting to send for either part', (tester) async {
       final answers = TestAnswers({'$at.code': 'S01.01XA', '$at.label': 'Demo scalp'})..pending.add('$at.label');
-      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers));
+      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers, today: formsDay));
       expect(find.text('Waiting to send'), findsOneWidget);
     });
 
@@ -588,7 +605,7 @@ void main() {
           by: ConflictBy.teammate,
           onChoose: (keepMine) async => chosen.add(('label', keepMine)),
         );
-      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers));
+      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers, today: formsDay));
       expect(find.text('This field already had a different value. Choose which one to keep.'), findsOneWidget);
       expect(find.text('Demo scalp (S01.01XA)'), findsNWidgets(2));
       expect(find.text('Demo nose (S00.03XA)'), findsOneWidget);
@@ -602,7 +619,7 @@ void main() {
       final answers = TestAnswers({'$at.code': 'S01.01XA', '$at.label': 'Demo scalp'})
         ..conflicts['$at.code'] = AnswerConflict(theirs: 'S00.03XA', by: ConflictBy.teammate, onChoose: (_) async {})
         ..conflicts['$at.label'] = const AnswerConflict(theirs: 'Demo nose', by: ConflictBy.teammate);
-      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers));
+      await pumpField(tester, FieldHost(field: diagnosis, path: at, answers: answers, today: formsDay));
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Use my value')).onPressed, isNull);
       expect(find.text('You can choose once the phone’s clock is right.'), findsOneWidget);
     });
@@ -626,6 +643,7 @@ void main() {
               taps++;
             };
           },
+          today: formsDay,
         ),
       );
       expect(asked.last, ('wound_care', 'diabetic_foot.wound_care'));
@@ -640,7 +658,13 @@ void main() {
       for (final actions in <ActionHandler?>[(_, _) => null, null]) {
         await pumpField(
           tester,
-          FieldHost(field: woundCare, path: 'diabetic_foot.wound_care', answers: TestAnswers(), actions: actions),
+          FieldHost(
+            field: woundCare,
+            path: 'diabetic_foot.wound_care',
+            answers: TestAnswers(),
+            actions: actions,
+            today: formsDay,
+          ),
         );
         expect(find.text('Chart in Wound care'), findsNothing);
       }
@@ -667,6 +691,7 @@ void main() {
             asked.add(path);
             return () {};
           },
+          today: formsDay,
         ),
       );
       expect(asked.last, 'demo.next.go');
@@ -684,8 +709,8 @@ void main() {
         {'id': 'follow_up', 'kind': 'date', 'range': 'future', 'label': 'Follow-up date'},
       ],
     });
-    // June 1, 2000 is after the screen's today and long before the phone's own clock.
-    Future<TestAnswers> typed(DateTime? today) async {
+    // June 1, 2000 is after one screen's today (January 1) and before the other's (July 1).
+    Future<TestAnswers> typed(DateTime today) async {
       final answers = TestAnswers();
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpField(tester, FieldHost(field: next, path: 'demo.next', answers: answers, today: today));
@@ -700,7 +725,7 @@ void main() {
     }
 
     expect((await typed(DateTime(2000, 1, 1))).changes, [('demo.next.follow_up', '2000-06-01')]);
-    expect((await typed(null)).changes, isEmpty);
+    expect((await typed(DateTime(2000, 7, 1))).changes, isEmpty);
     expect(find.text('The date can’t be before today.'), findsOneWidget);
   });
 }

@@ -30,6 +30,7 @@ void main() {
           expand: expand,
           enabled: enabled,
           openSection: 'general',
+          today: formsDay,
         ),
       ),
       run: run,

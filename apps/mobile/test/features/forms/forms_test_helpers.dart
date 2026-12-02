@@ -29,6 +29,10 @@ export '../../helpers/app_harness.dart' show expectGuidelines;
 /// from a bundled note type, one widget on a screen in each run (three themes, 200% text, 320
 /// wide), the answers a form would hand a field, and the checks every widget must pass.
 
+/// The screen's today in these tests, which a date's range is held to: a fixed day, never the
+/// calendar's, so no case changes as the real date moves on.
+final formsDay = DateTime(2026, 10, 20, 15);
+
 /// A made-up note type with these sections, each read from its JSON.
 NoteTypeDef definitionOf(List<Map<String, Object?>> sections) => NoteTypeDef.fromJson({
   'key': 'demo_form',
@@ -267,6 +271,7 @@ Future<TestAnswers> pumpForm(
         openSection: openSection,
         newEntryId: newEntryId ?? makeEntryId,
         clock: clock ?? DateTime.now,
+        today: formsDay,
       ),
     ),
     run: run,

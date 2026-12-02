@@ -182,6 +182,7 @@ void main() {
             answers: answers.values,
             onChanged: answers.change,
             openSection: 'problems',
+            today: formsDay,
           ),
         ),
       ),

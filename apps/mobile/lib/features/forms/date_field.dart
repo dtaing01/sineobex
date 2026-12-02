@@ -118,8 +118,8 @@ class DateField extends StatefulWidget {
     required this.field,
     required this.value,
     required this.onChanged,
+    required this.today,
     this.enabled = true,
-    this.today,
     this.onUnsaved,
   });
 
@@ -130,8 +130,10 @@ class DateField extends StatefulWidget {
   final ValueChanged<String?> onChanged;
   final bool enabled;
 
-  /// The phone's day; null reads the clock.
-  final DateTime? today;
+  /// Today by the screen's clock (`todayOf`), which the range is held to. Required, never the phone's
+  /// own: a date field that read the phone's clock broke a test once the calendar passed its date
+  /// (review B of phase 6's first wave, question 1).
+  final DateTime today;
 
   /// Told, each time it changes, whether the boxes hold a date not saved: one being typed, half typed,
   /// or refused, the line under the boxes saying why. A sheet that adds what the field holds (the
@@ -160,7 +162,7 @@ class _DateFieldState extends State<DateField> {
   /// What [DateField.onUnsaved] was last told.
   bool _toldUnsaved = false;
 
-  DateTime get _today => widget.today ?? DateTime.now();
+  DateTime get _today => widget.today;
 
   @override
   void initState() {

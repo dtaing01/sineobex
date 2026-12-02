@@ -40,7 +40,7 @@ Future<String?> showCorrectionSheet(
   EncounterServices services, {
   required NoteView note,
   required String path,
-  DateTime? today,
+  required DateTime today,
 }) => showModalBottomSheet<String>(
   context: context,
   isScrollControlled: true,
@@ -58,11 +58,11 @@ Future<String?> showCorrectionSheet(
 );
 
 class _Correction extends StatefulWidget {
-  const _Correction({required this.services, required this.note, required this.path, this.today});
+  const _Correction({required this.services, required this.note, required this.path, required this.today});
   final EncounterServices services;
   final NoteView note;
   final String path;
-  final DateTime? today;
+  final DateTime today;
 
   @override
   State<_Correction> createState() => _CorrectionState();

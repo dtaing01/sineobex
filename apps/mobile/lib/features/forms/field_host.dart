@@ -50,11 +50,11 @@ class FieldHost extends StatelessWidget {
     required this.field,
     required this.path,
     required this.answers,
+    required this.today,
     this.enabled = true,
     this.rows,
     this.actions,
     this.cell,
-    this.today,
   });
 
   final FieldDef field;
@@ -79,9 +79,9 @@ class FieldHost extends StatelessWidget {
   /// before the side (2.3: `<grid>.<row>_other.right`).
   final String? cell;
 
-  /// Today by the screen's clock, which a date's range (`past`, `future`) is held to; null reads the
-  /// phone's own. Passed on to the fields of a group.
-  final DateTime? today;
+  /// Today by the screen's clock, which a date's range (`past`, `future`) is held to ([DateField.today]).
+  /// Passed on to the fields of a group.
+  final DateTime today;
 
   /// The kinds that show their own label (a text box's, a number's, a tick's, a button's, a
   /// diagnosis's search box, the header of a collapsed group or grid) and their own help.

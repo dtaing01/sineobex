@@ -41,6 +41,7 @@ class NoteForm extends StatefulWidget {
     required this.definition,
     required this.answers,
     required this.onChanged,
+    required this.today,
     this.pending = const {},
     this.conflicts = const {},
     this.capabilities = const {},
@@ -51,7 +52,6 @@ class NoteForm extends StatefulWidget {
     this.openSection,
     this.newEntryId = makeEntryId,
     this.clock = DateTime.now,
-    this.today,
   });
 
   /// The note type version the note is written on.
@@ -101,8 +101,8 @@ class NoteForm extends StatefulWidget {
   /// The time an entry is added, its `entryAt`.
   final DateTime Function() clock;
 
-  /// Today by the screen's clock, which a date's range is held to; null reads the phone's own.
-  final DateTime? today;
+  /// Today by the screen's clock, which a date's range is held to ([DateField.today]).
+  final DateTime today;
 
   @override
   State<NoteForm> createState() => _NoteFormState();
