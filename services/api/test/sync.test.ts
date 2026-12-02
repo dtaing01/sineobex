@@ -5,8 +5,8 @@ import { PERMISSION_KEYS } from '../src/auth/permissions.ts';
 import { ApiError } from '../src/lib/errors.ts';
 import type * as FieldReviews from '../src/patients/field-reviews.ts';
 import type * as Flags from '../src/patients/flags.ts';
+import type * as IdLinks from '../src/patients/id-links.ts';
 import type * as ProblemsAdmin from '../src/patients/problems-admin.ts';
-import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
 import { listDevices, MAX_PENDING_PER_PERSON, registerDevice, requestWipe } from '../src/sync/devices.ts';
 import { RULES } from '../src/sync/entities/index.ts';
@@ -2434,6 +2434,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
      */
     let fieldReviews: typeof FieldReviews;
     let flags: typeof Flags;
+    let idLinks: typeof IdLinks;
     let problemsAdmin: typeof ProblemsAdmin;
 
     /** Their team's rows a request of ours could change, each table's as one digest. */
@@ -2449,6 +2450,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       'patient_corrections',
       'field_history',
       'field_reviews',
+      'patient_id_links',
       'devices',
       'user_notices',
       'audit_events',
@@ -2478,6 +2480,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       );
 
     beforeAll(async () => {
+      idLinks = await import('../src/patients/id-links.ts');
       ours = await secondTeam(h, 'Lakeside (demo)', 'lakeside');
       theirs = await secondTeam(h, 'Northgate (demo)', 'northgate');
       tess = await clinician(h, theirs, 'northgate-tess@example.com', 'Tess (demo)', 'attending');
@@ -2537,7 +2540,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
           op: 'create',
           value: {
             patientId: patient.id,
-            token: newIdLinkToken(),
+            token: idLinks.newIdLinkToken(),
             replacesLinkId: null,
             reason: 'first_card',
           },
@@ -2847,6 +2850,83 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         expect([page.requests, page.nextAfterId]).toEqual([[], null]);
         const first = await problemsAdmin.listReversals(admin, {});
         expect(first.requests.map((r) => r.request.id)).toEqual([ourRequest]);
+      });
+    });
+
+    describe('ID cards', () => {
+      it('the cards of a patient of another team are not read: 404, nothing logged', async () => {
+        const since = await lastEvent();
+        expect(await refusal(idLinks.getIdLinks(admin, chart.patient))).toEqual([404, 'not_found']);
+        expect(await ourEvents(since)).toEqual([]);
+      });
+
+      it('the handshake issues a card on the issuer’s team alone: another team’s patient is missing', async () => {
+        const before = await theirRows();
+        // What it answers, or what the insert of a card naming another team's patient throws.
+        const outcome = await admin
+          .tx((tx, audit) =>
+            idLinks.idLinkHandshake(
+              tx,
+              audit,
+              {
+                teamId: ours.teamId,
+                linkId: randomUUID(),
+                patientId: chart.patient,
+                token: idLinks.newIdLinkToken(),
+                replacesLinkId: null,
+                reason: 'first_card',
+                effectiveAt: h.clock.now,
+                clockVerified: true,
+                madeOffline: false,
+                issuedBy: admin.principal.userId,
+                deviceId: null,
+                changeId: null,
+              },
+              'online',
+            ),
+          )
+          .catch((e: unknown) => e);
+        expect(outcome).toEqual({
+          status: 'rejected',
+          reason: 'stale_reference',
+          problem: 'patient_missing',
+        });
+        expect(await theirRows()).toEqual(before);
+      });
+
+      it('a card ID another team holds is no card of ours: the key refuses it, as row-level security has it', async () => {
+        const before = await theirRows();
+        // A phone's card for our patient under their card's ID: stored as a rejection by the key.
+        const card = await ours.phone.change({
+          entity: 'id_link',
+          recordId: chart.id_link,
+          op: 'create',
+          value: {
+            patientId: ourPatient,
+            token: idLinks.newIdLinkToken(),
+            replacesLinkId: null,
+            reason: 'first_card',
+          },
+        });
+        const answer = await pushOnBypass(staff, {
+          deviceId: ours.phone.deviceId,
+          clock: { deviceTime: h.clock.now.toISOString() },
+          unsynced: { counts: {} },
+          changes: [card],
+        });
+        expect(
+          answer.results.map((r) => [r.status, r.status === 'rejected' && r.reason, r.details?.problem]),
+        ).toEqual([['rejected', 'validation', 'server_constraint']]);
+        // The desk's issue under it: refused by the key, never answered from their card.
+        const issued = await refusal(
+          idLinks.issueIdLink(admin, ourPatient, {
+            linkId: chart.id_link,
+            replacesLinkId: null,
+            reason: 'first_card',
+          }),
+        );
+        expect(issued).toMatchObject({ code: '23505', constraint_name: 'patient_id_links_pkey' });
+        expect(await theirRows()).toEqual(before);
       });
     });
   });

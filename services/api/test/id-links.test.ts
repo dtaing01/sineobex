@@ -59,12 +59,12 @@ describe('ID links', () => {
 
   const at = (iso: string) => new Date(iso);
 
-  /** An issue as a phone's id_link create or the online route would describe it. */
+  /** An issue as a phone's id_link create or the online route would describe it; its team is the handshake's. */
   function issue(
     patientId: string,
     by: Member,
-    o: Partial<Omit<HandshakeInput, 'patientId' | 'issuedBy'>> = {},
-  ): HandshakeInput {
+    o: Partial<Omit<HandshakeInput, 'teamId' | 'patientId' | 'issuedBy'>> = {},
+  ): Omit<HandshakeInput, 'teamId'> {
     const token = o.token ?? newIdLinkToken();
     tokens.push(token);
     return {
@@ -93,11 +93,15 @@ describe('ID links', () => {
           ${tx.json((e.details ?? {}) as never)})`;
     };
 
-  /** The handshake in its own transaction, team lock first, as the API runs it. */
-  const handshake = (input: HandshakeInput, mode: 'sync' | 'online' = 'sync', team = teamId) =>
+  /** The handshake in its own transaction, team lock first, as the API runs it, issued in [team]. */
+  const handshake = (
+    input: Omit<HandshakeInput, 'teamId'>,
+    mode: 'sync' | 'online' = 'sync',
+    team = teamId,
+  ) =>
     h.db.tx({ teamId: team, userId: input.issuedBy }, async (tx) => {
       await lockTeamWrites(tx, team);
-      return idLinkHandshake(tx, auditAs(tx, team, input.issuedBy), input, mode);
+      return idLinkHandshake(tx, auditAs(tx, team, input.issuedBy), { ...input, teamId: team }, mode);
     });
 
   interface LinkRow {
@@ -382,7 +386,8 @@ describe('ID links', () => {
         reason: 'stale_reference',
         problem: 'patient_missing',
       });
-      // Another team's patient is missing too: row-level security hides it.
+      // Another team's patient is missing too: the handshake names its team, and row-level security
+      // hides it as well.
       const elsewhere = await createPatient(h, otherTeamId, otherIssuer.userId);
       expect(await handshake(issue(elsewhere.id, jordan))).toMatchObject({ problem: 'patient_missing' });
 

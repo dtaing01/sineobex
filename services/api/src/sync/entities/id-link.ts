@@ -41,6 +41,7 @@ export const idLinkRules: EntityRules<Value> = {
       ctx.tx,
       ctx.audit,
       {
+        teamId: ctx.actor.teamId,
         linkId: c.recordId,
         patientId: v.patientId,
         token: v.token,

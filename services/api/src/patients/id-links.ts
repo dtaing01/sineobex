@@ -45,6 +45,8 @@ export function idLinkUrl(baseUrl: string, token: string): string {
 
 /** One issue of a link, from a phone's `id_link` create or the online route (design 10.4). */
 export interface HandshakeInput {
+  /** The issuer's team: the patient and the link are its own, never read from a row (D146). */
+  teamId: string;
   /** The link's own ID (the change's recordId, or IssueIdLink.linkId). */
   linkId: string;
   /** The patient the issuer named; must be canonical (a merged ID is `patient_merged`). */
@@ -113,8 +115,9 @@ export async function idLinkHandshake(
   // stored rejection.
   if (!ID_LINK_TOKEN_PATTERN.test(input.token)) throw new Error('idLinkHandshake: malformed token');
 
-  const [patient] = await tx<{ teamId: string; status: string; canonicalId: string }[]>`
-    select team_id, status, canonical_id from sineobex.patients where id = ${input.patientId}`;
+  const teamId = input.teamId;
+  const [patient] = await tx<{ status: string; canonicalId: string }[]>`
+    select status, canonical_id from sineobex.patients where team_id = ${teamId} and id = ${input.patientId}`;
   if (!patient) return { status: 'rejected', reason: 'stale_reference', problem: 'patient_missing' };
   // A card is made on the chart that is kept: the phone makes a new one from the survivor (2.6).
   if (patient.status !== 'active') {
@@ -125,10 +128,10 @@ export async function idLinkHandshake(
       survivorId: patient.canonicalId,
     };
   }
-  const teamId = patient.teamId;
-  // This team's rows only (RLS). An ID taken in another team is the 2^-122 case: the primary key
-  // refuses the insert, and inside a push the change's savepoint stores that as a rejection.
-  const taken = await tx`select 1 from sineobex.patient_id_links where id = ${input.linkId}`;
+  // This team's rows only. An ID taken in another team is the 2^-122 case: the primary key refuses
+  // the insert, and inside a push the change's savepoint stores that as a rejection.
+  const taken =
+    await tx`select 1 from sineobex.patient_id_links where team_id = ${teamId} and id = ${input.linkId}`;
   if (taken.length > 0) return { status: 'rejected', reason: 'validation', problem: 'record_exists' };
 
   // The group's active links: one, none, or one per merged record that had a card (D39). Newest
@@ -280,9 +283,9 @@ interface LinkRow {
 }
 
 /** The patient's canonical record, or null when the team has no such patient. */
-async function canonicalOf(tx: Tx, patientId: string): Promise<string | null> {
+async function canonicalOf(tx: Tx, teamId: string, patientId: string): Promise<string | null> {
   const [row] = await tx<{ canonicalId: string }[]>`
-    select canonical_id from sineobex.patients where id = ${patientId}`;
+    select canonical_id from sineobex.patients where team_id = ${teamId} and id = ${patientId}`;
   return row?.canonicalId ?? null;
 }
 
@@ -354,7 +357,7 @@ async function linkState(
  */
 export async function getIdLinks(scope: TeamScope, patientId: string): Promise<IdLinkStateValue> {
   return scope.tx(async (tx, audit) => {
-    const canonicalId = await canonicalOf(tx, patientId);
+    const canonicalId = await canonicalOf(tx, scope.team.teamId, patientId);
     if (!canonicalId) throw notFound('patient');
     return linkState(tx, audit, scope, canonicalId, true);
   });
@@ -372,12 +375,13 @@ export async function issueIdLink(
 ): Promise<IdLinkStateValue> {
   return scope.tx(async (tx, audit) => {
     await lockTeamWrites(tx, scope.team.teamId);
-    const canonicalId = await canonicalOf(tx, patientId);
+    const canonicalId = await canonicalOf(tx, scope.team.teamId, patientId);
     if (!canonicalId) throw notFound('patient');
+    // The team's own card under this ID: one in another team is met by the insert's key.
     const [earlier] = await tx<{ canonicalId: string }[]>`
       select p.canonical_id from sineobex.patient_id_links l
       join sineobex.patients p on p.team_id = l.team_id and p.id = l.patient_id
-      where l.id = ${input.linkId}`;
+      where l.team_id = ${scope.team.teamId} and l.id = ${input.linkId}`;
     if (earlier) {
       // An issue that went through but whose answer never arrived: the cards as they are now.
       if (earlier.canonicalId === canonicalId) return linkState(tx, audit, scope, canonicalId, true);
@@ -387,6 +391,7 @@ export async function issueIdLink(
       tx,
       audit,
       {
+        teamId: scope.team.teamId,
         linkId: input.linkId,
         patientId,
         token: newIdLinkToken(),
