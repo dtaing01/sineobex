@@ -3126,15 +3126,19 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         expect(
           answer.results.map((r) => [r.status, r.status === 'rejected' && r.reason, r.details?.problem]),
         ).toEqual([['rejected', 'validation', 'server_constraint']]);
-        // The desk's issue under it: refused by the key, never answered from their card.
-        const issued = await refusal(
-          idLinks.issueIdLink(admin, ourPatient, {
-            linkId: chart.id_link,
-            replacesLinkId: null,
-            reason: 'first_card',
-          }),
-        );
-        expect(issued).toMatchObject({ code: '23505', constraint_name: 'patient_id_links_pkey' });
+        // The desk's issue under it: refused by the key, as an ID of the team's own is, never answered
+        // from their card; on the API's own connection too (review finding RB-2: it was a 500).
+        const issue = (desk: TeamScope) =>
+          refusal(
+            idLinks.issueIdLink(desk, ourPatient, {
+              linkId: chart.id_link,
+              replacesLinkId: null,
+              reason: 'first_card',
+            }),
+          );
+        const guarded = new TeamScope({ ...admin.deps, db: h.db }, admin.principal, admin.team, admin.meta);
+        expect(await issue(guarded)).toEqual([409, 'link_id_taken']);
+        expect(await issue(admin)).toEqual([409, 'link_id_taken']);
         expect(await theirRows()).toEqual(before);
       });
     });

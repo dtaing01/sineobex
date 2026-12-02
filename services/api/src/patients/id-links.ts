@@ -363,6 +363,18 @@ export async function getIdLinks(scope: TeamScope, patientId: string): Promise<I
   });
 }
 
+const linkIdTaken = () =>
+  conflict('link_id_taken', 'That card ID is already in use. Reload the page and try again.');
+
+/**
+ * The card's ID is another team's card's: the handshake asks only the team's own rows, so the
+ * primary key refuses the insert, inside its savepoint (review finding RB-2).
+ */
+function takenByAnotherTeam(err: unknown): boolean {
+  const e = err as { code?: unknown; constraint_name?: unknown } | null;
+  return e?.code === '23505' && e.constraint_name === 'patient_id_links_pkey';
+}
+
 /**
  * POST /v1/patients/{patientId}/id-link: the server makes the token and runs the handshake in
  * 'online' mode with server time. 409 link_changed {activeLinkIds} or 409 patient_merged
@@ -377,7 +389,8 @@ export async function issueIdLink(
     await lockTeamWrites(tx, scope.team.teamId);
     const canonicalId = await canonicalOf(tx, scope.team.teamId, patientId);
     if (!canonicalId) throw notFound('patient');
-    // The team's own card under this ID: one in another team is met by the insert's key.
+    // The team's own card under this ID: one in another team is met by the insert's key, and
+    // answered the same.
     const [earlier] = await tx<{ canonicalId: string }[]>`
       select p.canonical_id from sineobex.patient_id_links l
       join sineobex.patients p on p.team_id = l.team_id and p.id = l.patient_id
@@ -385,7 +398,7 @@ export async function issueIdLink(
     if (earlier) {
       // An issue that went through but whose answer never arrived: the cards as they are now.
       if (earlier.canonicalId === canonicalId) return linkState(tx, audit, scope, canonicalId, true);
-      throw conflict('link_id_taken', 'That card ID is already in use. Reload the page and try again.');
+      throw linkIdTaken();
     }
     const result = await idLinkHandshake(
       tx,
@@ -405,7 +418,9 @@ export async function issueIdLink(
         changeId: null,
       },
       'online',
-    );
+    ).catch((err: unknown) => {
+      throw takenByAnotherTeam(err) ? linkIdTaken() : err;
+    });
     if (result.status === 'link_changed') {
       throw conflict(
         'link_changed',
