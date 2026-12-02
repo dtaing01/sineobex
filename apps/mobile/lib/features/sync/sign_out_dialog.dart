@@ -80,7 +80,8 @@ class _SignOutDialogState extends State<_SignOutDialog> {
 
   Future<void> _wait() async {
     setState(() => _waiting = true);
-    await widget.sync.syncNow();
+    // The person's own try: a change waiting out its own backoff goes too.
+    await widget.sync.syncNow(early: true);
     final snapshot = widget.sync.snapshot;
     if (snapshot.open && snapshot.unsynced.total == 0) _finish(true);
   }

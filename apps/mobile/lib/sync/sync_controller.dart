@@ -604,15 +604,19 @@ class SyncController extends ChangeNotifier implements LocalData {
     return done;
   }
 
-  /// Sends what is waiting. [force] ignores the backoff ("Sync now", the sign-out progress).
-  Future<SyncOutcome?> syncNow({bool force = true}) async {
+  /// Sends what is waiting. [force] ignores the engine's backoff: every run but the timer's (a save,
+  /// the store's open, a resolved conflict, Sync now, the sign-out progress). [early] also sends a change
+  /// waiting out its own backoff (a stuck one, plan risk 16): only the person's own try, Sync now on Home
+  /// and Wait as they sign out (review A, question 1). Sent by every forced run, three saves in a minute
+  /// made it a sync fault, and a large value went again at every save on a weak signal.
+  Future<SyncOutcome?> syncNow({bool force = true, bool early = false}) async {
     final engine = _engine;
     if (engine == null || _syncing) return null;
     _syncing = true;
     notifyListeners();
     SyncOutcome outcome;
     try {
-      outcome = await engine.syncAll(force: force);
+      outcome = await engine.syncAll(force: force, early: early);
     } finally {
       _syncing = false;
     }

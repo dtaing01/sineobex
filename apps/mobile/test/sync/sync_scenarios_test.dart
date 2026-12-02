@@ -931,7 +931,8 @@ void main() {
       await p.engine.syncAll();
       expect(server.records.containsKey(id), isTrue, reason: 'the server took it');
       expect([for (final e in p.store.outbox()) (e.recordId, e.state)], [(id, ChangeState.pending)]);
-      await p.engine.syncAll(force: true);
+      // Sync now: it waits out its own backoff otherwise.
+      await p.engine.syncAll(force: true, early: true);
       expect(p.store.outbox(), isEmpty, reason: 'the stored receipt, naming the hash the phone sent, confirms it');
     });
 
@@ -949,7 +950,8 @@ void main() {
       expect([for (final e in p.store.outbox()) (e.recordId, e.state)], [(id, ChangeState.pending)]);
       expect(p.store.needsAttention(), isEmpty, reason: 'nothing for the person to fix');
       expect(p.store.inReviewCount(), 0, reason: 'nor counted as held there');
-      await p.engine.syncAll(force: true);
+      // Sync now: it waits out its own backoff otherwise.
+      await p.engine.syncAll(force: true, early: true);
       expect(p.store.outbox(), isEmpty, reason: 'the stored receipt, naming the hash the phone sent, confirms it');
       expect(p.store.inReviewCount(), 1);
     });
@@ -1199,7 +1201,7 @@ void main() {
         p.store.createEncounter(kind: 'medical');
       }
       final pushes = link.sent.length;
-      final done = await p.engine.syncAll(force: true) as SyncDone;
+      final done = await p.engine.syncAll(force: true, early: true) as SyncDone;
       expect([done.sent, done.confirmed, done.stuck], [SyncEngine.batchSize + 21, SyncEngine.batchSize + 20, 1]);
       final sent = link.sent.skip(pushes).toList();
       expect(sent.first.first, first, reason: 'its own backoff doesn’t hold back Sync now');
@@ -1207,6 +1209,27 @@ void main() {
       expect(sent.last, isEmpty, reason: 'the report of what is left, after the batches');
       expect(p.store.outbox().map((e) => e.changeId), [first]);
       expect(p.store.entry(first)!.stuck, 6);
+    });
+
+    // Review A, question 1: every forced run sent it before its own backoff ended, a save's, the store's
+    // open and a resolved conflict's among them: three saves in a minute made a sync fault, and a large
+    // value went again at every save on a weak signal. Only the person's own try sends it early.
+    test('a forced run that isn’t the person’s own try sends what came after it, and leaves it to its own '
+        'backoff', () async {
+      p.store.createEncounter(kind: 'medical');
+      final first = only();
+      await stuck(first, 5);
+      final later = p.store.createEncounter(kind: 'non_medical');
+      final laterChange = p.store.outbox().last.changeId;
+      final at = link.sent.length;
+      // A save's sync, as the screens ask for one: the engine's backoff doesn't hold it.
+      final done = await p.engine.syncAll(force: true) as SyncDone;
+      expect([done.sent, done.confirmed, done.stuck], [1, 1, 0]);
+      expect(carried(at), [
+        [laterChange],
+      ]);
+      expect(server.records.containsKey(later), isTrue);
+      expect(p.store.entry(first)!.stuck, 5, reason: 'not sent: its own backoff holds');
     });
 
     // What waits with it (design 2.3: "decide from _classify"): nothing. The server holds its ID already,

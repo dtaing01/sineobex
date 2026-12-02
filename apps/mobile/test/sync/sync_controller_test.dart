@@ -1014,6 +1014,60 @@ void main() {
     expect(pushes(await ticks(1)), isEmpty);
   });
 
+  // Review A, question 1: every run the controller forced sent a stuck change before its own backoff
+  // ended: each save, the store's open and a resolved conflict. Three saves in a minute made a sync
+  // fault, and a large value went again at every save on a weak signal. Only the person's own try sends
+  // it early (Sync now and the sign-out dialog's Wait, whose screens' tests tap them).
+  test('a save, an unlock and a resolved conflict leave a stuck change to its own backoff; the person’s own try '
+      'sends it', () async {
+    await signIn();
+    sync.store!.createEncounter(kind: 'medical');
+    final stuck = sync.store!.outbox().single.changeId;
+    otherHash.add(stuck);
+    await sync.syncNow();
+    for (var i = 1; i < 3; i++) {
+      wall = wall.add(SyncEngine.maxBackoff);
+      boot.advance(SyncEngine.maxBackoff);
+      await sync.tick();
+    }
+    // A sync fault, backing off 10 to 20 seconds on the phone's clock, which stands still from here.
+    expect(sync.store!.entry(stuck)!.stuck, 3);
+
+    // A save: the screens ask for a sync as each one ends.
+    final saved = sync.store!.createEncounter(kind: 'non_medical');
+    var before = requests.length;
+    expect(await sync.syncNow(), isA<SyncDone>());
+    expect(pushes(requests.sublist(before)).map((r) => r.changes), [1, 0], reason: 'the save alone, then the report');
+    expect(server.records.containsKey(saved), isTrue);
+    expect(sync.store!.entry(stuck)!.stuck, 3, reason: 'a save leaves it');
+
+    // The store's open, after a lock.
+    await lock();
+    before = requests.length;
+    await session.unlockWithPin(pin);
+    await idle();
+    expect(pushes(requests.sublist(before)).map((r) => r.changes), everyElement(0));
+    expect(sync.store!.entry(stuck)!.stuck, 3, reason: 'an unlock leaves it');
+
+    // A conflict the person resolves.
+    server.serverEdit(saved, 'summary', 'Demo: seen at the bridge', by: 'c0000000-0000-4000-8000-00000000000c');
+    sync.store!.setField(saved, 'summary', 'Demo: seen by the river');
+    expect(await sync.syncNow(), isA<SyncDone>());
+    final conflict = sync.store!.outbox().singleWhere((e) => e.state == ChangeState.conflict).changeId;
+    before = requests.length;
+    expect(await sync.resolveConflict(conflict, keepMine: true), isTrue);
+    expect(pushes(requests.sublist(before)).map((r) => r.changes), [1, 0], reason: 'the choice alone');
+    expect(server.records[saved]!.fields['summary']!.value, 'Demo: seen by the river');
+    expect(sync.store!.entry(stuck)!.stuck, 3, reason: 'a resolved conflict leaves it');
+    expect(sync.store!.outbox().map((e) => e.changeId), [stuck]);
+
+    // The person's own try sends it at once.
+    before = requests.length;
+    expect(await sync.syncNow(early: true), isA<SyncDone>());
+    expect(pushes(requests.sublist(before)).map((r) => r.changes), [1]);
+    expect(sync.store!.entry(stuck)!.stuck, 4);
+  });
+
   test('a wipe order on a later batch of a sync is carried out', () async {
     // Review finding: only the first batch's outcome counted; this came back as done.
     await signIn();

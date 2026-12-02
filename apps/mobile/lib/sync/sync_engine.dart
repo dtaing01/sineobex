@@ -189,9 +189,10 @@ class SyncEngine {
   }
 
   /// Sends everything that may go now, batch after batch, stopping at the first batch that wasn't
-  /// fully answered (its backoff then applies). [force] ignores a backoff ("Sync now"): the engine's,
-  /// and in the first batch each change's own, so a change the server answers under another hash goes
-  /// once in the run, never again in a later batch or the report.
+  /// fully answered (its backoff then applies). [force] ignores the engine's backoff. [early] also
+  /// sends, in the first batch, a change waiting out its own backoff (a stuck one, plan risk 16): only
+  /// the person's own try asks for that, with [force] (review A, question 1). It goes once in the run,
+  /// never again in a later batch or the report.
   ///
   /// Any batch's outcome other than [SyncDone] is the result, not only the first's: a wipe order,
   /// lost access or a spent device ID must be acted on, and after a failure work is still waiting.
@@ -203,21 +204,21 @@ class SyncEngine {
   /// A push whose database closed under it ends quietly with [SyncClosed] (review finding VR2): its
   /// answer can't be written down, and an error here would go unhandled wherever nothing awaits it
   /// (the controller's open and timer).
-  Future<SyncOutcome> syncAll({bool force = false, int maxBatches = 50}) async {
+  Future<SyncOutcome> syncAll({bool force = false, bool early = false, int maxBatches = 50}) async {
     try {
-      return await _syncAll(force: force, maxBatches: maxBatches);
+      return await _syncAll(force: force, early: early, maxBatches: maxBatches);
     } on StateError {
       if (!store.closed) rethrow;
       return const SyncClosed();
     }
   }
 
-  Future<SyncOutcome> _syncAll({required bool force, required int maxBatches}) async {
+  Future<SyncOutcome> _syncAll({required bool force, required bool early, required int maxBatches}) async {
     final ended = Completer<void>();
     _pushes.add(ended.future);
     final SyncOutcome outcome;
     try {
-      outcome = await _pushAll(force: force, maxBatches: maxBatches);
+      outcome = await _pushAll(force: force, early: early, maxBatches: maxBatches);
       if (outcome is SyncWipeRequested || outcome is SyncDeviceSpent || outcome is SyncAccessLost) _stops++;
     } finally {
       _pushes.remove(ended.future);
@@ -238,10 +239,10 @@ class SyncEngine {
   int _stops = 0;
 
   /// [syncAll]'s batches, and the report after them.
-  Future<SyncOutcome> _pushAll({required bool force, required int maxBatches}) async {
+  Future<SyncOutcome> _pushAll({required bool force, required bool early, required int maxBatches}) async {
     var sent = 0, confirmed = 0, rejected = 0, conflicts = 0, unanswered = 0, stuck = 0;
     for (var i = 0; i < maxBatches; i++) {
-      final outcome = await _once(force: force || i > 0, early: force && i == 0);
+      final outcome = await _once(force: force || i > 0, early: early && i == 0);
       if (outcome is! SyncDone) return outcome;
       sent += outcome.sent;
       confirmed += outcome.confirmed;
@@ -324,8 +325,8 @@ class SyncEngine {
     }
   }
 
-  /// One batch. [force] ignores the engine's backoff and each change's own ("Sync now").
-  Future<SyncOutcome> syncOnce({bool force = false}) => _once(force: force, early: force);
+  /// One batch. [force] ignores the engine's backoff, and [early] each change's own (see [syncAll]).
+  Future<SyncOutcome> syncOnce({bool force = false, bool early = false}) => _once(force: force, early: early);
 
   /// [early]: a change waiting out its own backoff goes too.
   Future<SyncOutcome> _once({required bool force, required bool early}) async {

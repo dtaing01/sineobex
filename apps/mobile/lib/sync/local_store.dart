@@ -271,8 +271,8 @@ class OutboxEntry {
   /// The kind of answer it last got while stuck; null when it isn't.
   final StuckAnswer? stuckOn;
 
-  /// When its own backoff after such an answer ends: until then it isn't sent, unless the person asks
-  /// ("Sync now"). Null when it has none.
+  /// When its own backoff after such an answer ends: until then it isn't sent, unless the person's own
+  /// try asks (Sync now, Wait as they sign out). Null when it has none.
   final DateTime? retryAt;
 
   static OutboxEntry fromRow(Row r) => OutboxEntry(
@@ -1822,9 +1822,9 @@ class LocalStore {
   /// names, allergies, consents, problems and ID link, a problem's notes, an encounter's notes, and
   /// a problem status naming an encounter), with everything on it in turn.
   ///
-  /// A stuck change waits out its own backoff ([retryAt]), unless [early] ("Sync now"), and nothing
-  /// waits with it (plan risk 16, design 2.3). Answered under another hash, the server holds its ID
-  /// already, as a receipt or a held change, so sending it again is answered from what it stored and
+  /// A stuck change waits out its own backoff ([retryAt]), unless [early] (the person's own try), and
+  /// nothing waits with it (plan risk 16, design 2.3). Answered under another hash, the server holds its
+  /// ID already, as a receipt or a held change, so sending it again is answered from what it stored and
   /// writes nothing, and every check a later change meets there reads the database, not the batch (the
   /// change a set follows, the records a change names, a held create). Refused for its hash, the server
   /// holds none of it, and a later change it would have to wait for meets the same refusal of the

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/sync/local_store.dart' show StuckAnswer;
+import 'package:sineobex_field/sync/sync_engine.dart' show RefreshReason;
 
 import 'encounter_kit.dart';
 
@@ -9,8 +10,29 @@ import 'encounter_kit.dart';
 /// its third push in a row a sync fault, saying what happened, by the kind of answer, and whom to tell,
 /// with no button, since nothing on the phone fixes it. Home counts it in Needs attention and as
 /// waiting to sync. And for a change the server refuses because it holds another change under its ID
-/// (review finding SA-3). Offline, in the three themes, at 200% text and 320 wide.
+/// (review finding SA-3). Offline, in the three themes, at 200% text and 320 wide. Only the person's
+/// own try sends a sync fault before its own backoff ends (review A, question 1).
 void main() {
+  /// A sync as the person's own try asks for one (Sync now, Wait as they sign out), and the refreshers
+  /// after it: a change waiting out its own backoff goes too, as a fault's pushes in a row here need,
+  /// on a clock that stands still.
+  Future<void> tryNow(WidgetTester tester, AppHarness h) async {
+    await tester.runAsync(() async {
+      await h.sync.syncNow(early: true);
+      await h.sync.refreshNow(reason: RefreshReason.manual);
+    });
+    await tester.pumpAndSettle();
+  }
+
+  /// Back to the tabs, as the system's back takes the person there, then Home.
+  Future<void> home(WidgetTester tester) async {
+    for (var i = 0; i < 5 && find.byType(NavigationBar).hitTestable().evaluate().isEmpty; i++) {
+      await back(tester);
+    }
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Home')));
+    await settle(tester);
+  }
+
   /// A visit started here and sent, its summary set and sent, then set again to other words, which the
   /// server answers, three pushes in a row, with the first set's receipt: it holds another value under
   /// the change's ID, for the same field of the same visit. Then no signal.
@@ -26,7 +48,7 @@ void main() {
     final set = store.outbox().single.changeId;
     h.server.receipts[set] = h.server.receipts[sent]!;
     for (var i = 0; i < 3; i++) {
-      await syncAndRefresh(tester, h);
+      await tryNow(tester, h);
     }
     h.server.offline = true;
     await syncAndRefresh(tester, h);
@@ -48,7 +70,7 @@ void main() {
     final set = store.outbox().single.changeId;
     store.database.execute('UPDATE outbox SET value_hash = ? WHERE change_id = ?', ['0' * 64, set]);
     for (var i = 0; i < 3; i++) {
-      await syncAndRefresh(tester, h);
+      await tryNow(tester, h);
     }
     h.server.offline = true;
     await syncAndRefresh(tester, h);
@@ -117,6 +139,50 @@ void main() {
       handle.dispose();
     });
   }
+
+  // Review A, question 1: every forced run sent a sync fault before its own backoff ended, so each save
+  // sent it again. Only the person's own try does: Sync now on Home, and Wait as they sign out.
+  testWidgets('a save leaves a sync fault to its own backoff, and Sync now sends it at once', (tester) async {
+    final h = await signInToChart(tester);
+    final set = await faulted(tester, h);
+    final store = h.sync.store!;
+    h.server.offline = false;
+    // Another visit's assessment, saved and closed: its screen asks for a sync as it closes.
+    final visit = startVisit(h);
+    await go(tester, '/encounters/$visit/summary');
+    await tester.enterText(find.byKey(const ValueKey('phi.form.summary')), 'Demo: fed and warm');
+    await tester.pump();
+    await tapOn(tester, find.text('Save & Close'));
+    await settle(tester);
+    expect(h.server.records[visit]?.fields['summary']?.value, 'Demo: fed and warm', reason: 'the save went');
+    expect(store.outbox().map((e) => [e.changeId, e.stuck]), [
+      [set, 3],
+    ], reason: 'and the fault waits out its own backoff');
+
+    await home(tester);
+    await tapOn(tester, find.widgetWithText(OutlinedButton, 'Sync now'));
+    await settle(tester);
+    expect(store.outbox().map((e) => [e.changeId, e.stuck]), [
+      [set, 4],
+    ], reason: 'the person’s own try sends it at once');
+  });
+
+  testWidgets('Wait as the person signs out sends a sync fault at once', (tester) async {
+    final h = await signInToChart(tester);
+    final set = await faulted(tester, h);
+    final store = h.sync.store!;
+    h.server.offline = false;
+    await home(tester);
+    await tapOn(tester, find.widgetWithText(TextButton, 'Sign out'));
+    expect(find.text('Some records haven’t synced'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Wait'));
+    await settle(tester);
+    expect(store.outbox().map((e) => [e.changeId, e.stuck]), [
+      [set, 4],
+    ]);
+    // It stays: the dialog stays open, and signing out goes on only as the person chooses.
+    expect(find.text('Some records haven’t synced'), findsOneWidget);
+  });
 
   /// Two visits started here and sent; the first's summary set and sent, then the second's to the same
   /// words, which the server answers from the first's receipt, held under the second's ID: it holds

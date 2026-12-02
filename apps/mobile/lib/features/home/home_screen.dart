@@ -58,7 +58,8 @@ class HomeScreen extends ConsumerWidget {
               // Phase 4 (lifecycle 9.9): notes to finish and the queues, under Needs attention.
               const EncounterTiles(),
               if (snapshot.open) ...[
-                SyncStatusCard(snapshot: snapshot, onSyncNow: () => unawaited(sync.syncNow())),
+                // The person's own try: a change waiting out its own backoff goes too.
+                SyncStatusCard(snapshot: snapshot, onSyncNow: () => unawaited(sync.syncNow(early: true))),
                 if (index != null && index.eligible) ...[
                   const SizedBox(height: FieldSpace.s2),
                   Text(
