@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TeamScope } from '../src/auth/context.ts';
 import { ApiError } from '../src/lib/errors.ts';
+import type * as Flags from '../src/patients/flags.ts';
 import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
 import { listDevices, MAX_PENDING_PER_PERSON } from '../src/sync/devices.ts';
@@ -2412,6 +2413,14 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
     let theirNote: HeldNote;
     /** Their chart: one record of every synced entity. */
     const chart = {} as Record<AnyRecordEntityName, string>;
+    /** A patient of ours. */
+    let ourPatient: string;
+    /**
+     * The patient routes' handlers, imported once the harness has loaded the app. Imported first, a
+     * patient handler would load the entity registry before an entity's own rules (sync/entities/
+     * patient.ts, for one, reaches the registry through patients/charts.ts), which would then lack it.
+     */
+    let flags: typeof Flags;
 
     /** Their team's rows a request of ours could change, each table's as one digest. */
     const THEIR_TABLES = [
@@ -2444,6 +2453,12 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
     const ourEvents = async (since: string) =>
       h.scratch.owner<{ action: string }[]>`
         select action from sineobex.audit_events where team_id = ${ours.teamId} and id > ${since}::bigint order by id`;
+    /** What a call that is refused threw, or that it went through. */
+    const refusal = (call: Promise<unknown>) =>
+      call.then(
+        () => 'went through',
+        (e: unknown) => (e instanceof ApiError ? [e.status, e.code] : e),
+      );
 
     beforeAll(async () => {
       ours = await secondTeam(h, 'Lakeside (demo)', 'lakeside');
@@ -2534,6 +2549,10 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         id_link: link!,
         patient_flag_change: flagChange!,
       });
+      const [ourStaff] = await h.scratch.owner<{ id: string }[]>`
+        select id from sineobex.users where email = 'lakeside-staff@example.com'`;
+      ourPatient = (await createPatient(h, ours.teamId, ourStaff!.id, { preferredName: 'Demo Fern' })).id;
+      flags = await import('../src/patients/flags.ts');
       bypass = bypassRowSecurity(h);
       admin = await bypass.scope(ours.teamId, 'lakeside-admin@example.com');
       staff = await bypass.scope(ours.teamId, 'lakeside-staff@example.com');
@@ -2625,6 +2644,29 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         value: null,
         hidden: true,
       });
+    });
+
+    it('a flag’s change id is checked against the team’s own changes: one another team holds is no change of ours', async () => {
+      const before = await theirRows();
+      const since = await lastEvent();
+      // Read as row-level security reads it, the request is a new change, checked as one: a flag the
+      // team lacks is refused as unknown before the id is ever tried.
+      const outcome = await refusal(
+        flags.setPatientFlag(
+          admin,
+          ourPatient,
+          {
+            id: chart.patient_flag_change,
+            flagId: randomUUID(),
+            action: 'set',
+            reason: 'Demo: not our change',
+          },
+          '/v1/patients/:patientId/flags',
+        ),
+      );
+      expect(outcome).toEqual([422, 'unknown_flag']);
+      expect(await theirRows()).toEqual(before);
+      expect(await ourEvents(since)).toEqual([]);
     });
   });
 });

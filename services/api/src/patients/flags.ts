@@ -66,11 +66,12 @@ export async function setPatientFlag(
     const [held] = await tx`
       select id from sineobex.patients where team_id = ${scope.team.teamId} and id = ${patient}`;
     if (!held) throw notFound('patient');
+    // The team's own change under this id: one in another team is found only by the insert's key.
     const [made] = await tx<
       { patientId: string; flagId: string; action: string; reason: string; authorUserId: string }[]
     >`
       select patient_id, flag_id, action, reason, author_user_id from sineobex.patient_flag_changes
-      where id = ${id}`;
+      where team_id = ${scope.team.teamId} and id = ${id}`;
     if (made) {
       const same =
         made.patientId === patient &&
