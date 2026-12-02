@@ -84,6 +84,7 @@ interface ReviewRow {
  */
 async function reviewViews(
   tx: Tx,
+  teamId: string,
   rows: ReviewRow[],
   scope: TeamScope | null = null,
 ): Promise<FieldReviewViewValue[]> {
@@ -107,7 +108,7 @@ async function reviewViews(
     order by h.id`;
   const records = new Map<string, StoredRecord | null>();
   for (const r of rows) {
-    if (!records.has(r.recordId)) records.set(r.recordId, await loadPatient(tx, r.recordId, false));
+    if (!records.has(r.recordId)) records.set(r.recordId, await loadPatient(tx, teamId, r.recordId, false));
   }
   const currents = new Map(
     rows.map((r) => {
@@ -194,7 +195,7 @@ export async function listFieldReviews(
       await audit({ action: 'patient.viewed', patientId, details: { source: 'field_review' } });
     }
     return {
-      reviews: await reviewViews(tx, page, scope),
+      reviews: await reviewViews(tx, scope.team.teamId, page, scope),
       nextAfterId: rows.length > page.length ? page.at(-1)!.id : null,
     };
   });
@@ -235,7 +236,7 @@ export async function decideFieldReview(
     if (IDENTITY_FIELDS.includes(review.field) && input.comment === undefined) {
       throw invalid('comment_required', 'Say why: a legal name or birth date is changed with a reason.');
     }
-    const rec = await loadPatient(tx, review.recordId, true);
+    const rec = await loadPatient(tx, scope.team.teamId, review.recordId, true);
     if (!rec) throw notFound('review');
     const current = fieldState(rec, review.field);
     // Versions only: the reviewer re-reads the chart through the audited GET.
@@ -320,7 +321,7 @@ export async function decideFieldReview(
         ...(input.comment ? { commentSha256: await sha256Hex(input.comment) } : {}),
       },
     });
-    const [view] = await reviewViews(tx, [{ ...review, status: 'decided' }]);
+    const [view] = await reviewViews(tx, scope.team.teamId, [{ ...review, status: 'decided' }]);
     return view!;
   });
 }

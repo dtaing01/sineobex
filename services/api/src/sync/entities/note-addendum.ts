@@ -57,9 +57,9 @@ export const noteAddendumRules: EntityRules<Value> = {
   async applyCreate(ctx, v) {
     const { tx, actor, change: c } = ctx;
     // Both exist: apply.ts checked them as the create's parents.
-    const visit = (await loadEncounter(tx, v.encounterId, false))!;
+    const visit = (await loadEncounter(tx, actor.teamId, v.encounterId, false))!;
     if (v.noteId !== null) {
-      const note = (await noteRules.load(tx, v.noteId, false))!;
+      const note = (await noteRules.load(tx, actor.teamId, v.noteId, false))!;
       if (note.attributes.encounterId !== visit.id) {
         return rejected('stale_reference', { problem: 'encounter_note_missing' });
       }
@@ -102,12 +102,12 @@ export const noteAddendumRules: EntityRules<Value> = {
   fieldClass: () => null,
   fieldSchema: () => null,
 
-  async load(tx, id) {
+  async load(tx, teamId, id) {
     const rows = await tx<AddendumRow[]>`
       select a.id, a.team_id, a.encounter_id, a.note_id, a.text, a.written_at, a.clock_verified, a.author_user_id,
              a.author_name, a.author_credential, a.created_at, e.patient_id
       from sineobex.note_addenda a join sineobex.encounters e on e.id = a.encounter_id
-      where a.id = ${id}`;
+      where a.team_id = ${teamId} and a.id = ${id}`;
     const r = rows[0];
     if (!r) return null;
     return {

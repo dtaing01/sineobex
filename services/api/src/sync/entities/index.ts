@@ -48,8 +48,9 @@ export function rulesFor(entity: string): EntityRules | null {
 export const takesTeamLock = (c: SyncChangeInput): boolean => rulesFor(c.entity)?.takesTeamLock(c) ?? false;
 
 /**
- * The first of [parents] the team doesn't have, in any status (merged included). Row-level
- * security hides another team's records, so a parent there is missing here too.
+ * The first of [parents] the team doesn't have, in any status (merged included). Every read names
+ * the team, a load included, so a parent in another team is missing here too, row-level security
+ * the second line (D5, D146).
  */
 export async function missingParent(tx: Tx, teamId: string, parents: ParentRef[]): Promise<ParentRef | null> {
   for (const p of parents) {
@@ -60,7 +61,7 @@ export async function missingParent(tx: Tx, teamId: string, parents: ParentRef[]
           ? await tx`select 1 from sineobex.encounters where team_id = ${teamId} and id = ${p.id}`
           : p.entity === 'problem'
             ? await tx`select 1 from sineobex.problems where team_id = ${teamId} and id = ${p.id}`
-            : (await RULES[p.entity].load(tx, p.id, false))
+            : (await RULES[p.entity].load(tx, teamId, p.id, false))
               ? [1]
               : [];
     if (rows.length === 0) return p;

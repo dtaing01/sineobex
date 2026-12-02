@@ -213,7 +213,7 @@ export async function secondAct<W>(
       await audit({ action: 'access.denied', details: { permission: 'encounters.chart', route } });
       return { refused: forbidden() };
     }
-    const visit = await loadEncounter(tx, encounterId, false);
+    const visit = await loadEncounter(tx, scope.team.teamId, encounterId, false);
     if (!visit || visit.teamId !== scope.team.teamId) throw notFound('encounter');
 
     const refused = new Map<ActRefusal, string[]>();
@@ -223,7 +223,7 @@ export async function secondAct<W>(
     const unreadable: string[] = [];
     const acts: { n: ActNote; effect: W; contentHash: string }[] = [];
     for (const { noteId, contentHash } of input.notes) {
-      const note = await noteRules.load(tx, noteId, true);
+      const note = await noteRules.load(tx, visit.teamId, noteId, true);
       if (!note || note.teamId !== visit.teamId || note.attributes.encounterId !== visit.id) {
         refuse('not_waiting', noteId);
         continue;
@@ -244,7 +244,7 @@ export async function secondAct<W>(
     const named = new Set(input.notes.map((n) => n.noteId));
     for (const noteId of await act.waiting(tx, visit)) {
       if (named.has(noteId)) continue;
-      const note = await noteRules.load(tx, noteId, false);
+      const note = await noteRules.load(tx, visit.teamId, noteId, false);
       if (!note) continue;
       if (!refusalOf(act.effect(now, await actNote(tx, now, visit, note), true)))
         refuse('content_changed', noteId);

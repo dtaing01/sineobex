@@ -54,11 +54,11 @@ export const consentRules: EntityRules<Value> = {
   fieldClass: () => null,
   fieldSchema: () => null,
 
-  async load(tx, id) {
+  async load(tx, teamId, id) {
     const rows = await tx<ConsentRow[]>`
       select id, team_id, patient_id, kind, decision, method, script_version, language, reason, recorded_by,
              recorded_at, created_at
-      from sineobex.patient_consents where id = ${id}`;
+      from sineobex.patient_consents where team_id = ${teamId} and id = ${id}`;
     const r = rows[0];
     if (!r) return null;
     return {

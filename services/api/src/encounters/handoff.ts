@@ -156,7 +156,7 @@ export async function exportHandoff(
   timeZone?: string,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const outcome = await scope.tx(async (tx, audit) => {
-    const visit = await loadEncounter(tx, encounterId, false);
+    const visit = await loadEncounter(tx, scope.team.teamId, encounterId, false);
     if (!visit || visit.teamId !== scope.team.teamId) throw notFound('encounter');
 
     const rows = await tx<{ id: string }[]>`
@@ -167,7 +167,7 @@ export async function exportHandoff(
     // The notes in the file, each with `seen` what EMS is sent of it.
     const reads: (NoteRead & { type: ResolvedNoteType })[] = [];
     for (const { id } of rows) {
-      const note = await noteRules.load(tx, id, false);
+      const note = await noteRules.load(tx, visit.teamId, id, false);
       if (!note) continue;
       // Whether it is the Red flags note is asked of the note, not of what the reader may see.
       let redFlags = false;

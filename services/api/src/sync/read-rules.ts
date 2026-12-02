@@ -148,7 +148,7 @@ export async function readsRecord(
   if (!readsEntity(permissions, record.entity)) return false;
   if (record.entity === 'problem') return !sensitiveHidden(permissions, record);
   if (record.entity === 'problem_note') {
-    const problem = await RULES.problem.load(tx, record.attributes.problemId as string, false);
+    const problem = await RULES.problem.load(tx, record.teamId, record.attributes.problemId as string, false);
     return !sensitiveHidden(permissions, problem);
   }
   if (record.entity === 'patient_flag_change')

@@ -292,9 +292,9 @@ export const flagChangeRules: EntityRules<Value> = {
   fieldClass: (field) => (field === 'enteredInError' ? 'set_once' : null),
   fieldSchema: (field) => (field === 'enteredInError' ? Retraction : null),
 
-  async load(tx, id, lock) {
+  async load(tx, teamId, id, lock) {
     const rows = await tx<FlagChangeRow[]>`
-      select ${flagChangeColumns(tx)} from sineobex.patient_flag_changes f where f.id = ${id}
+      select ${flagChangeColumns(tx)} from sineobex.patient_flag_changes f where f.team_id = ${teamId} and f.id = ${id}
       ${lock ? tx`for no key update` : tx``}`;
     const r = rows[0];
     return r ? flagChangeRecord(r, await flagHead(tx, r.teamId, r.flagId)) : null;

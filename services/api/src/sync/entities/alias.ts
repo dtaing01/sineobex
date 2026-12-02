@@ -68,11 +68,11 @@ export const aliasRules: EntityRules<Value> = {
   fieldClass: (field) => (field === 'removal' ? 'set_once' : null),
   fieldSchema: (field) => patientFieldSchema('patient_alias', field),
 
-  async load(tx, id, lock) {
+  async load(tx, teamId, id, lock) {
     const rows = await tx<AliasRow[]>`
       select id, team_id, patient_id, alias, status, removed_reason, author_user_id, version, field_versions,
              field_meta, created_at, updated_at
-      from sineobex.patient_aliases where id = ${id}
+      from sineobex.patient_aliases where team_id = ${teamId} and id = ${id}
       ${lock ? tx`for no key update` : tx``}`;
     const r = rows[0];
     if (!r) return null;

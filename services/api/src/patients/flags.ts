@@ -154,7 +154,7 @@ export async function markFlagChangeInError(
     const patient = patientId.toLowerCase();
     const group = (await canonicalOf(tx, [patient])).get(patient);
     if (!group) throw notFound('patient');
-    const rec = await flagChangeRules.load(tx, changeId.toLowerCase(), true);
+    const rec = await flagChangeRules.load(tx, scope.team.teamId, changeId.toLowerCase(), true);
     const of =
       rec?.teamId === scope.team.teamId
         ? (await canonicalOf(tx, [rec.patientId!])).get(rec.patientId!)

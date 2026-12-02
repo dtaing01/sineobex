@@ -155,9 +155,9 @@ export async function queueRows(tx: Tx, scope: TeamScope, which: QueueName): Pro
   const shown: { row: WaitingRow; n: ActNote; canAct: boolean; heldBecause?: HeldBecause }[] = [];
   for (const row of waiting) {
     if (!visits.has(row.encounterId))
-      visits.set(row.encounterId, await loadEncounter(tx, row.encounterId, false));
+      visits.set(row.encounterId, await loadEncounter(tx, teamId, row.encounterId, false));
     const visit = visits.get(row.encounterId);
-    const note = await noteRules.load(tx, row.id, false);
+    const note = await noteRules.load(tx, teamId, row.id, false);
     if (!visit || !note) continue;
     const n = await actNote(tx, scope, visit, note);
     // As the visit read: a note the caller may not read, or with no definition to read it by, is absent.

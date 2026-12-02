@@ -261,7 +261,7 @@ export async function assignNote(
         await audit({ action: 'access.denied', details: { permission: 'team.manage_users', route } });
         return { refused: forbidden() };
       }
-      const loaded = await noteRules.load(tx, noteId, true);
+      const loaded = await noteRules.load(tx, teamId, noteId, true);
       // A note the caller may not read is not found, as its assignees route answers, so no answer
       // tells its state (6.4 rule 5; review finding PAC-3); asking for it is logged (D98 as amended).
       const read = loaded?.teamId === teamId ? await noteAsRead(tx, now, loaded) : null;
@@ -270,7 +270,7 @@ export async function assignNote(
         return { refused: notFound('note') };
       }
       const { note } = read;
-      const visit = await loadEncounter(tx, note.attributes.encounterId as string, false);
+      const visit = await loadEncounter(tx, teamId, note.attributes.encounterId as string, false);
       if (!visit) throw notFound('note');
 
       const assigned = await assignedNote(tx, visit, read);
@@ -315,7 +315,7 @@ export async function assignNote(
  * the note and its patient, in the request's transaction. The answer stays 404, telling nothing.
  */
 async function cannotRead(tx: Tx, audit: AuditFn, note: StoredRecord, route: string) {
-  const visit = await loadEncounter(tx, note.attributes.encounterId as string, false);
+  const visit = await loadEncounter(tx, note.teamId, note.attributes.encounterId as string, false);
   await audit({
     action: 'access.denied',
     entity: 'encounter_note',
@@ -345,14 +345,14 @@ export async function noteAssignees(
   const outcome = await scope.tx(
     async (tx, audit): Promise<{ answer: NoteAssigneesValue } | { refused: ApiError }> => {
       const teamId = scope.team.teamId;
-      const loaded = await noteRules.load(tx, noteId, false);
+      const loaded = await noteRules.load(tx, teamId, noteId, false);
       const read = loaded?.teamId === teamId ? await noteAsRead(tx, scope, loaded) : null;
       if (!read) {
         if (loaded?.teamId === teamId) await cannotRead(tx, audit, loaded, route);
         return { refused: notFound('note') };
       }
       const { note } = read;
-      const visit = await loadEncounter(tx, note.attributes.encounterId as string, false);
+      const visit = await loadEncounter(tx, teamId, note.attributes.encounterId as string, false);
       if (!visit) throw notFound('note');
       const assigned = await assignedNote(tx, visit, read);
       if (assigned.actingAuthorActive) throw conflict('author_active', MESSAGES.author_active);

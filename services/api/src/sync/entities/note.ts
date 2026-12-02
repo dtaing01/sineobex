@@ -113,7 +113,7 @@ export const noteRules: EntityRules<Value> = {
   parentsOfSet: () => [],
 
   async applyCreate(ctx, value) {
-    const encounter = await loadEncounter(ctx.tx, value.encounterId, false);
+    const encounter = await loadEncounter(ctx.tx, ctx.actor.teamId, value.encounterId, false);
     if (!encounter) return rejected('stale_reference', { problem: 'encounter_missing' });
     const type = await noteType(ctx, value);
     const medical = type !== undefined && isMedicalType(type);
@@ -160,20 +160,20 @@ export const noteRules: EntityRules<Value> = {
   keptInstead: lateChange,
   writeAction: (field) => (field === 'status' ? 'note.reopened' : null),
 
-  async load(tx, id, lock) {
+  async load(tx, teamId, id, lock) {
     const rows = lock
       ? await tx<NoteRow[]>`
           select n.*, e.patient_id, u.display_name as acting_author_name, ${madeAt(tx)} as made_at
           from sineobex.encounter_notes n
           join sineobex.encounters e on e.id = n.encounter_id
           join sineobex.users u on u.id = coalesce(n.assigned_user_id, n.author_user_id)
-          where n.id = ${id} for no key update of n`
+          where n.team_id = ${teamId} and n.id = ${id} for no key update of n`
       : await tx<NoteRow[]>`
           select n.*, e.patient_id, u.display_name as acting_author_name, ${madeAt(tx)} as made_at
           from sineobex.encounter_notes n
           join sineobex.encounters e on e.id = n.encounter_id
           join sineobex.users u on u.id = coalesce(n.assigned_user_id, n.author_user_id)
-          where n.id = ${id}`;
+          where n.team_id = ${teamId} and n.id = ${id}`;
     const r = rows[0];
     if (!r) return null;
     const values: Record<string, unknown> = { status: r.status };

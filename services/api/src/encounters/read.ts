@@ -353,7 +353,7 @@ export async function visitAsRead(
   encounterId: string,
   source: ReadSource,
 ): Promise<VisitReadValue | null> {
-  const visit = await loadEncounter(tx, encounterId, false);
+  const visit = await loadEncounter(tx, scope.team.teamId, encounterId, false);
   if (!visit || visit.teamId !== scope.team.teamId) return null;
   const permissions = scope.team.permissions;
   const hideMedical = medicalHidden(permissions, visit.values.kind);
@@ -396,7 +396,7 @@ export async function visitAsRead(
   const reads: (NoteRead & { type: ResolvedNoteType })[] = [];
   let hasHandoff = false;
   for (const { id } of noteRows) {
-    const read = await noteAsRead(tx, scope, await noteRules.load(tx, id, false));
+    const read = await noteAsRead(tx, scope, await noteRules.load(tx, visit.teamId, id, false));
     if (!read || read.type === undefined) continue;
     const typed = read as NoteRead & { type: ResolvedNoteType };
     // Asked of every Red flags note the reader reads, as the export asks it (handoff.ts).
@@ -624,7 +624,7 @@ async function recordsMadeAt(
     order by at, id`;
   const out: { entity: AnyRecordEntityName; record: StoredRecord }[] = [];
   for (const r of rows) {
-    const record = await RULES[r.entity].load(tx, r.id, false);
+    const record = await RULES[r.entity].load(tx, visit.teamId, r.id, false);
     if (record) out.push({ entity: r.entity, record });
   }
   return out;

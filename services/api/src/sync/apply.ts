@@ -246,7 +246,7 @@ export async function resultFromReceipt(
   sender: Sender,
 ): Promise<SyncResultValue> {
   const current = async (recordId: string) => {
-    const record = await rulesFor(r.entity)?.load(tx, recordId, false);
+    const record = await rulesFor(r.entity)?.load(tx, sender.teamId, recordId, false);
     if (!record || !r.field) return NOTHING_SHOWN;
     const shown = await fieldForAnswer(tx, sender, record, r.field);
     await logSentBack(audit, record, r.changeId, r.field, shown);
@@ -287,10 +287,15 @@ export async function resultFromReceipt(
 }
 
 /** The record whose field an answer carries: a redirected change's survivor, or its own. */
-async function onRecord(tx: Tx, change: SyncChangeInput, outcome: Outcome): Promise<StoredRecord | null> {
+async function onRecord(
+  tx: Tx,
+  teamId: string,
+  change: SyncChangeInput,
+  outcome: Outcome,
+): Promise<StoredRecord | null> {
   const details = 'details' in outcome ? outcome.details : undefined;
   const on = typeof details?.redirectedTo === 'string' ? details.redirectedTo : change.recordId;
-  return (await rulesFor(change.entity)?.load(tx, on, false)) ?? null;
+  return (await rulesFor(change.entity)?.load(tx, teamId, on, false)) ?? null;
 }
 
 /**
@@ -322,7 +327,9 @@ export async function applyChange(
   // What the answer carries of the field goes as the sender may see it (fieldForAnswer), and names
   // the record's patient when it is a conflict (PA-1).
   const sentBack =
-    'server' in decided && decided.server && change.field ? await onRecord(tx, change, decided) : null;
+    'server' in decided && decided.server && change.field
+      ? await onRecord(tx, actor.teamId, change, decided)
+      : null;
   const outcome: Outcome =
     sentBack && 'server' in decided && decided.server
       ? { ...decided, server: await fieldForAnswer(tx, actor, sentBack, change.field!) }
@@ -527,7 +534,7 @@ async function decide(
   // It is held for a reviewer who may read both instead, as a hidden note answer is (lifecycle 6.4
   // rule 5; the coordinator's decision on review finding VS-1). A conflict writes nothing.
   if (actor.holdForReview && outcome.status === 'conflict' && c.field) {
-    const on = await onRecord(tx, c, outcome);
+    const on = await onRecord(tx, actor.teamId, c, outcome);
     if (!on || showsNothing(await fieldForAnswer(tx, actor, on, c.field)))
       return hold(tx, audit, actor, c, hash, 'permission');
   }
@@ -661,7 +668,7 @@ async function set(ctx: ChangeContext, rules: EntityRules): Promise<Outcome> {
   const problem = rules.valueProblem?.('set', field, value, today(actor));
   if (problem) return invalid(problem);
 
-  const named = await rules.load(tx, c.recordId, true);
+  const named = await rules.load(tx, actor.teamId, c.recordId, true);
   if (!named) return rejected('stale_reference', { problem: 'record_missing' });
   const missing = await missingParent(tx, actor.teamId, rules.parentsOfSet(field, value));
   if (missing) return rejected('stale_reference', { problem: missingProblem(missing) });

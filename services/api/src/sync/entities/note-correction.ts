@@ -101,14 +101,14 @@ export const noteCorrectionRules: EntityRules<Value> = {
   fieldClass: () => null,
   fieldSchema: () => null,
 
-  async load(tx, id) {
+  async load(tx, teamId, id) {
     const rows = await tx<CorrectionRow[]>`
       select c.id, c.team_id, c.note_id, c.changes, c.outcome, c.reason, c.requested_by_patient, c.corrector_user_id,
              c.corrector_name, c.corrector_credential, c.claimed_credential, c.corrected_at, c.clock_verified, c.created_at, e.patient_id
       from sineobex.note_corrections c
       join sineobex.encounter_notes n on n.team_id = c.team_id and n.id = c.note_id
       join sineobex.encounters e on e.id = n.encounter_id
-      where c.id = ${id}`;
+      where c.team_id = ${teamId} and c.id = ${id}`;
     const r = rows[0];
     if (!r) return null;
     return {
@@ -171,7 +171,7 @@ async function applyCorrection(ctx: ChangeContext, v: Value): Promise<Outcome> {
   const other = await signoffOfOther(tx, v.signoffId, v.noteId, null);
   if (other) return other;
 
-  const note = (await noteRules.load(tx, v.noteId, true))!;
+  const note = (await noteRules.load(tx, actor.teamId, v.noteId, true))!;
   const unread = await unreadableBySender(ctx, note);
   if (unread) return unread;
   const under = await correctorOf(ctx, v, note);

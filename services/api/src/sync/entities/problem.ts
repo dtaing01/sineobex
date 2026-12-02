@@ -76,14 +76,19 @@ interface ProblemRow {
   updatedAt: Date;
 }
 
-export async function loadProblem(tx: Tx, id: string, lock: boolean): Promise<StoredRecord | null> {
+export async function loadProblem(
+  tx: Tx,
+  teamId: string,
+  id: string,
+  lock: boolean,
+): Promise<StoredRecord | null> {
   const rows = await tx<ProblemRow[]>`
     select id, team_id, patient_id, title, code_system, code, code_display, sensitive, status,
            status_encounter_id, status_changed_at, status_checked_at, recurrence_of, resolved_in_error_of,
            reversal_request, merged_into, error_reason, error_at, source, created_encounter_id,
            onset_date::text as onset_date, author_user_id, version, field_versions, field_meta, created_at,
            updated_at
-    from sineobex.problems where id = ${id}
+    from sineobex.problems where team_id = ${teamId} and id = ${id}
     ${lock ? tx`for no key update` : tx``}`;
   const r = rows[0];
   if (!r) return null;
@@ -264,7 +269,7 @@ export const problemRules: EntityRules<Value> = {
     if (field !== 'status' || !rec.internal.mergedInto) return null;
     let to = rec;
     for (let hops = 0; to.internal.mergedInto && hops < 20; hops++) {
-      to = (await loadProblem(tx, to.internal.mergedInto as string, true))!;
+      to = (await loadProblem(tx, rec.teamId, to.internal.mergedInto as string, true))!;
     }
     return { to, details: { redirectedTo: to.id } };
   },

@@ -30,14 +30,19 @@ const MATCHED_FIELDS = new Set(['preferredName', 'legalName', 'birth']);
  * charts.ts), so the phone sees one shape whichever route a record comes through. `lock` takes the
  * row FOR NO KEY UPDATE, as merges do (D32).
  */
-export async function loadPatient(tx: Tx, id: string, lock: boolean): Promise<StoredRecord | null> {
+export async function loadPatient(
+  tx: Tx,
+  teamId: string,
+  id: string,
+  lock: boolean,
+): Promise<StoredRecord | null> {
   const rows = await tx<PatientRow[]>`
     select id, team_id, status, merged_into, canonical_id, preferred_name, legal_given_name,
            legal_family_name, visual_descriptor, birth_precision, to_char(birth_date, 'YYYY-MM-DD') as birth_date,
            birth_year, living_situation, living_situation_other, usual_area, preferred_language, allergy_screen,
            id_card_choice, last_seen_at, registered_at, clock_verified, author_user_id, created_device_id,
            field_versions, field_meta, version, created_at, updated_at
-    from sineobex.patients where id = ${id}
+    from sineobex.patients where team_id = ${teamId} and id = ${id}
     ${lock ? tx`for no key update` : tx``}`;
   const r = rows[0];
   if (!r) return null;
@@ -204,7 +209,7 @@ export const patientRules: EntityRules<PatientCreateValue> = {
 
   async redirect(tx, rec) {
     if (rec.status !== 'merged') return null;
-    const to = await loadPatient(tx, rec.internal.canonicalId as string, true);
+    const to = await loadPatient(tx, rec.teamId, rec.internal.canonicalId as string, true);
     const [merge] = await tx<{ id: string }[]>`
       select id from sineobex.patient_merges
       where team_id = ${rec.teamId} and merged_id = ${rec.id} and undone_at is null`;

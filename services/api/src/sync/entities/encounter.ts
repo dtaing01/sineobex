@@ -207,10 +207,15 @@ async function kindSet(s: SetContext): Promise<Outcome> {
  * after the other, while a problem or allergy naming it (whose foreign key check takes FOR KEY
  * SHARE under the team lock) never waits on a change that will wait for that lock in turn.
  */
-export async function loadEncounter(tx: Tx, id: string, lock: boolean): Promise<StoredRecord | null> {
-  const rows = lock
-    ? await tx<EncounterRow[]>`select * from sineobex.encounters where id = ${id} for no key update`
-    : await tx<EncounterRow[]>`select * from sineobex.encounters where id = ${id}`;
+export async function loadEncounter(
+  tx: Tx,
+  teamId: string,
+  id: string,
+  lock: boolean,
+): Promise<StoredRecord | null> {
+  const rows = await tx<EncounterRow[]>`
+    select * from sineobex.encounters where team_id = ${teamId} and id = ${id}
+    ${lock ? tx`for no key update` : tx``}`;
   const r = rows[0];
   if (!r) return null;
   return {

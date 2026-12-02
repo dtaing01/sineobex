@@ -829,8 +829,12 @@ export interface EntityRules<C = unknown> {
   applyCreate(ctx: ChangeContext, value: C): Promise<Outcome>;
   fieldClass(field: string): FieldClass | null;
   fieldSchema(field: string): z.ZodType | null;
-  /** `lock` takes the row FOR NO KEY UPDATE, so two changes to one record apply one after the other. */
-  load(tx: Tx, id: string, lock: boolean): Promise<StoredRecord | null>;
+  /**
+   * The team's record with this ID, or null. Another team's is no record of this one: every load
+   * names its team in its own SQL, so row-level security stays the second line (D5, D146). `lock`
+   * takes the row FOR NO KEY UPDATE, so two changes to one record apply one after the other.
+   */
+  load(tx: Tx, teamId: string, id: string, lock: boolean): Promise<StoredRecord | null>;
   /** Writes one field and its version; returns the record's new version. */
   write(
     tx: Tx,

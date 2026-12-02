@@ -54,7 +54,7 @@ interface AllergyRow {
  */
 async function clearNoKnownAllergies(ctx: ChangeContext, patientId: string): Promise<void> {
   const { tx, actor, change: c } = ctx;
-  const patient = await loadPatient(tx, (await groupOf(tx, patientId))!, true);
+  const patient = await loadPatient(tx, actor.teamId, (await groupOf(tx, patientId))!, true);
   if (!patient || patient.values.allergyScreen !== 'none_known') return;
   const version = (patient.fieldVersions.allergyScreen ?? 0) + 1;
   const meta = { by: actor.authorId, at: when(c).toISOString(), changeId: c.changeId };
@@ -133,12 +133,12 @@ export const allergyRules: EntityRules<Value> = {
   fieldClass: (field) => (field === 'enteredInError' ? 'set_once' : null),
   fieldSchema: (field) => patientFieldSchema('patient_allergy', field),
 
-  async load(tx, id, lock) {
+  async load(tx, teamId, id, lock) {
     const rows = await tx<AllergyRow[]>`
       select id, team_id, patient_id, substance, category, reaction, severity, encounter_id, status,
              error_reason, recorded_at, author_user_id, version, field_versions, field_meta, created_at,
              updated_at
-      from sineobex.patient_allergies where id = ${id}
+      from sineobex.patient_allergies where team_id = ${teamId} and id = ${id}
       ${lock ? tx`for no key update` : tx``}`;
     const r = rows[0];
     if (!r) return null;

@@ -82,12 +82,12 @@ export const idLinkRules: EntityRules<Value> = {
   fieldClass: () => null,
   fieldSchema: () => null,
 
-  async load(tx, id) {
+  async load(tx, teamId, id) {
     // Never the token: a snapshot is not where a card's link is copied from (design 10.2).
     const rows = await tx<LinkRow[]>`
       select id, team_id, patient_id, status, reason, replaces_link_id, effective_at, made_offline, issued_by,
              received_at
-      from sineobex.patient_id_links where id = ${id}`;
+      from sineobex.patient_id_links where team_id = ${teamId} and id = ${id}`;
     const r = rows[0];
     if (!r) return null;
     return {

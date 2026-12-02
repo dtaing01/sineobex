@@ -79,7 +79,7 @@ export const noteSignoffRules: EntityRules<Value> = {
   fieldClass: () => null,
   fieldSchema: () => null,
 
-  async load(tx, id) {
+  async load(tx, teamId, id) {
     const rows = await tx<SignoffRow[]>`
       select s.id, s.team_id, s.note_id, s.act, s.effect, s.content_hash, s.signer_user_id, s.signer_name,
              s.signer_credential, s.claimed_credential, s.needs_attestation, s.statement_version, s.signed_at, s.clock_verified,
@@ -87,7 +87,7 @@ export const noteSignoffRules: EntityRules<Value> = {
       from sineobex.note_signoffs s
       join sineobex.encounter_notes n on n.team_id = s.team_id and n.id = s.note_id
       join sineobex.encounters e on e.id = n.encounter_id
-      where s.id = ${id}`;
+      where s.team_id = ${teamId} and s.id = ${id}`;
     const r = rows[0];
     if (!r) return null;
     return {
@@ -128,7 +128,7 @@ export const noteSignoffRules: EntityRules<Value> = {
 /** Lifecycle 4.6, steps 1 to 8. The note exists: apply.ts checked it as the create's parent. */
 async function applySignoff(ctx: ChangeContext, v: Value): Promise<Outcome> {
   const { tx, actor, change: c } = ctx;
-  const note = (await noteRules.load(tx, v.noteId, true))!;
+  const note = (await noteRules.load(tx, actor.teamId, v.noteId, true))!;
   const medicalNote = note.internal.medical === true;
   // A sender who does not act as the author changes nothing (effect none) whatever their credential,
   // as a reopen and a correction from them do: not_author answers before the gate (4.1; RD-8).
@@ -137,7 +137,7 @@ async function applySignoff(ctx: ChangeContext, v: Value): Promise<Outcome> {
     (actor.authorId === actingAuthor(note) ? await medicalGate(ctx, medicalNote) : null);
   if (gated) return gated;
 
-  const visit = (await loadEncounter(tx, note.attributes.encounterId as string, false))!;
+  const visit = (await loadEncounter(tx, actor.teamId, note.attributes.encounterId as string, false))!;
   // A phase 2 note has no type to hash it by, and the phone can make no sign-off of one.
   const definition = await noteTypeOf(tx, note);
   if (!definition) throw new DefinitionError();

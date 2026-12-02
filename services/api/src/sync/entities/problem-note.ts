@@ -61,12 +61,12 @@ export const problemNoteRules: EntityRules<Value> = {
   fieldClass: () => null,
   fieldSchema: () => null,
 
-  async load(tx, id) {
+  async load(tx, teamId, id) {
     const rows = await tx<NoteRow[]>`
       select n.id, n.team_id, n.problem_id, n.text, n.encounter_id, n.written_at, n.author_user_id,
              n.created_at, pr.patient_id
       from sineobex.problem_notes n join sineobex.problems pr on pr.id = n.problem_id
-      where n.id = ${id}`;
+      where n.team_id = ${teamId} and n.id = ${id}`;
     const r = rows[0];
     if (!r) return null;
     return {

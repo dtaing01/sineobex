@@ -82,7 +82,7 @@ export const referralRules: EntityRules<Value> = {
   fieldClass: (field) => (field === 'enteredInError' ? 'set_once' : null),
   fieldSchema: (field) => (field === 'enteredInError' ? Retraction : null),
 
-  async load(tx, id, lock) {
+  async load(tx, teamId, id, lock) {
     // Who recorded it, by their name now: a referral keeps no name of its own, so it is named as a
     // note names who acts as its author (D108), where an addendum keeps its author's then (unit L6).
     const rows = await tx<ReferralRow[]>`
@@ -90,7 +90,7 @@ export const referralRules: EntityRules<Value> = {
              r.encounter_id, r.status, r.error_reason, r.recorded_at, r.clock_verified, r.author_user_id,
              u.display_name as author_name, r.version, r.field_versions, r.field_meta, r.created_at, r.updated_at
       from sineobex.referrals r join sineobex.users u on u.id = r.author_user_id
-      where r.id = ${id}
+      where r.team_id = ${teamId} and r.id = ${id}
       ${lock ? tx`for no key update of r` : tx``}`;
     const r = rows[0];
     if (!r) return null;

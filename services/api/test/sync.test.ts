@@ -2,18 +2,29 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TeamScope } from '../src/auth/context.ts';
 import { ApiError } from '../src/lib/errors.ts';
+import type * as Corrections from '../src/patients/corrections.ts';
+import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
 import { listDevices, MAX_PENDING_PER_PERSON } from '../src/sync/devices.ts';
+import { RULES } from '../src/sync/entities/index.ts';
+import { push as pushOnBypass } from '../src/sync/push.ts';
 import { MAX_NOTE_FIELDS } from '../src/sync/records.ts';
-import { decideQuarantine, listQuarantine, QUARANTINE_PAGE_SIZE } from '../src/sync/review.ts';
+import { decideQuarantine, fetchRecords, listQuarantine, QUARANTINE_PAGE_SIZE } from '../src/sync/review.ts';
+import type { AnyRecordEntityName } from '../src/sync/schemas.ts';
 import { bypassRowSecurity, type Bypass } from './bypass-scope.ts';
 import { createHarness, type Harness } from './harness.ts';
 import { createPatient } from './patient-fixtures.ts';
+import { platformIds } from './presets-fixtures.ts';
 import {
   addMember,
   call,
+  clinician,
+  createProblem,
   FakePhone,
+  finishNote,
   handOver,
+  heldHash,
+  noteOn,
   push,
   register,
   removedPhone,
@@ -24,6 +35,10 @@ import {
   setupTeam,
   TEST_MEDICAL,
   TEST_NOTE,
+  TEST_NOTE_TYPES,
+  visitOf,
+  type Clinician,
+  type HeldNote,
   type Team,
 } from './sync-fixtures.ts';
 
@@ -2379,6 +2394,260 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       const listed = await listDevices(scope);
       expect(listed.map((d) => d.id)).toEqual([ours.phone.deviceId]);
       expect(listed.map((d) => d.user.userId)).toEqual([oursStaff]);
+    });
+  });
+
+  // Phase 6's first unit (I0-sweep; plan risk 13; D5, D146): every load by id names its team in its
+  // own SQL, and so does every other read and write by id that left the team to row-level security
+  // alone. On a connection that bypasses it, another team's record is not loaded, fetched,
+  // flag-checked or wiped: each case here fails with the team taken out of the SQL it covers.
+  describe('the API’s own team filter, on a connection that bypasses row-level security', () => {
+    let ours: Awaited<ReturnType<typeof secondTeam>>;
+    let theirs: Awaited<ReturnType<typeof secondTeam>>;
+    let bypass: Bypass;
+    /** Our Program Admin, and our member whose phone pushes. */
+    let admin: TeamScope;
+    let staff: TeamScope;
+    /** Their clinician, and the note they finished. */
+    let tess: Clinician;
+    let theirNote: HeldNote;
+    /** Their chart: one record of every synced entity. */
+    const chart = {} as Record<AnyRecordEntityName, string>;
+    /**
+     * The patient routes' handlers, imported once the harness has loaded the app. Imported first, a
+     * patient handler would load the entity registry before the patient's own rules (sync/entities/
+     * patient.ts reaches the registry through patients/charts.ts), and the registry would hold none.
+     */
+    let corrections: typeof Corrections;
+
+    /** Their team's rows a request of ours could change, each table's as one digest. */
+    const THEIR_TABLES = [
+      'patients',
+      'patient_aliases',
+      'patient_allergies',
+      'encounters',
+      'encounter_notes',
+      'note_signoffs',
+      'note_corrections',
+      'problems',
+      'field_history',
+      'devices',
+      'audit_events',
+    ];
+    const theirRows = () =>
+      h.scratch.owner.unsafe(
+        THEIR_TABLES.map(
+          (t) => `select '${t}' as t, md5(coalesce(string_agg(x::text, ',' order by x::text), '')) as rows
+                  from sineobex.${t} x where team_id = $1`,
+        ).join(' union all '),
+        [theirs.teamId],
+      );
+    const lastEvent = async () =>
+      (
+        await h.scratch.owner<
+          { last: string }[]
+        >`select coalesce(max(id), 0)::text as last from sineobex.audit_events`
+      )[0]!.last;
+    const ourEvents = async (since: string) =>
+      h.scratch.owner<{ action: string }[]>`
+        select action from sineobex.audit_events where team_id = ${ours.teamId} and id > ${since}::bigint order by id`;
+    /** What a call that is refused threw, or that it went through. */
+    const refusal = (call: Promise<unknown>) =>
+      call.then(
+        () => 'went through',
+        (e: unknown) => (e instanceof ApiError ? [e.status, e.code] : e),
+      );
+
+    beforeAll(async () => {
+      ours = await secondTeam(h, 'Lakeside (demo)', 'lakeside');
+      theirs = await secondTeam(h, 'Northgate (demo)', 'northgate');
+      tess = await clinician(h, theirs, 'northgate-tess@example.com', 'Tess (demo)', 'attending');
+      const patient = await createPatient(h, theirs.teamId, tess.id, {
+        preferredName: 'Demo Wren',
+        aliases: ['Demo Robin'],
+        allergies: [{ substance: 'Demo: penicillin' }],
+      });
+      const visit = await visitOf(tess, patient.id);
+      theirNote = await noteOn(tess, visit, TEST_NOTE_TYPES[0]!, { 'care.plan': 'Demo: water and socks' });
+      const signoff = await finishNote(tess, theirNote, 'complete', 'completed');
+      const problem = await createProblem(h, theirs.teamId, patient.id, tess.id);
+      const flagId = (await platformIds(h, theirs.teamId))['flag.high']!;
+      const made = [
+        await tess.phone.change({
+          entity: 'note_addendum',
+          op: 'create',
+          value: {
+            encounterId: visit.encounterId,
+            noteId: theirNote.noteId,
+            text: 'Demo: called back',
+            signoffId: null,
+          },
+        }),
+        await tess.phone.change({
+          entity: 'note_correction',
+          op: 'create',
+          value: {
+            noteId: theirNote.noteId,
+            changes: [
+              { field: 'data.care.plan', newValue: 'Demo: water, socks and a blanket', baseVersion: 1 },
+            ],
+            reason: 'Demo: the wrong field was picked',
+            requestedByPatient: false,
+            declined: false,
+            claimedCredential: null,
+            signoffId: null,
+          },
+        }),
+        await tess.phone.change({
+          entity: 'problem_note',
+          op: 'create',
+          value: { problemId: problem, text: 'Demo: dressing changed' },
+        }),
+        await tess.phone.change({
+          entity: 'referral',
+          op: 'create',
+          value: {
+            patientId: patient.id,
+            referredOn: '2026-10-20',
+            details: 'Demo: dental clinic on Main St',
+            encounterId: visit.encounterId,
+          },
+        }),
+        await tess.phone.change({
+          entity: 'id_link',
+          op: 'create',
+          value: {
+            patientId: patient.id,
+            token: newIdLinkToken(),
+            replacesLinkId: null,
+            reason: 'first_card',
+          },
+        }),
+        await tess.phone.change({
+          entity: 'patient_flag_change',
+          op: 'create',
+          value: { patientId: patient.id, flagId, action: 'set', reason: 'Demo: missed two follow-ups' },
+        }),
+      ];
+      expect((await tess.send(...made)).map((r) => r.status)).toEqual(made.map(() => 'accepted'));
+      const [addendum, correction, problemNote, referral, link, flagChange] = made.map((c) => c.recordId);
+      Object.assign(chart, {
+        patient: patient.id,
+        patient_alias: patient.aliasIds[0]!,
+        patient_allergy: patient.allergyIds[0]!,
+        patient_consent: patient.consentIds[0]!,
+        encounter: visit.encounterId,
+        encounter_note: theirNote.noteId,
+        note_signoff: signoff.recordId,
+        note_addendum: addendum!,
+        note_correction: correction!,
+        problem,
+        problem_note: problemNote!,
+        referral: referral!,
+        id_link: link!,
+        patient_flag_change: flagChange!,
+      });
+      corrections = await import('../src/patients/corrections.ts');
+      bypass = bypassRowSecurity(h);
+      admin = await bypass.scope(ours.teamId, 'lakeside-admin@example.com');
+      staff = await bypass.scope(ours.teamId, 'lakeside-staff@example.com');
+    });
+    afterAll(() => bypass.end());
+
+    it.each(Object.keys(RULES) as AnyRecordEntityName[])(
+      'loads another team’s %s as no record of the team’s, locked or not',
+      async (entity) => {
+        const load = (teamId: string, lock: boolean) =>
+          bypass.db.tx({ teamId: ours.teamId }, (tx) => RULES[entity].load(tx, teamId, chart[entity], lock));
+        expect(await load(ours.teamId, false)).toBeNull();
+        expect(await load(ours.teamId, true)).toBeNull();
+        // Their own team's load finds it: the team is what leaves it out.
+        expect((await load(theirs.teamId, false))?.id).toBe(chart[entity]);
+      },
+    );
+
+    it('a push changes nothing of another team’s chart: a set of their record, and a sign-off of their note, are stale references', async () => {
+      const before = await theirRows();
+      const set = await ours.phone.change({
+        entity: 'encounter',
+        recordId: chart.encounter,
+        op: 'set',
+        field: 'summary',
+        value: 'Demo: not ours to write',
+        baseVersion: 1,
+      });
+      // A create whose parent is their note: the parent check dispatches to the note's load.
+      const signoff = await ours.phone.change({
+        entity: 'note_signoff',
+        op: 'create',
+        value: {
+          noteId: chart.encounter_note,
+          act: 'complete',
+          contentHash: await heldHash(theirNote),
+          claimedCredential: null,
+          statementVersion: 'complete-2026-11',
+        },
+      });
+      const answer = await pushOnBypass(staff, {
+        deviceId: ours.phone.deviceId,
+        clock: { deviceTime: h.clock.now.toISOString() },
+        unsynced: { counts: {} },
+        changes: [set, signoff],
+      });
+      expect(
+        answer.results.map((r) => [r.status, r.status === 'rejected' && r.reason, r.details?.problem]),
+      ).toEqual([
+        ['rejected', 'stale_reference', 'record_missing'],
+        ['rejected', 'stale_reference', 'encounter_note_missing'],
+      ]);
+      expect(await theirRows()).toEqual(before);
+    });
+
+    it('the records read fetches none of another team’s records: each is missing, and nothing is logged', async () => {
+      const since = await lastEvent();
+      const refs = (Object.keys(RULES) as AnyRecordEntityName[]).map((entity) => ({
+        entity,
+        id: chart[entity],
+      }));
+      const read = await fetchRecords(admin, refs);
+      expect(read.records).toEqual([]);
+      expect(read.missing).toEqual(refs);
+      expect(await ourEvents(since)).toEqual([]);
+    });
+
+    it('the review queue reads a held change naming another team’s note as one naming no note: listed, its value hidden', async () => {
+      const [item] = await h.scratch.owner<{ id: string }[]>`
+        insert into sineobex.quarantine_items
+          (team_id, device_id, user_id, change_id, entity, record_id, op, field, value, value_hash, details,
+           device_time, reason)
+        select ${ours.teamId}, d.id, d.user_id, gen_random_uuid(), 'encounter_note', ${chart.encounter_note}, 'set',
+               'data.care.plan', '"Demo: held for review"'::jsonb, 'Demo: no hash', '{}'::jsonb, now(), 'permission'
+        from sineobex.devices d where d.id = ${ours.phone.deviceId}
+        returning id`;
+      const page = await listQuarantine(admin, { status: 'pending' });
+      expect(page.items.find((i) => i.id === item!.id)).toMatchObject({
+        field: null,
+        value: null,
+        hidden: true,
+      });
+    });
+
+    it('an identity correction finds no patient of another team: 404, their chart as it was', async () => {
+      const before = await theirRows();
+      const since = await lastEvent();
+      const outcome = await refusal(
+        corrections.correctIdentity(admin, chart.patient, {
+          field: 'legalName',
+          value: { given: 'Demo', family: 'Notours' },
+          baseVersion: 1,
+          reason: 'Demo: not ours to correct',
+          requestedByPatient: false,
+          outcome: 'corrected',
+        }),
+      );
+      expect(outcome).toEqual([404, 'not_found']);
+      expect(await theirRows()).toEqual(before);
+      expect(await ourEvents(since)).toEqual([]);
     });
   });
 });

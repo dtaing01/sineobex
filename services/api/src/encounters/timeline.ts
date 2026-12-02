@@ -122,7 +122,7 @@ async function groupReferrals(tx: Tx, scope: TeamScope, canonicalId: string) {
     order by r.recorded_at, r.id`;
   const out = [];
   for (const { id } of rows) {
-    const record = await RULES.referral.load(tx, id, false);
+    const record = await RULES.referral.load(tx, scope.team.teamId, id, false);
     if (record) out.push(snapshot(record));
   }
   return out;

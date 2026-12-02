@@ -35,9 +35,9 @@ export async function correctIdentity(
 ): Promise<PatientChartValue> {
   return scope.tx(async (tx, audit) => {
     await lockTeamWrites(tx, scope.team.teamId);
-    const named = await loadPatient(tx, patientId, false);
+    const named = await loadPatient(tx, scope.team.teamId, patientId, false);
     if (!named) throw notFound('patient');
-    const rec = await loadPatient(tx, groupIdOf(named), true);
+    const rec = await loadPatient(tx, scope.team.teamId, groupIdOf(named), true);
     if (!rec) throw notFound('patient');
     const field = input.field;
     const current = fieldState(rec, field);

@@ -273,7 +273,7 @@ async function shownChange(
   const uuid = (x: unknown) => (typeof x === 'string' && UUID.test(x) ? x : null);
   switch (r.entity) {
     case 'encounter':
-      return r.field === 'summary' && !readsMedical(scope) && (await medicalVisit(tx, r.recordId))
+      return r.field === 'summary' && !readsMedical(scope) && (await medicalVisit(tx, scope, r.recordId))
         ? null
         : shown;
     case 'encounter_note':
@@ -287,7 +287,7 @@ async function shownChange(
       if (r.entity === 'problem' && r.op === 'create') return sensitiveProblem(v) ? null : shown;
       // A set of a problem, or a note on one: the problem as it is, or its create held here.
       const problemId = r.entity === 'problem' ? r.recordId : uuid(v.problemId);
-      const problem = problemId ? await RULES.problem.load(tx, problemId, false) : null;
+      const problem = problemId ? await RULES.problem.load(tx, scope.team.teamId, problemId, false) : null;
       return problem && !sensitiveHidden(scope.team.permissions, problem) ? shown : null;
     }
     case 'patient_flag_change': {
@@ -313,8 +313,8 @@ const readsMedical = (scope: TeamScope) => mayViewProblems(scope.team.permission
  * asks of it. A visit not on the chart, its create still held, or one the value does not name, is
  * read as Medical: its kind cannot be told from the chart.
  */
-async function medicalVisit(tx: Tx, encounterId: string | null): Promise<boolean> {
-  const visit = encounterId ? await RULES.encounter.load(tx, encounterId, false) : null;
+async function medicalVisit(tx: Tx, scope: TeamScope, encounterId: string | null): Promise<boolean> {
+  const visit = encounterId ? await RULES.encounter.load(tx, scope.team.teamId, encounterId, false) : null;
   return visit === null || visit.values.kind === 'medical';
 }
 
@@ -357,9 +357,9 @@ async function noteChangeShown(
     }
     // An addendum to the visit itself is read with the visit: with its summary, on a Medical one.
     if (r.entity === 'note_addendum' && v.noteId === null)
-      return readsMedical(scope) || !(await medicalVisit(tx, uuid(v.encounterId)));
+      return readsMedical(scope) || !(await medicalVisit(tx, scope, uuid(v.encounterId)));
     const noteId = r.entity === 'encounter_note' ? r.recordId : uuid(v.noteId);
-    const note = noteId ? await noteRules.load(tx, noteId, false) : null;
+    const note = noteId ? await noteRules.load(tx, scope.team.teamId, noteId, false) : null;
     if (!note) return false;
     const type = await noteTypeOf(tx, note);
     if (type === undefined) return true;
@@ -758,8 +758,9 @@ export async function decideQuarantine(
 /**
  * The server's copy of records a phone holds open, with every field's version. The route has
  * checked each entity's read rule; what the reader may not see is reported missing, like a record
- * the team lacks, or left out of the record. Each read is logged, a patient-side one as a view of
- * that patient.
+ * the team lacks, or left out of the record. Each record is loaded by the team's own SQL, so another
+ * team's is one the team lacks (D146). Each read is logged, a patient-side one as a view of that
+ * patient.
  */
 export async function fetchRecords(scope: TeamScope, refs: { entity: AnyRecordEntityName; id: string }[]) {
   return scope.tx(async (tx, audit) => {
@@ -769,7 +770,7 @@ export async function fetchRecords(scope: TeamScope, refs: { entity: AnyRecordEn
     let checkDays: number | undefined;
     for (const ref of refs) {
       const rules = RULES[ref.entity];
-      const record = await rules.load(tx, ref.id, false);
+      const record = await rules.load(tx, scope.team.teamId, ref.id, false);
       const shown = record && (await asRead(record));
       if (!shown) {
         missing.push(ref);
@@ -813,7 +814,12 @@ export async function fetchRecords(scope: TeamScope, refs: { entity: AnyRecordEn
           const note = await noteOf(record);
           const read = await noteRead(note);
           if (!read) return null;
-          const visit = await RULES.encounter.load(tx, note!.attributes.encounterId as string, false);
+          const visit = await RULES.encounter.load(
+            tx,
+            scope.team.teamId,
+            note!.attributes.encounterId as string,
+            false,
+          );
           return signoffHashShown(
             read,
             record.authorUserId,
@@ -837,7 +843,12 @@ export async function fetchRecords(scope: TeamScope, refs: { entity: AnyRecordEn
         case 'note_addendum': {
           // An addendum to the visit itself is read with the visit: with its summary, on a Medical one.
           if (record.attributes.noteId !== null) return (await noteRead(await noteOf(record))) && record;
-          const visit = await RULES.encounter.load(tx, record.attributes.encounterId as string, false);
+          const visit = await RULES.encounter.load(
+            tx,
+            scope.team.teamId,
+            record.attributes.encounterId as string,
+            false,
+          );
           return visit && !summaryHidden(visit) ? record : null;
         }
         case 'note_correction': {
@@ -896,14 +907,14 @@ export async function fetchRecords(scope: TeamScope, refs: { entity: AnyRecordEn
         select id from sineobex.encounter_notes where team_id = ${visit.teamId} and encounter_id = ${visit.id}`;
       const shown = [];
       for (const { id } of rows) {
-        const read = await noteRead(await noteRules.load(tx, id, false));
+        const read = await noteRead(await noteRules.load(tx, scope.team.teamId, id, false));
         if (read) shown.push(statusNote(read));
       }
       return shown;
     }
 
     function noteOf(record: StoredRecord) {
-      return noteRules.load(tx, record.attributes.noteId as string, false);
+      return noteRules.load(tx, scope.team.teamId, record.attributes.noteId as string, false);
     }
 
     /**
