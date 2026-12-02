@@ -132,11 +132,29 @@ interface Receipt {
   details: Record<string, unknown> | null;
 }
 
+/**
+ * The receipt of the change being applied, in whichever team holds it: a change ID is the key across
+ * teams, and a reused one must be refused, so each caller checks the receipt is the sender's own
+ * (their person and phone, or changeOwners) before it reads anything else of it.
+ */
 export async function findReceipt(tx: Tx, changeId: string): Promise<Receipt | null> {
   const rows = await tx<Receipt[]>`
     select change_id, user_id, device_id, entity, record_id, field, value_hash, status,
            server_version, reason, details
     from sineobex.sync_changes where change_id = ${changeId}`;
+  return rows[0] ?? null;
+}
+
+/**
+ * The receipt of an earlier change a change names (follows, conflictOf), in the team alone: what
+ * another team holds under that ID is no change of this team's, whoever sent it (D5, review finding
+ * RA-2).
+ */
+async function teamReceipt(tx: Tx, teamId: string, changeId: string): Promise<Receipt | null> {
+  const rows = await tx<Receipt[]>`
+    select change_id, user_id, device_id, entity, record_id, field, value_hash, status,
+           server_version, reason, details
+    from sineobex.sync_changes where team_id = ${teamId} and change_id = ${changeId}`;
   return rows[0] ?? null;
 }
 
@@ -707,7 +725,7 @@ async function answersConflictOn(
   survivorId: string,
 ): Promise<boolean> {
   if (!c.conflictOf) return false;
-  const shown = await findReceipt(tx, c.conflictOf);
+  const shown = await teamReceipt(tx, actor.teamId, c.conflictOf);
   return (
     shown !== null &&
     shown.status === 'conflict' &&
@@ -737,7 +755,7 @@ async function followsCurrent(
   if (!c.follows) return false;
   const meta = record.fieldMeta[field];
   if (meta?.changeId === c.follows && meta.by === actor.authorId) return true;
-  const prev = await findReceipt(tx, c.follows);
+  const prev = await teamReceipt(tx, actor.teamId, c.follows);
   return (
     prev !== null &&
     prev.status === 'accepted' &&

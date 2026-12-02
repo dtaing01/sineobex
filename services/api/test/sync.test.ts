@@ -2770,6 +2770,109 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       expect(await logged(admin)).toEqual([null, null, null, ourPatient]);
     });
 
+    describe('a receipt another change names is one of the team’s own', () => {
+      let taylor: string;
+      let guardedStaff: TeamScope;
+      /** A receipt of our member's on their phone on the other team, inserted as the push would store it. */
+      const theirReceipt = async (r: {
+        entity: string;
+        recordId: string;
+        field: string;
+        status: 'accepted' | 'conflict';
+        serverVersion: number;
+        details: Record<string, unknown>;
+      }) => {
+        const id = randomUUID();
+        await h.scratch.owner`
+          insert into sineobex.sync_changes
+            (change_id, team_id, device_id, user_id, device_seq, entity, record_id, op, field, value_hash,
+             base_version, device_time, status, server_version, details)
+          values (${id}, ${theirs.teamId}, ${theirPhoneOfOurs.deviceId}, ${taylor}, 1, ${r.entity}, ${r.recordId},
+                  'set', ${r.field}, ${'0'.repeat(64)}, 0, now(), ${r.status}, ${r.serverVersion},
+                  ${h.scratch.owner.json(r.details as never)})`;
+        return id;
+      };
+      const pushed = (sender: TeamScope, change: Change) =>
+        pushOnBypass(sender, {
+          deviceId: ours.phone.deviceId,
+          clock: { deviceTime: h.clock.now.toISOString() },
+          unsynced: { counts: {} },
+          changes: [change],
+        });
+
+      beforeAll(async () => {
+        taylor = staff.principal.userId;
+        // The API's own connection, under the policies: every answer below is the one it gives.
+        guardedStaff = new TeamScope({ ...staff.deps, db: h.db }, staff.principal, staff.team, staff.meta);
+      });
+
+      it('a set following a change the other team holds is no set that saw our value', async () => {
+        const stale = async (sender: TeamScope) => {
+          const patient = (await createPatient(h, ours.teamId, taylor, { preferredName: 'Demo Ash' })).id;
+          // Accepted there, under our patient's ID (another entity's record of theirs), at our version.
+          const followed = await theirReceipt({
+            entity: 'patient_alias',
+            recordId: patient,
+            field: 'preferredName',
+            status: 'accepted',
+            serverVersion: 1,
+            details: {},
+          });
+          const set = await ours.phone.change({
+            entity: 'patient',
+            recordId: patient,
+            op: 'set',
+            field: 'preferredName',
+            value: 'Demo Ash Lake',
+            baseVersion: 0,
+            follows: followed,
+          });
+          const answer = await pushed(sender, set);
+          const [row] = await h.scratch.owner<{ name: string }[]>`
+            select preferred_name as name from sineobex.patients where id = ${patient}`;
+          return [answer.results[0]!.status, answer.results[0]!.details?.outcome, row!.name];
+        };
+        expect(await stale(guardedStaff)).toEqual(['accepted', 'kept_both', 'Demo Ash']);
+        expect(await stale(staff)).toEqual(['accepted', 'kept_both', 'Demo Ash']);
+      });
+
+      it('an answer to a conflict the other team holds is no answer to one that showed our survivor', async () => {
+        const answered = async (sender: TeamScope) => {
+          // Our merged entry, whose survivor is Ongoing.
+          const survivor = await createProblem(h, ours.teamId, ourPatient, taylor, {
+            statuses: ['new', 'ongoing'],
+          });
+          const merged = await createProblem(h, ours.teamId, ourPatient, taylor);
+          await h.scratch.owner`update sineobex.problems set merged_into = ${survivor} where id = ${merged}`;
+          // A conflict there that showed our survivor, as the problem card's would.
+          const shown = await theirReceipt({
+            entity: 'problem',
+            recordId: merged,
+            field: 'status',
+            status: 'conflict',
+            serverVersion: 2,
+            details: { redirectedTo: survivor },
+          });
+          const answer = await ours.phone.change({
+            entity: 'problem',
+            recordId: merged,
+            op: 'set',
+            field: 'status',
+            value: { status: 'resolved', encounterId: null },
+            baseVersion: 2,
+            conflictOf: shown,
+            resolution: 'replace',
+          });
+          const result = (await pushed(sender, answer)).results[0]!;
+          const [row] = await h.scratch.owner<{ status: string }[]>`
+            select status from sineobex.problems where id = ${survivor}`;
+          return [result.status, row!.status];
+        };
+        expect(await answered(guardedStaff)).toEqual(['conflict', 'ongoing']);
+        expect(await answered(staff)).toEqual(['conflict', 'ongoing']);
+      });
+    });
+
     it('a flag’s change id is checked against the team’s own changes: one another team holds is no change of ours', async () => {
       const before = await theirRows();
       const since = await lastEvent();
@@ -2907,9 +3010,9 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       it('a cursor naming another team’s review reads as one the team never had: an empty page', async () => {
         const page = await fieldReviews.listFieldReviews(admin, { status: 'open', afterId: theirReview });
         expect([page.reviews, page.nextAfterId]).toEqual([[], null]);
-        // The team's own review is on its first page.
+        // The team's own review is on its first page (other cases here open reviews of their own).
         const first = await fieldReviews.listFieldReviews(admin, { status: 'open' });
-        expect(first.reviews.map((r) => r.id)).toEqual([ourReview]);
+        expect(first.reviews.map((r) => r.id)).toContain(ourReview);
       });
     });
 
