@@ -221,6 +221,25 @@ describe('0026 the patient of a held change names the team', () => {
       answer(theirs.team, probes(theirProbes)),
       answer(ours.team, crossed),
     ]);
+  /** The answers under the policies, before 0026 and after. */
+  const expected = () => [
+    named(ourProbes),
+    none(theirProbes),
+    named(theirProbes),
+    [ours.patient, ours.patient, null],
+  ];
+  /** On a connection no policy binds: none of theirs from ours, and each team's own named as it was. */
+  const expectOnlyTheTeams = async () => {
+    const [ourAnswers, theirsFromOurs, theirsInTheirs, crossedAnswers] = await everything(unbound);
+    // Each answer on its own line, so a branch that reads another team's row names itself.
+    expect(probes(theirProbes).map((p, i) => [p[0], theirsFromOurs![i]])).toEqual(
+      probes(theirProbes).map((p) => [p[0], null]),
+    );
+    expect(crossedAnswers).toEqual([ours.patient, ours.patient, null]);
+    // The team, not the connection, leaves them out: each team's own are named as they were.
+    expect(ourAnswers).toEqual(named(ourProbes));
+    expect(theirsInTheirs).toEqual(named(theirProbes));
+  };
 
   beforeAll(async () => {
     // Every migration before 0026, then two teams' charts, each with a record or a held create behind
@@ -261,29 +280,30 @@ describe('0026 the patient of a held change names the team', () => {
   });
 
   it('gives every answer it gave before, under the policies', async () => {
-    const expected = [
-      named(ourProbes),
-      none(theirProbes),
-      named(theirProbes),
-      [ours.patient, ours.patient, null],
-    ];
-    expect(before).toEqual(expected);
-    expect(await everything(asApi)).toEqual(expected);
+    expect(before).toEqual(expected());
+    expect(await everything(asApi)).toEqual(expected());
   });
 
-  it('names only the team’s own records and held creates on a connection no policy binds', async () => {
-    const [ourAnswers, theirsFromOurs, theirsInTheirs, crossedAnswers] = await everything(unbound);
-    // Each answer on its own line, so a branch that reads another team's row names itself.
-    expect(probes(theirProbes).map((p, i) => [p[0], theirsFromOurs![i]])).toEqual(
-      probes(theirProbes).map((p) => [p[0], null]),
-    );
-    expect(crossedAnswers).toEqual([ours.patient, ours.patient, null]);
-    // The team, not the connection, leaves them out: each team's own are named as they were.
-    expect(ourAnswers).toEqual(named(ourProbes));
-    expect(theirsInTheirs).toEqual(named(theirProbes));
-  });
+  it('names only the team’s own records and held creates on a connection no policy binds', () =>
+    expectOnlyTheTeams());
 
-  it('names no patient in a transaction with no team', async () => {
+  it('reads no record in a transaction with no team', async () => {
     expect(await unbound('', probes(ourProbes))).toEqual(none(ourProbes));
+    // What it names without reading: a patient change's own record, and the patient a value names.
+    const unread: Probe[] = [
+      ['patient', ours.patient, 'x'],
+      ['patient_alias', randomUUID(), { patientId: ours.other }],
+    ];
+    expect(await unbound('', unread)).toEqual([ours.patient, ours.other]);
+  });
+
+  // Each migration that adds a synced entity replaces the function (this phase's orders, and phases 7
+  // to 10's), so the body copied forward is whichever replaced it last. It keeps every answer and
+  // every team condition: a body copied from before 0026 fails here (the wave's second review, F-1).
+  // Last, as it migrates the database on; a later entity's probes go here, its tables being newer.
+  it('keeps both in the newest body, whichever migration replaced it last', async () => {
+    await migrate(db.owner);
+    expect(await everything(asApi)).toEqual(expected());
+    await expectOnlyTheTeams();
   });
 });
