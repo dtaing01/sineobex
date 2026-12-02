@@ -471,10 +471,15 @@ void main() {
 
       testWidgets('with a touch, nothing is ringed', (tester) async {
         await pumpPage(tester, run, const Controls());
-        await tester.tap(find.byType(OutlinedButton));
+        // A touch anywhere turns the ring off, though the focus stays where the keyboard left it.
+        await tabTo(tester, find.byType(OutlinedButton));
+        final button = FocusManager.instance.primaryFocus;
+        await tester.tapAt(tester.getCenter(find.text('Demo: controls')));
         await tester.pumpAndSettle();
         expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+        expect(FocusManager.instance.primaryFocus, same(button));
         expect(ringPainter(tester), paintsNothing);
+        // A field touched has the focus, and neither it nor the root draws a ring.
         await tester.tap(find.byType(TextField));
         await tester.pumpAndSettle();
         expect(FocusManager.instance.primaryFocus?.context?.widget, isA<Focus>());
@@ -784,6 +789,7 @@ void main() {
       final h = AppHarness(theme: run.theme);
       await tester.pumpWidget(h.build());
       await tester.pumpAndSettle();
+      expect(find.byKey(FocusRing.ringKey), findsOneWidget);
       final ringColor = FieldColors.of(run.theme).focusRing;
       final email = find.widgetWithText(TextField, 'Email');
       await tabTo(tester, email);
