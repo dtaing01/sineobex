@@ -2444,17 +2444,24 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       'patients',
       'patient_aliases',
       'patient_allergies',
+      'patient_consents',
       'encounters',
       'encounter_notes',
       'note_signoffs',
       'note_corrections',
+      'note_addenda',
       'problems',
+      'problem_notes',
       'patient_corrections',
+      'patient_flag_changes',
+      'referrals',
       'field_history',
       'field_reviews',
       'patient_id_links',
       'devices',
       'user_notices',
+      'quarantine_items',
+      'sync_changes',
       'audit_events',
     ];
     const theirRows = () =>
@@ -3222,6 +3229,48 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         });
         expect(await answers(louScope, lou.phone, addendum)).toEqual([['accepted', false, undefined]]);
         expect(await theirRows()).toEqual(before);
+      });
+
+      it('another team’s held sign-off under an addendum’s sign-off ID decides nothing of ours', async () => {
+        /** A held sign-off create under [id], of [team]'s, in [status]. */
+        const heldSignoff = async (team: 'ours' | 'theirs', id: string, status: 'rejected' | 'pending') => {
+          const [teamId, who, phone] =
+            team === 'ours'
+              ? [ours.teamId, lou.id, lou.phone.deviceId]
+              : [theirs.teamId, tess.id, theirs.phone.deviceId];
+          const decided = status === 'rejected';
+          await h.scratch.owner`
+            insert into sineobex.quarantine_items
+              (team_id, device_id, user_id, change_id, entity, record_id, op, value, value_hash, details, device_time,
+               reason, status, decided_by, decided_at, decision_reason)
+            values (${teamId}, ${phone}, ${who}, gen_random_uuid(), 'note_signoff', ${id}, 'create', '{}'::jsonb,
+                    'Demo: no hash', '{}'::jsonb, now(), 'permission', ${status}, ${decided ? who : null},
+                    ${decided ? h.clock.now : null}, ${decided ? 'Demo: rejected in review' : null})`;
+        };
+        const addendumNaming = (signoffId: string) =>
+          lou.phone.change({
+            entity: 'note_addendum',
+            op: 'create',
+            value: {
+              encounterId: louNote.encounterId,
+              noteId: louNote.noteId,
+              text: 'Demo: called back',
+              signoffId,
+            },
+          });
+        // Only their reviewer rejected it: we never had it, so the addendum names a sign-off we lack.
+        const rejectedThere = randomUUID();
+        await heldSignoff('theirs', rejectedThere, 'rejected');
+        // Our reviewer rejected it; theirs still waits under the same ID: ours is what counts.
+        const pendingThere = randomUUID();
+        await heldSignoff('ours', pendingThere, 'rejected');
+        await heldSignoff('theirs', pendingThere, 'pending');
+        expect(await answers(louScope, lou.phone, await addendumNaming(rejectedThere))).toEqual([
+          ['rejected', 'stale_reference', 'note_signoff_missing'],
+        ]);
+        expect(await answers(louScope, lou.phone, await addendumNaming(pendingThere))).toEqual([
+          ['accepted', false, undefined],
+        ]);
       });
     });
   });
