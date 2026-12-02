@@ -9,7 +9,14 @@ import { listDevices, MAX_PENDING_PER_PERSON, registerDevice, requestWipe } from
 import { RULES } from '../src/sync/entities/index.ts';
 import { push as pushOnBypass } from '../src/sync/push.ts';
 import { MAX_NOTE_FIELDS } from '../src/sync/records.ts';
-import { decideQuarantine, fetchRecords, listQuarantine, QUARANTINE_PAGE_SIZE } from '../src/sync/review.ts';
+import {
+  decideQuarantine,
+  fetchRecords,
+  listNotices,
+  listQuarantine,
+  markNoticeRead,
+  QUARANTINE_PAGE_SIZE,
+} from '../src/sync/review.ts';
 import type { AnyRecordEntityName } from '../src/sync/schemas.ts';
 import { bypassRowSecurity, type Bypass } from './bypass-scope.ts';
 import { createHarness, type Harness } from './harness.ts';
@@ -2436,6 +2443,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       'problems',
       'field_history',
       'devices',
+      'user_notices',
       'audit_events',
     ];
     const theirRows = () =>
@@ -2718,6 +2726,22 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         }),
       );
       expect(outcome).toEqual([409, 'device_exists']);
+      expect(await theirRows()).toEqual(before);
+    });
+
+    it('a person on two teams lists and marks read only the team’s own notices', async () => {
+      const [notice] = await h.scratch.owner<{ id: string }[]>`
+        insert into sineobex.user_notices (team_id, user_id, kind, entity, record_id, note_id)
+        select ${theirs.teamId}, id, 'note_assigned', 'encounter_note', ${chart.encounter_note}, ${chart.encounter_note}
+        from sineobex.users where email = 'lakeside-staff@example.com'
+        returning id`;
+      const ourNotices = await h.scratch.owner<{ id: string }[]>`
+        select n.id from sineobex.user_notices n join sineobex.users u on u.id = n.user_id
+        where n.team_id = ${ours.teamId} and u.email = 'lakeside-staff@example.com'
+        order by n.created_at desc`;
+      expect((await listNotices(staff)).map((n) => n.id)).toEqual(ourNotices.map((n) => n.id));
+      const before = await theirRows();
+      expect(await refusal(markNoticeRead(staff, notice!.id))).toEqual([404, 'not_found']);
       expect(await theirRows()).toEqual(before);
     });
   });

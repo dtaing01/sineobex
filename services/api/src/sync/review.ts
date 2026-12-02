@@ -990,6 +990,10 @@ function onlyAnswers(note: StoredRecord, shown: Record<string, unknown>): Stored
   };
 }
 
+/**
+ * The person's notices on this team, newest first. A notice names a record of its team, so one on
+ * another of their teams is read there: each read and write names the team (D146).
+ */
 export async function listNotices(scope: TeamScope) {
   const rows = await scope.tx(
     (tx) => tx<
@@ -1005,7 +1009,7 @@ export async function listNotices(scope: TeamScope) {
       }[]
     >`
       select id, kind, entity, record_id, note_id, patient_id, created_at, read_at from sineobex.user_notices
-      where user_id = ${scope.principal.userId}
+      where team_id = ${scope.team.teamId} and user_id = ${scope.principal.userId}
       order by created_at desc limit 100`,
   );
   return rows.map((r) => ({
@@ -1024,7 +1028,8 @@ export async function markNoticeRead(scope: TeamScope, noticeId: string) {
   const rows = await scope.tx(
     (tx) => tx`
       update sineobex.user_notices set read_at = coalesce(read_at, ${scope.deps.now()})
-      where id = ${noticeId} and user_id = ${scope.principal.userId} returning id`,
+      where team_id = ${scope.team.teamId} and id = ${noticeId} and user_id = ${scope.principal.userId}
+      returning id`,
   );
   if (rows.length === 0) throw notFound('notice');
   return { ok: true as const };
