@@ -389,7 +389,6 @@ class _RenderRing extends RenderBox {
       final shown = _moveRRect(outline, button.getTransformTo(this));
       rect = rect.intersect(shown.outerRect);
       if (rect.isEmpty) return null;
-      own = RRect.fromRectAndRadius(rect, Radius.zero);
       room.add(shown);
     }
 
