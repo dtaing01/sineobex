@@ -147,6 +147,19 @@ const _localEffectKey = 'localEffect';
 
 enum ChangeState { pending, rejected, conflict, superseded }
 
+/// An answer that confirms nothing and comes back the same at every push, so the change it answers is
+/// stuck (plan risk 16): it backs off on its own, and past [LocalStore.syncFaultAfter] pushes in a row
+/// it is a sync fault.
+enum StuckAnswer {
+  /// Accepted or held under a hash this phone never sent (D147): the server holds another value under
+  /// the change's ID.
+  otherHash,
+
+  /// A refusal of the hash this phone sent: the server reads the value differently from how this phone
+  /// wrote it (one value Dart's canonical JSON and TypeScript's write differently, say).
+  hashRefused,
+}
+
 /// The server's value for a field, as a conflict or a fetched record reports it.
 class ServerField {
   const ServerField({required this.value, required this.version, this.changedBy, this.changedAt});
@@ -216,7 +229,8 @@ class OutboxEntry {
     required this.server,
     this.patientId,
     this.lastAttemptAt,
-    this.otherHash = 0,
+    this.stuck = 0,
+    this.stuckOn,
     this.retryAt,
   });
 
@@ -250,9 +264,12 @@ class OutboxEntry {
   /// When it was last sent, on this phone's clock.
   final DateTime? lastAttemptAt;
 
-  /// How many pushes in a row answered it under a hash this phone never sent (plan risk 16): the
-  /// server holds something else under its ID. Any other answer sets it back to 0.
-  final int otherHash;
+  /// How many pushes in a row answered it in a way that confirms nothing and comes back the same at
+  /// every push (plan risk 16): it is stuck. Any other answer sets it back to 0.
+  final int stuck;
+
+  /// The kind of answer it last got while stuck; null when it isn't.
+  final StuckAnswer? stuckOn;
 
   /// When its own backoff after such an answer ends: until then it isn't sent, unless the person asks
   /// ("Sync now"). Null when it has none.
@@ -288,7 +305,11 @@ class OutboxEntry {
         : ServerField.fromJson(jsonDecode(r['server_json'] as String) as Map<String, Object?>),
     patientId: r['patient_id'] as String?,
     lastAttemptAt: _time(r['last_attempt_at'] as int?),
-    otherHash: r['other_hash'] as int,
+    stuck: r['stuck'] as int,
+    stuckOn: switch (r['stuck_on'] as String?) {
+      final String on => StuckAnswer.values.byName(on),
+      null => null,
+    },
     retryAt: _time(r['retry_at'] as int?),
   );
 
@@ -1801,11 +1822,13 @@ class LocalStore {
   /// names, allergies, consents, problems and ID link, a problem's notes, an encounter's notes, and
   /// a problem status naming an encounter), with everything on it in turn.
   ///
-  /// A change the server answered under another hash waits out its own backoff ([retryAt]), unless
-  /// [early] ("Sync now"), and nothing waits with it (plan risk 16, design 2.3): the server holds its
-  /// ID already, as a receipt or a held change, so sending it again is answered from what it stored
-  /// and writes nothing, and every check a later change meets there reads the database, not the
-  /// batch (the change a set follows, the records a change names, a held create).
+  /// A stuck change waits out its own backoff ([retryAt]), unless [early] ("Sync now"), and nothing
+  /// waits with it (plan risk 16, design 2.3). Answered under another hash, the server holds its ID
+  /// already, as a receipt or a held change, so sending it again is answered from what it stored and
+  /// writes nothing, and every check a later change meets there reads the database, not the batch (the
+  /// change a set follows, the records a change names, a held create). Refused for its hash, the server
+  /// holds none of it, and a later change it would have to wait for meets the same refusal of the
+  /// record that it met when both went in one batch, before either was stuck.
   List<OutboxEntry> sendable({int limit = 100, bool early = false}) =>
       _classify(early: early).sendable.take(limit).toList();
 
@@ -1867,18 +1890,20 @@ class LocalStore {
 
   int _count(String sql, [List<Object?> args = const []]) => _db.select(sql, args).first['n']! as int;
 
-  // PLAN-OPEN (TM-39): when does a change whose answer keeps naming another hash show in Needs
-  // attention (plan risk 16)? After three pushes in a row; it stays unconfirmed and is never let go of.
+  // PLAN-OPEN (TM-39): when does a stuck change, whose answer keeps naming another hash or refusing the
+  // one it sent, show in Needs attention (plan risk 16)? After three pushes in a row; it stays
+  // unconfirmed and is never let go of.
   static const syncFaultAfter = 3;
 
-  /// Sync faults (plan risk 16): changes the server answered under a hash this phone never sent
-  /// [syncFaultAfter] pushes in a row or more. Needs attention shows each, with whom to tell. Each is
-  /// still unconfirmed and stays in the outbox: it goes at its own backoff, is handed over at a
-  /// removal and kept by Log out anyway, and its stored receipt confirms it if the server ever names
-  /// its hash, when it leaves this list. Not in [needsAttention], which Complete and a visit's checks
-  /// read: nothing here is the person's to fix.
+  /// Sync faults (plan risk 16): changes stuck [syncFaultAfter] pushes in a row or more, answered under
+  /// a hash this phone never sent or refused for the one it sent. Needs attention shows each, with
+  /// whom to tell. Each is still unconfirmed and stays in the outbox: it goes at its own backoff, is
+  /// handed over at a removal and kept by Log out anyway, and leaves this list when an answer confirms
+  /// it (its stored receipt, once the server names its hash; the server's, once it reads the value as
+  /// this phone wrote it). Not in [needsAttention], which Complete and a visit's checks read: nothing
+  /// here is the person's to fix.
   List<OutboxEntry> syncFaults() => _db
-      .select("SELECT * FROM outbox WHERE state = 'pending' AND other_hash >= ? ORDER BY seq", [syncFaultAfter])
+      .select("SELECT * FROM outbox WHERE state = 'pending' AND stuck >= ? ORDER BY seq", [syncFaultAfter])
       .map(OutboxEntry.fromRow)
       .toList();
 
@@ -1947,18 +1972,17 @@ class LocalStore {
     }
   }
 
-  /// The server answered for [e] under a hash this phone never sent (D147): it holds something else
-  /// under the change's ID, a server fault that may repeat at every push (plan risk 16). The change
-  /// stays unconfirmed, one more push in a row is counted, and it goes again after [backoff], its own,
-  /// which nothing else waits out. Its stored receipt confirms it if the server ever names its hash.
-  void answeredUnderOtherHash(OutboxEntry e, {required Duration backoff}) => _db.execute(
-    "UPDATE outbox SET other_hash = other_hash + 1, retry_at = ? WHERE change_id = ? AND state = 'pending'",
-    [_nowMs + backoff.inMilliseconds, e.changeId],
+  /// The server's answer for [e] confirms nothing and comes back the same at every push ([on]), a
+  /// server fault (plan risk 16). The change stays unconfirmed, one more push in a row is counted with
+  /// the kind of answer, and it goes again after [backoff], its own, which nothing else waits out.
+  void answeredStuck(OutboxEntry e, StuckAnswer on, {required Duration backoff}) => _db.execute(
+    "UPDATE outbox SET stuck = stuck + 1, stuck_on = ?, retry_at = ? WHERE change_id = ? AND state = 'pending'",
+    [on.name, _nowMs + backoff.inMilliseconds, e.changeId],
   );
 
-  /// Any other answer for [e] ends its row of answers under another hash, and its own backoff.
-  void otherHashEnded(OutboxEntry e) =>
-      _db.execute('UPDATE outbox SET other_hash = 0, retry_at = NULL WHERE change_id = ?', [e.changeId]);
+  /// Any other answer for [e] ends its row of stuck answers, and its own backoff.
+  void stuckEnded(OutboxEntry e) =>
+      _db.execute('UPDATE outbox SET stuck = 0, stuck_on = NULL, retry_at = NULL WHERE change_id = ?', [e.changeId]);
 
   /// The server stored exactly this value. The entry is deleted (the server holds it now), and the
   /// field it set counts as confirmed unless a newer local change to it is still waiting.

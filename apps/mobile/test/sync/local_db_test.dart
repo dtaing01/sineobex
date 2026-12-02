@@ -247,15 +247,34 @@ void main() {
       expect(version(db.db), LocalDatabase.schemaVersion);
       final row = db.db.select('SELECT * FROM outbox').single;
       expect([row['change_id'], row['attempts'], row['last_attempt_at']], ['c1', 2, 5]);
-      expect([row['other_hash'], row['retry_at']], [0, null]);
+      expect([row['stuck'], row['stuck_on'], row['retry_at']], [0, null, null]);
+      final entry = OutboxEntry.fromRow(row);
+      expect([entry.stuck, entry.stuckOn, entry.retryAt], [0, null, null]);
     });
 
-    test('a new file is made with the count and the retry time', () {
+    test('a new file is made with the count, the kind of answer and the retry time', () {
       final db = LocalDatabase.open(path, key);
       addTearDown(db.close);
       final columns = outboxColumns(db.db);
-      expect(columns['other_hash'], ('INTEGER', 1, '0'));
+      expect(columns['stuck'], ('INTEGER', 1, '0'));
+      expect(columns['stuck_on'], ('TEXT', 0, null));
       expect(columns['retry_at'], ('INTEGER', 0, null));
+      expect(columns.keys, isNot(contains('other_hash')));
+    });
+
+    test('the kind of answer is one this app knows, or none', () {
+      final db = LocalDatabase.open(path, key);
+      addTearDown(db.close);
+      db.db.execute(
+        'INSERT INTO outbox (change_id, seq, entity, record_id, op, value_json, value_hash, base_version, '
+        "device_time, clock_verified, category, state, created_at) VALUES ('c1', 1, 'encounter', 'e1', "
+        "'create', '{}', 'h', 0, 0, 1, 'encounters', 'pending', 0)",
+      );
+      for (final on in StuckAnswer.values) {
+        db.db.execute('UPDATE outbox SET stuck = 1, stuck_on = ?', [on.name]);
+        expect(OutboxEntry.fromRow(db.db.select('SELECT * FROM outbox').single).stuckOn, on);
+      }
+      expect(() => db.db.execute("UPDATE outbox SET stuck_on = 'damaged'"), throwsA(isA<SqliteException>()));
     });
   });
 

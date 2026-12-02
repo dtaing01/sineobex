@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/sync/sync_labels.dart';
 import 'package:sineobex_field/patients/flags.dart' show NotAppliedFlagChange;
 import 'package:sineobex_field/sync/entities.dart';
+import 'package:sineobex_field/sync/local_store.dart' show StuckAnswer;
 
 /// Needs attention names a change by its kind of record and the unsynced summary by its category:
 /// a kind added to the registry without words would show "A record" or a raw key.
@@ -98,12 +99,19 @@ void main() {
     );
   });
 
-  // Plan risk 16 (row TM-39): a change the server keeps answering under a hash this phone never sent.
-  // Nothing on the phone fixes it: what happened, and whom to tell, as beside definition_error's.
-  test('a sync fault says what happened and whom to tell, and that the change stays', () {
+  // Plan risk 16 (row TM-39): a change the server keeps answering the same way, under a hash this phone
+  // never sent or refusing the one it sent (review A and B, question 1). Nothing on the phone fixes it:
+  // what happened, by the kind of answer, and whom to tell, as beside definition_error's.
+  test('a sync fault says what happened, by the kind of answer, whom to tell, and that the change stays', () {
     expect(
-      syncFaultLabel,
-      'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.',
+      {
+        for (final on in [...StuckAnswer.values, null]) on?.name: syncFaultLabel(on),
+      },
+      {
+        'otherHash': 'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.',
+        'hashRefused': 'The server can’t read this change the way this phone wrote it. Tell a Program Admin.',
+        null: 'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.',
+      },
     );
     expect(syncFaultKeptLine, 'It stays on this phone and keeps trying to sync.');
     expect(problemLabel('definition_error'), endsWith(' Tell a Program Admin.'));

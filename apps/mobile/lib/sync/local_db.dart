@@ -358,9 +358,12 @@ DELETE FROM kv WHERE substr(key, 1, 11) = 'flagChange.' OR substr(key, 1, 12) = 
 
 /// Phase 6 (plan risk 16, design 2.3), additive: a phase 5 file keeps every row, none counted.
 const _v5 = '''
--- A change whose answers name a hash this phone never sent: how many pushes in a row did so, and
--- when its own backoff ends (epoch milliseconds on this phone's clock). Any other answer for it sets
--- them back to 0 and NULL. In the row, so both outlast a restart and the new engine each unlock makes.
-ALTER TABLE outbox ADD COLUMN other_hash INTEGER NOT NULL DEFAULT 0;
+-- A stuck change, whose answer comes back the same at every push and confirms nothing: how many
+-- pushes in a row answered it so, the kind of answer it last got ('otherHash': accepted or held under
+-- a hash this phone never sent; 'hashRefused': a refusal of the hash it sent), and when its own backoff
+-- ends (epoch milliseconds on this phone's clock). Any other answer for it sets them back to 0, NULL
+-- and NULL. In the row, so they outlast a restart and the new engine each unlock makes.
+ALTER TABLE outbox ADD COLUMN stuck INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE outbox ADD COLUMN stuck_on TEXT CHECK (stuck_on IN ('otherHash', 'hashRefused'));
 ALTER TABLE outbox ADD COLUMN retry_at INTEGER;
 ''';

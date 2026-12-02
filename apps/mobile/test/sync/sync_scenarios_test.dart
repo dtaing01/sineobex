@@ -23,14 +23,12 @@ import 'uplink.dart';
 /// The test server behind a hand that names, in the next push's answers, a hash the phone never sent,
 /// once ([armed]): what a server holding another value under the change's ID would answer. For the
 /// changes in [keep] it names one at every push until they are taken out, as a server that goes on
-/// holding the other value does (plan risk 16). The changes in [mismatched] are answered with a
-/// refusal of the hash the phone sent, which names none. Each push's change IDs are written down.
+/// holding the other value does (plan risk 16). Each push's change IDs are written down.
 class _OtherHash implements ApiTransport {
   _OtherHash(this.inner);
   final ApiTransport inner;
   bool armed = false;
   final keep = <String>{};
-  final mismatched = <String>{};
 
   /// Answers given in place of the server's, by change ID (the change ID is added).
   final answers = <String, Map<String, Object?>>{};
@@ -46,7 +44,7 @@ class _OtherHash implements ApiTransport {
     sent.add([for (final c in changes.cast<Map<String, Object?>>()) c['changeId']! as String]);
     final once = armed;
     armed = false;
-    if (!once && keep.isEmpty && mismatched.isEmpty && answers.isEmpty) return answer;
+    if (!once && keep.isEmpty && answers.isEmpty) return answer;
     final copy = jsonDecode(jsonEncode(answer)) as Map<String, Object?>;
     final results = (copy['results']! as List<Object?>).cast<Map<String, Object?>>();
     for (final r in results) {
@@ -54,12 +52,7 @@ class _OtherHash implements ApiTransport {
     }
     copy['results'] = [
       for (final r in results)
-        if (answers[r['changeId']] case final given?)
-          {'changeId': r['changeId'], ...given}
-        else if (mismatched.contains(r['changeId']))
-          {'changeId': r['changeId'], 'status': 'rejected', 'reason': 'hash_mismatch'}
-        else
-          r,
+        if (answers[r['changeId']] case final given?) {'changeId': r['changeId'], ...given} else r,
     ];
     return copy;
   }
@@ -1031,7 +1024,7 @@ void main() {
   // that value's hash at every push, for good. The change backs off on its own, and what doesn't wait on
   // it goes at the controller's next tick: the engine's one backoff held every later change back for up
   // to ten minutes (phase 5's second verification, VR3, measured 180 s).
-  group('a change whose answers keep naming another hash', () {
+  group('a stuck change: its answers keep naming another hash, or refusing the one it sent', () {
     late _OtherHash link;
     late TestPhone p;
 
@@ -1063,14 +1056,23 @@ void main() {
     /// once its own backoff is over.
     Future<void> stuck(String changeId, int n) async {
       link.keep.add(changeId);
-      for (var i = p.store.entry(changeId)!.otherHash; i < n; i++) {
+      for (var i = p.store.entry(changeId)!.stuck; i < n; i++) {
         wait(SyncEngine.maxBackoff);
         await p.engine.syncAll();
       }
-      expect(p.store.entry(changeId)!.otherHash, n);
+      expect(p.store.entry(changeId)!.stuck, n);
     }
 
     String only() => p.store.outbox().single.changeId;
+
+    /// Each of the next [n] pushes once the engine's longest backoff is over: what a phone left alone
+    /// sends while the server goes on answering from what it holds.
+    Future<void> pushes(int n) async {
+      for (var i = 0; i < n; i++) {
+        wait(SyncEngine.maxBackoff);
+        expect(await p.engine.syncAll(), isA<SyncDone>());
+      }
+    }
 
     /// From [least] to [most], both included.
     Matcher between(Duration least, Duration most) => allOf(greaterThanOrEqualTo(least), lessThanOrEqualTo(most));
@@ -1083,7 +1085,7 @@ void main() {
       final done = await p.engine.syncAll();
       expect(done, isA<SyncDone>());
       done as SyncDone;
-      expect([done.sent, done.confirmed, done.unanswered, done.otherHash], [1, 0, 0, 1]);
+      expect([done.sent, done.confirmed, done.unanswered, done.stuck], [1, 0, 0, 1]);
       expect(
         p.engine.nextAttempt,
         isNull,
@@ -1122,7 +1124,7 @@ void main() {
         }
         expect([ran, link.sent.length], [null, at], reason: 'still backing off at ${p.wall}');
       }
-      expect(p.store.entry(first)!.otherHash, 6);
+      expect(p.store.entry(first)!.stuck, 6);
     });
 
     test(
@@ -1132,7 +1134,7 @@ void main() {
         final first = only();
         await stuck(first, 2);
         await p.restart();
-        expect(p.store.entry(first)!.otherHash, 2, reason: 'a new engine finds it in the outbox');
+        expect(p.store.entry(first)!.stuck, 2, reason: 'a new engine finds it in the outbox');
         expect(p.store.sendable(), isEmpty, reason: 'and its retry time');
 
         // No answer for it: the push didn't arrive, or the server stopped before it. The row goes on.
@@ -1144,22 +1146,25 @@ void main() {
         server.stopAfter = 0;
         expect(await p.engine.syncAll(), isA<SyncDone>());
         server.stopAfter = null;
-        expect(p.store.entry(first)!.otherHash, 2);
+        expect(p.store.entry(first)!.stuck, 2);
 
-        // A refusal of the hash the phone sent, which names none: the row ends, and the engine's backoff
-        // applies, as to every other change left unconfirmed.
-        link.mismatched.add(first);
+        // An accepted answer naming no hash: the row ends, and the engine's backoff applies, as to every
+        // other change left unconfirmed by a server and a phone out of step.
+        link.answers[first] = {'status': 'accepted', 'serverVersion': 1};
         wait(SyncEngine.maxBackoff);
-        final refused = await p.engine.syncAll() as SyncDone;
-        expect([refused.unanswered, refused.otherHash], [1, 0]);
-        expect([p.store.entry(first)!.otherHash, p.store.entry(first)!.retryAt], [0, null]);
+        final unnamed = await p.engine.syncAll() as SyncDone;
+        expect([unnamed.unanswered, unnamed.stuck], [1, 0]);
+        expect(
+          [p.store.entry(first)!.stuck, p.store.entry(first)!.stuckOn, p.store.entry(first)!.retryAt],
+          [0, null, null],
+        );
         expect(p.engine.nextAttempt, isNotNull);
-        link.mismatched.clear();
+        link.answers.remove(first);
 
         // A new row starts from one.
         wait(SyncEngine.maxBackoff);
         expect(await p.engine.syncAll(), isA<SyncDone>());
-        expect(p.store.entry(first)!.otherHash, 1);
+        expect(p.store.entry(first)!.stuck, 1);
       },
     );
 
@@ -1179,8 +1184,8 @@ void main() {
         wait(SyncEngine.maxBackoff);
         final done = await p.engine.syncAll() as SyncDone;
         link.answers.remove(first);
-        expect([done.unanswered, done.otherHash], [1, 0], reason: '$given');
-        expect([p.store.entry(first)!.otherHash, p.store.entry(first)!.retryAt], [0, null], reason: '$given');
+        expect([done.unanswered, done.stuck], [1, 0], reason: '$given');
+        expect([p.store.entry(first)!.stuck, p.store.entry(first)!.retryAt], [0, null], reason: '$given');
         expect(p.engine.nextAttempt, isNotNull, reason: 'the engine’s backoff after $given');
       }
     });
@@ -1195,13 +1200,13 @@ void main() {
       }
       final pushes = link.sent.length;
       final done = await p.engine.syncAll(force: true) as SyncDone;
-      expect([done.sent, done.confirmed, done.otherHash], [SyncEngine.batchSize + 21, SyncEngine.batchSize + 20, 1]);
+      expect([done.sent, done.confirmed, done.stuck], [SyncEngine.batchSize + 21, SyncEngine.batchSize + 20, 1]);
       final sent = link.sent.skip(pushes).toList();
       expect(sent.first.first, first, reason: 'its own backoff doesn’t hold back Sync now');
       expect([for (final s in sent) ...s].where((id) => id == first), hasLength(1), reason: 'once in the run');
       expect(sent.last, isEmpty, reason: 'the report of what is left, after the batches');
       expect(p.store.outbox().map((e) => e.changeId), [first]);
-      expect(p.store.entry(first)!.otherHash, 6);
+      expect(p.store.entry(first)!.stuck, 6);
     });
 
     // What waits with it (design 2.3: "decide from _classify"): nothing. The server holds its ID already,
@@ -1348,11 +1353,72 @@ void main() {
       // Nothing for the person to fix: the list Complete and a visit's checks read leaves it out.
       expect(p.store.needsAttention(), isEmpty);
 
-      link.mismatched.add(first);
+      link.answers[first] = {'status': 'accepted', 'serverVersion': 1};
       wait(SyncEngine.maxBackoff);
       await p.engine.syncAll();
       expect(p.store.syncFaults(), isEmpty);
       expect(p.store.outbox().map((e) => e.changeId), [first]);
+    });
+
+    // Review A and B, question 1: a refusal of the hash the phone sent was left to the engine's backoff,
+    // which held every later change for up to ten minutes a push, with nothing on screen. Over TLS the
+    // likely cause is a value that Dart's and TypeScript's canonical JSON write differently, refused at
+    // every push for good, as a server holding another value answers under its hash.
+    test('three refusals of the hash it sent make it a sync fault; later changes go at the next tick; an '
+        'answer that confirms it ends it', () async {
+      final encounter = p.store.createEncounter(kind: 'medical');
+      final first = only();
+      // The server reads the value differently from how this phone wrote it (spoiled here in the row).
+      final right = p.store.entry(first)!.valueHash;
+      p.db.db.execute('UPDATE outbox SET value_hash = ? WHERE change_id = ?', ['0' * 64, first]);
+      final done = await p.engine.syncAll() as SyncDone;
+      expect([done.sent, done.confirmed, done.unanswered, done.stuck], [1, 0, 0, 1]);
+      expect(p.engine.nextAttempt, isNull, reason: 'the engine’s own backoff, which every change waits out');
+      expect(
+        p.store.entry(first)!.retryAt!.difference(p.wall),
+        between(const Duration(milliseconds: 2500), const Duration(seconds: 5)),
+        reason: 'its own, on the engine’s schedule',
+      );
+      await pushes(LocalStore.syncFaultAfter - 1);
+      expect(p.store.syncFaults().map((e) => [e.changeId, e.stuck, e.stuckOn]), [
+        [first, LocalStore.syncFaultAfter, StuckAnswer.hashRefused],
+      ]);
+      expect(p.store.needsAttention(), isEmpty, reason: 'nothing for the person to fix');
+      expect(server.records.containsKey(encounter), isFalse, reason: 'the server stored none of it');
+
+      // Two pushes more, so its own backoff (80 s, with up to half taken off) outlasts a tick.
+      await pushes(2);
+      final later = p.store.createEncounter(kind: 'non_medical');
+      final laterChange = p.store.outbox().last.changeId;
+      final at = link.sent.length;
+      expect(await tick(), isA<SyncDone>());
+      expect(carried(at), [
+        [laterChange],
+      ], reason: 'the next tick sends the later change, and not the one backing off');
+      expect(server.records.containsKey(later), isTrue);
+
+      // The server reads it as this phone wrote it at last: confirmed, and the fault goes.
+      p.db.db.execute('UPDATE outbox SET value_hash = ? WHERE change_id = ?', [right, first]);
+      wait(SyncEngine.maxBackoff);
+      expect(await p.engine.syncAll(), isA<SyncDone>());
+      expect(p.store.outbox(), isEmpty);
+      expect(p.store.syncFaults(), isEmpty);
+      expect(server.records.containsKey(encounter), isTrue);
+    });
+
+    test('a refusal of the hash it sent is that kind of answer whatever else it carries, and the kind '
+        'follows the last answer in a row', () async {
+      p.store.createEncounter(kind: 'medical');
+      final first = only();
+      // A refusal that also names another hash, as held: the refusal is what the server says of it.
+      link.answers[first] = {'status': 'rejected', 'reason': 'hash_mismatch', 'quarantined': true, 'hash': '0' * 64};
+      expect((await p.engine.syncAll() as SyncDone).stuck, 1);
+      expect([p.store.entry(first)!.stuck, p.store.entry(first)!.stuckOn], [1, StuckAnswer.hashRefused]);
+      link.answers.remove(first);
+      // The next push names another hash: one row, which last got that kind.
+      link.keep.add(first);
+      await pushes(1);
+      expect([p.store.entry(first)!.stuck, p.store.entry(first)!.stuckOn], [2, StuckAnswer.otherHash]);
     });
 
     test('a sync fault is never let go of: kept by Log out anyway and a restart, waiting on the devices page, '
@@ -1367,14 +1433,14 @@ void main() {
       // Log out anyway clears the server's copies and keeps local work, then the app starts again.
       p.store.clearServerData();
       await p.restart();
-      expect(p.store.syncFaults().map((e) => [e.changeId, e.otherHash]), [
+      expect(p.store.syncFaults().map((e) => [e.changeId, e.stuck]), [
         [first, 3],
       ]);
 
       // Its own backoff goes on; the server then names the hash the phone sent.
       wait(SyncEngine.maxBackoff);
       expect(await p.engine.syncAll(), isA<SyncDone>());
-      expect(p.store.entry(first)!.otherHash, 4);
+      expect(p.store.entry(first)!.stuck, 4);
       link.keep.clear();
       wait(SyncEngine.maxBackoff);
       expect(await p.engine.syncAll(), isA<SyncDone>());
@@ -1395,15 +1461,6 @@ void main() {
       expect(handed, hasLength(2));
       expect(handed, contains(first));
     });
-
-    /// Each of the next [n] pushes once the engine's longest backoff is over: what a phone left alone
-    /// sends while the server goes on answering from what it holds.
-    Future<void> pushes(int n) async {
-      for (var i = 0; i < n; i++) {
-        wait(SyncEngine.maxBackoff);
-        expect(await p.engine.syncAll(), isA<SyncDone>());
-      }
-    }
 
     test('a sync fault the server holds for review under another value isn’t counted handed over at a '
         'removal', () async {

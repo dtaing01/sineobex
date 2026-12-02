@@ -997,7 +997,7 @@ void main() {
       boot.advance(SyncEngine.maxBackoff);
       await sync.tick();
     }
-    expect(sync.store!.entry(stuck)!.otherHash, 5);
+    expect(sync.store!.entry(stuck)!.stuck, 5);
     // A sync fault since its third: in what Home and Needs attention count, and still waiting to sync.
     expect(sync.snapshot.attention.map((e) => e.changeId), [stuck]);
     expect(sync.snapshot.unsynced.total, 1);

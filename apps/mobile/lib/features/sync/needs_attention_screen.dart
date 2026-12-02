@@ -746,10 +746,10 @@ class _RejectionCard extends ConsumerWidget {
   }
 }
 
-/// A change the server keeps answering under a hash this phone never sent (plan risk 16, row TM-39):
-/// a sync fault. Nothing here is the person's to fix, so no button: what happened, whom to tell, and
-/// that the change stays and keeps trying. Its stored receipt confirms it if the server ever names its
-/// hash, and the card goes.
+/// A change the server keeps answering the same way, under a hash this phone never sent or refusing the
+/// one it sent (plan risk 16, row TM-39): a sync fault. Nothing here is the person's to fix, so no
+/// button: what happened, whom to tell, and that the change stays and keeps trying. The card goes once
+/// an answer confirms it.
 class _SyncFaultCard extends StatelessWidget {
   const _SyncFaultCard({required this.entry, required this.encounters});
   final OutboxEntry entry;
@@ -765,7 +765,7 @@ class _SyncFaultCard extends StatelessWidget {
         children: [
           Semantics(header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),
           const SizedBox(height: FieldSpace.s1),
-          Text(syncFaultLabel, style: text.titleMedium),
+          Text(syncFaultLabel(entry.stuckOn), style: text.titleMedium),
           const SizedBox(height: FieldSpace.s1),
           Text(syncFaultKeptLine, style: text.bodyMedium),
         ],

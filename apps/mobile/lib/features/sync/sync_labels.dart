@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../patients/flags.dart' show NotAppliedFlagChange;
+import '../../sync/local_store.dart' show StuckAnswer;
 import '../patients/patient_labels.dart' show patientFieldLabels;
 
 /// Words for sync states. Patient details never appear in these: field names, counts and times.
@@ -113,10 +114,15 @@ String? problemLabel(String? problem) => switch (problem) {
   _ => null,
 };
 
-/// A sync fault (plan risk 16, row TM-39): the server keeps answering a change under a hash this phone
-/// never sent, so nothing confirms it. Nothing on the phone fixes that: what happened, and whom to
-/// tell, as beside `definition_error`.
-const syncFaultLabel = 'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.';
+/// A sync fault (plan risk 16, row TM-39): the server keeps answering a change the same way, so nothing
+/// confirms it, by the kind of answer it last got ([on]): under a hash this phone never sent, or
+/// refusing the one it sent. Nothing on the phone fixes either: what happened, and whom to tell, as
+/// beside `definition_error`. A fault always has its kind; without one it reads as the first.
+String syncFaultLabel(StuckAnswer? on) => switch (on) {
+  StuckAnswer.hashRefused => 'The server can’t read this change the way this phone wrote it. Tell a Program Admin.',
+  StuckAnswer.otherHash ||
+  null => 'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.',
+};
 
 /// What becomes of a sync fault meanwhile.
 const syncFaultKeptLine = 'It stays on this phone and keeps trying to sync.';

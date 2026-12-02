@@ -23,20 +23,22 @@ class SyncDone extends SyncOutcome {
     required this.rejected,
     required this.conflicts,
     this.unanswered = 0,
-    this.otherHash = 0,
+    this.stuck = 0,
   });
   final int sent;
   final int confirmed;
   final int rejected;
   final int conflicts;
 
-  /// Sent but not confirmed (no answer, or one that confirms nothing and names no hash of its own):
-  /// sent again after the engine's backoff, which every change waits out.
+  /// Sent but not confirmed, and not stuck: no answer, an accepted answer naming no hash, a conflict
+  /// without the server's value or a status this app doesn't know. Sent again after the engine's
+  /// backoff, which every change waits out: they come from a server and a phone out of step, not from
+  /// one change.
   final int unanswered;
 
-  /// Answered under a hash the phone never sent (plan risk 16): each sent again after its own
-  /// backoff, which nothing else waits out.
-  final int otherHash;
+  /// Stuck (plan risk 16): answered under a hash the phone never sent, or refused for the one it sent.
+  /// Each sent again after its own backoff, which nothing else waits out.
+  final int stuck;
 }
 
 /// No answer (airplane mode, a dead zone, a timeout). Nothing is lost; it tries again later.
@@ -237,7 +239,7 @@ class SyncEngine {
 
   /// [syncAll]'s batches, and the report after them.
   Future<SyncOutcome> _pushAll({required bool force, required int maxBatches}) async {
-    var sent = 0, confirmed = 0, rejected = 0, conflicts = 0, unanswered = 0, otherHash = 0;
+    var sent = 0, confirmed = 0, rejected = 0, conflicts = 0, unanswered = 0, stuck = 0;
     for (var i = 0; i < maxBatches; i++) {
       final outcome = await _once(force: force || i > 0, early: force && i == 0);
       if (outcome is! SyncDone) return outcome;
@@ -246,7 +248,7 @@ class SyncEngine {
       rejected += outcome.rejected;
       conflicts += outcome.conflicts;
       unanswered += outcome.unanswered;
-      otherHash += outcome.otherHash;
+      stuck += outcome.stuck;
       // Stop at anything unanswered. Otherwise go on while something is sendable: confirming a
       // fixed create releases the notes that waited for it, which go in the next batch.
       if (outcome.unanswered > 0 || outcome.sent == 0) break;
@@ -266,7 +268,7 @@ class SyncEngine {
       rejected: rejected,
       conflicts: conflicts,
       unanswered: unanswered,
-      otherHash: otherHash,
+      stuck: stuck,
     );
   }
 
@@ -480,23 +482,26 @@ class SyncEngine {
     }
 
     final byId = {for (final r in res.results) r.changeId: r};
-    var confirmed = 0, rejected = 0, conflicts = 0, unanswered = 0, otherHash = 0;
+    var confirmed = 0, rejected = 0, conflicts = 0, unanswered = 0, stuck = 0;
     for (final e in batch) {
       final r = byId[e.changeId];
       if (r == null) {
         unanswered++;
         continue;
       }
-      // An accepted or held answer under a hash the phone never sent confirms nothing (D147), and a
-      // server holding another value under the change's ID gives it at every push, for good (plan
-      // risk 16): the change backs off on its own, on the same schedule, counting the pushes in a
-      // row, and the rest go at the next tick. Any other answer ends the row.
-      if (_namesOtherHash(e, r)) {
-        store.answeredUnderOtherHash(e, backoff: _backoff(e.otherHash + 1));
-        otherHash++;
+      // An answer that confirms nothing and comes back the same at every push, for good, makes the
+      // change stuck (plan risk 16): accepted or held under a hash the phone never sent (D147), from a
+      // server holding another value under its ID, or a refusal of the hash it sent, from a server
+      // reading one of its values differently from how this phone wrote it. It backs off on its own,
+      // on the same schedule, counting the pushes in a row, and the rest go at the next tick. Any other
+      // answer ends the row.
+      final on = _stuckOn(e, r);
+      if (on != null) {
+        store.answeredStuck(e, on, backoff: _backoff(e.stuck + 1));
+        stuck++;
         continue;
       }
-      if (e.otherHash > 0 || e.retryAt != null) store.otherHashEnded(e);
+      if (e.stuck > 0 || e.retryAt != null) store.stuckEnded(e);
       switch (r.status) {
         case SyncResultStatus.accepted:
           // A receipt confirms only the exact value: the server's hash must match ours. One naming
@@ -517,9 +522,7 @@ class SyncEngine {
             unanswered++;
           }
         case SyncResultStatus.rejected:
-          if (r.reason == RejectReason.hashMismatch) {
-            unanswered++;
-          } else if (r.quarantined == true) {
+          if (r.quarantined == true) {
             // Held by the server for a Program Admin: stored there, so it can leave the phone. Its
             // details say what the server kept of it (a flag change's hold time). Held under another
             // hash, it confirms nothing and backs off on its own (above), as an accepted one does: the
@@ -555,7 +558,7 @@ class SyncEngine {
       rejected: rejected,
       conflicts: conflicts,
       unanswered: unanswered,
-      otherHash: otherHash,
+      stuck: stuck,
     );
     // Changes the server didn't answer stay unconfirmed and go again after a backoff.
     if (unanswered > 0) return _fail(done);
@@ -563,13 +566,17 @@ class SyncEngine {
     return done;
   }
 
-  /// An accepted or held answer for [e] naming a hash that isn't the change's own. One that names
-  /// none, a refusal of the hash the phone sent, a conflict without the server's value and a status
-  /// this app doesn't know are left unanswered, to the engine's backoff.
-  static bool _namesOtherHash(OutboxEntry e, SyncResult r) {
-    final held =
-        r.status == SyncResultStatus.rejected && r.quarantined == true && r.reason != RejectReason.hashMismatch;
-    return (r.status == SyncResultStatus.accepted || held) && r.hash != null && r.hash != e.valueHash;
+  /// The kind of answer for [e] that leaves it stuck, or null: a refusal of the hash the phone sent,
+  /// whatever else the answer carries, or an accepted or held answer naming a hash that isn't the
+  /// change's own. One naming no hash, a conflict without the server's value and a status this app
+  /// doesn't know are left unanswered, to the engine's backoff.
+  static StuckAnswer? _stuckOn(OutboxEntry e, SyncResult r) {
+    if (r.status == SyncResultStatus.rejected && r.reason == RejectReason.hashMismatch) {
+      return StuckAnswer.hashRefused;
+    }
+    final held = r.status == SyncResultStatus.rejected && r.quarantined == true;
+    final named = (r.status == SyncResultStatus.accepted || held) && r.hash != null && r.hash != e.valueHash;
+    return named ? StuckAnswer.otherHash : null;
   }
 
   /// The batch positions a 422 names (`changes.3.field`), or none if it names something else.
