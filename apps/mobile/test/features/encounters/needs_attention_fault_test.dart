@@ -72,11 +72,13 @@ void main() {
       await tapOn(tester, find.text('Needs attention'));
       expect(location(tester), '/attention');
       await expectShown(tester, find.text('Summary'));
+      // Its card is built whole by now: the other kind's words fail here, before any scroll looks for
+      // this kind's.
+      expect(find.textContaining('server’s copy'), findsNothing);
       await expectShown(
         tester,
         find.text('The server can’t read this change the way this phone wrote it. Tell a Program Admin.'),
       );
-      expect(find.textContaining('server’s copy'), findsNothing);
       await expectShown(tester, find.text('It stays on this phone and keeps trying to sync.'));
       expect(find.byType(FilledButton), findsNothing);
       expect(find.byType(OutlinedButton), findsNothing);
