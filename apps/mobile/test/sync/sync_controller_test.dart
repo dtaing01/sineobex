@@ -1068,6 +1068,48 @@ void main() {
     expect(sync.store!.entry(stuck)!.stuck, 4);
   });
 
+  // Review finding SA-4: nothing held syncFaults()'s `state = 'pending'`. A fold on the field (a resolved
+  // conflict, a fixed refusal) covers a stuck change with the person's choice: it isn't a fault of theirs
+  // to see any more, and it goes with the choice's receipt.
+  test('a sync fault folded into a conflict the person resolves on its field leaves Needs attention, and goes '
+      'with the choice’s receipt', () async {
+    await signIn();
+    final visit = sync.store!.createEncounter(kind: 'medical');
+    expect(await sync.syncNow(), isA<SyncDone>());
+    sync.store!.setField(visit, 'summary', 'Demo: seen at the shelter door');
+    final stuck = sync.store!.outbox().single.changeId;
+    otherHash.add(stuck);
+    await sync.syncNow();
+    for (var i = 1; i < 3; i++) {
+      wall = wall.add(SyncEngine.maxBackoff);
+      boot.advance(SyncEngine.maxBackoff);
+      await sync.tick();
+    }
+    expect(sync.store!.syncFaults().map((e) => e.changeId), [stuck]);
+
+    // A teammate changes the field on the server, and the person sets it again here: a conflict.
+    server.serverEdit(visit, 'summary', 'Demo: seen by the bridge', by: 'c0000000-0000-4000-8000-00000000000c');
+    sync.store!.setField(visit, 'summary', 'Demo: seen by the river');
+    expect(await sync.syncNow(), isA<SyncDone>());
+    final conflict = sync.store!.outbox().singleWhere((e) => e.state == ChangeState.conflict).changeId;
+    expect(sync.snapshot.attention.map((e) => e.changeId), [conflict, stuck]);
+
+    // The person keeps theirs, with no signal: the choice covers every change on the field, the fault's.
+    server.offline = true;
+    expect(await sync.resolveConflict(conflict, keepMine: true), isTrue);
+    expect(sync.store!.syncFaults(), isEmpty);
+    expect(sync.snapshot.attention, isEmpty);
+    expect(sync.store!.entry(stuck)!.state, ChangeState.superseded, reason: 'kept until the choice is confirmed');
+    expect(sync.store!.record(visit)!.fields['summary']!.value, 'Demo: seen by the river');
+
+    server.offline = false;
+    expect(await sync.syncNow(), isA<SyncDone>());
+    expect(sync.store!.entry(stuck), isNull, reason: 'the choice’s receipt covers it');
+    expect(sync.store!.outbox(), isEmpty);
+    expect(server.records[visit]!.fields['summary']!.value, 'Demo: seen by the river');
+    expect(sync.store!.record(visit)!.fields['summary']!.value, 'Demo: seen by the river');
+  });
+
   test('a wipe order on a later batch of a sync is carried out', () async {
     // Review finding: only the first batch's outcome counted; this came back as done.
     await signIn();
