@@ -105,6 +105,15 @@ describe('a job that stands for others', () => {
   });
 });
 
+// A step allowed to fail passes its job, and a job allowed to fail reads as passed to the jobs that
+// need it, so a failing check could merge with no gate to see it: one on the shard job's own
+// Playwright step would hide the end-to-end tests from every job (the wave's second review).
+describe('the CI workflow', () => {
+  it('lets no job or step pass when it fails', () => {
+    expect(read('.github/workflows/ci.yml')).not.toMatch(/continue-on-error/);
+  });
+});
+
 describe('the check names a job reports', () => {
   const workflow = (...job) => ['on: push', 'jobs:', ...job, ''].join('\n');
 
