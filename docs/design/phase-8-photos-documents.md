@@ -46,7 +46,7 @@ How to read the citations: "PRD 573" is line 573 of the product spec's main tab;
 | 23 permission keys; derived rules live beside them and are pinned by `access.json` | `services/api/src/auth/permissions.ts`, `packages/contract/test-vectors/access.json` |
 | `Deps` has no blob store yet, though D3 names one | `services/api/src/types.ts` |
 | Migrations end at `0016`; phase 4 takes `0017`–`0021`, and phases 5 to 7 may take more | `db/migrations/`, lifecycle 2.1 |
-| `patient_of_change` names every synced entity by hand; `lockTeamWrites` is the first statement of every online writer | `db/migrations/0009_patients.sql` (line 430), `services/api/src/sync/locks.ts` |
+| `patient_of_change` names every synced entity by hand, each lookup naming the team; `lockTeamWrites` is the first statement of every online writer | `db/migrations/0026_patient_of_change_team.sql` or a later replacement (the newest holds the body to copy), `services/api/src/sync/locks.ts` |
 | There is no `apps/mobile/integration_test/` and no iOS build in CI | `ls apps/mobile`, plan risk 5 |
 
 **What earlier, unbuilt phases must have delivered.** Phase 4 is designed and reviewed, not built; its names are used here as its design gives them.
@@ -72,7 +72,7 @@ How to read the citations: "PRD 573" is line 573 of the product spec's main tab;
 10. **No new permission keys.** A wound photo follows its note: phase 4's Medical gate to add one, phase 4's `visibleAnswers` to see one. Profile photos and documents follow `patients.edit` and `patients.view` (section 7.1).
 11. **A photo hangs on a note's `photo` field; it is not an answer.** It names the note and the field's path, entry included. It has its own author, time and file hash, as an addendum has its own author. So it is outside what a signature covers, a correction cannot touch it, and phase 4's hash, sign-off and correction stay exactly as designed (5.6).
 ## 4. Data model
-One migration, taking **the next free number** after the phases before it: `<n>_attachments.sql`. It also replaces `patient_of_change` with the same body plus `attachment`, as phase 4's `0020` does for its entities (lifecycle 2.4).
+One migration, taking **the next free number** after the phases before it: `<n>_attachments.sql`. It also replaces `patient_of_change` with its newest body plus `attachment`, as phase 4's `0020` does for its entities (lifecycle 2.4); every lookup keeps its team condition, and a new one names the team too (`docs/plan/patterns/synced-entity.md`, step 1).
 ### 4.1 `<n>_attachments.sql` (tables, policies, triggers: level X)
 `sineobex.attachments`: one row per photo or document page. `wound_photo` is the kind of every photo taken in a note's `photo` field, in any note type. **Append-only**, except the three `entered_in_error_*` columns, which a trigger lets move from null to a value once.
 

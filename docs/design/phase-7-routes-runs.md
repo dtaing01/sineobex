@@ -77,7 +77,7 @@ What phases 4, 5 and 6 deliver first (designed and checked, not built on Nov 14)
 12. **A task is a follow-up row.** One table holds a clinician's follow-up date, the follow-up a note asks for, a medication delivery, and the follow-ups a Rescheduled contact or a Declined outcome make. A row carries a date and a kind, never a note's answer.
 
 ## 4. Data model
-Three migrations, each the next free number, each **level X**: every table gets the team policy block of `0009_patients.sql` 484-488, two get triggers, and the third replaces `patient_of_change` so it knows `route_event` and `follow_up` (as phase 6's order migration does). IDs are `uuid`; every table has `team_id uuid not null references sineobex.teams (id)` and `created_at timestamptz not null default now()`. Foreign keys to team tables are composite with `team_id`.
+Three migrations, each the next free number, each **level X**: every table gets the team policy block of `0009_patients.sql` 484-488, two get triggers, and the third replaces `patient_of_change` so it knows `route_event` and `follow_up` (as phase 6's order migration does), from its newest body, each new lookup naming the team as the others do (`docs/plan/patterns/synced-entity.md`, step 1). IDs are `uuid`; every table has `team_id uuid not null references sineobex.teams (id)` and `created_at timestamptz not null default now()`. Foreign keys to team tables are composite with `team_id`.
 
 ### 4.1 `<n>_runs_routes.sql`
 | Table.column | Type | Meaning and constraint |

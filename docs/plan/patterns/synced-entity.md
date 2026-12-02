@@ -29,7 +29,7 @@ The smallest entity is a consent decision: append-only, one parent, no settable 
 | File and lines | What it does |
 |---|---|
 | `db/migrations/0009_patients.sql` 220-244 | The table, with `device_id`, `change_id`, `clock_verified`, and its append-only trigger |
-| `db/migrations/0009_patients.sql` 430-476 | `patient_of_change`: the patient a held change is about, per entity (used by `services/api/src/sync/review.ts` line 65) |
+| `db/migrations/0026_patient_of_change_team.sql` 16-91 | `patient_of_change`: the patient a held change is about, per entity, each lookup naming the transaction's team (used by `services/api/src/sync/review.ts` lines 122 and 519). A later migration that replaces it holds the body to copy (step 1) |
 | `services/api/src/sync/schemas.ts` 37-50 | `PATIENT_ENTITIES`, and the `ChangeEntity` and `RecordEntity` enums built from it (OpenAPI components) |
 | `services/api/src/sync/entities/values.ts` 172-197 | `ConsentCreate`: the strict Zod schema of the create's value. Validates, never transforms (lines 12-16) |
 | `values.ts` 297-305, 308-326 | `CREATE_SCHEMAS` and `FIELD_SCHEMAS`: one row per entity |
@@ -53,8 +53,14 @@ names what fails if it is forgotten.
 
 1. **Migration** (see `migration.md`): the table with `team_id`, `device_id`, `change_id`,
    `clock_verified`, row-level security, and a new version of `patient_of_change` with a branch for
-   the entity. Fails: the entity's insert in `sync-patients.test.ts`. No test was found that
-   catches a missing `patient_of_change` branch: the second review checks it.
+   the entity. Copy the function's newest body (`ls db/migrations`: 0026's, or a later
+   replacement), never an older one: every lookup in it names the transaction's team
+   (`x.team_id = v_team`, D5, D146), and so does the new branch's. Fails: the entity's insert in
+   `sync-patients.test.ts`; a body from before 0026, or one that drops a team condition, the last
+   case of `db/test/patient-of-change-team.test.ts`. A missing branch, or a new lookup without the
+   team, fails that case only once it has the entity's probes: add them there, after its
+   `migrate` (its record found in its own team, nothing named when another team's transaction asks
+   for the same ID on a connection no policy binds).
 2. **`schemas.ts`**: add the name to `PATIENT_ENTITIES`. From here `pnpm -s typecheck` fails until
    steps 3 and 5 are done (`CREATE_SCHEMAS`, `FIELD_SCHEMAS` and `RULES` are exhaustive records).
 3. **`values.ts`**: add `<Name>Create` (`.strict()`, `Trimmed` for text, no `.trim()` or other
@@ -148,3 +154,6 @@ what proves the phone and the real API agree.
   the same change to the fake.
 - **A new permission key.** The PRD allows none in the MVP; `permissions.test.ts` pins the 23.
 - **Editing a merged migration** to add the `patient_of_change` branch. A fix is a new file.
+- **`patient_of_change` copied from an older body.** 0009's, 0020's and 0024's read each record by
+  ID alone, which leaves the team to row-level security again (D5). The newest body names it in
+  every lookup (phase 6's first wave, its second review).

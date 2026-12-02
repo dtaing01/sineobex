@@ -111,7 +111,7 @@ Two migrations, each the next free number, additive, one transaction. Both are l
 - Indexes: `(team_id, patient_id, occurred_at)`; `(team_id, occurred_at)` for phase 10's counts.
 - Trigger `check_ins_set_once`: an update may only take the three void columns from null to not null; any other change raises.
 - Security block: `enable row level security`; the team policy copied from `0012_id_links.sql:51-53` (`using` and `with check` on `team_id = sineobex.current_team_id() or sineobex.is_platform_scope()`); `revoke delete on sineobex.check_ins from sineobex_app`.
-- The same file replaces `sineobex.patient_of_change` with the same body plus `check_in` (the patient is `value->>'patientId'`), as phase 4's 0020 and phase 7's follow-up migration do for their entities.
+- The same file replaces `sineobex.patient_of_change` with its newest body plus `check_in` (the patient is `value->>'patientId'`), as phase 4's 0020 and phase 7's follow-up migration do for their entities; every lookup keeps its team condition (`docs/plan/patterns/synced-entity.md`, step 1).
 - `CHART_TABLES` gains `check_ins: 'group'`, so a merged chart shows both sides' check-ins (D27; `services/api/src/patients/charts.ts:24`).
 
 ### 4.2 `<n>_queue_entries.sql`
