@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/design/tokens.dart' show FieldColors;
+import 'package:sineobex_field/design/widgets/focus_ring.dart' show FocusRing;
 import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
 import 'package:sineobex_field/features/encounters/note_type_list.dart';
 
@@ -91,6 +94,40 @@ void main() {
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'add a note type');
     handle.dispose();
   });
+
+  // Focus goes to the button itself, not to a box round it that Tab skips: from the keyboard it is
+  // ringed, and Enter presses it (IF-ring's report, item 3).
+  testWidgets(
+    'from the keyboard, the Add button that Remove this note leaves focus on is ringed and Enter presses it',
+    (tester) async {
+      final h = await signInToChart(tester);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      await chart(tester, h, visit, 'social_needs', {
+        'needs.needs': ['food'],
+      });
+      await chart(tester, h, visit, 'outreach', {'outreach.type': 'wellness_check'});
+      await openVisit(tester, visit);
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        accessibleNavigation: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tapOn(tester, find.byTooltip('More for Social needs'));
+      await tapOn(tester, find.text('Remove this note'));
+      await tapOn(tester, find.widgetWithText(FilledButton, 'Remove'));
+      expect(find.text('Note removed'), findsOneWidget);
+      // A key pressed: the keyboard is in use, and the ring shows where the focus is.
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      final add = find.widgetWithText(OutlinedButton, 'Add another note type');
+      var onIt = false;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) => !(onIt = e == tester.element(add)));
+      expect(onIt, isTrue);
+      expect(tester.renderObject(find.byKey(FocusRing.ringKey)), paints..drrect(color: FieldColors.day.focusRing));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(NoteTypesScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('with a screen reader on, Remove this note on the only note leaves focus on the note types’ heading '
       '(review finding VX-5)', (tester) async {
