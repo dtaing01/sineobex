@@ -559,18 +559,22 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s4, FieldSpace.s4, FieldSpace.s3),
+                  padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s4, FieldSpace.s4, 0),
                   sliver: SliverToBoxAdapter(
                     child: _IndexStatus(state: _s.index.state, offline: sync.snapshot.offline || onPhone, now: now),
                   ),
                 ),
                 // The search box stays at the top while the results scroll under it, so a long list, or
-                // one at a large text size, never takes it out of reach.
+                // one at a large text size, never takes it out of reach. The space above it is the
+                // header's own: its floating label and its focus ring stand above its box, and pinned at
+                // the list's top edge they would be cut off. Below it the header keeps only the room its
+                // ring needs and the list gives the rest of the gap, so pinned it hides no more of the
+                // list than it must.
                 PinnedHeaderSliver(
                   child: ColoredBox(
                     color: Theme.of(context).scaffoldBackgroundColor,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(FieldSpace.s4, 0, FieldSpace.s4, FieldSpace.s2),
+                      padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, FieldSpace.s1),
                       child: PhiField(
                         name: 'search',
                         label: 'Search by name, street name or what they look like',
@@ -596,7 +600,7 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(FieldSpace.s4, 0, FieldSpace.s4, FieldSpace.s4),
+                  padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s1, FieldSpace.s4, FieldSpace.s4),
                   sliver: SliverList.list(
                     children: [
                       Wrap(

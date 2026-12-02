@@ -18,7 +18,9 @@ import 'package:sineobex_field/design/widgets/focus_ring.dart';
 import 'package:sineobex_field/features/patients/patient_row.dart';
 import 'package:sineobex_field/features/patients/patient_widgets.dart';
 import 'package:sineobex_field/features/patients/patients_screen.dart' show ChosenFilterChip;
+import 'package:sineobex_field/patients/consent_script.dart';
 import 'package:sineobex_field/patients/patient_search.dart';
+import 'package:sineobex_field/sync/entities.dart' show entityPatient;
 
 import '../features/patients/patient_kit.dart';
 
@@ -777,6 +779,66 @@ void main() {
     expect(hex(await colorAt(tester, Offset(rect.center.dx, rect.top - 3))), hex(colors.focusRing));
     expect(hex(await colorAt(tester, Offset(rect.left - 3, rect.center.dy))), hex(colors.focusRing));
   });
+
+  for (final run in runs.where((r) => r.theme == FieldTheme.day && !r.narrow)) {
+    testWidgets('the Patients tab’s search box keeps its ring and its label whole when pinned (${runName(run)})', (
+      tester,
+    ) async {
+      final h = await signIn(tester, scale: run.scale);
+      seedP1(h.server);
+      for (var i = 10; i < 40; i++) {
+        h.server.seed(entityPatient, {
+          'preferredName': 'Demo Person $i',
+          'visualDescriptor': 'Demo: grey coat $i',
+          'consent': {
+            'id': '5eed0c00-0000-4000-8000-0000000002$i',
+            'decision': 'given',
+            'method': 'verbal',
+            'scriptVersion': consentScriptVersion,
+            'language': 'en',
+          },
+          'privacyNotice': {'id': '5eed0c00-0000-4000-8000-0000000003$i', 'decision': 'acknowledged'},
+        }, id: '5eed0c00-0000-4000-8000-0000000001$i');
+      }
+      await syncAndRefresh(tester, h);
+      await openPatientsTab(tester);
+      await type(tester, 'search', 'Demo Person');
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      // The results scrolled under the search box, which stays at the top of the list; then a key,
+      // as the keyboard is in use (the drag was a touch).
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('phi.search'));
+      final list = tester.getRect(
+        find.descendant(of: find.byType(CustomScrollView).first, matching: find.byType(Viewport)),
+      );
+      final header = find.descendant(of: find.byType(PinnedHeaderSliver), matching: find.byType(ColoredBox)).first;
+      expect(tester.getRect(header).top, list.top);
+      final box = InputDecorator.containerOf(
+        tester.element(find.descendant(of: search, matching: find.byType(EditableText))),
+      )!;
+      final edge = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
+      expect(
+        box,
+        drawsRing(
+          outside(RRect.fromRectAndRadius(Offset.zero & box.size, const Radius.circular(FieldRadius.md))),
+          FieldColors.day.focusRing,
+        ),
+      );
+      // The ring's top side and the floating label are inside the list's clip; its bottom side is
+      // inside the header, on the header's own colour, not on the rows scrolling under it.
+      const reach = FieldRing.offset + FieldRing.width;
+      expect(edge.top - reach, greaterThanOrEqualTo(list.top));
+      expect(
+        tester.getRect(find.descendant(of: search, matching: find.textContaining('Search by name'))).top,
+        greaterThanOrEqualTo(list.top),
+      );
+      expect(edge.bottom + reach, lessThanOrEqualTo(tester.getRect(header).bottom));
+    });
+  }
 
   for (final run in runs) {
     testWidgets('the app draws the ring on its own screens (${runName(run)})', (tester) async {
