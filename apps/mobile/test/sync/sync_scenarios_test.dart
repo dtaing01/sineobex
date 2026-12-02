@@ -30,6 +30,9 @@ class _OtherHash implements ApiTransport {
   final keep = <String>{};
   final mismatched = <String>{};
 
+  /// Answers given in place of the server's, by change ID (the change ID is added).
+  final answers = <String, Map<String, Object?>>{};
+
   /// The change IDs each push carried, in order (a report carries none).
   final sent = <List<String>>[];
 
@@ -41,7 +44,7 @@ class _OtherHash implements ApiTransport {
     sent.add([for (final c in changes.cast<Map<String, Object?>>()) c['changeId']! as String]);
     final once = armed;
     armed = false;
-    if (!once && keep.isEmpty && mismatched.isEmpty) return answer;
+    if (!once && keep.isEmpty && mismatched.isEmpty && answers.isEmpty) return answer;
     final copy = jsonDecode(jsonEncode(answer)) as Map<String, Object?>;
     final results = (copy['results']! as List<Object?>).cast<Map<String, Object?>>();
     for (final r in results) {
@@ -49,9 +52,12 @@ class _OtherHash implements ApiTransport {
     }
     copy['results'] = [
       for (final r in results)
-        mismatched.contains(r['changeId'])
-            ? {'changeId': r['changeId'], 'status': 'rejected', 'reason': 'hash_mismatch'}
-            : r,
+        if (answers[r['changeId']] case final given?)
+          {'changeId': r['changeId'], ...given}
+        else if (mismatched.contains(r['changeId']))
+          {'changeId': r['changeId'], 'status': 'rejected', 'reason': 'hash_mismatch'}
+        else
+          r,
     ];
     return copy;
   }
@@ -1089,6 +1095,28 @@ void main() {
         expect(p.store.entry(first)!.otherHash, 1);
       },
     );
+
+    test('a status this app doesn’t know, a conflict without the server’s value and an answer naming no hash are '
+        'unanswered, whatever hash they name: the row ends, and the engine’s backoff applies', () async {
+      p.store.createEncounter(kind: 'medical');
+      final first = only();
+      final another = '0' * 64;
+      for (final given in <Map<String, Object?>>[
+        {'status': 'deferred', 'serverVersion': 1, 'hash': another},
+        {'status': 'conflict', 'serverVersion': 1, 'hash': another},
+        {'status': 'accepted', 'serverVersion': 1},
+        {'status': 'rejected', 'reason': 'awaiting_review', 'quarantined': true},
+      ]) {
+        await stuck(first, 2);
+        link.answers[first] = given;
+        wait(SyncEngine.maxBackoff);
+        final done = await p.engine.syncAll() as SyncDone;
+        link.answers.remove(first);
+        expect([done.unanswered, done.otherHash], [1, 0], reason: '$given');
+        expect([p.store.entry(first)!.otherHash, p.store.entry(first)!.retryAt], [0, null], reason: '$given');
+        expect(p.engine.nextAttempt, isNotNull, reason: 'the engine’s backoff after $given');
+      }
+    });
 
     test('Sync now sends it at once, in its first batch only, and the report after never carries it', () async {
       p.store.createEncounter(kind: 'medical');
