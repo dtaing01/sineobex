@@ -18,7 +18,7 @@ class LocalDatabase {
   final Database db;
   final String path;
 
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   /// The oldest SQLite whose FTS5 has the `secure-delete` option (3.42). Without it a deleted
   /// name's trigrams stay in the search table's segments on disk (D29), so v2 refuses to run.
@@ -118,6 +118,7 @@ class LocalDatabase {
     }
     if (version < 3 && target >= 3) _step(db, _v3, 3);
     if (version < 4 && target >= 4) _step(db, _v4, 4);
+    if (version < 5 && target >= 5) _step(db, _v5, 5);
   }
 
   static void _step(Database db, String sql, int version) {
@@ -353,4 +354,13 @@ INSERT INTO receipt_kept (record_id, kind, value)
   SELECT substr(key, 13), 'statusCheck', value FROM kv
   WHERE substr(key, 1, 12) = 'statusCheck.' AND substr(key, 13) IN (SELECT id FROM records);
 DELETE FROM kv WHERE substr(key, 1, 11) = 'flagChange.' OR substr(key, 1, 12) = 'statusCheck.';
+''';
+
+/// Phase 6 (plan risk 16, design 2.3), additive: a phase 5 file keeps every row, none counted.
+const _v5 = '''
+-- A change whose answers name a hash this phone never sent: how many pushes in a row did so, and
+-- when its own backoff ends (epoch milliseconds on this phone's clock). Any other answer for it sets
+-- them back to 0 and NULL. In the row, so both outlast a restart and the new engine each unlock makes.
+ALTER TABLE outbox ADD COLUMN other_hash INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE outbox ADD COLUMN retry_at INTEGER;
 ''';

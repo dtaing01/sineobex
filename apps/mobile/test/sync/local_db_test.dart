@@ -193,7 +193,7 @@ void main() {
 
       final db = LocalDatabase.open(path, key);
       addTearDown(db.close);
-      expect(version(db.db), 4);
+      expect(version(db.db), LocalDatabase.schemaVersion);
       expect(keptRows(db.db), [
         [held, 'flagChange', '{"at":1,"receivedAt":2}'],
         [problem, 'statusCheck', '5'],
@@ -218,6 +218,44 @@ void main() {
         throwsA(isA<SqliteException>()),
         reason: 'the record must be here',
       );
+    });
+  });
+
+  // Phase 6 (plan risk 16, design 2.3): each change counts its pushes in a row whose answer named a
+  // hash the phone never sent, and keeps the time its own backoff ends, so both outlast a restart
+  // and the new engine an unlock makes.
+  group('a change’s own backoff (v5)', () {
+    /// Each column of the outbox: its type, whether it may be null, and its default.
+    Map<String, (Object?, Object?, Object?)> outboxColumns(Database db) => {
+      for (final c in db.select('PRAGMA table_info(outbox)'))
+        c['name']! as String: (c['type'], c['notnull'], c['dflt_value']),
+    };
+
+    test('a version 4 file opens with its changes kept, none counted and none backing off', () {
+      final v4 = openRaw(path);
+      LocalDatabase.migrate(v4, target: 4);
+      expect(version(v4), 4);
+      v4.execute(
+        'INSERT INTO outbox (change_id, seq, entity, record_id, op, value_json, value_hash, base_version, '
+        'device_time, clock_verified, category, state, attempts, last_attempt_at, created_at) VALUES '
+        "('c1', 1, 'encounter', 'e1', 'create', '{}', 'h', 0, 0, 1, 'encounters', 'pending', 2, 5, 0)",
+      );
+      v4.close();
+
+      final db = LocalDatabase.open(path, key);
+      addTearDown(db.close);
+      expect(version(db.db), LocalDatabase.schemaVersion);
+      final row = db.db.select('SELECT * FROM outbox').single;
+      expect([row['change_id'], row['attempts'], row['last_attempt_at']], ['c1', 2, 5]);
+      expect([row['other_hash'], row['retry_at']], [0, null]);
+    });
+
+    test('a new file is made with the count and the retry time', () {
+      final db = LocalDatabase.open(path, key);
+      addTearDown(db.close);
+      final columns = outboxColumns(db.db);
+      expect(columns['other_hash'], ('INTEGER', 1, '0'));
+      expect(columns['retry_at'], ('INTEGER', 0, null));
     });
   });
 
