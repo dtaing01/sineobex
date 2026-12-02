@@ -1,0 +1,450 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../theme.dart';
+import '../tokens.dart';
+
+/// The design system's focus ring round whatever the keyboard has focused, anywhere in the app (plan
+/// risk 15, phase 5's VX4): [FieldRing], in the theme's focus ring colour, 3:1 or more against what
+/// it lies on (test/design/contrast_test.dart).
+///
+/// One widget at the app's root draws it, in a layer above every page, dialog and sheet, so a new
+/// control is ringed without being told, and a theme can't miss one. It shows only while the
+/// keyboard (or a switch) is in use, never for a touch, as a browser's :focus-visible. It goes round
+/// the control's own shape: a button's rounded corners, an icon button's circle. Where that ring
+/// would be cut off (by a card that clips the control, or the edge of a bar, a sheet or the screen),
+/// it is drawn inside the control's edge instead, as the design system's row button, in on-accent on
+/// a filled button. A text field draws its own ([FieldFocusedBorder]), to leave its label's gap. A
+/// place focus is sent but Tab never stops at (a section's heading) draws none: it does nothing, as
+/// the portal's tabIndex=-1 heading (review finding VX-3).
+class FocusRing extends StatefulWidget {
+  const FocusRing({super.key, required this.child});
+
+  final Widget child;
+
+  /// The ring's own painter, for tests.
+  @visibleForTesting
+  static const Key ringKey = ValueKey('focus ring');
+
+  @override
+  State<FocusRing> createState() => _FocusRingState();
+}
+
+class _FocusRingState extends State<FocusRing> {
+  final _moved = _Moved();
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_moved.tell);
+    FocusManager.instance.addHighlightModeListener(_modeChanged);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_moved.tell);
+    FocusManager.instance.removeHighlightModeListener(_modeChanged);
+    _moved.dispose();
+    super.dispose();
+  }
+
+  void _modeChanged(FocusHighlightMode mode) {
+    // A text field's border draws its ring as the field paints, and nothing repaints the field when
+    // only the mode changes.
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused is Element && (focused.renderObject?.attached ?? false)) {
+      _fieldOf(focused)?.decorator.renderObject?.markNeedsPaint();
+    }
+    _moved.tell();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.field;
+    // The keyboard opening, the phone turning: the page lays out afresh and the focused control
+    // moves, with no scroll to say so. Each new screen rebuilds this before that layout, and the
+    // ring is drawn afresh after it, in the same frame.
+    final screen = (MediaQuery.sizeOf(context), MediaQuery.viewInsetsOf(context), MediaQuery.paddingOf(context));
+    return NotificationListener<ScrollNotification>(
+      // A scroll moves the focused control before the frame paints: the ring moves in that frame.
+      onNotification: (_) {
+        _moved.tell();
+        return false;
+      },
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          widget.child,
+          Positioned.fill(
+            child: _Ring(key: FocusRing.ringKey, moved: _moved, colors: c, screen: screen),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Moved extends ChangeNotifier {
+  void tell() => notifyListeners();
+}
+
+/// The screen's size, and what covers its edges (the keyboard, the system's bars).
+typedef _Screen = (Size, EdgeInsets, EdgeInsets);
+
+class _Ring extends LeafRenderObjectWidget {
+  const _Ring({super.key, required this.moved, required this.colors, required this.screen});
+
+  final Listenable moved;
+  final FieldColors colors;
+  final _Screen screen;
+
+  @override
+  _RenderRing createRenderObject(BuildContext context) => _RenderRing(moved, colors, screen);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderRing ring) => ring
+    ..moved = moved
+    ..colors = colors
+    ..screen = screen;
+}
+
+/// What the ring paints: [outer] less [inner], in [color], within every clip the control is painted
+/// in, so it never shows over what covers the control (a pinned header, an app bar).
+@immutable
+class _Drawn {
+  const _Drawn(this.outer, this.inner, this.color, this.clips);
+
+  final RRect outer;
+  final RRect inner;
+  final Color color;
+  final List<RRect> clips;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Drawn &&
+      other.outer == outer &&
+      other.inner == inner &&
+      other.color == color &&
+      listEquals(other.clips, clips);
+
+  @override
+  int get hashCode => Object.hash(outer, inner, color, Object.hashAll(clips));
+}
+
+class _RenderRing extends RenderBox {
+  _RenderRing(this._moved, this._colors, this._screen);
+
+  Listenable _moved;
+  set moved(Listenable value) {
+    if (value == _moved) return;
+    if (attached) {
+      _moved.removeListener(_tell);
+      value.addListener(_tell);
+    }
+    _moved = value;
+  }
+
+  FieldColors _colors;
+  set colors(FieldColors value) {
+    if (value == _colors) return;
+    _colors = value;
+    markNeedsPaint();
+  }
+
+  _Screen _screen;
+  set screen(_Screen value) {
+    if (value == _screen) return;
+    _screen = value;
+    _tell();
+  }
+
+  /// What the last paint drew, and whether a look after the next frame is due.
+  _Drawn? _painted;
+  bool _watching = false;
+  int _misses = 0;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _moved.addListener(_tell);
+  }
+
+  @override
+  void detach() {
+    _moved.removeListener(_tell);
+    super.detach();
+  }
+
+  void _tell() {
+    _misses = 0;
+    markNeedsPaint();
+  }
+
+  @override
+  bool get isRepaintBoundary => true;
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  bool hitTestSelf(Offset position) => false;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final ring = _ring();
+    _painted = ring;
+    _watch();
+    if (ring == null) return;
+    final canvas = context.canvas;
+    canvas.save();
+    for (final clip in ring.clips) {
+      canvas.clipRRect(clip.shift(offset));
+    }
+    canvas.drawDRRect(ring.outer.shift(offset), ring.inner.shift(offset), Paint()..color = ring.color);
+    canvas.restore();
+  }
+
+  /// Some things move the focused control without a word: a page's transition, a section opening
+  /// above it, a list growing. After each frame drawn while the keyboard is in use, look again. When
+  /// another frame is already on its way (something is moving), draw the ring afresh in it, which
+  /// costs no frame. When none is and the ring has moved, ask for one: a frame late, where a
+  /// scroll's is not. Twice in a row with nothing in between is a ring that can't settle: stop,
+  /// rather than draw frames forever.
+  void _watch() {
+    if (_watching || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
+    _watching = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _watching = false;
+      if (!attached) return;
+      if (SchedulerBinding.instance.hasScheduledFrame) {
+        markNeedsPaint();
+      } else if (_ring() == _painted) {
+        _misses = 0;
+        _watch();
+      } else if (_misses++ < 2) {
+        markNeedsPaint();
+      }
+    }, debugLabel: 'FocusRing.watch');
+  }
+
+  /// The ring round the focused control as it is now, or null for none.
+  _Drawn? _ring() {
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return null;
+    final node = FocusManager.instance.primaryFocus;
+    // A scope is a page or a dialog, not a control.
+    if (node == null || node is FocusScopeNode || node.skipTraversal) return null;
+    final focused = node.context;
+    if (focused is! Element) return null;
+    var box = focused.renderObject;
+    // Not attached: the control left the tree this frame and its focus has yet to move on.
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    if (_fieldOf(focused) case final field?) {
+      if (field.ringed) return null;
+      box = field.box ?? box;
+    }
+    final stack = parent;
+    final rect = MatrixUtils.transformRect(box.getTransformTo(this), Offset.zero & box.size);
+    if (!rect.isFinite || rect.isEmpty) return null;
+
+    // Up from the control: its own shape, the clips it is painted in, and what an outside ring has
+    // room within (every clip and surface it lies on, as far as the nearest scroll view's sides, or
+    // the screen's edges where there is none).
+    RRect? own;
+    Color? ownFill;
+    var looked = false;
+    var scrolled = false;
+    final clips = <RRect>[];
+    final room = <RRect>[];
+    RenderObject child = box;
+    for (var p = box.parent; p != stack; child = p, p = p.parent) {
+      // Not under this ring: another view.
+      if (p == null) return null;
+      // Offstage, see-through or not the child shown: not painted, so not ringed.
+      if (!p.paintsChild(child)) return null;
+      final clip = p.describeApproximatePaintClip(child);
+      if (p is RenderAbstractViewport) {
+        final view = _inRing(p, p.paintBounds);
+        if (clip != null) clips.add(RRect.fromRectAndRadius(_inRing(p, clip), Radius.zero));
+        if (!scrolled) {
+          // What it holds scrolls past its ends: only its sides cut a ring off.
+          const far = 1e9;
+          room.add(
+            RRect.fromRectAndRadius(switch (p is RenderViewportBase ? p.axis : _scrollAxisOf(focused)) {
+              Axis.vertical => Rect.fromLTRB(view.left, -far, view.right, far),
+              Axis.horizontal => Rect.fromLTRB(-far, view.top, far, view.bottom),
+              null => view,
+            }, Radius.zero),
+          );
+        }
+        scrolled = true;
+        looked = true;
+        continue;
+      }
+      final surface = p is RenderPhysicalShape || p is RenderPhysicalModel;
+      if (!surface && clip == null) continue;
+      final shape = _shapeOf(p) ?? RRect.fromRectAndRadius(clip ?? Offset.zero & (p as RenderBox).size, Radius.zero);
+      final at = _moveRRect(shape, p.getTransformTo(this));
+      // The first surface or clip above the control, when it is the control's size, is the
+      // control's own: the ring goes round it.
+      if (!looked) {
+        looked = true;
+        if (_same(at.outerRect, rect)) {
+          own = at;
+          ownFill = switch (p) {
+            RenderPhysicalShape(:final color) => color,
+            RenderPhysicalModel(:final color) => color,
+            _ => null,
+          };
+          continue;
+        }
+      }
+      if (clip != null) clips.add(at);
+      if (!scrolled) room.add(at);
+    }
+    if (!scrolled) room.add(RRect.fromRectAndRadius(Offset.zero & size, Radius.zero));
+
+    final edge = own ?? RRect.fromRectAndRadius(rect, Radius.zero);
+    final (outer, inner) = FieldRing.outside(edge);
+    if (!room.any((r) => _cuts(r.outerRect, rect, outer.outerRect))) {
+      return _Drawn(outer, inner, _colors.focusRing, clips);
+    }
+    // Inside: a corner the control shares with what cuts it off takes that one's rounding, as a row
+    // that fills its card is clipped to the card's corners.
+    var tl = edge.tlRadius, tr = edge.trRadius, br = edge.brRadius, bl = edge.blRadius;
+    for (final r in room) {
+      if (_at(r.left, rect.left) && _at(r.top, rect.top) && r.tlRadiusX > tl.x) tl = r.tlRadius;
+      if (_at(r.right, rect.right) && _at(r.top, rect.top) && r.trRadiusX > tr.x) tr = r.trRadius;
+      if (_at(r.right, rect.right) && _at(r.bottom, rect.bottom) && r.brRadiusX > br.x) br = r.brRadius;
+      if (_at(r.left, rect.left) && _at(r.bottom, rect.bottom) && r.blRadiusX > bl.x) bl = r.blRadius;
+    }
+    final (outerIn, innerIn) = FieldRing.inside(
+      RRect.fromRectAndCorners(rect, topLeft: tl, topRight: tr, bottomRight: br, bottomLeft: bl),
+    );
+    // On a filled button, accent on accent would not show.
+    final color = ownFill?.toARGB32() == _colors.accent.toARGB32() ? _colors.onAccent : _colors.focusRing;
+    return _Drawn(outerIn, innerIn, color, clips);
+  }
+
+  Rect _inRing(RenderObject from, Rect rect) => MatrixUtils.transformRect(from.getTransformTo(this), rect);
+}
+
+/// The axis of the scroll view nearest [focused] (a SingleChildScrollView's viewport doesn't say).
+Axis? _scrollAxisOf(Element focused) {
+  final scrollable = focused.findAncestorStateOfType<ScrollableState>();
+  return scrollable == null ? null : axisDirectionToAxis(scrollable.axisDirection);
+}
+
+/// The text field (or dropdown field) the keyboard is in: its decorator, the box its border goes
+/// round, and whether that border draws the ring itself ([FieldFocusedBorder]).
+({Element decorator, RenderBox? box, bool ringed})? _fieldOf(Element focused) {
+  Element? decorator;
+  var editing = false;
+  var dropdown = false;
+  var depth = 0;
+  // A text field's focus is inside its editable text, under the decorator; a dropdown field's is
+  // above its decorator.
+  focused.visitAncestorElements((e) {
+    final widget = e.widget;
+    if (widget is EditableText) editing = true;
+    if (widget is DropdownButton) dropdown = true;
+    if (editing && widget is InputDecorator) {
+      decorator = e;
+      return false;
+    }
+    return ++depth < 48 && !dropdown;
+  });
+  if (dropdown) decorator = _below<InputDecorator>(focused, 16);
+  final found = decorator;
+  if (found == null) return null;
+  final input = found.widget as InputDecorator;
+  final d = input.decoration;
+  final border = d.errorText != null || d.error != null ? d.focusedErrorBorder : d.focusedBorder;
+  return (decorator: found, box: _containerOf(found), ringed: input.isFocused && border is FieldFocusedBorder);
+}
+
+/// The first element under [from], at most [depth] down, whose widget is a [T].
+Element? _below<T extends Widget>(Element from, int depth) {
+  Element? found;
+  void visit(Element e, int level) {
+    if (found != null || level > depth) return;
+    if (e.widget is T) {
+      found = e;
+      return;
+    }
+    e.visitChildren((c) => visit(c, level + 1));
+  }
+
+  from.visitChildren((c) => visit(c, 1));
+  return found;
+}
+
+/// The bordered box of the decorator at [decorator].
+RenderBox? _containerOf(Element decorator) {
+  RenderBox? found;
+  void visit(Element e) {
+    if (found != null) return;
+    found = InputDecorator.containerOf(e);
+    if (found == null) e.visitChildren(visit);
+  }
+
+  decorator.visitChildren(visit);
+  return found;
+}
+
+/// The rounded rectangle [box] paints its surface in or clips to, in its own coordinates, where it
+/// is one.
+RRect? _shapeOf(RenderObject box) {
+  if (box is! RenderBox || !box.hasSize) return null;
+  final rect = Offset.zero & box.size;
+  return switch (box) {
+    RenderPhysicalShape(:final ShapeBorderClipper clipper) => switch (clipper.shape) {
+      RoundedRectangleBorder(:final borderRadius) => borderRadius.resolve(clipper.textDirection).toRRect(rect),
+      StadiumBorder() => RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2)),
+      CircleBorder() => RRect.fromRectAndRadius(
+        Rect.fromCenter(center: rect.center, width: rect.shortestSide, height: rect.shortestSide),
+        Radius.circular(rect.shortestSide / 2),
+      ),
+      _ => null,
+    },
+    RenderPhysicalModel(:final shape, :final borderRadius) => switch (shape) {
+      BoxShape.circle => RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2)),
+      BoxShape.rectangle => (borderRadius ?? BorderRadius.zero).toRRect(rect),
+    },
+    RenderClipRRect(:final clipper?) => clipper.getClip(box.size),
+    RenderClipRRect(:final borderRadius, :final textDirection) => borderRadius.resolve(textDirection).toRRect(rect),
+    _ => null,
+  };
+}
+
+/// [r] through [transform]: a move and a scale, as the app's boxes have.
+RRect _moveRRect(RRect r, Matrix4 transform) {
+  final rect = MatrixUtils.transformRect(transform, r.outerRect);
+  final k = r.width == 0 ? 1.0 : rect.width / r.width;
+  Radius scaled(Radius c) => Radius.elliptical(c.x * k, c.y * k);
+  return RRect.fromRectAndCorners(
+    rect,
+    topLeft: scaled(r.tlRadius),
+    topRight: scaled(r.trRadius),
+    bottomRight: scaled(r.brRadius),
+    bottomLeft: scaled(r.blRadius),
+  );
+}
+
+const _slack = 0.5;
+
+bool _at(double a, double b) => (a - b).abs() < _slack;
+
+bool _same(Rect a, Rect b) =>
+    _at(a.left, b.left) && _at(a.top, b.top) && _at(a.right, b.right) && _at(a.bottom, b.bottom);
+
+/// Whether [bound] cuts off the ring [ring] round [control] on a side the control itself is within.
+bool _cuts(Rect bound, Rect control, Rect ring) =>
+    (control.left > bound.left - _slack && ring.left < bound.left - _slack) ||
+    (control.top > bound.top - _slack && ring.top < bound.top - _slack) ||
+    (control.right < bound.right + _slack && ring.right > bound.right + _slack) ||
+    (control.bottom < bound.bottom + _slack && ring.bottom > bound.bottom + _slack);
