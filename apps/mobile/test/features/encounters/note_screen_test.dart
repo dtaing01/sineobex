@@ -75,6 +75,28 @@ void main() {
     });
   }
 
+  testWidgets('a date is held to the screen’s today, not the phone’s own clock', (tester) async {
+    final h = await signInToChart(tester);
+    final visit = startVisit(h);
+    await chart(tester, h, visit, 'general_primary_care', {'reason.concern': 'Demo: cough'});
+    final flags = noteOfType(h, visit, 'red_flags_disposition')!.id;
+    await tester.runAsync(() => h.encounters.repository.openNote(flags));
+    h.encounters.repository.saveAnswer(flags, 'follow_up.when', 'specific_date');
+    await openNote(tester, flags);
+    await openSection(tester, 'follow_up');
+    // December 1 is after the harness's today (October 20) and, since December 2026, before the
+    // phone's own clock.
+    for (final (part, text) in [('month', '12'), ('day', '1'), ('year', '${fixtureNow.year}')]) {
+      final box = find.byKey(ValueKey('phi.form.date.$part'));
+      await reveal(tester, box);
+      await tester.enterText(box, text);
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 2));
+    await settle(tester);
+    expect(answersOf(h, flags)['follow_up.date'], '${fixtureNow.year}-12-01');
+  });
+
   testWidgets('Save & Close while typing keeps what was typed, opens the chart and syncs', (tester) async {
     final h = await signInToChart(tester);
     final visit = startVisit(h);

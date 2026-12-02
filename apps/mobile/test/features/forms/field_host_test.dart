@@ -673,4 +673,34 @@ void main() {
       expect(find.text('Demo: show it'), findsOneWidget);
     });
   });
+
+  testWidgets('a date’s range is held to the screen’s today, in a group’s fields too', (tester) async {
+    final next = fieldOf({
+      'id': 'next',
+      'kind': 'group',
+      'layout': 'stack',
+      'label': 'Demo: next',
+      'fields': [
+        {'id': 'follow_up', 'kind': 'date', 'range': 'future', 'label': 'Follow-up date'},
+      ],
+    });
+    // June 1, 2000 is after the screen's today and long before the phone's own clock.
+    Future<TestAnswers> typed(DateTime? today) async {
+      final answers = TestAnswers();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpField(tester, FieldHost(field: next, path: 'demo.next', answers: answers, today: today));
+      for (final (part, text) in [('month', '6'), ('day', '1'), ('year', '2000')]) {
+        final box = find.byKey(ValueKey('phi.form.follow_up.$part'));
+        await tester.ensureVisible(box);
+        await tester.enterText(box, text);
+        await tester.pump();
+      }
+      await tester.pump(typingPause);
+      return answers;
+    }
+
+    expect((await typed(DateTime(2000, 1, 1))).changes, [('demo.next.follow_up', '2000-06-01')]);
+    expect((await typed(null)).changes, isEmpty);
+    expect(find.text('The date can’t be before today.'), findsOneWidget);
+  });
 }

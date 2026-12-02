@@ -20,7 +20,7 @@ import '../../sync/sync_controller.dart' show SyncController;
 import '../forms/note_form.dart';
 import '../forms/note_read_view.dart';
 import '../forms/problem_field.dart';
-import '../patients/patient_widgets.dart' show FrozenNotice, WideButton, showDone;
+import '../patients/patient_widgets.dart' show FrozenNotice, WideButton, showDone, todayOf;
 import '../patients/sheet_gate.dart' show DialogGate, DialogGateScope;
 import 'encounter_labels.dart';
 import 'encounter_widgets.dart';
@@ -520,6 +520,7 @@ class _NoteState extends ConsumerState<_Note> {
                 // D92's answers drawn read-only before a tap, not refused and drawn again (9.5).
                 readOnly: (path) => _repo.readOnlyAt(note, path),
                 openSection: _reopen ?? widget.openSection,
+                today: todayOf(ref),
               ),
             ),
           ),

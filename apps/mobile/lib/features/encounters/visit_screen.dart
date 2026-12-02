@@ -28,7 +28,7 @@ import '../../sync/sync_controller.dart' show SyncController;
 import '../forms/note_read_view.dart';
 import '../forms/text_field.dart' show ReadOnlyAnswer;
 import '../patients/patient_labels.dart' show isoDay, longDate;
-import '../patients/patient_widgets.dart' show SectionHeading, WideButton, confirm, showDone;
+import '../patients/patient_widgets.dart' show SectionHeading, WideButton, confirm, showDone, todayOf;
 import '../patients/sheet_gate.dart' show DialogGate;
 import '../sync/sync_labels.dart' show timeOfDay;
 import 'addendum_sheet.dart';
@@ -398,7 +398,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
     }
     if (!mounted) return;
     if (held == null) return setState(() => _problem = _counted(at: note.noteId, message: noteNotOnPhone));
-    final id = await showCorrectionSheet(context, services, note: held, path: item.path);
+    final id = await showCorrectionSheet(context, services, note: held, path: item.path, today: todayOf(ref));
     if (id != null) unawaited(_afterChange());
   }
 

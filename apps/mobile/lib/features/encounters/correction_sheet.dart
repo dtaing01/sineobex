@@ -34,12 +34,13 @@ import '../patients/sheet_gate.dart' show DialogGateScope, SheetGate;
 /// note left missing what it needs, the reason's length, the version each answer was read at) and
 /// words every refusal; the sheet shows them. When the change would leave the note missing an answer,
 /// the answers it names are added below, to be filled with it. Returns the correction's ID, or null
-/// when the sheet was closed without one.
+/// when the sheet was closed without one. [today] is the screen's, which a date's range is held to.
 Future<String?> showCorrectionSheet(
   BuildContext context,
   EncounterServices services, {
   required NoteView note,
   required String path,
+  DateTime? today,
 }) => showModalBottomSheet<String>(
   context: context,
   isScrollControlled: true,
@@ -51,16 +52,17 @@ Future<String?> showCorrectionSheet(
     // finding VA-3).
     child: DialogGateScope(
       services: services,
-      child: _Correction(services: services, note: note, path: path),
+      child: _Correction(services: services, note: note, path: path, today: today),
     ),
   ),
 );
 
 class _Correction extends StatefulWidget {
-  const _Correction({required this.services, required this.note, required this.path});
+  const _Correction({required this.services, required this.note, required this.path, this.today});
   final EncounterServices services;
   final NoteView note;
   final String path;
+  final DateTime? today;
 
   @override
   State<_Correction> createState() => _CorrectionState();
@@ -356,8 +358,8 @@ class _CorrectionState extends State<_Correction> {
       }),
     );
     return target.points == Points.cell
-        ? FieldHost(field: field, path: path, answers: answers, cell: own)
-        : FieldHost(field: field, path: own, answers: answers);
+        ? FieldHost(field: field, path: path, answers: answers, cell: own, today: widget.today)
+        : FieldHost(field: field, path: own, answers: answers, today: widget.today);
   }
 }
 
