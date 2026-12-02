@@ -220,7 +220,7 @@ void main() {
     await revealInSheet(tester, find.text('This change would leave the note missing something it needs.'));
     await revealInSheet(tester, find.text('Needed with this change'));
     expect(corrections(h), isEmpty);
-    // December 1 is after the harness's today (October 20) and, since December 2026, before the
+    // December 1 is after the harness's today (October 22) and, since December 2026, before the
     // phone's own clock: the sheet holds a date's range to the screen's clock.
     final month = inSheet(find.byKey(const ValueKey('phi.form.date.month')));
     await typeIn(tester, month, '12');

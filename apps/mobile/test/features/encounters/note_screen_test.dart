@@ -84,7 +84,7 @@ void main() {
     h.encounters.repository.saveAnswer(flags, 'follow_up.when', 'specific_date');
     await openNote(tester, flags);
     await openSection(tester, 'follow_up');
-    // December 1 is after the harness's today (October 20) and, since December 2026, before the
+    // December 1 is after the harness's today (October 22) and, since December 2026, before the
     // phone's own clock.
     for (final (part, text) in [('month', '12'), ('day', '1'), ('year', '${fixtureNow.year}')]) {
       final box = find.byKey(ValueKey('phi.form.date.$part'));
