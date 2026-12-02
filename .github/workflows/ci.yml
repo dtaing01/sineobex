@@ -308,12 +308,17 @@ jobs:
       - run: flutter build apk --debug
 
   portal:
-    name: Portal end-to-end and accessibility
+    name: Portal end-to-end and accessibility (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    # The suite runs one test at a time on fixed ports and one database (playwright.config.ts), and
-    # by phase 5's close the job takes more than 25 minutes here; it is split across runners before
-    # it nears this again.
-    timeout-minutes: 40
+    # The suite runs one test at a time on fixed ports and one database (playwright.config.ts). Whole,
+    # it took 23 to 31 minutes here by phase 5's close, so it runs in shards, each on a runner and a
+    # database of its own: every spec file makes the data it reads. A shard is added before one nears
+    # this limit, here and in tools/ci-local.sh (tools/test/e2e-shards.test.mjs).
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:17
@@ -346,13 +351,33 @@ jobs:
       - name: Install Chromium for Playwright
         run: pnpm --filter @sineobex/portal exec playwright install --with-deps chromium
       - name: Sign-in, admin flows and axe (WCAG 2.2 AA) on every screen in all three themes
-        run: pnpm --filter @sineobex/portal test:a11y
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: pnpm --filter @sineobex/portal test:a11y --shard="$SHARD/$SHARDS"
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-shard-${{ matrix.shard }}
           path: apps/portal/playwright-report
           retention-days: 7
+
+  # Branch protection requires this one check for the portal's end-to-end tests, however many shards
+  # there are. It runs whatever the shards did and passes only when every one passed: skipped, as a
+  # job after a failed one is without always(), a check counts as passed.
+  portal-result:
+    name: Portal end-to-end and accessibility
+    needs: portal
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.portal.result }}
+        run: |
+          echo "The shards' result: $RESULT"
+          test "$RESULT" = success
 
   website:
     name: Website build

@@ -11,6 +11,9 @@ const DATABASE_URL =
 
 export default defineConfig({
   testDir: './e2e',
+  // One test at a time: the specs share the servers' fixed ports and one database. CI runs the suite
+  // in shards (--shard), each on a runner and a database of its own, so every spec file makes the
+  // data it reads and passes alone on a fresh database (.github/workflows/ci.yml).
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
