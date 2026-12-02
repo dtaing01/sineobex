@@ -1218,7 +1218,11 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
     final family = legalPart('Family name', 'legalFamily', _family, _familyFocus, familyLocked);
     return [
       const SectionHeading('Name'),
+      // It only hears the field lose focus: never a stop of its own, which Tab would ring as the field
+      // with typing going nowhere (review B, SB-2).
       Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
         onFocusChange: (has) {
           if (!has) unawaited(_check());
         },
@@ -1291,7 +1295,10 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
         ),
         const SizedBox(height: FieldSpace.s2),
       ],
+      // As round "What do they go by?": it only hears the legal names lose focus.
       Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
         onFocusChange: (has) {
           if (has) return;
           // The given name fills "What do they go by?" when that is empty (11.1 #4).
