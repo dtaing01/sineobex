@@ -22,6 +22,19 @@ import 'encounter_kit.dart';
 /// one that a Complete wasn't applied, or that a note was finished with other content, fetched
 /// first when the phone does not hold it. Three themes, 200% text, 320 wide.
 void main() {
+  /// The card heading [heading] is a node of its own, a header, and [line] on the same card is text on
+  /// another node: a screen reader reads the heading alone as one (review finding SB-6). Merged into
+  /// the card's node, every sentence on the card was read as its heading.
+  void expectOwnHeading(WidgetTester tester, String heading, Finder line) {
+    final title = find.text(heading);
+    final card = find.ancestor(of: title, matching: find.byType(Column)).first;
+    final top = tester.getSemantics(title);
+    final under = tester.getSemantics(find.descendant(of: card, matching: line));
+    expect(top.id, isNot(under.id), reason: 'the heading is a node of its own');
+    expect(top, isSemantics(label: heading, isHeader: true));
+    expect(under, isSemantics(isHeader: false));
+  }
+
   Future<void> openAttention(WidgetTester tester) async {
     await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Home')));
     await settle(tester);
@@ -84,11 +97,9 @@ void main() {
       await openAttention(tester);
       final heading = find.text('Sign-off');
       await expectShown(tester, heading);
-      expect(tester.getSemantics(heading), isSemantics(isHeader: true));
-      await expectShown(
-        tester,
-        find.text('This note changed after you completed it. Open it, read it and complete it again.'),
-      );
+      const said = 'This note changed after you completed it. Open it, read it and complete it again.';
+      await expectShown(tester, find.text(said));
+      expectOwnHeading(tester, 'Sign-off', find.text(said));
       await expectScreenOk(tester);
       await tapOn(tester, find.widgetWithText(OutlinedButton, 'Open the note'));
       expectNoteOpened(tester, v.general);
@@ -278,7 +289,15 @@ void main() {
     for (final heading in ['Housing status, in Social needs', 'Current needs, in Social needs']) {
       final title = find.text(heading);
       await expectShown(tester, title);
-      expect(tester.getSemantics(title), isSemantics(isHeader: true));
+      const said = 'This field already had a different value. Choose which one to keep.';
+      await expectShown(
+        tester,
+        find.descendant(
+          of: find.ancestor(of: title, matching: find.byType(Column)).first,
+          matching: find.text(said),
+        ),
+      );
+      expectOwnHeading(tester, heading, find.text(said));
     }
     // Each value in the form's words: no field key, option code or raw value.
     for (final raw in ['Needs housing', 'Needs needs', 'permanent', 'transitional', 'hygiene', '[']) {

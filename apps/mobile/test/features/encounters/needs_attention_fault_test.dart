@@ -13,6 +13,19 @@ import 'encounter_kit.dart';
 /// (review finding SA-3). Offline, in the three themes, at 200% text and 320 wide. Only the person's
 /// own try sends a sync fault before its own backoff ends (review A, question 1).
 void main() {
+  /// The card heading [heading] is a node of its own, a header, and [line] on the same card is text on
+  /// another node: a screen reader reads the heading alone as one (review finding SB-6). Merged into
+  /// the card's node, every sentence on the card was read as its heading.
+  void expectOwnHeading(WidgetTester tester, String heading, Finder line) {
+    final title = find.text(heading);
+    final card = find.ancestor(of: title, matching: find.byType(Column)).first;
+    final top = tester.getSemantics(title);
+    final under = tester.getSemantics(find.descendant(of: card, matching: line));
+    expect(top.id, isNot(under.id), reason: 'the heading is a node of its own');
+    expect(top, isSemantics(label: heading, isHeader: true));
+    expect(under, isSemantics(isHeader: false));
+  }
+
   /// A sync as the person's own try asks for one (Sync now, Wait as they sign out), and the refreshers
   /// after it: a change waiting out its own backoff goes too, as a fault's pushes in a row here need,
   /// on a clock that stands still.
@@ -127,11 +140,9 @@ void main() {
       expect(location(tester), '/attention');
       final heading = find.text('Summary');
       await expectShown(tester, heading);
-      expect(tester.getSemantics(heading), isSemantics(isHeader: true));
-      await expectShown(
-        tester,
-        find.text('The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.'),
-      );
+      const said = 'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.';
+      await expectShown(tester, find.text(said));
+      expectOwnHeading(tester, 'Summary', find.text(said));
       await expectShown(tester, find.text('It stays on this phone and keeps trying to sync.'));
       expect(find.byType(FilledButton), findsNothing);
       expect(find.byType(OutlinedButton), findsNothing);

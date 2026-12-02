@@ -12,6 +12,19 @@ import 'patient_kit.dart';
 /// choices, a refused card's Make a new card from the kept chart, a street name for a patient the
 /// server doesn't have attached to another, and notices that need no fix. Titles never hold a value.
 void main() {
+  /// The card heading [heading] is a node of its own, a header, and [line] on the same card is text on
+  /// another node: a screen reader reads the heading alone as one (review finding SB-6). Merged into
+  /// the card's node, every sentence on the card was read as its heading.
+  void expectOwnHeading(WidgetTester tester, String heading, Finder line) {
+    final title = find.text(heading);
+    final card = find.ancestor(of: title, matching: find.byType(Column)).first;
+    final top = tester.getSemantics(title);
+    final under = tester.getSemantics(find.descendant(of: card, matching: line));
+    expect(top.id, isNot(under.id), reason: 'the heading is a node of its own');
+    expect(top, isSemantics(label: heading, isHeader: true));
+    expect(under, isSemantics(isHeader: false));
+  }
+
   const teammate = 'c0000000-0000-4000-8000-0000000000c2';
 
   Future<void> openAttention(WidgetTester tester) async {
@@ -39,8 +52,8 @@ void main() {
 
       final heading = find.text('Demo: burn');
       await expectShown(tester, heading);
-      expect(tester.getSemantics(heading), isSemantics(isHeader: true));
       await expectShown(tester, find.textContaining('A teammate marked it Resolved on Oct 22'));
+      expectOwnHeading(tester, 'Demo: burn', find.textContaining('A teammate marked it Resolved on Oct 22'));
       await expectShown(tester, find.textContaining('You marked it Ongoing on this phone'));
       for (final choice in [
         'Keep Resolved',
@@ -214,8 +227,8 @@ void main() {
         await openAttention(tester);
         final heading = find.text('Flag change');
         await expectShown(tester, heading);
-        expect(tester.getSemantics(heading), isSemantics(isHeader: true));
         await expectShown(tester, find.text('This flag isn’t on your team’s list. Choose a flag.'));
+        expectOwnHeading(tester, 'Flag change', find.text('This flag isn’t on your team’s list. Choose a flag.'));
         await expectScreenOk(tester);
 
         await tapOn(tester, find.widgetWithText(FilledButton, 'Choose a flag'));

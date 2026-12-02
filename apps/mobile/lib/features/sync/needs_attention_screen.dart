@@ -347,7 +347,13 @@ class _ConflictCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(words?.heading ?? fieldLabel(entry.field!), style: text.titleLarge)),
+          // A node of its own (review finding SB-6): a header without one takes in the whole card, and a
+          // screen reader reads every sentence on it as the heading.
+          Semantics(
+            container: true,
+            header: true,
+            child: Text(words?.heading ?? fieldLabel(entry.field!), style: text.titleLarge),
+          ),
           const SizedBox(height: FieldSpace.s1),
           Text('This field already had a different value. Choose which one to keep.', style: text.bodyLarge),
           const SizedBox(height: FieldSpace.s3),
@@ -430,7 +436,8 @@ class _ProblemConflictCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(title ?? 'Problem', style: text.titleLarge)),
+          // A node of its own, as on the conflict card (SB-6).
+          Semantics(container: true, header: true, child: Text(title ?? 'Problem', style: text.titleLarge)),
           const SizedBox(height: FieldSpace.s1),
           Text(
             '$who marked it $theirs${when(server.changedAt)}. '
@@ -615,7 +622,8 @@ class _RejectionCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: Text(what, style: text.titleLarge)),
+          // A node of its own, as on the conflict card (SB-6).
+          Semantics(container: true, header: true, child: Text(what, style: text.titleLarge)),
           const SizedBox(height: FieldSpace.s1),
           Text(
             completedAgain != null
@@ -763,7 +771,8 @@ class _SyncFaultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),
+          // A node of its own, as on the conflict card (SB-6).
+          Semantics(container: true, header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),
           const SizedBox(height: FieldSpace.s1),
           Text(syncFaultLabel(entry.stuckOn), style: text.titleMedium),
           const SizedBox(height: FieldSpace.s1),
