@@ -347,6 +347,9 @@ void main() {
       [(queued.changeId, ChangeState.pending)],
       reason: 'another hash confirms nothing',
     );
+    // It waits out its own retry (plan risk 16): only the person's own try sends it sooner. Then the
+    // next sync sends it again.
+    later(phone.store.entry(queued.changeId)!.retryAt!.difference(phone.wall));
     expect(await phone.engine.syncAll(force: true), isA<SyncDone>());
     // Accepted, its receipt naming the hash the phone sent.
     expect(expected8['receipts'], {'status': 'accepted', 'hashConfirmed': true});
