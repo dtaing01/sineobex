@@ -634,7 +634,7 @@ export async function withoutRejectedSignoff<V extends { signoffId: string | nul
 ): Promise<V> {
   if (v.signoffId === null) return v;
   const [row] = await tx<{ rejected: boolean }[]>`
-    select not exists (select 1 from sineobex.note_signoffs where id = ${v.signoffId})
+    select not exists (select 1 from sineobex.note_signoffs where team_id = ${teamId} and id = ${v.signoffId})
        and exists (
          select 1 from sineobex.quarantine_items
          where team_id = ${teamId} and entity = 'note_signoff' and op = 'create'

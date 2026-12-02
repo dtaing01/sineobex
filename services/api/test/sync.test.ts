@@ -2933,6 +2933,19 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
     });
 
     describe('a create’s record IDs', () => {
+      let lou: Clinician;
+      let louScope: TeamScope;
+      let louNote: HeldNote;
+
+      beforeAll(async () => {
+        lou = await clinician(h, ours, 'lakeside-lou@example.com', 'Lou (demo)', 'attending');
+        louNote = await noteOn(lou, await visitOf(lou, ourPatient), TEST_NOTE_TYPES[0]!, {
+          'care.plan': 'Demo: water',
+        });
+        await finishNote(lou, louNote, 'complete', 'completed');
+        louScope = await bypass.scope(ours.teamId, 'lakeside-lou@example.com');
+      });
+
       /** Pushes [changes] from [who]'s phone on the bypass connection; each answer's status, reason and problem. */
       const answers = async (who: TeamScope, phone: FakePhone, ...changes: Change[]) =>
         (
@@ -2962,13 +2975,8 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       });
 
       it('a correction’s ID another team holds is met by the key, which rolls back our note’s change', async () => {
-        const lou = await clinician(h, ours, 'lakeside-lou@example.com', 'Lou (demo)', 'attending');
-        const note = await noteOn(lou, await visitOf(lou, ourPatient), TEST_NOTE_TYPES[0]!, {
-          'care.plan': 'Demo: water',
-        });
-        await finishNote(lou, note, 'complete', 'completed');
         const ourNote = () =>
-          h.scratch.owner`select data, version from sineobex.encounter_notes where id = ${note.noteId}`;
+          h.scratch.owner`select data, version from sineobex.encounter_notes where id = ${louNote.noteId}`;
         const ourBefore = await ourNote();
         const before = await theirRows();
         const correction = await lou.phone.change({
@@ -2976,7 +2984,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
           recordId: chart.note_correction,
           op: 'create',
           value: {
-            noteId: note.noteId,
+            noteId: louNote.noteId,
             changes: [{ field: 'data.care.plan', newValue: 'Demo: water and a blanket', baseVersion: 1 }],
             reason: 'Demo: the wrong field was picked',
             requestedByPatient: false,
@@ -2985,11 +2993,34 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
             signoffId: null,
           },
         });
-        const louScope = await bypass.scope(ours.teamId, 'lakeside-lou@example.com');
         expect(await answers(louScope, lou.phone, correction)).toEqual([
           ['rejected', 'validation', 'server_constraint'],
         ]);
         expect(await ourNote()).toEqual(ourBefore);
+        expect(await theirRows()).toEqual(before);
+      });
+
+      it('an addendum naming a sign-off our reviewer rejected names none, whatever another team holds under its ID', async () => {
+        // Lou's sign-off was held and rejected; its ID is one another team's sign-off holds.
+        await h.scratch.owner`
+          insert into sineobex.quarantine_items
+            (team_id, device_id, user_id, change_id, entity, record_id, op, value, value_hash, details, device_time,
+             reason, status, decided_by, decided_at, decision_reason)
+          select ${ours.teamId}, ${lou.phone.deviceId}, ${lou.id}, gen_random_uuid(), 'note_signoff', ${chart.note_signoff},
+                 'create', '{}'::jsonb, 'Demo: no hash', '{}'::jsonb, now(), 'permission', 'rejected', ${lou.id}, now(),
+                 'Demo: rejected in review'`;
+        const before = await theirRows();
+        const addendum = await lou.phone.change({
+          entity: 'note_addendum',
+          op: 'create',
+          value: {
+            encounterId: louNote.encounterId,
+            noteId: louNote.noteId,
+            text: 'Demo: called back',
+            signoffId: chart.note_signoff,
+          },
+        });
+        expect(await answers(louScope, lou.phone, addendum)).toEqual([['accepted', false, undefined]]);
         expect(await theirRows()).toEqual(before);
       });
     });
