@@ -66,13 +66,14 @@ const problemJoins = (tx: Tx) => tx`
   left join sineobex.users eu on eu.id = pr.error_by`;
 
 /**
- * One problem the caller may see, or 404: a sensitive problem the role can't see answers exactly
- * like a missing one (design 4.3). `lock` takes the row for the decision.
+ * One problem of the team the caller may see, or 404: a sensitive problem the role can't see answers
+ * exactly like a missing one (design 4.3), and so does another team's (D146). `lock` takes the row
+ * for the decision.
  */
 async function loadProblem(tx: Tx, scope: TeamScope, id: string, lock: boolean): Promise<ProblemRow> {
   const [row] = await tx<ProblemRow[]>`
     select ${problemColumns(tx)} from sineobex.problems pr ${problemJoins(tx)}
-    where pr.id = ${id} ${lock ? tx`for update of pr` : tx``}`;
+    where pr.team_id = ${scope.team.teamId} and pr.id = ${id} ${lock ? tx`for update of pr` : tx``}`;
   if (!row || (row.sensitive && !scope.can('patients.view_sensitive'))) throw notFound('problem');
   return row;
 }
@@ -182,7 +183,8 @@ async function noticeRequester(tx: Tx, request: { teamId: string; authorUserId: 
 /**
  * GET /v1/team/problem-reversals: open requests, oldest first, the original's history beside the
  * new entry. Audited as `problem.reversals_viewed {count}` and `patient.viewed {source:
- * 'reversal_queue'}` per patient.
+ * 'reversal_queue'}` per patient. A cursor naming another team's problem reads as one the team never
+ * had: the page is empty.
  */
 export async function listReversals(
   scope: TeamScope,
@@ -201,7 +203,8 @@ export async function listReversals(
         ${
           query.afterId
             ? tx`and (pr.created_at, pr.id) > (
-                select a.created_at, a.id from sineobex.problems a where a.id = ${query.afterId})`
+                select a.created_at, a.id from sineobex.problems a
+                where a.team_id = ${scope.team.teamId} and a.id = ${query.afterId})`
             : tx``
         }
       order by pr.created_at, pr.id

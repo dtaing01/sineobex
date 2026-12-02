@@ -5,6 +5,7 @@ import { PERMISSION_KEYS } from '../src/auth/permissions.ts';
 import { ApiError } from '../src/lib/errors.ts';
 import type * as FieldReviews from '../src/patients/field-reviews.ts';
 import type * as Flags from '../src/patients/flags.ts';
+import type * as ProblemsAdmin from '../src/patients/problems-admin.ts';
 import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
 import { listDevices, MAX_PENDING_PER_PERSON, registerDevice, requestWipe } from '../src/sync/devices.ts';
@@ -2433,6 +2434,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
      */
     let fieldReviews: typeof FieldReviews;
     let flags: typeof Flags;
+    let problemsAdmin: typeof ProblemsAdmin;
 
     /** Their team's rows a request of ours could change, each table's as one digest. */
     const THEIR_TABLES = [
@@ -2444,6 +2446,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       'note_signoffs',
       'note_corrections',
       'problems',
+      'patient_corrections',
       'field_history',
       'field_reviews',
       'devices',
@@ -2571,6 +2574,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       await register(h, theirPhoneOfOurs, both.token, theirs.teamId);
       fieldReviews = await import('../src/patients/field-reviews.ts');
       flags = await import('../src/patients/flags.ts');
+      problemsAdmin = await import('../src/patients/problems-admin.ts');
       bypass = bypassRowSecurity(h);
       admin = await bypass.scope(ours.teamId, 'lakeside-admin@example.com');
       staff = await bypass.scope(ours.teamId, 'lakeside-staff@example.com');
@@ -2804,6 +2808,45 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         // The team's own review is on its first page.
         const first = await fieldReviews.listFieldReviews(admin, { status: 'open' });
         expect(first.reviews.map((r) => r.id)).toEqual([ourReview]);
+      });
+    });
+
+    describe('problem reversals', () => {
+      let theirRequest: string;
+      let ourRequest: string;
+
+      beforeAll(async () => {
+        const [ourStaff] = await h.scratch.owner<{ id: string }[]>`
+          select id from sineobex.users where email = 'lakeside-staff@example.com'`;
+        // A Resolved entry, and a new one asking for it to be reversed (a reversal request), made at [at].
+        const requested = async (team: string, patient: string, author: string, at: string) => {
+          const original = await createProblem(h, team, patient, author, { statuses: ['new', 'resolved'] });
+          const request = await createProblem(h, team, patient, author);
+          await h.scratch.owner`
+            update sineobex.problems set resolved_in_error_of = ${original}, reversal_request = 'open', created_at = ${at}
+            where id = ${request}`;
+          return request;
+        };
+        theirRequest = await requested(theirs.teamId, chart.patient, tess.id, '2026-11-01T09:00:00Z');
+        ourRequest = await requested(ours.teamId, ourPatient, ourStaff!.id, '2026-11-02T09:00:00Z');
+      });
+
+      it('a decision on a reversal finds no problem of another team: 404, their request still open, nothing logged', async () => {
+        const before = await theirRows();
+        const since = await lastEvent();
+        const outcome = await refusal(
+          problemsAdmin.declineReversal(admin, theirRequest, { reason: 'Demo: not ours to decide' }),
+        );
+        expect(outcome).toEqual([404, 'not_found']);
+        expect(await theirRows()).toEqual(before);
+        expect(await ourEvents(since)).toEqual([]);
+      });
+
+      it('a cursor naming another team’s request reads as one the team never had: an empty page', async () => {
+        const page = await problemsAdmin.listReversals(admin, { afterId: theirRequest });
+        expect([page.requests, page.nextAfterId]).toEqual([[], null]);
+        const first = await problemsAdmin.listReversals(admin, {});
+        expect(first.requests.map((r) => r.request.id)).toEqual([ourRequest]);
       });
     });
   });
