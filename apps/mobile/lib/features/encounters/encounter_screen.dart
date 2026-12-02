@@ -164,14 +164,13 @@ class _EncounterState extends ConsumerState<_Encounter> with VisitReading<_Encou
             const SizedBox(height: FieldSpace.s2),
           ],
           const SizedBox(height: FieldSpace.s2),
-          Focus(
+          // The button's own node: focus sent here lands on the button, ringed from the keyboard,
+          // where Enter presses it (IF-ring's report, item 3).
+          WideButton(
+            label: addAnotherNoteType,
+            icon: LucideIcons.plus,
             focusNode: _addFocus,
-            skipTraversal: true,
-            child: WideButton(
-              label: addAnotherNoteType,
-              icon: LucideIcons.plus,
-              onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),
-            ),
+            onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),
           ),
         ],
       ],
