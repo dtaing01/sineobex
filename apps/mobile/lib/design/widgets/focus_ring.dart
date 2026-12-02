@@ -14,9 +14,11 @@ import '../tokens.dart';
 /// control is ringed without being told, and a theme can't miss one. It shows only once a key has
 /// been pressed since the last touch (Flutter's traditional highlight mode), never for a touch, as
 /// a browser's :focus-visible. It goes round the control's own shape: a button's rounded corners,
-/// an icon button's circle. Where that ring would be cut off (by a card that clips the control, or
-/// the edge of a bar, a sheet or the screen), it is drawn inside the control's edge instead, as the
-/// design system's row button, in on-accent on a filled button. A text field draws its own
+/// an icon button's circle. Tab, Shift+Tab and the arrow keys scroll the control they move to on
+/// screen with room for the ring round it. Where the ring would still be cut off (by a card that
+/// clips the control, the edge of a bar, a sheet or the screen, or a list's end with no more to
+/// scroll), it is drawn inside the control's edge instead, as the design system's row button, in
+/// on-accent on a filled button. A text field draws its own
 /// ([FieldFocusedBorder]), to leave its label's gap. A place focus is sent but Tab never stops at (a
 /// section's heading) draws none: it does nothing, as the portal's tabIndex=-1 heading (review
 /// finding VX-3).
@@ -35,6 +37,19 @@ class FocusRing extends StatefulWidget {
 
 class _FocusRingState extends State<FocusRing> {
   final _moved = _Moved();
+
+  /// Tab's order is Flutter's own, a page's reading order; only how far it scrolls is the app's.
+  final _traversal = ReadingOrderTraversalPolicy(requestFocusCallback: _reveal);
+
+  /// The keys that move the focus move it through [_traversal] wherever the focus is. Inside a group
+  /// with an order of its own (a radio group's, which skips the radios not chosen) they would move
+  /// it through that group's policy, which scrolls as Flutter's own does; the order is still each
+  /// group's own.
+  late final _keys = <Type, Action<Intent>>{
+    NextFocusIntent: _Next(_traversal),
+    PreviousFocusIntent: _Previous(_traversal),
+    DirectionalFocusIntent: _InDirection(_traversal),
+  };
 
   @override
   void initState() {
@@ -77,7 +92,12 @@ class _FocusRingState extends State<FocusRing> {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          widget.child,
+          // Above every navigator, which takes its policy from here: a field's Next key moves through
+          // it too.
+          Actions(
+            actions: _keys,
+            child: FocusTraversalGroup(policy: _traversal, child: widget.child),
+          ),
           Positioned.fill(
             child: _Ring(key: FocusRing.ringKey, moved: _moved, colors: c, screen: screen),
           ),
@@ -89,6 +109,66 @@ class _FocusRingState extends State<FocusRing> {
 
 class _Moved extends ChangeNotifier {
   void tell() => notifyListeners();
+}
+
+class _Next extends NextFocusAction {
+  _Next(this.policy);
+  final FocusTraversalPolicy policy;
+
+  @override
+  bool invoke(NextFocusIntent intent) => policy.next(primaryFocus!);
+}
+
+class _Previous extends PreviousFocusAction {
+  _Previous(this.policy);
+  final FocusTraversalPolicy policy;
+
+  @override
+  bool invoke(PreviousFocusIntent intent) => policy.previous(primaryFocus!);
+}
+
+class _InDirection extends DirectionalFocusAction {
+  _InDirection(this.policy);
+  final FocusTraversalPolicy policy;
+
+  @override
+  void invoke(DirectionalFocusIntent intent) => policy.inDirection(primaryFocus!, intent.direction);
+}
+
+/// Focuses [node] for Tab, Shift+Tab or an arrow key, then scrolls only as far as brings the control
+/// on screen with its ring's room round it, whichever way it lies off its list. Flutter's own scroll
+/// leaves it flush with the list's end, where the list cuts the ring off, and Shift+Tab's never
+/// scrolls on to a control below the list's end, which is then focused out of sight (review B, SB-1
+/// and SB-3).
+void _reveal(
+  FocusNode node, {
+  ScrollPositionAlignmentPolicy? alignmentPolicy,
+  double? alignment,
+  Duration? duration,
+  Curve? curve,
+}) {
+  final focused = node.context;
+  // A scope (a page with nothing in it to focus) has no ring to make room for.
+  if (node is FocusScopeNode || focused is! Element || !focused.mounted) {
+    FocusTraversalPolicy.defaultTraversalRequestFocusCallback(
+      node,
+      alignmentPolicy: alignmentPolicy,
+      alignment: alignment,
+      duration: duration,
+      curve: curve,
+    );
+    return;
+  }
+  node.requestFocus();
+  var box = focused.renderObject;
+  // A text field's ring goes round its bordered box.
+  if (_fieldOf(focused)?.box case final field?) box = field;
+  if (box is! RenderBox || !box.attached || !box.hasSize) return;
+  box.showOnScreen(
+    rect: (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width),
+    duration: duration ?? Duration.zero,
+    curve: curve ?? Curves.ease,
+  );
 }
 
 /// The screen's size, and what covers its edges (the keyboard, the system's bars).
@@ -253,8 +333,8 @@ class _RenderRing extends RenderBox {
     if (!rect.isFinite || rect.isEmpty) return null;
 
     // Up from the control: its own shape, the clips it is painted in, and what an outside ring has
-    // room within (every clip and surface it lies on, as far as the nearest scroll view's sides, or
-    // the screen's edges where there is none).
+    // room within (every clip and surface it lies on, as far as what the nearest scroll view shows,
+    // or the screen's edges where there is none).
     RRect? own;
     Color? ownFill;
     var looked = false;
@@ -269,19 +349,11 @@ class _RenderRing extends RenderBox {
       if (!p.paintsChild(child)) return null;
       final clip = p.describeApproximatePaintClip(child);
       if (p is RenderAbstractViewport) {
-        final view = _inRing(p, p.paintBounds);
         if (clip != null) clips.add(RRect.fromRectAndRadius(_inRing(p, clip), Radius.zero));
-        if (!scrolled) {
-          // What it holds scrolls past its ends: only its sides cut a ring off.
-          const far = 1e9;
-          room.add(
-            RRect.fromRectAndRadius(switch (p is RenderViewportBase ? p.axis : _scrollAxisOf(focused)) {
-              Axis.vertical => Rect.fromLTRB(view.left, -far, view.right, far),
-              Axis.horizontal => Rect.fromLTRB(-far, view.top, far, view.bottom),
-              null => view,
-            }, Radius.zero),
-          );
-        }
+        // What it shows, less a pinned header's overlap: its ends cut a ring off as its sides do.
+        // Tab leaves room at an end ([_reveal]); a control still flush with one is at the very start
+        // or end of what the list holds, or the app put the focus there.
+        if (!scrolled) room.add(RRect.fromRectAndRadius(_inRing(p, clip ?? p.paintBounds), Radius.zero));
         scrolled = true;
         looked = true;
         continue;
@@ -332,12 +404,6 @@ class _RenderRing extends RenderBox {
   }
 
   Rect _inRing(RenderObject from, Rect rect) => MatrixUtils.transformRect(from.getTransformTo(this), rect);
-}
-
-/// The axis of the scroll view nearest [focused] (a SingleChildScrollView's viewport doesn't say).
-Axis? _scrollAxisOf(Element focused) {
-  final scrollable = focused.findAncestorStateOfType<ScrollableState>();
-  return scrollable == null ? null : axisDirectionToAxis(scrollable.axisDirection);
 }
 
 /// The text field (or dropdown field) the keyboard is in: its decorator, the box its border goes

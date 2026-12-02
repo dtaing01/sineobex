@@ -4,6 +4,7 @@
 // touch. Where the outside ring would be cut off (a row that fills its card, a tab of the bottom
 // navigation) it is drawn inside the edge, as the design system's row button (`outline-offset:
 // -2px`).
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -22,7 +23,9 @@ import 'package:sineobex_field/patients/consent_script.dart';
 import 'package:sineobex_field/patients/patient_search.dart';
 import 'package:sineobex_field/sync/entities.dart' show entityPatient;
 
+import '../auth/fakes.dart';
 import '../features/patients/patient_kit.dart';
+import '../sync/fake_server.dart';
 
 /// The ring outside an edge: 2 px wide, 2 px out, its corners following the edge's (a square corner
 /// stays square, as a browser draws an outline).
@@ -132,6 +135,94 @@ Future<Color> colorAt(WidgetTester tester, Offset at) async {
   });
   return Color.fromARGB(data![3], data[0], data[1], data[2]);
 }
+
+/// How far the ring reaches past a control's edge: the room it needs on screen.
+const ringRoom = FieldRing.offset + FieldRing.width;
+
+/// The ring is drawn outside [edge], and each of its four sides shows on screen.
+Future<void> expectWholeRing(WidgetTester tester, RRect edge, Color ring) async {
+  expect(ringPainter(tester), drawsRing(outside(edge), ring));
+  final r = edge.outerRect;
+  for (final (side, at) in [
+    ('left', Offset(r.left - 3, r.center.dy)),
+    ('top', Offset(r.center.dx, r.top - 3)),
+    ('right', Offset(r.right + 3, r.center.dy)),
+    ('bottom', Offset(r.center.dx, r.bottom + 3)),
+  ]) {
+    expect(hex(await colorAt(tester, at)), hex(ring), reason: 'the ring’s $side side, round $r');
+  }
+}
+
+/// Presses Shift+Tab once.
+Future<void> shiftTab(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.pumpAndSettle();
+}
+
+/// The surface of the button that has the focus, on screen.
+RRect focusedSurface() {
+  final surface = FocusManager.instance.primaryFocus!.context!.findAncestorRenderObjectOfType<RenderPhysicalShape>()!;
+  final rect = MatrixUtils.transformRect(surface.getTransformTo(null), Offset.zero & surface.size);
+  return RRect.fromRectAndRadius(rect, const Radius.circular(FieldRadius.md));
+}
+
+/// 30 outlined buttons down a list, 8 px apart; [node] is the focus node of the one at [at].
+List<Widget> demoRows({int? at, FocusNode? node}) => [
+  for (var i = 0; i < 30; i++)
+    Padding(
+      padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+      child: OutlinedButton(focusNode: i == at ? node : null, onPressed: () {}, child: Text('Demo: row $i')),
+    ),
+];
+
+/// patient_kit's signIn, the app in the repaint boundary [colorAt] reads.
+Future<AppHarness> signInShot(WidgetTester tester) async {
+  usePhoneSize(tester);
+  final h = AppHarness(permissions: FakeSyncServer.healthcareStaff.toList())..wall = fixtureNow;
+  await tester.pumpWidget(RepaintBoundary(key: shot, child: h.build()));
+  await tester.pumpAndSettle();
+  await enter(tester, 'Email', 'clinician@example.com');
+  await enter(tester, 'Password', validPassword);
+  await tapText(tester, 'Continue');
+  await enter(tester, '6-digit code', validCode);
+  await tapText(tester, 'Sign in');
+  await enter(tester, 'New PIN', '482913');
+  await enter(tester, 'Type it again', '482913');
+  await tapText(tester, 'Save PIN');
+  await tester.runAsync(h.sync.ready);
+  await tester.pumpAndSettle();
+  return h;
+}
+
+/// The Patients tab, its search for "Demo Person" run: 30 demo patients found, a long list.
+Future<void> findPeople(WidgetTester tester, AppHarness h) async {
+  seedP1(h.server);
+  for (var i = 10; i < 40; i++) {
+    h.server.seed(entityPatient, {
+      'preferredName': 'Demo Person $i',
+      'visualDescriptor': 'Demo: grey coat $i',
+      'consent': {
+        'id': '5eed0c00-0000-4000-8000-0000000002$i',
+        'decision': 'given',
+        'method': 'verbal',
+        'scriptVersion': consentScriptVersion,
+        'language': 'en',
+      },
+      'privacyNotice': {'id': '5eed0c00-0000-4000-8000-0000000003$i', 'decision': 'acknowledged'},
+    }, id: '5eed0c00-0000-4000-8000-0000000001$i');
+  }
+  await syncAndRefresh(tester, h);
+  await openPatientsTab(tester);
+  await type(tester, 'search', 'Demo Person');
+  await tester.pump(const Duration(seconds: 1));
+  await settle(tester);
+}
+
+/// The Patients tab's list of results: what it shows.
+Rect resultsList(WidgetTester tester) =>
+    tester.getRect(find.descendant(of: find.byType(CustomScrollView).first, matching: find.byType(Viewport)));
 
 const demoPatient = FoundPatient(
   patientId: 'demo-row',
@@ -780,31 +871,148 @@ void main() {
     expect(hex(await colorAt(tester, Offset(rect.left - 3, rect.center.dy))), hex(colors.focusRing));
   });
 
+  // Flutter's own traversal scrolls a control Tab reaches flush with its list's end, and one Shift+Tab
+  // reaches flush with its start, where the list's edge cut the ring's side off; Shift+Tab never
+  // scrolled a list on to a control below it (review B, SB-1 and SB-3).
+  testWidgets('Tab down a list brings each control on screen with room for its ring, every side shown', (tester) async {
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: ListView(padding: const EdgeInsets.all(FieldSpace.s4), children: demoRows()),
+        bottomNavigationBar: const SizedBox(height: 80),
+      ),
+    );
+    final row = find.widgetWithText(OutlinedButton, 'Demo: row 15');
+    await tabTo(tester, row);
+    final list = tester.getRect(find.byType(Viewport));
+    final edge = edgeOf(tester, _in(row, Material));
+    // It was below the fold: Tab scrolled the list to it, as far as its ring.
+    expect(edge.bottom, closeTo(list.bottom - ringRoom, 0.5));
+    await expectWholeRing(tester, edge, colors.focusRing);
+  });
+
+  testWidgets('Shift+Tab back up a list brings each control on screen with room for its ring, every side shown', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        appBar: AppBar(title: const Text('Demo: list')),
+        body: ListView(padding: const EdgeInsets.all(FieldSpace.s4), children: demoRows()),
+      ),
+    );
+    await tabTo(tester, find.widgetWithText(OutlinedButton, 'Demo: row 25'));
+    final list = tester.getRect(find.byType(Viewport));
+    // Back up past the first row shown, until the list scrolls back with the focus.
+    RRect? top;
+    for (var i = 0; i < 20 && top == null; i++) {
+      await shiftTab(tester);
+      final edge = focusedSurface();
+      if (edge.top < list.top + 2 * ringRoom) top = edge;
+    }
+    expect(top, isNotNull, reason: 'Shift+Tab never scrolled the list back');
+    expect(top!.top, closeTo(list.top + ringRoom, 0.5));
+    await expectWholeRing(tester, top, colors.focusRing);
+  });
+
+  testWidgets('the Patients tab: Tab down the results brings each row on screen with room for its ring', (
+    tester,
+  ) async {
+    final h = await signInShot(tester);
+    await findPeople(tester, h);
+    final row = find.ancestor(of: find.text('Demo Person 20'), matching: find.byType(PatientRow));
+    await tabTo(tester, row);
+    final edge = edgeOf(tester, _in(row, Material));
+    // Above the New patient bar, which ends the list.
+    expect(edge.bottom, closeTo(resultsList(tester).bottom - ringRoom, 0.5));
+    await expectWholeRing(tester, edge, colors.focusRing);
+  });
+
+  testWidgets('the Patients tab: Shift+Tab round from the bars below into the results shows the row it stops on', (
+    tester,
+  ) async {
+    final h = await signInShot(tester);
+    await findPeople(tester, h);
+    // From the search box, the results at their top, back round through the bars below the list.
+    await tabTo(tester, find.byKey(const ValueKey('phi.search')));
+    Element? row;
+    for (var i = 0; i < 8 && row == null; i++) {
+      await shiftTab(tester);
+      FocusManager.instance.primaryFocus!.context!.visitAncestorElements((e) {
+        if (e.widget is PatientRow) row = e;
+        return row == null;
+      });
+    }
+    expect(row, isNotNull, reason: 'Shift+Tab never reached a row');
+    final edge = focusedSurface();
+    final list = resultsList(tester);
+    // On screen with its ring's room: the list scrolled on to it, where it lay below the list's end.
+    expect(edge.bottom, lessThanOrEqualTo(list.bottom - ringRoom + 0.5));
+    expect(edge.top, greaterThan(list.top));
+    await expectWholeRing(tester, edge, colors.focusRing);
+  });
+
+  // Where no scroll can make room (the list's very start, its very end) or none was made (focus put
+  // there by the app, after a touch), the ring goes inside the control's edge, not across the list's.
+  testWidgets('a control at the very start or end of its list is ringed inside its edge', (tester) async {
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        appBar: AppBar(title: const Text('Demo: list')),
+        body: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: FieldSpace.s4),
+          children: demoRows(),
+        ),
+      ),
+    );
+    final list = tester.getRect(find.byType(Viewport));
+    for (final (i, at) in [(0, 'start'), (29, 'end')]) {
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row $i');
+      await tabTo(tester, row);
+      final edge = edgeOf(tester, _in(row, Material));
+      expect(i == 0 ? edge.top : edge.bottom, closeTo(i == 0 ? list.top : list.bottom, 0.5), reason: at);
+      expect(ringPainter(tester), drawsRing(inside(edge), colors.focusRing), reason: at);
+    }
+  });
+
+  testWidgets('a control the app leaves flush with its list’s end is ringed inside its edge once a key is pressed', (
+    tester,
+  ) async {
+    final node = FocusNode(debugLabel: 'demo row 15');
+    addTearDown(node.dispose);
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: ListView(
+          padding: const EdgeInsets.all(FieldSpace.s4),
+          children: demoRows(at: 15, node: node),
+        ),
+      ),
+    );
+    // As patient_widgets' focusInView does when a touch took the control that had the focus away: the
+    // row is below the fold, built but not shown.
+    node.requestFocus();
+    unawaited(Scrollable.ensureVisible(node.context!, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
+    await tester.pumpAndSettle();
+    final row = find.widgetWithText(OutlinedButton, 'Demo: row 15');
+    expect(ringPainter(tester), paintsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    final edge = edgeOf(tester, _in(row, Material));
+    expect(edge.bottom, closeTo(tester.getRect(find.byType(Viewport)).bottom, 0.5));
+    expect(ringPainter(tester), drawsRing(inside(edge), colors.focusRing));
+  });
+
   for (final run in runs.where((r) => r.theme == FieldTheme.day && !r.narrow)) {
     testWidgets('the Patients tab’s search box keeps its ring and its label whole when pinned (${runName(run)})', (
       tester,
     ) async {
       final h = await signIn(tester, scale: run.scale);
-      seedP1(h.server);
-      for (var i = 10; i < 40; i++) {
-        h.server.seed(entityPatient, {
-          'preferredName': 'Demo Person $i',
-          'visualDescriptor': 'Demo: grey coat $i',
-          'consent': {
-            'id': '5eed0c00-0000-4000-8000-0000000002$i',
-            'decision': 'given',
-            'method': 'verbal',
-            'scriptVersion': consentScriptVersion,
-            'language': 'en',
-          },
-          'privacyNotice': {'id': '5eed0c00-0000-4000-8000-0000000003$i', 'decision': 'acknowledged'},
-        }, id: '5eed0c00-0000-4000-8000-0000000001$i');
-      }
-      await syncAndRefresh(tester, h);
-      await openPatientsTab(tester);
-      await type(tester, 'search', 'Demo Person');
-      await tester.pump(const Duration(seconds: 1));
-      await settle(tester);
+      await findPeople(tester, h);
       // The results scrolled under the search box, which stays at the top of the list; then a key,
       // as the keyboard is in use (the drag was a touch).
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -400));
@@ -812,9 +1020,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
       final search = find.byKey(const ValueKey('phi.search'));
-      final list = tester.getRect(
-        find.descendant(of: find.byType(CustomScrollView).first, matching: find.byType(Viewport)),
-      );
+      final list = resultsList(tester);
       final header = find.descendant(of: find.byType(PinnedHeaderSliver), matching: find.byType(ColoredBox)).first;
       expect(tester.getRect(header).top, list.top);
       final box = InputDecorator.containerOf(
