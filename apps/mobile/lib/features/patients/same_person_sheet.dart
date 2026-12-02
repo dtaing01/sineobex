@@ -57,8 +57,11 @@ class SamePersonSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Focus starts on the question, so a screen reader reads it first; no Tab stop and no
+            // ring, as a section's heading: it does nothing (the rule of review finding VX-3).
             Focus(
               autofocus: true,
+              skipTraversal: true,
               child: Semantics(header: true, child: Text(question, style: text.titleLarge)),
             ),
             const SizedBox(height: FieldSpace.s2),

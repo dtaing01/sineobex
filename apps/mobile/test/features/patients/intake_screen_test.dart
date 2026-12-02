@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/design/widgets/focus_ring.dart' show FocusRing;
 import 'package:sineobex_field/features/patients/flag_sheet.dart'
     show chooseConditionsAction, chooseRiskLevelAction, noRiskLevelText;
 import 'package:sineobex_field/features/patients/intake_screen.dart' show IntakeScreen;
@@ -155,6 +156,50 @@ void main() {
     expect(((create2.value! as Map)['matchCheck']! as Map)['dismissed'], [p1Id]);
     expect(find.byType(PatientScreen), findsOneWidget);
     handle.dispose();
+  });
+
+  // The heading takes the focus so a screen reader starts there, but it is no control: from the
+  // keyboard it draws no ring, and Tab and Shift+Tab go round the two answers only (IF-ring's
+  // report, item 2; the rule of review finding VX-3).
+  testWidgets('Create’s question opened from the keyboard: no ring on its heading, and Tab never stops there', (
+    tester,
+  ) async {
+    await offlineIntake(tester);
+    await typeSmitty(tester);
+    await tapOn(tester, find.text('Yes, that’s right'));
+    Focus.of(
+      tester.element(
+        find.descendant(of: find.widgetWithText(FilledButton, 'Create patient'), matching: find.byType(Text)),
+      ),
+    ).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+
+    /// Whether the focus is on what [f] finds, or on something round it.
+    bool focusOn(Finder f) {
+      final node = FocusManager.instance.primaryFocus?.context;
+      final at = tester.element(f);
+      var found = at == node;
+      at.visitAncestorElements((e) => !(found = found || e == node));
+      return found;
+    }
+
+    final heading = find.textContaining('Is this Del');
+    expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+    expect(focusOn(heading), isTrue);
+    expect(tester.renderObject(find.byKey(FocusRing.ringKey)), paintsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await settle(tester);
+    expect(focusOn(find.text('Open Del’s chart')), isTrue);
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await settle(tester);
+      expect(focusOn(heading), isFalse, reason: 'Shift+Tab $i');
+      expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<BottomSheet>(), isNotNull);
+    }
   });
 
   // The question is a modal sheet, not under the intake's gate: it sits in its own (phase 3's V1).
