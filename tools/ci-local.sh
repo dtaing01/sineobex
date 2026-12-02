@@ -25,7 +25,20 @@ SCRATCH="${ADMIN_URL%/*}/ci_scratch"
 DATABASE_URL="$SCRATCH" pnpm -s db:migrate --environment local >/dev/null
 DATABASE_URL="$SCRATCH" pnpm -s db:migrate >/dev/null
 DATABASE_URL="$SCRATCH" pnpm -s db:seed >/dev/null
-step "Database and API tests";   pnpm -s --filter @sineobex/db test; pnpm -s --filter @sineobex/api test
+step "Database and API tests"
+# Each test file makes its own scratch database (@sineobex/db/testing), so the two suites run side by
+# side. Each one's output is shown whole once both are done.
+SUITES="$(mktemp -d)"
+trap 'rm -rf "$SUITES"' EXIT
+pnpm -s --filter @sineobex/db test >"$SUITES/db" 2>&1 &
+DB_TESTS=$!
+pnpm -s --filter @sineobex/api test >"$SUITES/api" 2>&1 &
+API_TESTS=$!
+DB_STATUS=0; wait "$DB_TESTS" || DB_STATUS=$?
+API_STATUS=0; wait "$API_TESTS" || API_STATUS=$?
+cat "$SUITES/db" "$SUITES/api"
+[ "$DB_STATUS" -eq 0 ] || { echo "The database tests failed."; exit 1; }
+[ "$API_STATUS" -eq 0 ] || { echo "The API tests failed."; exit 1; }
 step "Edge bundle under Deno";   pnpm -s --filter @sineobex/api build >/dev/null; DATABASE_URL="$SCRATCH" services/api/scripts/smoke-edge.sh
 step "Contract drift"
 pnpm -s contract:generate >/dev/null
