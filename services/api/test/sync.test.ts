@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { TeamScope } from '../src/auth/context.ts';
+import { TeamScope } from '../src/auth/context.ts';
 import { PERMISSION_KEYS } from '../src/auth/permissions.ts';
 import { ApiError } from '../src/lib/errors.ts';
 import type * as FieldReviews from '../src/patients/field-reviews.ts';
@@ -2720,6 +2720,54 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       });
       expect(await shownTo(noMedical, summary)).toMatchObject(HIDDEN);
       expect(await shownTo(noSensitive, problemNote)).toMatchObject(HIDDEN);
+    });
+
+    it('the review queue logs a held change naming another team’s record with no patient of theirs, and ours with ours', async () => {
+      const ourProblem = await createProblem(h, ours.teamId, ourPatient, staff.principal.userId);
+      const items = [
+        await held({
+          entity: 'patient_allergy',
+          recordId: chart.patient_allergy,
+          op: 'set',
+          field: 'status',
+          value: 'resolved',
+        }),
+        await held({
+          entity: 'problem_note',
+          recordId: randomUUID(),
+          op: 'create',
+          field: null,
+          value: { problemId: chart.problem, text: 'Demo: held for review' },
+        }),
+        await held({
+          entity: 'note_signoff',
+          recordId: randomUUID(),
+          op: 'create',
+          field: null,
+          value: { noteId: chart.encounter_note, act: 'complete' },
+        }),
+        await held({
+          entity: 'problem_note',
+          recordId: randomUUID(),
+          op: 'create',
+          field: null,
+          value: { problemId: ourProblem, text: 'Demo: held for review' },
+        }),
+      ];
+      // The patient each listed item is logged with (patient_of_change, migration 0026).
+      const logged = async (reviewer: TeamScope) => {
+        const since = await lastEvent();
+        await listQuarantine(reviewer, { status: 'pending' });
+        const events = await h.scratch.owner<{ item: string; patient: string | null }[]>`
+          select details->>'itemId' as item, patient_id::text as patient from sineobex.audit_events
+          where team_id = ${ours.teamId} and id > ${since}::bigint and action = 'quarantine.item_viewed'`;
+        const patientOf = new Map(events.map((e) => [e.item, e.patient]));
+        return items.map((i) => patientOf.get(i));
+      };
+      // On the API's own connection, under the policies, and on one no policy binds.
+      const guarded = new TeamScope({ ...admin.deps, db: h.db }, admin.principal, admin.team, admin.meta);
+      expect(await logged(guarded)).toEqual([null, null, null, ourPatient]);
+      expect(await logged(admin)).toEqual([null, null, null, ourPatient]);
     });
 
     it('a flag’s change id is checked against the team’s own changes: one another team holds is no change of ours', async () => {

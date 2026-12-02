@@ -594,6 +594,7 @@ describe('0020 note attestations and assignments', () => {
 describe('0020 on a database that already answers for held changes', () => {
   let db: ScratchDatabase;
   let dir: string;
+  let team: string;
   let patient: string;
   let other: string;
   let note: string;
@@ -603,15 +604,18 @@ describe('0020 on a database that already answers for held changes', () => {
   let before: (string | null)[];
   let signoffBefore: (string | null)[];
 
-  const answers = async (asked: Probe[]) => {
-    const out: (string | null)[] = [];
-    for (const [entity, record, value] of asked) {
-      const [row] = await db.owner<{ p: string | null }[]>`
-        select sineobex.patient_of_change(${entity}, ${record}, ${db.owner.json(value as never)}) as p`;
-      out.push(row!.p);
-    }
-    return out;
-  };
+  // In the team's transaction, as the queue asks: since 0026 the function reads the team's rows only.
+  const answers = (asked: Probe[]) =>
+    db.owner.begin(async (tx) => {
+      await tx`select set_config('app.team_id', ${team}, true)`;
+      const out: (string | null)[] = [];
+      for (const [entity, record, value] of asked) {
+        const [row] = await tx<{ p: string | null }[]>`
+          select sineobex.patient_of_change(${entity}, ${record}, ${tx.json(value as never)}) as p`;
+        out.push(row!.p);
+      }
+      return out;
+    }) as Promise<(string | null)[]>;
 
   beforeAll(async () => {
     // Every migration before 0020, with a row or a held create behind every branch of the function.
@@ -622,7 +626,7 @@ describe('0020 on a database that already answers for held changes', () => {
     db = await createScratchDatabase({ migrate: false });
     await migrate(db.owner, { dir });
     const o = db.owner;
-    const team = await makeTeam(o, 'Held Changes Team');
+    team = await makeTeam(o, 'Held Changes Team');
     const author = await makeUser(o, 'held-changes@example.com');
     const by = { team, device: await insertDevice(o, team, author), user: author };
     patient = await insertPatient(o, team, author);

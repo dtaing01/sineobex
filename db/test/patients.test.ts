@@ -352,11 +352,17 @@ describe('patients schema', () => {
                      value, value_hash, device_time, reason)
                    values (${teamA}, ${device}, ${author}, ${randomUUID()}, 'problem', ${heldProblem}, 'create',
                      ${db.owner.json({ patientId: p, title: 'Cough', status: 'new' })}, ${'0'.repeat(64)}, now(), 'permission')`;
-    const of = async (entity: string, record: string, value: unknown) =>
-      (
-        await db.owner<{ p: string | null }[]>`
-        select sineobex.patient_of_change(${entity}, ${record}, ${db.owner.json(value as never)}) as p`
-      )[0]!.p;
+    // As the app role in the team's transaction, the way the review queue asks.
+    const of = (entity: string, record: string, value: unknown) =>
+      asApp(
+        db.appUrl,
+        { teamId: teamA, userId: author },
+        async (tx) =>
+          (
+            await tx<{ p: string | null }[]>`
+            select sineobex.patient_of_change(${entity}, ${record}, ${tx.json(value as never)}) as p`
+          )[0]!.p,
+      );
     expect(await of('patient', p, null)).toBe(p);
     expect(await of('patient_alias', alias, 'x')).toBe(p);
     expect(await of('patient_allergy', randomUUID(), { patientId: p })).toBe(p);
