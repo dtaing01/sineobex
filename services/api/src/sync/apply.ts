@@ -118,13 +118,10 @@ export function toResult(changeId: string, o: Outcome, hash?: string): SyncResul
   }
 }
 
-interface Receipt {
+interface Receipt extends ChangeTarget {
   changeId: string;
   userId: string;
   deviceId: string;
-  entity: string;
-  recordId: string;
-  field: string | null;
   valueHash: string;
   status: 'accepted' | 'rejected' | 'conflict';
   serverVersion: number | null;
@@ -139,7 +136,7 @@ interface Receipt {
  */
 export async function findReceipt(tx: Tx, changeId: string): Promise<Receipt | null> {
   const rows = await tx<Receipt[]>`
-    select change_id, user_id, device_id, entity, record_id, field, value_hash, status,
+    select change_id, user_id, device_id, entity, record_id, op, field, value_hash, status,
            server_version, reason, details
     from sineobex.sync_changes where change_id = ${changeId}`;
   return rows[0] ?? null;
@@ -152,7 +149,7 @@ export async function findReceipt(tx: Tx, changeId: string): Promise<Receipt | n
  */
 async function teamReceipt(tx: Tx, teamId: string, changeId: string): Promise<Receipt | null> {
   const rows = await tx<Receipt[]>`
-    select change_id, user_id, device_id, entity, record_id, field, value_hash, status,
+    select change_id, user_id, device_id, entity, record_id, op, field, value_hash, status,
            server_version, reason, details
     from sineobex.sync_changes where team_id = ${teamId} and change_id = ${changeId}`;
   return rows[0] ?? null;
@@ -175,6 +172,26 @@ export async function changeOwners(tx: Tx, changeId: string): Promise<ChangeOwne
 
 export const sameOwner = (a: ChangeOwner, b: ChangeOwner) =>
   a.teamId === b.teamId && a.userId === b.userId && a.deviceId === b.deviceId;
+
+/** What a change is to: a receipt and a held change store all four. */
+export interface ChangeTarget {
+  entity: string;
+  recordId: string;
+  op: string;
+  field: string | null;
+}
+
+/**
+ * Whether what the server holds under a change's ID is that change: the same entity, record, op
+ * and field. Its hash covers only the value, so an equal value for another record under a used ID
+ * would otherwise be answered as stored, and the phone would let go of a change never applied
+ * (review finding SA-3). A record ID is stored in lowercase; the schema takes either.
+ */
+export const sameChange = (stored: ChangeTarget, c: SyncChangeInput) =>
+  stored.entity === c.entity &&
+  stored.recordId === c.recordId.toLowerCase() &&
+  stored.op === c.op &&
+  stored.field === (c.field ?? null);
 
 type Sender = Pick<ApplyActor, 'teamId' | 'authorId' | 'permissions'>;
 

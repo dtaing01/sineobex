@@ -32,6 +32,10 @@ typedef Held = ({
 Map<String, Object?> vectors(String name) =>
     jsonDecode(File('../../packages/contract/test-vectors/$name.json').readAsStringSync()) as Map<String, Object?>;
 
+/// push.ts reused: the answer for a change under an ID the server holds for another change.
+const reusedMessage =
+    'The server already holds another change under this one’s ID, so it can’t take this one. Tell a Program Admin.';
+
 void main() {
   const team = '5a1f0c2e-8b7d-4e6a-9c3b-1d2e3f4a5b6c';
   const alex = 'a0000000-0000-4000-8000-00000000000a';
@@ -372,7 +376,7 @@ void main() {
         'changeId': mine['changeId'],
         'status': 'rejected',
         'reason': 'validation',
-        'message': 'This change ID was already used. The app will make a new one.',
+        'message': reusedMessage,
         'details': {'problem': 'change_id_reused'},
       });
     }
@@ -408,6 +412,77 @@ void main() {
       'decision': 'rejected',
     });
     expect(server.records[p]!.fields['usualArea']!.value, 'Demo: Oak Street lot');
+  });
+
+  // services/api/test/sync.test.ts holds the same cases (review finding SA-3): 'a receipt answers only
+  // its own change: …' and 'a change held for review answers only itself: …'.
+  test('a receipt or a held change answers only its own change: the same value for another record, field, op or '
+      'entity under its ID is refused', () async {
+    await register(alex, 'dev-alex');
+    final a = change(entityEncounter, 'create', {'kind': 'medical'});
+    final b = change(entityEncounter, 'create', {'kind': 'medical'});
+    expect(
+      [
+        for (final r in results(await push(alex, 'dev-alex', [a, b]))) r['status'],
+      ],
+      ['accepted', 'accepted'],
+    );
+    const value = 'Demo: seen at the shelter door';
+    final aId = a['recordId']! as String, bId = b['recordId']! as String;
+    final onA = change(entityEncounter, 'set', value, recordId: aId, field: 'summary', baseVersion: 1);
+    final answer = results(await push(alex, 'dev-alex', [onA])).single;
+    expect([answer['status'], answer['hash']], ['accepted', onA['valueHash']]);
+    Map<String, Object?> under(Map<String, Object?> c, Object? id) => {...c, 'changeId': id};
+    Map<String, Object?> reused(Object? id) => {
+      'changeId': id,
+      'status': 'rejected',
+      'reason': 'validation',
+      'message': reusedMessage,
+      'details': {'problem': 'change_id_reused'},
+    };
+    // Each names something other than onA in one place only.
+    final elsewhere = {
+      'entity': change(entityPatient, 'set', value, recordId: aId, field: 'summary', baseVersion: 1),
+      'record': change(entityEncounter, 'set', value, recordId: bId, field: 'summary', baseVersion: 1),
+      'op': change(entityEncounter, 'create', value, recordId: aId, field: 'summary', baseVersion: 1),
+      'field': change(entityEncounter, 'set', value, recordId: aId, field: 'locationText', baseVersion: 1),
+    };
+    for (final MapEntry(key: differs, value: c) in elsewhere.entries) {
+      expect(
+        results(await push(alex, 'dev-alex', [under(c, onA['changeId'])])).single,
+        reused(onA['changeId']),
+        reason: 'another $differs',
+      );
+    }
+    expect(
+      [server.records[aId]!.fields['summary']?.value, server.records[aId]!.fields['locationText']?.value],
+      [value, null],
+    );
+    expect(server.records[bId]!.fields['summary'], isNull);
+    for (final again in [
+      onA,
+      {...onA, 'recordId': aId.toUpperCase()},
+    ]) {
+      expect(results(await push(alex, 'dev-alex', [again])).single, answer);
+    }
+
+    // A change handed over after a removal, as the hand-over leaves it: no receipt, held. Another
+    // record's change of the same value under its ID, once its person is back, is no answer of it.
+    final handed = change(entityEncounter, 'create', {'kind': 'medical'});
+    server.quarantine[handed['changeId']! as String] = handed;
+    server.held[handed['changeId']! as String] = (
+      userId: alex,
+      deviceId: 'dev-alex',
+      reason: 'access_removed',
+      waitsOn: null,
+    );
+    final other = under(change(entityEncounter, 'create', {'kind': 'medical'}), handed['changeId']);
+    expect(results(await push(alex, 'dev-alex', [other])).single, reused(handed['changeId']));
+    expect(results(await push(alex, 'dev-alex', [handed])).single['details'], {
+      'problem': 'held_for_review',
+      'decision': 'pending',
+    });
+    expect(server.records.containsKey(other['recordId']), isFalse);
   });
 
   test('a sync read needs each kind’s permission, hides sensitive problems, and is logged', () async {

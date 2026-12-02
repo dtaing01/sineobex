@@ -16,8 +16,10 @@ import {
   findReceipt,
   precheck,
   quarantine,
+  sameChange,
   sameOwner,
   type ApplyActor,
+  type ChangeTarget,
 } from './apply.ts';
 import { canonicalJson } from './canonical.ts';
 import { CLOCK_LIMIT_MS } from './push.ts';
@@ -283,9 +285,10 @@ export async function uploadQuarantine(
             deviceTime: new Date(change.deviceTime),
             details: { changeId: change.changeId, reason: 'access_removed' },
           });
-        } else if (!(await heldFor(tx, change.changeId, d))) {
-          // Someone else's change waits under this ID (here or in another team): nothing of this
-          // phone's was stored, and answering "quarantined" would have it wipe the change.
+        } else if (!(await heldFor(tx, change, d))) {
+          // Someone else's change waits under this ID (here or in another team), or another change
+          // of this phone's (review finding SA-3): nothing of this one was stored, and answering
+          // "quarantined" would have the phone wipe it.
           results.push({ changeId: change.changeId, status: 'rejected', reason: 'validation' });
           continue;
         }
@@ -300,12 +303,16 @@ export async function uploadQuarantine(
   }
 }
 
-/** This phone's own change is the one held for review under [changeId] (a re-sent hand-over). */
-async function heldFor(tx: Tx, changeId: string, d: SignedDevice): Promise<boolean> {
-  const rows = await tx`
-    select 1 from sineobex.quarantine_items
-    where change_id = ${changeId} and device_id = ${d.deviceId} and user_id = ${d.userId}`;
-  return rows.length > 0;
+/**
+ * This phone's own [change] is the one held for review under its ID (a re-sent hand-over): the same
+ * entity, record, op and field (review finding SA-3).
+ */
+async function heldFor(tx: Tx, change: SyncChangeInput, d: SignedDevice): Promise<boolean> {
+  const [held] = await tx<ChangeTarget[]>`
+    select entity, record_id, op, field from sineobex.quarantine_items
+    where team_id = ${d.teamId} and change_id = ${change.changeId}
+      and device_id = ${d.deviceId} and user_id = ${d.userId}`;
+  return held !== undefined && sameChange(held, change);
 }
 
 /**
@@ -326,8 +333,9 @@ async function recordAudit(
   const refused = { changeId: change.changeId, status: 'rejected', reason: 'validation' } as const;
   const existing = await findReceipt(tx, change.changeId);
   if (existing) {
+    // This phone's own entry, taken, and this very one (review finding SA-3).
     const mine = existing.userId === d.userId && existing.deviceId === d.deviceId;
-    return mine && existing.status === 'accepted' ? recorded : refused;
+    return mine && existing.status === 'accepted' && sameChange(existing, change) ? recorded : refused;
   }
   // An ID held in another team is hidden from this one, and its receipt can't be stored twice.
   if ((await changeOwners(tx, change.changeId)).some((o) => !sameOwner(o, d))) return refused;

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/api/transport.dart';
+import 'package:sineobex_field/features/sync/sync_labels.dart' show problemLabel;
 import 'package:sineobex_field/patients/patient_providers.dart';
 import 'package:sineobex_field/patients/team_index.dart' show TeamIndexRefresher;
 import 'package:sineobex_field/presets/preset_store.dart';
@@ -957,6 +958,71 @@ void main() {
       await p.engine.syncAll(force: true);
       expect(p.store.outbox(), isEmpty, reason: 'the stored receipt, naming the hash the phone sent, confirms it');
       expect(p.store.inReviewCount(), 1);
+    });
+
+    // Review finding SA-3: a receipt's hash covers only the value, so the test server answered a change
+    // from the receipt of another record's change with an equal value, and the phone confirmed and let
+    // go of a change the server never applied.
+    test('a change under an ID the server holds for another record is refused, not confirmed, and says so', () async {
+      final p = phone(alex);
+      final first = p.store.createEncounter(kind: 'medical');
+      final second = p.store.createEncounter(kind: 'medical');
+      await p.engine.syncAll();
+      p.store.setField(first, 'summary', 'Demo: seen at the shelter door');
+      final onFirst = p.store.outbox().single;
+      await p.engine.syncAll();
+      expect(p.store.outbox(), isEmpty);
+      p.store.setField(second, 'summary', 'Demo: seen at the shelter door');
+      final onSecond = p.store.outbox().single;
+      expect(onSecond.valueHash, onFirst.valueHash);
+      // Plan risk 16's premise: the server holds the first visit's change under the second's ID.
+      server.receipts[onSecond.changeId] = server.receipts[onFirst.changeId]!;
+      final done = await p.engine.syncAll() as SyncDone;
+      expect([done.confirmed, done.rejected], [0, 1]);
+      final refused = p.store.outbox().single;
+      expect(
+        [refused.changeId, refused.state, refused.reason, refused.details?['problem']],
+        [onSecond.changeId, ChangeState.rejected, 'validation', 'change_id_reused'],
+      );
+      expect(refused.message, problemLabel('change_id_reused'));
+      expect(p.store.needsAttention().map((e) => e.changeId), [onSecond.changeId]);
+      expect(server.records[second]!.fields['summary'], isNull, reason: 'the server never applied it');
+      // It stays a refusal, whatever is sent after it.
+      await p.engine.syncAll(force: true);
+      expect(p.store.outbox().single.state, ChangeState.rejected);
+    });
+
+    // Review finding SA-3 at a hand-over: the test server answered "quarantined" (or "recorded") on the
+    // hash just sent when what it held under the ID was another of this phone's changes, so the phone
+    // counted a change the server never took as handed over, and its wipe would delete the only copy.
+    test('a hand-over under an ID the server holds for another record is not counted handed over', () async {
+      final p = phone(alex);
+      p.store.appendAudit('note.viewed');
+      final read = p.store.outbox().single;
+      await p.engine.syncAll();
+      expect(p.store.outbox(), isEmpty);
+      server.removedUsers.add(alex);
+      p.store.createEncounter(kind: 'medical');
+      p.store.appendAudit('note.viewed');
+      final [visit, entry] = p.store.outbox();
+      expect(entry.valueHash, read.valueHash);
+      // Plan risk 16's premise, as the API stores it: another visit of this phone's, of the same value,
+      // held for review under the visit's ID; the read sent before on the chain under the entry's.
+      final deviceId = (await p.device.existingDeviceId(team))!;
+      const elsewhere = 'e1e00000-0000-4000-8000-000000000001';
+      server.quarantine[visit.changeId] = {
+        'changeId': visit.changeId,
+        'entity': visit.entity,
+        'recordId': elsewhere,
+        'op': visit.op,
+        'value': visit.value,
+        'valueHash': visit.valueHash,
+      };
+      server.held[visit.changeId] = (userId: alex, deviceId: deviceId, reason: 'access_removed', waitsOn: null);
+      server.receipts[entry.changeId] = server.receipts[read.changeId]!;
+      expect(await p.engine.uploadToQuarantine(), isEmpty);
+      expect(server.quarantine[visit.changeId]!['recordId'], elsewhere);
+      expect(server.audit.where((a) => a['changeId'] == entry.changeId), isEmpty);
     });
   });
 

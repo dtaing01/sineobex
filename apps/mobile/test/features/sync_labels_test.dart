@@ -109,6 +109,17 @@ void main() {
     expect(problemLabel('definition_error'), endsWith(' Tell a Program Admin.'));
   });
 
+  // Review finding SA-3: a change under an ID the server holds for another change is refused, and the
+  // phone makes no new ID for it. Nothing on the phone fixes it, so the words say whom to tell, as
+  // the server's own message does.
+  test('a change whose ID the server holds for another change says so, and whom to tell', () {
+    expect(
+      problemLabel('change_id_reused'),
+      'The server already holds another change under this one’s ID, so it can’t take this one. '
+      'Tell a Program Admin.',
+    );
+  });
+
   test('every outbox category has a name', () {
     for (final entity in [...recordEntities, entityAudit]) {
       final category = categoryOf(entity);

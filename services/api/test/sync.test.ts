@@ -125,6 +125,27 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       ),
     );
 
+  /** The answer for a change under an ID the server holds for another change: never stored. */
+  const reused = (changeId: string) => ({
+    changeId,
+    status: 'rejected',
+    reason: 'validation',
+    message:
+      'The server already holds another change under this one’s ID, so it can’t take this one. Tell a Program Admin.',
+    details: { problem: 'change_id_reused' },
+  });
+
+  /** Removes a member from the team, as the members page does. */
+  const remove = async (membershipId: string) => {
+    const r = await call(h, `/v1/team/members/${membershipId}/remove`, {
+      method: 'POST',
+      token: t.adminToken,
+      teamId: t.teamId,
+      json: { reason: 'Left the program' },
+    });
+    expect(r.status).toBe(200);
+  };
+
   /** A draft encounter with one note on phone A, synced. Returns the IDs. */
   async function syncedDraft(data: Record<string, unknown> = {}) {
     const encounter = await phoneA.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } });
@@ -313,6 +334,59 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       expect(await count('sync_changes', `change_id = '${change.changeId}'`)).toBe(0);
       const fixed = await push(h, phoneA, t.aToken, t.teamId, [change]);
       expect(results(fixed.body)[0]).toMatchObject({ status: 'accepted', hash: change.valueHash });
+    });
+
+    it('a receipt answers only its own change: the same value for another record, field, op or entity under its ID is refused', async () => {
+      // Review finding SA-3: the hash covers only the value, so a change naming another record (or
+      // field, op or entity) with an equal value, under an ID the server already held, was answered
+      // "accepted" with the phone's own hash, and the phone let go of a change never applied.
+      const a = await phoneA.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } });
+      const b = await phoneA.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } });
+      const created = await push(h, phoneA, t.aToken, t.teamId, [a, b]);
+      expect(results(created.body).map((r) => r.status)).toEqual(['accepted', 'accepted']);
+      const value = 'Demo: seen at the shelter door';
+      const onA = await phoneA.change({
+        entity: 'encounter',
+        recordId: a.recordId,
+        op: 'set',
+        field: 'summary',
+        value,
+        baseVersion: 1,
+      });
+      const [answer] = results((await push(h, phoneA, t.aToken, t.teamId, [onA])).body);
+      expect(answer).toMatchObject({ status: 'accepted', hash: onA.valueHash });
+
+      // Each names something other than onA in one place only.
+      const elsewhere = {
+        entity: { entity: 'patient', recordId: a.recordId, op: 'set', field: 'summary' },
+        record: { entity: 'encounter', recordId: b.recordId, op: 'set', field: 'summary' },
+        op: { entity: 'encounter', recordId: a.recordId, op: 'create', field: 'summary' },
+        field: { entity: 'encounter', recordId: a.recordId, op: 'set', field: 'locationText' },
+      } as const;
+      for (const [differs, target] of Object.entries(elsewhere)) {
+        const sent = {
+          ...(await phoneA.change({ ...target, value, baseVersion: 1 })),
+          changeId: onA.changeId,
+        };
+        expect(sent.valueHash).toBe(onA.valueHash);
+        const [got] = results((await push(h, phoneA, t.aToken, t.teamId, [sent])).body);
+        expect(got, `another ${differs}`).toEqual(reused(onA.changeId));
+      }
+      const visits = await h.scratch.owner<
+        { id: string; summary: string | null; locationText: string | null }[]
+      >`
+        select id, summary, location_text as "locationText" from sineobex.encounters
+        where id in (${a.recordId}, ${b.recordId})`;
+      expect(Object.fromEntries(visits.map((v) => [v.id, [v.summary, v.locationText]]))).toEqual({
+        [a.recordId]: [value, null],
+        [b.recordId]: [null, null],
+      });
+      expect(await count('patients', `id = '${a.recordId}'`)).toBe(0);
+
+      // Its own change is still answered from its receipt, however the phone spells its record's ID.
+      for (const again of [onA, { ...onA, recordId: onA.recordId.toUpperCase() }]) {
+        expect(results((await push(h, phoneA, t.aToken, t.teamId, [again])).body)).toEqual([answer]);
+      }
     });
 
     it('offline reads join the audit chain with their device time', async () => {
@@ -1612,6 +1686,84 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       const again = await handOver(h, first.phone, [theirs]);
       expect(again.body.results).toEqual([
         { changeId: theirs.changeId, status: 'quarantined', hash: theirs.valueHash },
+      ]);
+    });
+
+    it('a change held for review answers only itself: another record’s change under its ID is refused once its person is back', async () => {
+      // Review finding SA-3, held side: the answer named the held value's hash, which an equal value
+      // for another record shares, so the phone took that change as held and let go of it.
+      const { phone } = await removedPhone(h, t, 'iris@example.com', 'Iris (demo)');
+      const first = await phone.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } });
+      expect((await handOver(h, phone, [first])).status).toBe(200);
+      const back = await addMember(h, t, 'iris@example.com', 'Iris (demo)');
+      const other = {
+        ...(await phone.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } })),
+        changeId: first.changeId,
+      };
+      expect(other.valueHash).toBe(first.valueHash);
+      expect(results((await push(h, phone, back.token, t.teamId, [other])).body)).toEqual([
+        reused(first.changeId),
+      ]);
+      expect(results((await push(h, phone, back.token, t.teamId, [first])).body)).toEqual([
+        {
+          changeId: first.changeId,
+          status: 'rejected',
+          reason: 'permission',
+          message: expect.any(String),
+          details: { problem: 'held_for_review', decision: 'pending' },
+          quarantined: true,
+          hash: first.valueHash,
+        },
+      ]);
+      expect(await count('encounters', `id in ('${first.recordId}', '${other.recordId}')`)).toBe(0);
+    });
+
+    it('a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped', async () => {
+      // Review finding SA-3 at a hand-over: the held change was this phone's, so the answer was
+      // "quarantined" on the hash just sent, and the phone would have wiped a change never held.
+      const { phone } = await removedPhone(h, t, 'jude@example.com', 'Jude (demo)');
+      const first = await phone.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } });
+      const held = [{ changeId: first.changeId, status: 'quarantined', hash: first.valueHash }];
+      expect((await handOver(h, phone, [first])).body.results).toEqual(held);
+      const other = {
+        ...(await phone.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } })),
+        changeId: first.changeId,
+      };
+      expect(other.valueHash).toBe(first.valueHash);
+      expect((await handOver(h, phone, [other])).body.results).toEqual([
+        { changeId: first.changeId, status: 'rejected', reason: 'validation' },
+      ]);
+      const stored = await h.scratch.owner<{ recordId: string }[]>`
+        select record_id as "recordId" from sineobex.quarantine_items where change_id = ${first.changeId}`;
+      expect(stored).toEqual([{ recordId: first.recordId }]);
+      // Its own change is still answered as held.
+      expect((await handOver(h, phone, [first])).body.results).toEqual(held);
+    });
+
+    it('an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over', async () => {
+      // Review finding SA-3 at a hand-over: the entry already on the chain was this phone's, so the
+      // answer was "recorded" on the hash just sent, though the chain never took this one.
+      const kai = await addMember(h, t, 'kai@example.com', 'Kai (demo)');
+      const phone = await FakePhone.create();
+      await register(h, phone, kai.token, t.teamId);
+      const first = await phone.change({ entity: 'audit', op: 'append', value: { action: 'note.viewed' } });
+      expect(results((await push(h, phone, kai.token, t.teamId, [first])).body)[0]).toMatchObject({
+        status: 'accepted',
+        hash: first.valueHash,
+      });
+      await remove(kai.membershipId);
+      const other = {
+        ...(await phone.change({ entity: 'audit', op: 'append', value: { action: 'note.viewed' } })),
+        changeId: first.changeId,
+      };
+      expect(other.valueHash).toBe(first.valueHash);
+      expect((await handOver(h, phone, [other])).body.results).toEqual([
+        { changeId: first.changeId, status: 'rejected', reason: 'validation' },
+      ]);
+      expect(await count('audit_events', `details->>'changeId' = '${first.changeId}'`)).toBe(1);
+      // Its own entry is still answered as recorded.
+      expect((await handOver(h, phone, [first])).body.results).toEqual([
+        { changeId: first.changeId, status: 'recorded', hash: first.valueHash },
       ]);
     });
 

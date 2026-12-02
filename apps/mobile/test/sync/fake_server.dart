@@ -573,6 +573,7 @@ class FakeSyncServer {
       seq: c['seq']! as int,
       entity: c['entity']! as String,
       recordId: c['recordId']! as String,
+      op: c['op']! as String,
       field: c['field'] as String?,
       supersedes: c['supersedes'] as String?,
       conflictOf: c['conflictOf'] as String?,
@@ -856,7 +857,8 @@ class FakeSyncServer {
 
   /// push.ts processOne: apply.ts precheck (a damaged value is answered, never stored); the
   /// stored answer for a change already here, unless its ID is someone else's (another person's or
-  /// phone's receipt, or a change held for them: `change_id_reused`, review finding P8); the
+  /// phone's receipt, or a change held for them: `change_id_reused`, review finding P8) or another
+  /// change's (review finding SA-3); the
   /// person's own change handed over after removal, which only an admin's decision applies; then
   /// decide(), or the lasting rejection precheck found.
   Map<String, Object?> _one(String userId, String deviceId, String teamId, Map<String, Object?> c) {
@@ -871,13 +873,16 @@ class FakeSyncServer {
     if (lasting == null && hash != c['valueHash']) {
       return {'changeId': id, 'status': 'rejected', 'reason': 'hash_mismatch'};
     }
+    // The sender's own receipt or held change answers only the change it is: one for another record
+    // under its ID answers nothing of this one (push.ts sameChange, review finding SA-3).
     final existing = receipts[id];
     if (existing != null) {
-      return existing.userId == userId && existing.deviceId == deviceId ? existing.result(this, id) : _reused(id);
+      final mine = existing.userId == userId && existing.deviceId == deviceId;
+      return mine && existing.isFor(c) ? existing.result(this, id) : _reused(id);
     }
     final h = held[id];
     if (h != null) {
-      if (h.userId != userId || h.deviceId != deviceId) return _reused(id);
+      if (h.userId != userId || h.deviceId != deviceId || !_sameChange(quarantine[id]!, c)) return _reused(id);
       return {
         'changeId': id,
         'status': 'rejected',
@@ -898,7 +903,8 @@ class FakeSyncServer {
     'changeId': changeId,
     'status': 'rejected',
     'reason': 'validation',
-    'message': 'This change ID was already used. The app will make a new one.',
+    'message':
+        'The server already holds another change under this one’s ID, so it can’t take this one. Tell a Program Admin.',
     'details': {'problem': 'change_id_reused'},
   };
 
@@ -1073,6 +1079,7 @@ class FakeSyncServer {
       seq: c['seq']! as int,
       entity: c['entity']! as String,
       recordId: c['recordId']! as String,
+      op: c['op']! as String,
       field: c['field'] as String?,
       supersedes: c['supersedes'] as String?,
       conflictOf: c['conflictOf'] as String?,
@@ -4497,29 +4504,47 @@ class FakeSyncServer {
             results.add({'changeId': c['changeId'], 'status': 'rejected', 'reason': 'hash_mismatch'});
             continue;
           }
+          final id = c['changeId']! as String;
+          final refused = {'changeId': id, 'status': 'rejected', 'reason': 'validation'};
+          final other = held[id];
+          final othersHeld = other != null && (other.userId != device.userId || other.deviceId != deviceId);
           if (c['entity'] == entityAudit) {
-            // An offline read joins the audit chain as the person's, not anyone's to approve.
-            if (auditIssues(c['value']).isNotEmpty) {
-              results.add({'changeId': c['changeId'], 'status': 'rejected', 'reason': 'validation'});
+            // devices.ts recordAudit: an offline read joins the audit chain as the person's, not
+            // anyone's to approve, with its receipt. One already here is answered only as this
+            // phone's own entry, taken, and this very one (review finding SA-3).
+            final existing = receipts[id];
+            if (existing != null) {
+              final mine = existing.userId == device.userId && existing.deviceId == deviceId;
+              final taken = mine && existing.status == 'accepted' && existing.isFor(c);
+              results.add(taken ? {'changeId': id, 'status': 'recorded', 'hash': hash} : refused);
               continue;
             }
-            if (!audit.any((a) => a['changeId'] == c['changeId'])) {
-              audit.add({
-                ...c['value']! as Map<String, Object?>,
-                'deviceTime': c['deviceTime'],
-                'changeId': c['changeId'],
-                'userId': device.userId,
-                'afterRemoval': true,
-              });
+            if (othersHeld) {
+              results.add(refused);
+              continue;
             }
-            results.add({'changeId': c['changeId'], 'status': 'recorded', 'hash': hash});
+            final issues = auditIssues(c['value']);
+            if (issues.isNotEmpty) {
+              _store(device.userId, deviceId, c, hash, _rejected('validation', _problems(issues)));
+              results.add(refused);
+              continue;
+            }
+            audit.add({
+              ...c['value']! as Map<String, Object?>,
+              'deviceTime': c['deviceTime'],
+              'changeId': id,
+              'userId': device.userId,
+              'afterRemoval': true,
+            });
+            _store(device.userId, deviceId, c, hash, _accepted(1));
+            results.add({'changeId': id, 'status': 'recorded', 'hash': hash});
             continue;
           }
-          // devices.ts: an ID someone else's held change already has is theirs; nothing of this
-          // phone's is stored, and "quarantined" would have it wipe the change.
-          final other = held[c['changeId']];
-          if (other != null && (other.userId != device.userId || other.deviceId != deviceId)) {
-            results.add({'changeId': c['changeId'], 'status': 'rejected', 'reason': 'validation'});
+          // devices.ts heldFor: an ID someone else's held change already has is theirs, and one
+          // another change of this phone's has is that change's (review finding SA-3); nothing of
+          // this one is stored, and "quarantined" would have the phone wipe it.
+          if (othersHeld || (other != null && !_sameChange(quarantine[id]!, c))) {
+            results.add(refused);
             continue;
           }
           if (other == null) {
@@ -4529,7 +4554,7 @@ class FakeSyncServer {
               'access_removed',
             );
           }
-          results.add({'changeId': c['changeId'], 'status': 'quarantined', 'hash': hash});
+          results.add({'changeId': id, 'status': 'quarantined', 'hash': hash});
         }
         return {'results': results};
       default:
@@ -4885,6 +4910,15 @@ class FakePreset {
   final versions = <int, Map<String, Object?>>{};
 }
 
+/// apply.ts sameChange: what the server holds under a change's ID is that change only when it names the
+/// same entity, record, op and field (review finding SA-3). A record ID compares as the database
+/// stores it, in lowercase.
+bool _sameChange(Map<String, Object?> stored, Map<String, Object?> c) =>
+    stored['entity'] == c['entity'] &&
+    (stored['recordId']! as String).toLowerCase() == (c['recordId']! as String).toLowerCase() &&
+    stored['op'] == c['op'] &&
+    stored['field'] == c['field'];
+
 class _Receipt {
   _Receipt({
     required this.userId,
@@ -4892,6 +4926,7 @@ class _Receipt {
     required this.seq,
     required this.entity,
     required this.recordId,
+    required this.op,
     required this.field,
     required this.supersedes,
     required this.conflictOf,
@@ -4907,6 +4942,7 @@ class _Receipt {
   final int seq;
   final String entity;
   final String recordId;
+  final String op;
   final String? field;
   final String? supersedes;
   final String? conflictOf;
@@ -4919,6 +4955,11 @@ class _Receipt {
   /// What an accepted change carried (kept both, redirected, a card's outcome), or a refusal's.
   final Map<String, Object?>? details;
   bool resolved = false;
+
+  /// Whether [c] is the change this receipt is for (apply.ts sameChange): its hash covers only the
+  /// value, so another record's change under its ID is not (review finding SA-3).
+  bool isFor(Map<String, Object?> c) =>
+      _sameChange({'entity': entity, 'recordId': recordId, 'op': op, 'field': field}, c);
 
   /// The answer for this change, as the API gives it: a conflict, and a value kept but not applied,
   /// show the field as the server holds it now, as its sender may see it (apply.ts

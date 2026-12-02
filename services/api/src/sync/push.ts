@@ -7,9 +7,11 @@ import {
   findReceipt,
   precheck,
   resultFromReceipt,
+  sameChange,
   sameOwner,
   toResult,
   type ApplyActor,
+  type ChangeTarget,
 } from './apply.ts';
 import { takesTeamLock } from './entities/index.ts';
 import { lockTeamWrites } from './locks.ts';
@@ -148,8 +150,10 @@ async function processOne(
     if (takesTeamLock(change)) await lockTeamWrites(tx, actor.teamId);
     const existing = await findReceipt(tx, change.changeId);
     if (existing) {
-      if (existing.userId !== actor.authorId || existing.deviceId !== actor.deviceId)
-        return reused(change.changeId);
+      // The sender's own receipt, and for this very change: one for another record under its ID
+      // answers nothing of this one (review finding SA-3).
+      const mine = existing.userId === actor.authorId && existing.deviceId === actor.deviceId;
+      if (!mine || !sameChange(existing, change)) return reused(change.changeId);
       return resultFromReceipt(tx, audit, existing, actor);
     }
     // An ID held anywhere else stays its holder's: a removed person's change held for review (or
@@ -160,9 +164,11 @@ async function processOne(
     // This person's own change, handed over for review after they were removed: however the
     // phone sends it again, only the admin's decision puts it on the chart. (An accepted one has
     // a receipt, answered above.)
-    const [held] = await tx<{ status: 'pending' | 'rejected'; valueHash: string }[]>`
-      select status, value_hash from sineobex.quarantine_items where change_id = ${change.changeId}`;
+    const [held] = await tx<({ status: 'pending' | 'rejected'; valueHash: string } & ChangeTarget)[]>`
+      select status, entity, record_id, op, field, value_hash from sineobex.quarantine_items
+      where team_id = ${actor.teamId} and change_id = ${change.changeId}`;
     if (held) {
+      if (!sameChange(held, change)) return reused(change.changeId);
       return toResult(
         change.changeId,
         {
@@ -185,7 +191,10 @@ function reused(changeId: string): SyncResultValue {
     changeId,
     status: 'rejected',
     reason: 'validation',
-    message: 'This change ID was already used. The app will make a new one.',
+    // The phone keeps the change and makes no new ID for it (review finding SA-3): it waits on this
+    // phone, with what depends on it, and a Program Admin is the one to tell.
+    message:
+      'The server already holds another change under this one’s ID, so it can’t take this one. Tell a Program Admin.',
     details: { problem: 'change_id_reused' },
   };
 }

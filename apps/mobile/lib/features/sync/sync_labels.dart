@@ -76,6 +76,10 @@ String? problemLabel(String? problem) => switch (problem) {
   'resolved_needs_admin' => 'Only a Program Admin moves a problem out of Resolved.',
   'status_backwards' => 'A problem’s status doesn’t go back.',
   'record_exists' => 'A record with this ID is already on the server.',
+  // The server holds another change under this one's ID, and the phone makes no new ID for it (push.ts
+  // reused, review finding SA-3): nothing on the phone fixes it, so whom to tell.
+  'change_id_reused' =>
+    'The server already holds another change under this one’s ID, so it can’t take this one. Tell a Program Admin.',
   'server_constraint' =>
     'This entry has a problem the app can’t explain. Edit it and send it again; your team’s admin has been told.',
   'token_taken' => 'This card’s code was already in use. Make a new card.',

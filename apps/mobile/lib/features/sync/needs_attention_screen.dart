@@ -633,6 +633,9 @@ class _RejectionCard extends ConsumerWidget {
           Text(
             completedAgain != null
                 ? sentWithNoteLine
+                // Nothing on the phone gets it past another change's ID (review finding SA-3).
+                : problem == 'change_id_reused'
+                ? 'It stays on this phone, with what depends on it.'
                 : patientSide
                 ? 'It stays on this phone until it is fixed, with what depends on it.'
                 : 'It stays on this phone until it is fixed. Open the record to fix it.',
