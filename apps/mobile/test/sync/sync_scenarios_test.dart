@@ -8,6 +8,7 @@ import 'package:sineobex_field/patients/patient_providers.dart';
 import 'package:sineobex_field/patients/team_index.dart' show TeamIndexRefresher;
 import 'package:sineobex_field/presets/preset_store.dart';
 import 'package:sineobex_field/presets/presets_refresher.dart';
+import 'package:sineobex_field/sync/canonical_json.dart' show valueHash;
 import 'package:sineobex_field/sync/clock.dart';
 import 'package:sineobex_field/sync/entities.dart';
 import 'package:sineobex_field/sync/local_store.dart';
@@ -1383,7 +1384,7 @@ void main() {
       expect(server.devices.values.single.unsynced, isEmpty);
     });
 
-    test('a sync fault is handed over at a removal', () async {
+    test('a sync fault the server holds under the phone’s own value is handed over at a removal', () async {
       p.store.createEncounter(kind: 'medical');
       final first = only();
       await stuck(first, 3);
@@ -1393,6 +1394,79 @@ void main() {
       expect(handed, p.store.handOverIds());
       expect(handed, hasLength(2));
       expect(handed, contains(first));
+    });
+
+    /// Each of the next [n] pushes once the engine's longest backoff is over: what a phone left alone
+    /// sends while the server goes on answering from what it holds.
+    Future<void> pushes(int n) async {
+      for (var i = 0; i < n; i++) {
+        wait(SyncEngine.maxBackoff);
+        expect(await p.engine.syncAll(), isA<SyncDone>());
+      }
+    }
+
+    test('a sync fault the server holds for review under another value isn’t counted handed over at a '
+        'removal', () async {
+      // Review finding SA-1: the hand-over's answer named the hash the phone sent, so the phone counted
+      // it handed over, and the removal's wipe deleted the only copy of its value.
+      p.store.createEncounter(kind: 'medical');
+      final change = p.store.outbox().single;
+      // Plan risk 16's premise: the server holds this phone's own change for review under the ID, the
+      // same change of the same record, with another value. Its answers name that value's hash.
+      final other = <String, Object?>{'kind': 'non_medical'};
+      server.quarantine[change.changeId] = {
+        'changeId': change.changeId,
+        'entity': change.entity,
+        'recordId': change.recordId,
+        'op': change.op,
+        'value': other,
+        'valueHash': valueHash(other),
+      };
+      server.held[change.changeId] = (
+        userId: alex,
+        deviceId: await p.device.deviceId(team),
+        reason: 'permission',
+        waitsOn: null,
+      );
+      await pushes(LocalStore.syncFaultAfter);
+      expect(p.store.syncFaults().map((e) => e.changeId), [change.changeId]);
+      p.store.createEncounter(kind: 'non_medical');
+      final later = p.store.outbox().last.changeId;
+
+      server.removedUsers.add(alex);
+      final handed = await p.engine.uploadToQuarantine();
+      expect(handed, {later}, reason: 'the server holds another value under the fault’s ID');
+      expect(server.quarantine[change.changeId]!['value'], other, reason: 'and keeps it');
+      expect(p.store.entry(change.changeId), isNotNull);
+    });
+
+    test('an activity log sync fault the chain holds under another value isn’t counted handed over at a '
+        'removal', () async {
+      // Review finding SA-2: "recorded" named the hash the phone sent, so the phone counted its read
+      // logged, and the removal's wipe deleted it, though the chain holds another entry under its ID.
+      p.store.appendAudit('note.viewed');
+      final entry = p.store.outbox().single;
+      // The server takes it, but no answer names the hash the phone sent, so the phone keeps it.
+      link.keep.add(entry.changeId);
+      expect(await p.engine.syncAll(), isA<SyncDone>());
+      link.keep.clear();
+      // Plan risk 16's premise: the phone now holds another value under the ID than the chain does,
+      // for the same entry. Every answer names the hash of the one the chain holds.
+      final other = <String, Object?>{'action': 'patient.viewed'};
+      expect(auditIssues(other), isEmpty);
+      p.db.db.execute('UPDATE outbox SET value_json = ?, value_hash = ? WHERE change_id = ?', [
+        jsonEncode(other),
+        valueHash(other),
+        entry.changeId,
+      ]);
+      await pushes(LocalStore.syncFaultAfter);
+      expect(p.store.syncFaults().map((e) => e.changeId), [entry.changeId]);
+
+      server.removedUsers.add(alex);
+      final handed = await p.engine.uploadToQuarantine();
+      expect(handed, isEmpty, reason: 'the chain holds another entry under the fault’s ID');
+      expect(server.audit.where((a) => a['changeId'] == entry.changeId).map((a) => a['action']), ['note.viewed']);
+      expect(p.store.entry(entry.changeId), isNotNull);
     });
   });
 

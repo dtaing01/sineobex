@@ -1767,6 +1767,62 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       ]);
     });
 
+    it('a hand-over of a change held under another value names the hash the server holds', async () => {
+      // Review finding SA-1: the answer named the hash the phone sent now, so a phone whose change the
+      // server holds under another value counted it handed over, and the removal's wipe deleted the
+      // only copy of the phone's value (D147: an answer names the hash of what the server holds).
+      const rue = await addMember(h, t, 'rue@example.com', 'Rue (demo)', 'community_health_worker', 'chw');
+      const phone = await FakePhone.create();
+      await register(h, phone, rue.token, t.teamId);
+      // Held at push: a community health worker can't chart a visit.
+      const first = await phone.change({ entity: 'encounter', op: 'create', value: { kind: 'non_medical' } });
+      expect(results((await push(h, phone, rue.token, t.teamId, [first])).body)[0]).toMatchObject({
+        status: 'rejected',
+        quarantined: true,
+        hash: first.valueHash,
+      });
+      await remove(rue.membershipId);
+      // The same change as the phone holds it now, under another value (plan risk 16's premise).
+      const sentNow = {
+        ...(await phone.change({ entity: 'encounter', op: 'create', value: { kind: 'medical' } })),
+        changeId: first.changeId,
+        recordId: first.recordId,
+      };
+      expect(sentNow.valueHash).not.toBe(first.valueHash);
+      expect((await handOver(h, phone, [sentNow])).body.results).toEqual([
+        { changeId: first.changeId, status: 'quarantined', hash: first.valueHash },
+      ]);
+      const stored = await h.scratch.owner<{ valueHash: string }[]>`
+        select value_hash as "valueHash" from sineobex.quarantine_items where change_id = ${first.changeId}`;
+      expect(stored).toEqual([{ valueHash: first.valueHash }]);
+    });
+
+    it('an activity log entry the chain holds under another value is answered with the hash the server holds', async () => {
+      // Review finding SA-2: "recorded" named the hash the phone sent now, so the phone counted its
+      // read logged, and the removal's wipe deleted the only copy, though the chain holds another entry.
+      const sol = await addMember(h, t, 'sol@example.com', 'Sol (demo)');
+      const phone = await FakePhone.create();
+      await register(h, phone, sol.token, t.teamId);
+      const first = await phone.change({ entity: 'audit', op: 'append', value: { action: 'note.viewed' } });
+      expect(results((await push(h, phone, sol.token, t.teamId, [first])).body)[0]).toMatchObject({
+        status: 'accepted',
+        hash: first.valueHash,
+      });
+      await remove(sol.membershipId);
+      const sentNow = {
+        ...(await phone.change({ entity: 'audit', op: 'append', value: { action: 'patient.viewed' } })),
+        changeId: first.changeId,
+        recordId: first.recordId,
+      };
+      expect(sentNow.valueHash).not.toBe(first.valueHash);
+      expect((await handOver(h, phone, [sentNow])).body.results).toEqual([
+        { changeId: first.changeId, status: 'recorded', hash: first.valueHash },
+      ]);
+      const stored = await h.scratch.owner<{ action: string }[]>`
+        select action from sineobex.audit_events where details->>'changeId' = ${first.changeId}`;
+      expect(stored.map((s) => s.action)).toEqual(['note.viewed']);
+    });
+
     it('an admin decision needs a recent sign-in', async () => {
       const stale = await h.tokenFor('admin@example.com', {
         authTime: new Date(h.clock.now.getTime() - 60 * 60_000),

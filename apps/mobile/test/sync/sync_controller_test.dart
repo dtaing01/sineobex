@@ -10,6 +10,7 @@ import 'package:sineobex_field/auth/session_controller.dart';
 import 'package:sineobex_field/patients/patient_providers.dart';
 import 'package:sineobex_field/security/key_vault.dart';
 import 'package:sineobex_field/security/secure_store.dart';
+import 'package:sineobex_field/sync/canonical_json.dart' show valueHash;
 import 'package:sineobex_field/sync/device_identity.dart';
 import 'package:sineobex_field/sync/local_db.dart';
 import 'package:sineobex_field/sync/local_store.dart';
@@ -767,6 +768,53 @@ void main() {
     expect(session.state, isA<Unlocked>());
     expect(sync.snapshot.frozen, contains('couldn’t be sent'));
     expect(sync.store!.entry(unreadable.changeId), isNotNull);
+  });
+
+  test('a removal keeps on the phone, locked, every change the hand-over didn’t take, and says how many', () async {
+    // Review finding SA-1: a change the server holds under another value, or one it refused, was left
+    // under words saying it was being sent to a Program Admin, though no hand-over ever takes it.
+    await signIn();
+    for (final kind in ['medical', 'medical', 'non_medical']) {
+      sync.store!.createEncounter(kind: kind);
+    }
+    final [underOther, refused, taken] = sync.store!.outbox();
+    Map<String, Object?> change(OutboxEntry e, String recordId, Map<String, Object?> value) => {
+      'changeId': e.changeId,
+      'entity': e.entity,
+      'recordId': recordId,
+      'op': e.op,
+      'value': value,
+      'valueHash': valueHash(value),
+    };
+    // Plan risk 16's premise for the first: the server holds this phone's own change for review under
+    // its ID, with another value. Under the second's, someone else's change waits.
+    final other = <String, Object?>{'kind': 'non_medical'};
+    server.quarantine[underOther.changeId] = change(underOther, underOther.recordId, other);
+    server.held[underOther.changeId] = (
+      userId: userId,
+      deviceId: deviceOf('team-0'),
+      reason: 'permission',
+      waitsOn: null,
+    );
+    server.quarantine[refused.changeId] = change(refused, 'e1e00000-0000-4000-8000-000000000002', other);
+    server.held[refused.changeId] = (
+      userId: 'b0000000-0000-4000-8000-00000000000b',
+      deviceId: 'dev-someone-else',
+      reason: 'access_removed',
+      waitsOn: null,
+    );
+    server.removedFromTeam.add('$userId/team-0');
+    await sync.syncNow();
+    expect(server.quarantine[taken.changeId], isNotNull, reason: 'what it could take, it took');
+    expect(server.quarantine[underOther.changeId]!['value'], other);
+    expect(teamFile('team-0'), isTrue);
+    expect(session.state, isA<Unlocked>());
+    expect(
+      sync.snapshot.frozen,
+      'Your access to this team ended. 2 records couldn’t be sent to a Program Admin. They stay locked on '
+      'this phone until an administrator erases them.',
+    );
+    expect(sync.store!.outbox().map((e) => e.changeId), [underOther.changeId, refused.changeId, taken.changeId]);
   });
 
   test('a wipe whose confirmation couldn’t be sent is confirmed later, after a restart too', () async {

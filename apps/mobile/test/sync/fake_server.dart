@@ -4511,12 +4511,13 @@ class FakeSyncServer {
           if (c['entity'] == entityAudit) {
             // devices.ts recordAudit: an offline read joins the audit chain as the person's, not
             // anyone's to approve, with its receipt. One already here is answered only as this
-            // phone's own entry, taken, and this very one (review finding SA-3).
+            // phone's own entry, taken, and this very one (review finding SA-3), naming the hash the
+            // chain holds, which the phone may not have sent now (D147, review finding SA-2).
             final existing = receipts[id];
             if (existing != null) {
               final mine = existing.userId == device.userId && existing.deviceId == deviceId;
               final taken = mine && existing.status == 'accepted' && existing.isFor(c);
-              results.add(taken ? {'changeId': id, 'status': 'recorded', 'hash': hash} : refused);
+              results.add(taken ? {'changeId': id, 'status': 'recorded', 'hash': existing.hash} : refused);
               continue;
             }
             if (othersHeld) {
@@ -4554,7 +4555,9 @@ class FakeSyncServer {
               'access_removed',
             );
           }
-          results.add({'changeId': id, 'status': 'quarantined', 'hash': hash});
+          // The hash of what the server holds, which a hand-over sent again may not carry: the phone
+          // counts it handed over only if it does (D147, review finding SA-1).
+          results.add({'changeId': id, 'status': 'quarantined', 'hash': valueHash(quarantine[id]!['value'])});
         }
         return {'results': results};
       default:

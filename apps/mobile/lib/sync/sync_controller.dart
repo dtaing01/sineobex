@@ -675,8 +675,11 @@ class SyncController extends ChangeNotifier implements LocalData {
       if (!identical(engine, _engine)) return; // Closed mid-upload: the next open starts over.
       // Without a device key nothing can be handed over, so unsynced work stays (encrypted).
       if (!_covers(held, engine.store)) {
-        final left = engine.store.unreadableCount();
-        if (left > 0 && (held ?? const <String>{}).containsAll(engine.store.handOverIds())) {
+        if (held != null) {
+          // Every change the server didn't take: one it couldn't read, one it refused, and one it holds
+          // under another value (D147, review finding SA-1). Sent again, each is answered the same, so
+          // the person hears now that it stays, not that it is on its way.
+          final left = engine.store.unreadableCount() + engine.store.handOverIds().difference(held).length;
           engine.store.freeze(
             'Your access to this team ended. ${left == 1 ? 'One record' : '$left records'} couldn’t be sent to a '
             'Program Admin. ${left == 1 ? 'It stays' : 'They stay'} locked on this phone until an administrator '
