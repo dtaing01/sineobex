@@ -442,12 +442,14 @@ export async function listDevices(scope: TeamScope) {
 
 /**
  * Remote wipe: the one exception to "never delete unconfirmed data" (module 9). The admin sees the
- * phone's unsynced counts on the devices page first; the event records them.
+ * phone's unsynced counts on the devices page first; the event records them. Only the team's own
+ * phone: the lookup names the team, row-level security the second line (D146).
  */
 export async function requestWipe(scope: TeamScope, deviceId: string, reason: string) {
   return scope.tx(async (tx, audit) => {
     const rows = await tx<{ id: string; status: string; unsyncedCounts: Record<string, number> }[]>`
-      select id, status, unsynced_counts from sineobex.devices where id = ${deviceId} for update`;
+      select id, status, unsynced_counts from sineobex.devices
+      where team_id = ${scope.team.teamId} and id = ${deviceId} for update`;
     const d = rows[0];
     if (!d) throw notFound('phone');
     if (d.status !== 'active') throw conflict('already_wiping', 'This phone is already being wiped.');

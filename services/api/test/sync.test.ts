@@ -5,7 +5,7 @@ import { ApiError } from '../src/lib/errors.ts';
 import type * as Flags from '../src/patients/flags.ts';
 import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
-import { listDevices, MAX_PENDING_PER_PERSON } from '../src/sync/devices.ts';
+import { listDevices, MAX_PENDING_PER_PERSON, requestWipe } from '../src/sync/devices.ts';
 import { RULES } from '../src/sync/entities/index.ts';
 import { push as pushOnBypass } from '../src/sync/push.ts';
 import { MAX_NOTE_FIELDS } from '../src/sync/records.ts';
@@ -2665,6 +2665,15 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         ),
       );
       expect(outcome).toEqual([422, 'unknown_flag']);
+      expect(await theirRows()).toEqual(before);
+      expect(await ourEvents(since)).toEqual([]);
+    });
+
+    it('a remote wipe finds no phone of another team: 404, their phone still active, nothing logged', async () => {
+      const before = await theirRows();
+      const since = await lastEvent();
+      const outcome = await refusal(requestWipe(admin, theirs.phone.deviceId, 'Demo: not our phone'));
+      expect(outcome).toEqual([404, 'not_found']);
       expect(await theirRows()).toEqual(before);
       expect(await ourEvents(since)).toEqual([]);
     });
