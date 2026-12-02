@@ -15,15 +15,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/api/generated/api.dart' show MatchBand;
 import 'package:sineobex_field/design/theme.dart';
 import 'package:sineobex_field/design/tokens.dart';
+import 'package:sineobex_field/design/widgets/birth_field.dart';
 import 'package:sineobex_field/design/widgets/focus_ring.dart';
+import 'package:sineobex_field/features/forms/number_field.dart';
 import 'package:sineobex_field/features/patients/patient_row.dart';
 import 'package:sineobex_field/features/patients/patient_widgets.dart';
 import 'package:sineobex_field/features/patients/patients_screen.dart' show ChosenFilterChip;
+import 'package:sineobex_field/forms/definition.dart' show NumberDef;
 import 'package:sineobex_field/patients/consent_script.dart';
+import 'package:sineobex_field/patients/dob.dart' show BirthMode;
 import 'package:sineobex_field/patients/patient_search.dart';
 import 'package:sineobex_field/sync/entities.dart' show entityPatient;
 
 import '../auth/fakes.dart';
+import '../features/forms/forms_test_helpers.dart' show presetField;
 import '../features/patients/patient_kit.dart';
 import '../sync/fake_server.dart';
 
@@ -223,6 +228,35 @@ Future<void> findPeople(WidgetTester tester, AppHarness h) async {
 /// The Patients tab's list of results: what it shows.
 Rect resultsList(WidgetTester tester) =>
     tester.getRect(find.descendant(of: find.byType(CustomScrollView).first, matching: find.byType(Viewport)));
+
+/// The outline [button] draws round its segments, on screen, as it paints it: its line's outer edge.
+RRect outlineOf(WidgetTester tester, Finder button) {
+  RRect? line;
+  expect(
+    tester.renderObject(button),
+    paints..something((method, args) {
+      if (method != #drawRRect || (args[1] as Paint).style != PaintingStyle.stroke) return false;
+      line = (args[0] as RRect).inflate((args[1] as Paint).strokeWidth / 2);
+      return true;
+    }),
+  );
+  return line!.shift(tester.getTopLeft(button));
+}
+
+/// A segment's edge as its button shows it: its box within [outline], in the outline's rounding where
+/// it ends the button.
+RRect segmentEdge(Rect segment, RRect outline) {
+  final r = segment.intersect(outline.outerRect);
+  final first = (r.left - outline.left).abs() < 0.5;
+  final last = (r.right - outline.right).abs() < 0.5;
+  return RRect.fromRectAndCorners(
+    r,
+    topLeft: first ? outline.tlRadius : Radius.zero,
+    bottomLeft: first ? outline.blRadius : Radius.zero,
+    topRight: last ? outline.trRadius : Radius.zero,
+    bottomRight: last ? outline.brRadius : Radius.zero,
+  );
+}
 
 const demoPatient = FoundPatient(
   patientId: 'demo-row',
@@ -560,6 +594,34 @@ void main() {
         const round = Radius.circular(FieldRadius.md);
         final edge = RRect.fromRectAndCorners(rect, topLeft: round, bottomLeft: round);
         expect(ringPainter(tester), drawsRing(inside(edge), colors.focusRing));
+      });
+
+      // A segmented button paints its segments only inside the one outline it draws round them all,
+      // a few pixels inside the box its taps land in. Outside a segment, the ring would lie across
+      // the next one and past the outline, its side on the chosen segment's accent unseen (review B,
+      // SB-5).
+      testWidgets('each segment of a segmented button is ringed inside the button’s outline, in on-accent on '
+          'the chosen one', (tester) async {
+        await pumpPage(tester, run, const _Segmented());
+        for (final (button, labels) in [
+          (find.byType(SegmentedButton<BirthMode>), ['Date of birth', 'Age']),
+          (find.byType(SegmentedButton<bool>), ['cm', 'in']),
+        ]) {
+          final outline = outlineOf(tester, button);
+          for (final (i, label) in labels.indexed) {
+            final segment = find.descendant(of: button, matching: find.widgetWithText(TextButton, label));
+            await tabTo(tester, segment);
+            // The first is the one chosen, filled in the accent.
+            expect(
+              ringPainter(tester),
+              drawsRing(
+                inside(segmentEdge(tester.getRect(segment), outline)),
+                i == 0 ? colors.onAccent : colors.focusRing,
+              ),
+              reason: label,
+            );
+          }
+        }
       });
 
       testWidgets('with a touch, nothing is ringed', (tester) async {
@@ -1104,6 +1166,26 @@ class _Tabs extends StatelessWidget {
         NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Demo: home'),
         NavigationDestination(icon: Icon(Icons.people_outline), label: 'Demo: patients'),
         NavigationDestination(icon: Icon(Icons.add), label: 'Demo: start'),
+      ],
+    ),
+  );
+}
+
+/// A wound's length in cm or in: a number with a second unit.
+final _length = presetField('wound_care', 'wound.measurements.length') as NumberDef;
+
+/// The app's two segmented buttons: Date of birth or Age, and a number's two units.
+class _Segmented extends StatelessWidget {
+  const _Segmented();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: ListView(
+      padding: const EdgeInsets.all(FieldSpace.s4),
+      children: [
+        BirthField(today: fixtureNow, onChanged: (_) {}),
+        const SizedBox(height: FieldSpace.s4),
+        NumberField(field: _length, value: null, onChanged: (_) {}),
       ],
     ),
   );

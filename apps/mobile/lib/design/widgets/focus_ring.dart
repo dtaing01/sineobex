@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -16,11 +18,11 @@ import '../tokens.dart';
 /// a browser's :focus-visible. It goes round the control's own shape: a button's rounded corners,
 /// an icon button's circle. Tab, Shift+Tab and the arrow keys scroll the control they move to on
 /// screen with room for the ring round it. Where the ring would still be cut off (by a card that
-/// clips the control, the edge of a bar, a sheet or the screen, or a list's end with no more to
-/// scroll), it is drawn inside the control's edge instead, as the design system's row button, in
-/// on-accent on a filled button. A text field draws its own
-/// ([FieldFocusedBorder]), to leave its label's gap. A place focus is sent but Tab never stops at (a
-/// section's heading) draws none: it does nothing, as the portal's tabIndex=-1 heading (review
+/// clips the control, a segmented button's outline, the edge of a bar, a sheet or the screen, or a
+/// list's end with no more to scroll), it is drawn inside the control's edge instead, as the design
+/// system's row button, in on-accent on a filled button or a chosen segment. A text field draws its
+/// own ([FieldFocusedBorder]), to leave its label's gap. A place focus is sent but Tab never stops at
+/// (a section's heading) draws none: it does nothing, as the portal's tabIndex=-1 heading (review
 /// finding VX-3).
 class FocusRing extends StatefulWidget {
   const FocusRing({super.key, required this.child});
@@ -329,7 +331,7 @@ class _RenderRing extends RenderBox {
       box = field.box ?? box;
     }
     final stack = parent;
-    final rect = MatrixUtils.transformRect(box.getTransformTo(this), Offset.zero & box.size);
+    var rect = MatrixUtils.transformRect(box.getTransformTo(this), Offset.zero & box.size);
     if (!rect.isFinite || rect.isEmpty) return null;
 
     // Up from the control: its own shape, the clips it is painted in, and what an outside ring has
@@ -380,6 +382,16 @@ class _RenderRing extends RenderBox {
       if (!scrolled) room.add(at);
     }
     if (!scrolled) room.add(RRect.fromRectAndRadius(Offset.zero & size, Radius.zero));
+    // A segmented button paints each segment only inside the one outline it draws round them all, a
+    // few pixels within the box its taps land in: the ring goes round what shows of the segment, and
+    // the outline cuts an outside ring off as a card does (review B, SB-5).
+    if (_segmentedOf(focused) case (final button, final outline)) {
+      final shown = _moveRRect(outline, button.getTransformTo(this));
+      rect = rect.intersect(shown.outerRect);
+      if (rect.isEmpty) return null;
+      own = RRect.fromRectAndRadius(rect, Radius.zero);
+      room.add(shown);
+    }
 
     final edge = own ?? RRect.fromRectAndRadius(rect, Radius.zero);
     final (outer, inner) = FieldRing.outside(edge);
@@ -463,21 +475,63 @@ RenderBox? _containerOf(Element decorator) {
   return found;
 }
 
+/// The segmented button the keyboard is in, and the outline it draws round its segments, in its
+/// own box's coordinates. Its segments fill the box its taps land in, but it paints them only inside
+/// that outline: the box less what it adds above and below to make a 48 px tap target of a shorter
+/// outline, worked out here as SegmentedButton works it out. Its own build looks up the same themes,
+/// so looking them up here adds no dependency it doesn't have.
+(RenderBox, RRect)? _segmentedOf(Element focused) {
+  Element? found;
+  var depth = 0;
+  focused.visitAncestorElements((e) {
+    if (e.widget is SegmentedButton<Object?>) found = e;
+    return found == null && ++depth < 48;
+  });
+  final button = found;
+  final box = button?.renderObject;
+  if (button == null || box is! RenderBox || !box.hasSize) return null;
+  final widget = button.widget as SegmentedButton<Object?>;
+  final theme = Theme.of(button);
+  final themed = SegmentedButtonTheme.of(button).style;
+  const states = {WidgetState.focused};
+  T? pick<T>(WidgetStateProperty<T>? Function(ButtonStyle? style) of) =>
+      of(widget.style)?.resolve(states) ?? of(themed)?.resolve(states);
+  final dy = (widget.style?.visualDensity ?? themed?.visualDensity ?? theme.visualDensity).baseSizeAdjustment.dy;
+  final fontSize = pick((s) => s?.textStyle)?.fontSize ?? theme.textTheme.labelLarge?.fontSize ?? 20;
+  final padding = pick((s) => s?.padding)?.vertical ?? 0;
+  final drawn = math.max(fontSize + padding + dy * 2, 40 + dy);
+  final added = switch (widget.style?.tapTargetSize ?? themed?.tapTargetSize ?? theme.materialTapTargetSize) {
+    MaterialTapTargetSize.padded => math.max(0.0, kMinInteractiveDimension + dy - drawn),
+    MaterialTapTargetSize.shrinkWrap => 0.0,
+  };
+  final whole = widget.expandedInsets?.deflateRect(Offset.zero & box.size) ?? Offset.zero & box.size;
+  final outline = Rect.fromLTRB(whole.left, whole.top + added / 2, whole.right, whole.bottom - added / 2);
+  final shape = _rrectOf(
+    pick<OutlinedBorder?>((s) => s?.shape) ?? const StadiumBorder(),
+    outline,
+    Directionality.maybeOf(button),
+  );
+  return shape == null ? null : (box, shape);
+}
+
+/// [shape] round [rect], where it is a rounded rectangle.
+RRect? _rrectOf(ShapeBorder shape, Rect rect, TextDirection? direction) => switch (shape) {
+  RoundedRectangleBorder(:final borderRadius) => borderRadius.resolve(direction).toRRect(rect),
+  StadiumBorder() => RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2)),
+  CircleBorder() => RRect.fromRectAndRadius(
+    Rect.fromCenter(center: rect.center, width: rect.shortestSide, height: rect.shortestSide),
+    Radius.circular(rect.shortestSide / 2),
+  ),
+  _ => null,
+};
+
 /// The rounded rectangle [box] paints its surface in or clips to, in its own coordinates, where it
 /// is one.
 RRect? _shapeOf(RenderObject box) {
   if (box is! RenderBox || !box.hasSize) return null;
   final rect = Offset.zero & box.size;
   return switch (box) {
-    RenderPhysicalShape(:final ShapeBorderClipper clipper) => switch (clipper.shape) {
-      RoundedRectangleBorder(:final borderRadius) => borderRadius.resolve(clipper.textDirection).toRRect(rect),
-      StadiumBorder() => RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2)),
-      CircleBorder() => RRect.fromRectAndRadius(
-        Rect.fromCenter(center: rect.center, width: rect.shortestSide, height: rect.shortestSide),
-        Radius.circular(rect.shortestSide / 2),
-      ),
-      _ => null,
-    },
+    RenderPhysicalShape(:final ShapeBorderClipper clipper) => _rrectOf(clipper.shape, rect, clipper.textDirection),
     RenderPhysicalModel(:final shape, :final borderRadius) => switch (shape) {
       BoxShape.circle => RRect.fromRectAndRadius(rect, Radius.circular(rect.shortestSide / 2)),
       BoxShape.rectangle => (borderRadius ?? BorderRadius.zero).toRRect(rect),
