@@ -215,6 +215,9 @@ class OutboxEntry {
     required this.details,
     required this.server,
     this.patientId,
+    this.lastAttemptAt,
+    this.otherHash = 0,
+    this.retryAt,
   });
 
   final String changeId;
@@ -243,6 +246,17 @@ class OutboxEntry {
 
   /// The patient this change is work on, if any: that patient's chart stays here while it waits.
   final String? patientId;
+
+  /// When it was last sent, on this phone's clock.
+  final DateTime? lastAttemptAt;
+
+  /// How many pushes in a row answered it under a hash this phone never sent (plan risk 16): the
+  /// server holds something else under its ID. Any other answer sets it back to 0.
+  final int otherHash;
+
+  /// When its own backoff after such an answer ends: until then it isn't sent, unless the person asks
+  /// ("Sync now"). Null when it has none.
+  final DateTime? retryAt;
 
   static OutboxEntry fromRow(Row r) => OutboxEntry(
     changeId: r['change_id'] as String,
@@ -273,7 +287,12 @@ class OutboxEntry {
         ? null
         : ServerField.fromJson(jsonDecode(r['server_json'] as String) as Map<String, Object?>),
     patientId: r['patient_id'] as String?,
+    lastAttemptAt: _time(r['last_attempt_at'] as int?),
+    otherHash: r['other_hash'] as int,
+    retryAt: _time(r['retry_at'] as int?),
   );
+
+  static DateTime? _time(int? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
 }
 
 class LocalField {
@@ -1781,16 +1800,24 @@ class LocalStore {
   /// create is rejected; and any change naming such a record (design 2.9-2: a patient's street
   /// names, allergies, consents, problems and ID link, a problem's notes, an encounter's notes, and
   /// a problem status naming an encounter), with everything on it in turn.
-  List<OutboxEntry> sendable({int limit = 100}) => _classify().sendable.take(limit).toList();
+  ///
+  /// A change the server answered under another hash waits out its own backoff ([retryAt]), unless
+  /// [early] ("Sync now"), and nothing waits with it (plan risk 16, design 2.3): the server holds its
+  /// ID already, as a receipt or a held change, so sending it again is answered from what it stored
+  /// and writes nothing, and every check a later change meets there reads the database, not the
+  /// batch (the change a set follows, the records a change names, a held create).
+  List<OutboxEntry> sendable({int limit = 100, bool early = false}) =>
+      _classify(early: early).sendable.take(limit).toList();
 
   /// Pending changes that wait on an unresolved earlier one.
   int heldCount() => _classify().held;
 
-  ({List<OutboxEntry> sendable, int held}) _classify() {
+  ({List<OutboxEntry> sendable, int held}) _classify({bool early = false}) {
     final blockedRecords = <String>{};
     final blockedFields = <String>{};
     final sendable = <OutboxEntry>[];
     var held = 0;
+    final now = _now().toUtc();
     final entries = _db
         .select("SELECT * FROM outbox WHERE state <> 'superseded' ORDER BY seq")
         .map(OutboxEntry.fromRow)
@@ -1824,11 +1851,18 @@ class LocalStore {
         // What waits on a held create waits too, and a later edit of a held edit's field.
         if (e.op == 'create') blockedRecords.add(e.recordId);
         if (e.op == 'set') blockedFields.add(fieldKey);
-      } else {
+      } else if (early || !_backingOff(e, now)) {
         sendable.add(e);
       }
     }
     return (sendable: sendable, held: held);
+  }
+
+  /// [e] waits out its own backoff at [now]: until its retry time, unless the phone's clock went back
+  /// past when it was last sent, when that time can't be trusted and it goes.
+  static bool _backingOff(OutboxEntry e, DateTime now) {
+    final retry = e.retryAt, last = e.lastAttemptAt;
+    return retry != null && now.isBefore(retry) && (last == null || !now.isBefore(last));
   }
 
   int _count(String sql, [List<Object?> args = const []]) => _db.select(sql, args).first['n']! as int;
@@ -1897,6 +1931,19 @@ class LocalStore {
       ]);
     }
   }
+
+  /// The server answered for [e] under a hash this phone never sent (D147): it holds something else
+  /// under the change's ID, a server fault that may repeat at every push (plan risk 16). The change
+  /// stays unconfirmed, one more push in a row is counted, and it goes again after [backoff], its own,
+  /// which nothing else waits out. Its stored receipt confirms it if the server ever names its hash.
+  void answeredUnderOtherHash(OutboxEntry e, {required Duration backoff}) => _db.execute(
+    "UPDATE outbox SET other_hash = other_hash + 1, retry_at = ? WHERE change_id = ? AND state = 'pending'",
+    [_nowMs + backoff.inMilliseconds, e.changeId],
+  );
+
+  /// Any other answer for [e] ends its row of answers under another hash, and its own backoff.
+  void otherHashEnded(OutboxEntry e) =>
+      _db.execute('UPDATE outbox SET other_hash = 0, retry_at = NULL WHERE change_id = ?', [e.changeId]);
 
   /// The server stored exactly this value. The entry is deleted (the server holds it now), and the
   /// field it set counts as confirmed unless a newer local change to it is still waiting.

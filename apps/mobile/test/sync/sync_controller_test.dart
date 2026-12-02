@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -42,6 +43,9 @@ void main() {
   /// Requests to these paths wait until their completer completes.
   final holds = <String, Completer<void>>{};
 
+  /// Changes whose answers name a hash the phone never sent, at every push (plan risk 16).
+  final otherHash = <String>{};
+
   /// Runs at sign-out right after the server's copies were cleared, before the session ends.
   Future<void> Function()? afterClear;
 
@@ -68,7 +72,8 @@ void main() {
       session: session,
       databaseDirectory: () async => dir.path,
       deviceStore: store,
-      teamApi: (teamId) => SineobexApi(_Held(Uplink(server.transportFor(userId, teamId), log: requests), holds)),
+      teamApi: (teamId) =>
+          SineobexApi(_OtherHash(_Held(Uplink(server.transportFor(userId, teamId), log: requests), holds), otherHash)),
       deviceApi: SineobexApi(Uplink(server.transportFor('', ''), log: requests)),
       boot: boot,
       platform: RegisterDevicePlatform.android,
@@ -93,6 +98,7 @@ void main() {
     refreshers = null;
     refreshInterval = const Duration(minutes: 15);
     holds.clear();
+    otherHash.clear();
     afterClear = null;
     server = FakeSyncServer(now: () => wall);
     store = MemorySecureStore();
@@ -928,6 +934,33 @@ void main() {
     expect(sync.snapshot.frozen, isNull);
   });
 
+  test('a change whose answers keep naming another hash backs off alone: the next tick sends what came after '
+      'it', () async {
+    // Plan risk 16 (design 2.3): phase 5's second verification measured a new change waiting 180 s behind
+    // one the server answered under another hash, every later change waiting out the engine's backoff.
+    await signIn();
+    sync.store!.createEncounter(kind: 'medical');
+    final stuck = sync.store!.outbox().single.changeId;
+    otherHash.add(stuck);
+    await sync.syncNow();
+    for (var i = 1; i < 5; i++) {
+      // Each tick once its own backoff is over sends it again.
+      wall = wall.add(SyncEngine.maxBackoff);
+      boot.advance(SyncEngine.maxBackoff);
+      await sync.tick();
+    }
+    expect(sync.store!.entry(stuck)!.otherHash, 5);
+
+    final later = sync.store!.createEncounter(kind: 'non_medical');
+    final sent = await ticks(1);
+    expect(pushes(sent).map((r) => r.changes), [1, 0], reason: 'the later change alone, then the report');
+    expect(server.records.containsKey(later), isTrue);
+    expect(sync.store!.outbox().map((e) => e.changeId), [stuck]);
+    expect(sync.snapshot.nextAttempt, isNull);
+    // The ticks while it backs off send nothing.
+    expect(pushes(await ticks(1)), isEmpty);
+  });
+
   test('a wipe order on a later batch of a sync is carried out', () async {
     // Review finding: only the first batch's outcome counted; this came back as done.
     await signIn();
@@ -1021,4 +1054,23 @@ class _HeldStore implements SecureStore {
   Future<void> delete(String key) => inner.delete(key);
   @override
   Future<Map<String, String>> readAll() => inner.readAll();
+}
+
+/// Names, in each push's answers for the changes in [ids], a hash the phone never sent: a server that
+/// goes on holding another value under their IDs (plan risk 16).
+class _OtherHash implements ApiTransport {
+  _OtherHash(this.inner, this.ids);
+  final ApiTransport inner;
+  final Set<String> ids;
+
+  @override
+  Future<Object?> send(String method, String path, {Map<String, String>? query, Object? body}) async {
+    final answer = await inner.send(method, path, query: query, body: body);
+    if (path != '/v1/sync/push' || ids.isEmpty) return answer;
+    final copy = jsonDecode(jsonEncode(answer)) as Map<String, Object?>;
+    for (final r in (copy['results']! as List<Object?>).cast<Map<String, Object?>>()) {
+      if (r['hash'] is String && ids.contains(r['changeId'])) r['hash'] = '0' * 64;
+    }
+    return copy;
+  }
 }
