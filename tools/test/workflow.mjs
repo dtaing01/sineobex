@@ -43,15 +43,26 @@ export function boundTo(block, expression) {
   return new RegExp(`^ +(\\w+): \\$\\{\\{ ${escaped} \\}\\}$`, 'm').exec(block)?.[1];
 }
 
+/** Whether a job lets itself fail without failing what needs it (`continue-on-error`). */
+const mayFail = (job) => /^ {4}continue-on-error:/m.test(job.block);
+
 /**
- * The jobs a job stands for in branch protection: those it needs whose result it checks, binding
- * it to a variable that must be `success`, run whatever their result. Skipped, as it would be after
- * a failure without `always()`, a check counts as passed.
+ * The jobs a job stands for in branch protection, among the workflow's [jobs]: those it needs whose
+ * result it checks, binding it to a variable that must be `success`, run whatever their result.
+ * Skipped, as it would be after a failure without `always()`, a check counts as passed; so does
+ * one whose job or checking step may fail (`continue-on-error`), or whose step runs only on a
+ * condition (review finding RB-1). A job that may fail reads as passed to the jobs that need it,
+ * so no job stands for one.
  */
-export function standsFor(job) {
-  if (!/^ {4}if: \$\{\{ always\(\) \}\}$/m.test(job.block)) return [];
+export function standsFor(job, jobs) {
+  if (!/^ {4}if: \$\{\{ always\(\) \}\}$/m.test(job.block) || mayFail(job)) return [];
+  const steps = job.block.split(/\n(?= {6}- )/);
   return job.needs.filter((id) => {
+    const needed = jobs.find((j) => j.id === id);
     const bound = boundTo(job.block, `needs.${id}.result`);
-    return bound !== undefined && new RegExp(`^ +test "\\$${bound}" = success$`, 'm').test(job.block);
+    if (!needed || mayFail(needed) || bound === undefined) return false;
+    const checks = new RegExp(`^ +test "\\$${bound}" = success$`, 'm');
+    const step = steps.find((s) => checks.test(s));
+    return step !== undefined && !/^ {6}- (if|continue-on-error):|^ {8}(if|continue-on-error):/m.test(step);
   });
 }

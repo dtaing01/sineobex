@@ -15,7 +15,7 @@ function requiredChecks(setup) {
 
 describe('the setup page', () => {
   const jobs = ciJobs(read('.github/workflows/ci.yml'));
-  const stoodFor = new Set(jobs.flatMap(standsFor));
+  const stoodFor = new Set(jobs.flatMap((j) => standsFor(j, jobs)));
 
   // A required check no job reports holds every pull request open, waiting for it; a job left off
   // the list is one a red run doesn't stop from merging. A job another stands for is left off: the
@@ -33,34 +33,75 @@ describe('the setup page', () => {
   it('requires one portal end-to-end check, which stands for every shard', () => {
     expect(jobs.find((j) => j.id === 'portal')?.names.length).toBeGreaterThan(1);
     expect(stoodFor.has('portal')).toBe(true);
-    expect(jobs.filter((j) => standsFor(j).includes('portal')).map((j) => j.names)).toEqual([
+    expect(jobs.filter((j) => standsFor(j, jobs).includes('portal')).map((j) => j.names)).toEqual([
       ['Portal end-to-end and accessibility'],
     ]);
   });
 });
 
 describe('a job that stands for others', () => {
-  const gate = (...lines) => ({ id: 'gate', names: ['Gate'], needs: ['shards'], block: lines.join('\n') });
+  const job = (id, ...lines) => ({ id, names: [id], needs: [], block: [`  ${id}:`, ...lines].join('\n') });
+  const shards = job('shards', '    runs-on: ubuntu-latest');
+  const gate = (...lines) => ({ ...job('gate', ...lines), needs: ['shards'] });
+  const standsForIn = (g, needed = shards) => standsFor(g, [needed, g]);
   const always = '    if: ${{ always() }}';
   const bound = '          RESULT: ${{ needs.shards.result }}';
   const check = '          test "$RESULT" = success';
+  /** The gate as CI writes it: its check is one step, binding the result and testing it. */
+  const stepped = (...stepKeys) =>
+    gate(
+      always,
+      '    steps:',
+      '      - name: Every shard passed',
+      ...stepKeys,
+      '        env:',
+      bound,
+      '        run: |',
+      check,
+    );
 
   it('runs whatever their result and fails unless they passed', () => {
-    expect(standsFor(gate('  gate:', always, bound, check))).toEqual(['shards']);
+    expect(standsForIn(gate(always, bound, check))).toEqual(['shards']);
+    expect(standsForIn(stepped())).toEqual(['shards']);
   });
 
   it('is not one when a failure would skip it, and a skipped check passes', () => {
-    expect(standsFor(gate('  gate:', bound, check))).toEqual([]);
+    expect(standsForIn(gate(bound, check))).toEqual([]);
   });
 
   it('is not one when it passes whatever they did', () => {
-    expect(standsFor(gate('  gate:', always, bound, '          echo "$RESULT"'))).toEqual([]);
-    expect(standsFor(gate('  gate:', always, bound, '          test "$OTHER" = success'))).toEqual([]);
+    expect(standsForIn(gate(always, bound, '          echo "$RESULT"'))).toEqual([]);
+    expect(standsForIn(gate(always, bound, '          test "$OTHER" = success'))).toEqual([]);
   });
 
   it('stands only for the jobs whose result it checks', () => {
     const other = '          RESULT: ${{ needs.other.result }}';
-    expect(standsFor(gate('  gate:', always, other, check))).toEqual([]);
+    expect(standsForIn(gate(always, other, check))).toEqual([]);
+  });
+
+  // Review finding RB-1: each of these lets the gate pass with a shard failed or cut short.
+  it('is not one when its check may fail, or runs only on a condition', () => {
+    expect(standsForIn(stepped('        continue-on-error: true'))).toEqual([]);
+    expect(standsForIn(stepped("        if: ${{ needs.shards.result == 'success' }}"))).toEqual([]);
+    expect(standsForIn({ ...stepped(), block: `${stepped().block}\n    continue-on-error: true` })).toEqual(
+      [],
+    );
+    const conditionFirst = gate(
+      always,
+      '    steps:',
+      '      - if: ${{ success() }}',
+      '        env:',
+      bound,
+      '        run: |',
+      check,
+    );
+    expect(standsForIn(conditionFirst)).toEqual([]);
+  });
+
+  it('stands for no job allowed to fail, which reads as passed to the jobs that need it', () => {
+    expect(
+      standsForIn(stepped(), job('shards', '    continue-on-error: true', '    runs-on: ubuntu-latest')),
+    ).toEqual([]);
   });
 });
 
