@@ -108,8 +108,10 @@ void main() {
           'Tell a Program Admin.',
         ),
       );
-      await expectShown(tester, find.text('It stays on this phone, with what depends on it.'));
+      // Its card is built whole by now: a line promising a fix fails here, before any scroll looks for
+      // the one it shows instead.
       expect(find.textContaining('fix'), findsNothing);
+      await expectShown(tester, find.text('It stays on this phone, with what depends on it.'));
       expect(find.byType(FilledButton), findsNothing);
       expect(find.byType(OutlinedButton), findsNothing);
       await expectScreenOk(tester);
