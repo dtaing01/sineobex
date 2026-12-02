@@ -165,7 +165,8 @@ const reviewColumns = (tx: Tx) => tx`
  * GET /v1/team/field-reviews (phase 3 design 3.2): reviews the caller may decide (their `needs`
  * is a permission the caller holds), oldest first, each with the patient's projected summary so the
  * queue can name them. Audited as `field_review.viewed {count}` and `patient.viewed {source:
- * 'field_review'}` per patient on the page.
+ * 'field_review'}` per patient on the page. A cursor naming another team's review reads as one the
+ * team never had: the page is empty.
  */
 export async function listFieldReviews(
   scope: TeamScope,
@@ -183,7 +184,8 @@ export async function listFieldReviews(
         ${
           query.afterId
             ? tx`and (r.opened_at, r.id) > (
-                select a.opened_at, a.id from sineobex.field_reviews a where a.id = ${query.afterId})`
+                select a.opened_at, a.id from sineobex.field_reviews a
+                where a.team_id = ${scope.team.teamId} and a.id = ${query.afterId})`
             : tx``
         }
       order by r.opened_at, r.id
@@ -216,8 +218,11 @@ export async function decideFieldReview(
   input: DecideFieldReviewInput,
 ): Promise<FieldReviewViewValue> {
   // Who may decide depends on the review, so look first; a refusal is logged in its own transaction.
+  // The team's own review only: another team's is not found, never refused by its keys (D146). The
+  // locked read below is of the review this one found.
   const [found] = await scope.tx(
-    (tx) => tx<{ needs: Permission }[]>`select needs from sineobex.field_reviews where id = ${reviewId}`,
+    (tx) => tx<{ needs: Permission }[]>`
+      select needs from sineobex.field_reviews where team_id = ${scope.team.teamId} and id = ${reviewId}`,
   );
   if (!found) throw notFound('review');
   await scope.require(found.needs, DECIDE_ROUTE);

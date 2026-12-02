@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TeamScope } from '../src/auth/context.ts';
+import { PERMISSION_KEYS } from '../src/auth/permissions.ts';
 import { ApiError } from '../src/lib/errors.ts';
+import type * as FieldReviews from '../src/patients/field-reviews.ts';
 import type * as Flags from '../src/patients/flags.ts';
 import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
@@ -2429,6 +2431,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
      * patient handler would load the entity registry before an entity's own rules (sync/entities/
      * patient.ts, for one, reaches the registry through patients/charts.ts), which would then lack it.
      */
+    let fieldReviews: typeof FieldReviews;
     let flags: typeof Flags;
 
     /** Their team's rows a request of ours could change, each table's as one digest. */
@@ -2442,6 +2445,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       'note_corrections',
       'problems',
       'field_history',
+      'field_reviews',
       'devices',
       'user_notices',
       'audit_events',
@@ -2565,6 +2569,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       const both = await addMember(h, theirs, 'lakeside-staff@example.com', 'Taylor (demo)');
       theirPhoneOfOurs = await FakePhone.create();
       await register(h, theirPhoneOfOurs, both.token, theirs.teamId);
+      fieldReviews = await import('../src/patients/field-reviews.ts');
       flags = await import('../src/patients/flags.ts');
       bypass = bypassRowSecurity(h);
       admin = await bypass.scope(ours.teamId, 'lakeside-admin@example.com');
@@ -2743,6 +2748,63 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       const before = await theirRows();
       expect(await refusal(markNoticeRead(staff, notice!.id))).toEqual([404, 'not_found']);
       expect(await theirRows()).toEqual(before);
+    });
+
+    describe('field reviews', () => {
+      let theirReview: string;
+      let ourReview: string;
+
+      beforeAll(async () => {
+        const opened = async (team: string, patient: string, field: string, needs: string, at: string) =>
+          (
+            await h.scratch.owner<{ id: string }[]>`
+              insert into sineobex.field_reviews (team_id, patient_id, entity, record_id, field, needs, opened_at)
+              values (${team}, ${patient}, 'patient', ${patient}, ${field}, ${needs}, ${at})
+              returning id`
+          )[0]!.id;
+        theirReview = await opened(
+          theirs.teamId,
+          chart.patient,
+          'legalName',
+          'patients.correct_identity',
+          '2026-11-01T09:00:00Z',
+        );
+        ourReview = await opened(
+          ours.teamId,
+          ourPatient,
+          'preferredName',
+          'patients.edit',
+          '2026-11-02T09:00:00Z',
+        );
+      });
+
+      it('a decision finds no review of another team: 404, never refused by that review’s keys, nothing logged', async () => {
+        // A reviewer of ours who may not correct an identity: asked by another team's review, they
+        // would be refused, and the refusal logged on our chain, for a review we never had.
+        const reviewer = await bypass.scope(ours.teamId, 'lakeside-admin@example.com', {
+          permissions: PERMISSION_KEYS.filter((p) => p !== 'patients.correct_identity'),
+        });
+        const before = await theirRows();
+        const since = await lastEvent();
+        const outcome = await refusal(
+          fieldReviews.decideFieldReview(reviewer, theirReview, {
+            keep: 'current',
+            baseVersion: 1,
+            comment: 'Demo: not ours to decide',
+          }),
+        );
+        expect(outcome).toEqual([404, 'not_found']);
+        expect(await theirRows()).toEqual(before);
+        expect(await ourEvents(since)).toEqual([]);
+      });
+
+      it('a cursor naming another team’s review reads as one the team never had: an empty page', async () => {
+        const page = await fieldReviews.listFieldReviews(admin, { status: 'open', afterId: theirReview });
+        expect([page.reviews, page.nextAfterId]).toEqual([[], null]);
+        // The team's own review is on its first page.
+        const first = await fieldReviews.listFieldReviews(admin, { status: 'open' });
+        expect(first.reviews.map((r) => r.id)).toEqual([ourReview]);
+      });
     });
   });
 });
