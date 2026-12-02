@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart' show WidgetState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/design/theme.dart';
 import 'package:sineobex_field/design/tokens.dart';
@@ -51,6 +52,8 @@ void main() {
   // ground, a card or sheet's surface, a dialog's sunken surface, a tinted banner or panel. Inside one
   // (a row that fills its card, a tab of the bottom navigation) it lies on the control's own fill
   // under the theme's focus highlight; a filled button's inside ring is drawn in on-accent instead.
+  // A control filled in a soft tone (a home tile, a chosen review value, a likely match) has that tone
+  // under the highlight; each soft tone is checked so.
   // A snack bar's ink is not here: accent on ink is under 3:1 in every theme, and no snack bar holds
   // a control. One that gets an action needs a ring of its own colour.
   final ringSurfaces = <String, Color Function(FieldColors, Color highlight)>{
@@ -65,6 +68,11 @@ void main() {
     'surface under the focus highlight': (c, h) => Color.alphaBlend(h, c.surface),
     'ground under the focus highlight': (c, h) => Color.alphaBlend(h, c.ground),
     'surface-sunken under the focus highlight': (c, h) => Color.alphaBlend(h, c.surfaceSunken),
+    'accent-soft under the focus highlight (a chosen review value)': (c, h) => Color.alphaBlend(h, c.accentSoft),
+    'info-soft under the focus highlight (a home tile)': (c, h) => Color.alphaBlend(h, c.infoSoft),
+    'warning-soft under the focus highlight (a home tile that warns)': (c, h) => Color.alphaBlend(h, c.warningSoft),
+    'critical-soft under the focus highlight': (c, h) => Color.alphaBlend(h, c.criticalSoft),
+    'good-soft under the focus highlight': (c, h) => Color.alphaBlend(h, c.goodSoft),
   };
 
   for (final theme in FieldTheme.values) {
@@ -85,10 +93,35 @@ void main() {
           expect(contrast(Color.alphaBlend(colors.focusRing, under), under), greaterThanOrEqualTo(3.0));
         });
       }
-      test('the focus ring inside a filled button (on-accent on accent) meets 3:1', () {
-        final under = Color.alphaBlend(highlight, colors.accent);
-        expect(contrast(Color.alphaBlend(colors.onAccent, under), under), greaterThanOrEqualTo(3.0));
-      });
+      // A button, a segmented button's segment and an icon button draw their own focus overlay in
+      // place of the theme's highlight: the button themes' (their words' colour at 10%), or Flutter's
+      // where the theme sets none (a segment's words' colour, an icon button's on-surface-variant, at
+      // 10%). The ring inside one lies on that, in on-accent where the fill is the accent.
+      final data = buildFieldTheme(theme);
+      final scheme = data.colorScheme;
+      const focused = {WidgetState.focused};
+      final filled = data.filledButtonTheme.style!, outlined = data.outlinedButtonTheme.style!;
+      final texted = data.textButtonTheme.style!;
+      for (final (name, fill, overlay) in [
+        ('a filled button', filled.backgroundColor!.resolve(focused)!, filled.overlayColor!.resolve(focused)!),
+        ('an outlined button', outlined.backgroundColor!.resolve(focused)!, outlined.overlayColor!.resolve(focused)!),
+        ('a chosen segment', scheme.secondaryContainer, scheme.onSecondaryContainer.withValues(alpha: 0.1)),
+        for (final (on, ground) in [
+          ('ground', colors.ground),
+          ('surface', colors.surface),
+          ('surface-sunken', colors.surfaceSunken),
+        ]) ...[
+          ('a text button on $on', ground, texted.overlayColor!.resolve(focused)!),
+          ('a segment not chosen, on $on', ground, scheme.onSurface.withValues(alpha: 0.1)),
+          ('an icon button on $on', ground, scheme.onSurfaceVariant.withValues(alpha: 0.1)),
+        ],
+      ]) {
+        test('the focus ring inside $name, under its focus overlay, meets 3:1', () {
+          final under = Color.alphaBlend(overlay, fill);
+          final ring = fill.toARGB32() == colors.accent.toARGB32() ? colors.onAccent : colors.focusRing;
+          expect(contrast(Color.alphaBlend(ring, under), under), greaterThanOrEqualTo(3.0));
+        });
+      }
     });
   }
 }
