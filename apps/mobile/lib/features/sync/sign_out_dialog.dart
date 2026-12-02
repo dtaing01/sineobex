@@ -91,6 +91,11 @@ class _SignOutDialogState extends State<_SignOutDialog> {
     final text = Theme.of(context).textTheme;
     final snapshot = widget.sync.snapshot;
     final remaining = snapshot.unsynced.counts;
+    // A sync fault waits on the server, not on the next sign-in or on the person: its own words, and
+    // not counted as needing their attention (review A, question 4).
+    final faults = snapshot.faults;
+    final rest = snapshot.unsynced.total - faults;
+    final attention = snapshot.attention.length - faults;
     return AlertDialog(
       title: const Text('Some records haven’t synced'),
       content: SingleChildScrollView(
@@ -99,19 +104,30 @@ class _SignOutDialogState extends State<_SignOutDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Signing out won’t delete them. They stay encrypted on this phone and finish syncing the next '
-              'time you sign in here. Nobody else who signs in on this phone can see them.',
+              faults == 0
+                  ? 'Signing out won’t delete them. They stay encrypted on this phone and finish syncing the next '
+                        'time you sign in here. Nobody else who signs in on this phone can see them.'
+                  : 'Signing out won’t delete them. They stay encrypted on this phone. Nobody else who signs in '
+                        'on this phone can see them.',
               style: text.bodyLarge,
             ),
+            if (faults > 0) ...[
+              const SizedBox(height: FieldSpace.s2),
+              Text(
+                '${plural(faults, 'change')} won’t sync until ${faults == 1 ? 'it’s' : 'they’re'} fixed on the '
+                'server. Tell a Program Admin.${rest > 0 ? ' The rest finish syncing the next time you sign in here.' : ''}',
+                style: text.bodyLarge,
+              ),
+            ],
             const SizedBox(height: FieldSpace.s4),
             for (final MapEntry(key: category, value: total) in _initial.entries) ...[
               _Progress(label: categoryLabel(category), total: total, left: remaining[category] ?? 0),
               const SizedBox(height: FieldSpace.s3),
             ],
             if (snapshot.offline && _waiting) Text('No connection. Waiting keeps trying.', style: text.bodyMedium),
-            if (snapshot.attention.isNotEmpty)
+            if (attention > 0)
               Text(
-                '${plural(snapshot.attention.length, 'item needs', 'items need')} attention before it can sync.',
+                '${plural(attention, 'item needs', 'items need')} attention before it can sync.',
                 style: text.bodyMedium,
               ),
             if (snapshot.elsewhere != 0) ...[

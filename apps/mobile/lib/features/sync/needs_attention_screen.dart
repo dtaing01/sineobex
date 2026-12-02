@@ -149,7 +149,15 @@ class NeedsAttentionScreen extends ConsumerWidget {
                       }),
               )
             else if (e.state == ChangeState.pending)
-              _SyncFaultCard(entry: e, encounters: encounters)
+              _SyncFaultCard(
+                entry: e,
+                encounters: encounters,
+                today: todayOf(ref),
+                // It moves the person, as on a rejection card; nothing there fixes a fault either.
+                onOpenChart: e.patientId != null && services != null
+                    ? () => unawaited(context.push('/patients/${e.patientId}'))
+                    : null,
+              )
             else
               _RejectionCard(entry: e, services: services, encounters: encounters, paused: snapshot.clock.paused),
           if (snapshot.held > 0 && frozen == null)
@@ -755,17 +763,22 @@ class _RejectionCard extends ConsumerWidget {
 }
 
 /// A change the server keeps answering the same way, under a hash this phone never sent or refusing the
-/// one it sent (plan risk 16, row TM-39): a sync fault. Nothing here is the person's to fix, so no
-/// button: what happened, whom to tell, and that the change stays and keeps trying. The card goes once
-/// an answer confirms it.
+/// one it sent (plan risk 16, row TM-39): a sync fault. Nothing here is the person's to fix: what
+/// happened, whom to tell, when the change was made, and that it stays and keeps trying, with Open the
+/// chart when it has a patient, which moves the person and fixes nothing (review B, question 5). Nothing
+/// of the patient beyond what a rejection card shows. The card goes once an answer confirms it.
 class _SyncFaultCard extends StatelessWidget {
-  const _SyncFaultCard({required this.entry, required this.encounters});
+  const _SyncFaultCard({required this.entry, required this.encounters, required this.today, this.onOpenChart});
   final OutboxEntry entry;
   final EncounterServices? encounters;
+  final DateTime today;
+  final VoidCallback? onOpenChart;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final made = entry.correctedTime ?? entry.deviceTime;
+    final open = onOpenChart;
     return Semantics(
       container: true,
       child: Column(
@@ -776,7 +789,17 @@ class _SyncFaultCard extends StatelessWidget {
           const SizedBox(height: FieldSpace.s1),
           Text(syncFaultLabel(entry.stuckOn), style: text.titleMedium),
           const SizedBox(height: FieldSpace.s1),
+          // What the person can tell a Program Admin, in the app's date and time.
+          Text(
+            'This change was made on ${shortDate(made, today)} at ${timeOfDay(context, made)}.',
+            style: text.bodyLarge,
+          ),
+          const SizedBox(height: FieldSpace.s1),
           Text(syncFaultKeptLine, style: text.bodyMedium),
+          if (open != null) ...[
+            const SizedBox(height: FieldSpace.s2),
+            OutlinedButton(onPressed: open, child: const Text('Open the chart')),
+          ],
         ],
       ),
     );

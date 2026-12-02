@@ -41,6 +41,11 @@ class SyncSnapshot {
   /// What Needs attention lists, and Home and sign-out count: rejections and conflicts, then sync
   /// faults (plan risk 16), each still waiting to sync.
   final List<OutboxEntry> attention;
+
+  /// The sync faults in [attention]: changes that wait on the server, not on the person, so signing out
+  /// counts them apart (review A, question 4).
+  int get faults => attention.where((e) => e.state == ChangeState.pending).length;
+
   final int held;
   final int inReview;
   final ClockStatus clock;

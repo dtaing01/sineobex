@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sineobex_field/sync/local_store.dart' show StuckAnswer;
+import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
+import 'package:sineobex_field/features/patients/patient_labels.dart' show shortDate;
+import 'package:sineobex_field/features/sync/sync_labels.dart' show timeOfDay;
+import 'package:sineobex_field/sync/local_store.dart' show OutboxEntry, StuckAnswer;
 import 'package:sineobex_field/sync/sync_engine.dart' show RefreshReason;
 
 import 'encounter_kit.dart';
 
 /// Needs attention for a change the server keeps answering under a hash this phone never sent, or
 /// refusing the one it sent (plan risk 16, row TM-39; card I0-held; review A and B, question 1): from
-/// its third push in a row a sync fault, saying what happened, by the kind of answer, and whom to tell,
-/// with no button, since nothing on the phone fixes it. Home counts it in Needs attention and as
-/// waiting to sync. And for a change the server refuses because it holds another change under its ID
-/// (review finding SA-3). Offline, in the three themes, at 200% text and 320 wide. Only the person's
-/// own try sends a sync fault before its own backoff ends (review A, question 1).
+/// its third push in a row a sync fault, saying what happened, by the kind of answer, whom to tell and
+/// when the change was made, with Open the chart when it has a patient and no other button, since
+/// nothing on the phone fixes it (review B, question 5). Home counts it in Needs attention and as
+/// waiting to sync; signing out says it won't sync until it's fixed on the server, apart from what
+/// needs the person's attention (review A, question 4). And for a change the server refuses because
+/// it holds another change under its ID (review finding SA-3). Offline, in the three themes, at 200%
+/// text and 320 wide. Only the person's own try sends a sync fault before its own backoff ends (review
+/// A, question 1).
 void main() {
   /// The card heading [heading] is a node of its own, a header, and [line] on the same card is text on
   /// another node: a screen reader reads the heading alone as one (review finding SB-6). Merged into
@@ -46,12 +52,35 @@ void main() {
     await settle(tester);
   }
 
-  /// A visit started here and sent, its summary set and sent, then set again to other words, which the
-  /// server answers, three pushes in a row, with the first set's receipt: it holds another value under
-  /// the change's ID, for the same field of the same visit. Then no signal.
-  Future<String> faulted(WidgetTester tester, AppHarness h) async {
+  /// When the change [changeId] was made, as its fault card says it: in the app's date and time
+  /// (review B, question 5).
+  String madeLine(WidgetTester tester, AppHarness h, String changeId) {
+    final OutboxEntry e = h.sync.store!.outbox().singleWhere((e) => e.changeId == changeId);
+    final t = e.correctedTime ?? e.deviceTime;
+    return 'This change was made on ${shortDate(t, h.wall)} at ${timeOfDay(tester.element(find.byType(Scaffold).last), t)}.';
+  }
+
+  /// Nothing of P1 on screen, in text or in what a screen reader hears, as on a rejection card: no
+  /// name, no descriptor, no place (review B, question 5).
+  void expectNothingOfP1(WidgetTester tester) {
+    expectNoLegalName(tester);
+    for (final part in [
+      RegExp('\\b${p1['preferredName']}\\b'),
+      RegExp(RegExp.escape(p1['visualDescriptor']! as String)),
+      RegExp(RegExp.escape(p1['usualArea']! as String)),
+    ]) {
+      expect(find.textContaining(part), findsNothing);
+      expect(find.bySemanticsLabel(part), findsNothing);
+    }
+  }
+
+  /// A visit started here for P1 (a non-medical one for nobody when [noPatient]) and sent, its summary
+  /// set and sent, then set again to other words, which the server answers, three pushes in a row, with
+  /// the first set's receipt: it holds another value under the change's ID, for the same field of the
+  /// same visit. Then no signal.
+  Future<String> faulted(WidgetTester tester, AppHarness h, {bool noPatient = false}) async {
     final store = h.sync.store!;
-    final visit = startVisit(h);
+    final visit = noPatient ? startVisit(h, kind: VisitKind.nonMedical, noPatient: true) : startVisit(h);
     h.server.offline = false;
     await syncAndRefresh(tester, h);
     store.setField(visit, 'summary', 'Demo: seen at the shelter door');
@@ -101,22 +130,28 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       final h = await signInToChart(tester, run: run);
-      await refusedHash(tester, h);
+      final set = await refusedHash(tester, h);
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Home')));
       await settle(tester);
       await tapOn(tester, find.text('Needs attention'));
       expect(location(tester), '/attention');
       await expectShown(tester, find.text('Summary'));
-      // Its card is built whole by now: the other kind's words fail here, before any scroll looks for
-      // this kind's.
+      // Its card is built whole by now: the other kind's words, and a card without when the change was
+      // made or without Open the chart, fail here, before any scroll looks for this kind's.
       expect(find.textContaining('server’s copy'), findsNothing);
+      expect(find.text(madeLine(tester, h, set)), findsOneWidget);
+      // Open the chart moves the person; nothing on the card fixes a fault.
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(OutlinedButton), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Open the chart'), findsOneWidget);
       await expectShown(
         tester,
         find.text('The server can’t read this change the way this phone wrote it. Tell a Program Admin.'),
       );
+      await expectShown(tester, find.text(madeLine(tester, h, set)));
       await expectShown(tester, find.text('It stays on this phone and keeps trying to sync.'));
-      expect(find.byType(FilledButton), findsNothing);
-      expect(find.byType(OutlinedButton), findsNothing);
+      await expectShown(tester, find.widgetWithText(OutlinedButton, 'Open the chart'));
+      expectNothingOfP1(tester);
       await expectScreenOk(tester);
       handle.dispose();
     });
@@ -128,7 +163,7 @@ void main() {
     ) async {
       final handle = tester.ensureSemantics();
       final h = await signInToChart(tester, run: run);
-      await faulted(tester, h);
+      final set = await faulted(tester, h);
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Home')));
       await settle(tester);
       // Still waiting to sync, and one item in Needs attention.
@@ -140,16 +175,46 @@ void main() {
       expect(location(tester), '/attention');
       final heading = find.text('Summary');
       await expectShown(tester, heading);
+      // Its card is built whole by now: when the change was made, which the person can tell a Program
+      // Admin, and Open the chart fail here if missing, before any scroll looks for them (review B,
+      // question 5).
+      expect(find.text(madeLine(tester, h, set)), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(OutlinedButton), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Open the chart'), findsOneWidget);
       const said = 'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.';
       await expectShown(tester, find.text(said));
       expectOwnHeading(tester, 'Summary', find.text(said));
+      await expectShown(tester, find.text(madeLine(tester, h, set)));
       await expectShown(tester, find.text('It stays on this phone and keeps trying to sync.'));
-      expect(find.byType(FilledButton), findsNothing);
-      expect(find.byType(OutlinedButton), findsNothing);
+      expectNothingOfP1(tester);
       await expectScreenOk(tester);
+
+      // Open the chart: the visit's patient's, where the person can see what the change was about.
+      await tapOn(tester, find.widgetWithText(OutlinedButton, 'Open the chart'));
+      expect(location(tester), '/patients/$p1Id');
       handle.dispose();
     });
   }
+
+  testWidgets('a sync fault with no patient says when it was made, with no button', (tester) async {
+    final h = await signInToChart(tester);
+    final set = await faulted(tester, h, noPatient: true);
+    await home(tester);
+    await tapOn(tester, find.text('Needs attention'));
+    expect(location(tester), '/attention');
+    await expectShown(tester, find.text('Summary'));
+    // Its card is built whole by now: a button, or a card without when the change was made, fails here.
+    expect(find.text(madeLine(tester, h, set)), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.byType(OutlinedButton), findsNothing);
+    await expectShown(
+      tester,
+      find.text('The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.'),
+    );
+    await expectShown(tester, find.text(madeLine(tester, h, set)));
+    await expectShown(tester, find.text('It stays on this phone and keeps trying to sync.'));
+  });
 
   // Review A, question 1: every forced run sent a sync fault before its own backoff ended, so each save
   // sent it again. Only the person's own try does: Sync now on Home, and Wait as they sign out.
@@ -197,7 +262,8 @@ void main() {
 
   /// Two visits started here and sent; the first's summary set and sent, then the second's to the same
   /// words, which the server answers from the first's receipt, held under the second's ID: it holds
-  /// another change under that ID, so it refuses this one (review finding SA-3). Then no signal.
+  /// another change under that ID, so it refuses this one (review finding SA-3). Then no signal. A sync
+  /// fault made before it waits out its own backoff meanwhile, in the outbox before what this makes.
   Future<String> reusedId(WidgetTester tester, AppHarness h) async {
     final store = h.sync.store!;
     final first = startVisit(h);
@@ -205,10 +271,10 @@ void main() {
     h.server.offline = false;
     await syncAndRefresh(tester, h);
     store.setField(first, 'summary', 'Demo: seen at the shelter door');
-    final onFirst = store.outbox().single.changeId;
+    final onFirst = store.outbox().last.changeId;
     await syncAndRefresh(tester, h);
     store.setField(second, 'summary', 'Demo: seen at the shelter door');
-    final onSecond = store.outbox().single.changeId;
+    final onSecond = store.outbox().last.changeId;
     h.server.receipts[onSecond] = h.server.receipts[onFirst]!;
     await syncAndRefresh(tester, h);
     h.server.offline = true;
@@ -248,4 +314,62 @@ void main() {
       handle.dispose();
     });
   }
+
+  // Review A, question 4: the sign-out dialog said a sync fault would finish syncing the next time the
+  // person signs in, and counted it as needing their attention. It says it won't sync until it's fixed
+  // on the server, and whom to tell; without a fault its words are as they were.
+  const keptBody =
+      'Signing out won’t delete them. They stay encrypted on this phone and finish syncing the next '
+      'time you sign in here. Nobody else who signs in on this phone can see them.';
+  const faultBody =
+      'Signing out won’t delete them. They stay encrypted on this phone. Nobody else who signs in on '
+      'this phone can see them.';
+  const faultLine = '1 change won’t sync until it’s fixed on the server. Tell a Program Admin.';
+  const restLine = 'The rest finish syncing the next time you sign in here.';
+
+  for (final run in runs) {
+    testWidgets('signing out with a sync fault says it won’t sync until it’s fixed on the server '
+        '(${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      await faulted(tester, h);
+      await home(tester);
+      await tapOn(tester, find.widgetWithText(TextButton, 'Sign out'));
+      expect(find.text('Some records haven’t synced'), findsOneWidget);
+      expect(find.text(faultBody), findsOneWidget);
+      // Only the fault waits: nothing else finishes syncing, and nothing needs the person's attention.
+      expect(find.text(faultLine), findsOneWidget);
+      expect(find.textContaining('finish syncing'), findsNothing);
+      expect(find.textContaining('attention'), findsNothing);
+      await expectScreenOk(tester);
+      handle.dispose();
+    });
+  }
+
+  testWidgets('signing out with a sync fault, a refusal and other work counts each as it is', (tester) async {
+    final h = await signInToChart(tester);
+    await faulted(tester, h);
+    // A refusal the person must see to, then a visit that syncs with signal.
+    await reusedId(tester, h);
+    startVisit(h);
+    final store = h.sync.store!;
+    expect(store.syncFaults(), hasLength(1));
+    expect(store.needsAttention(), hasLength(1));
+    await home(tester);
+    await tapOn(tester, find.widgetWithText(TextButton, 'Sign out'));
+    expect(find.text(faultBody), findsOneWidget);
+    expect(find.text('$faultLine $restLine'), findsOneWidget);
+    expect(find.text('1 item needs attention before it can sync.'), findsOneWidget);
+  });
+
+  testWidgets('signing out with a refusal and no sync fault keeps the words as they were', (tester) async {
+    final h = await signInToChart(tester);
+    await reusedId(tester, h);
+    await home(tester);
+    await tapOn(tester, find.widgetWithText(TextButton, 'Sign out'));
+    expect(find.text('Some records haven’t synced'), findsOneWidget);
+    expect(find.text(keptBody), findsOneWidget);
+    expect(find.text('1 item needs attention before it can sync.'), findsOneWidget);
+    expect(find.textContaining('fixed on the server'), findsNothing);
+  });
 }
