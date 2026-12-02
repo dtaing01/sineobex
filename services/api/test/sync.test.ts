@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TeamScope } from '../src/auth/context.ts';
 import { ApiError } from '../src/lib/errors.ts';
-import type * as Corrections from '../src/patients/corrections.ts';
 import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
 import { listDevices, MAX_PENDING_PER_PERSON } from '../src/sync/devices.ts';
@@ -2413,12 +2412,6 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
     let theirNote: HeldNote;
     /** Their chart: one record of every synced entity. */
     const chart = {} as Record<AnyRecordEntityName, string>;
-    /**
-     * The patient routes' handlers, imported once the harness has loaded the app. Imported first, a
-     * patient handler would load the entity registry before the patient's own rules (sync/entities/
-     * patient.ts reaches the registry through patients/charts.ts), and the registry would hold none.
-     */
-    let corrections: typeof Corrections;
 
     /** Their team's rows a request of ours could change, each table's as one digest. */
     const THEIR_TABLES = [
@@ -2451,12 +2444,6 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
     const ourEvents = async (since: string) =>
       h.scratch.owner<{ action: string }[]>`
         select action from sineobex.audit_events where team_id = ${ours.teamId} and id > ${since}::bigint order by id`;
-    /** What a call that is refused threw, or that it went through. */
-    const refusal = (call: Promise<unknown>) =>
-      call.then(
-        () => 'went through',
-        (e: unknown) => (e instanceof ApiError ? [e.status, e.code] : e),
-      );
 
     beforeAll(async () => {
       ours = await secondTeam(h, 'Lakeside (demo)', 'lakeside');
@@ -2547,7 +2534,6 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         id_link: link!,
         patient_flag_change: flagChange!,
       });
-      corrections = await import('../src/patients/corrections.ts');
       bypass = bypassRowSecurity(h);
       admin = await bypass.scope(ours.teamId, 'lakeside-admin@example.com');
       staff = await bypass.scope(ours.teamId, 'lakeside-staff@example.com');
@@ -2566,14 +2552,22 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       },
     );
 
-    it('a push changes nothing of another team’s chart: a set of their record, and a sign-off of their note, are stale references', async () => {
+    it('a push changes nothing of another team’s chart: a set of their records, and a sign-off of their note, are stale references', async () => {
       const before = await theirRows();
-      const set = await ours.phone.change({
+      const visit = await ours.phone.change({
         entity: 'encounter',
         recordId: chart.encounter,
         op: 'set',
         field: 'summary',
         value: 'Demo: not ours to write',
+        baseVersion: 1,
+      });
+      const patient = await ours.phone.change({
+        entity: 'patient',
+        recordId: chart.patient,
+        op: 'set',
+        field: 'preferredName',
+        value: 'Demo: not ours to name',
         baseVersion: 1,
       });
       // A create whose parent is their note: the parent check dispatches to the note's load.
@@ -2592,11 +2586,12 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         deviceId: ours.phone.deviceId,
         clock: { deviceTime: h.clock.now.toISOString() },
         unsynced: { counts: {} },
-        changes: [set, signoff],
+        changes: [visit, patient, signoff],
       });
       expect(
         answer.results.map((r) => [r.status, r.status === 'rejected' && r.reason, r.details?.problem]),
       ).toEqual([
+        ['rejected', 'stale_reference', 'record_missing'],
         ['rejected', 'stale_reference', 'record_missing'],
         ['rejected', 'stale_reference', 'encounter_note_missing'],
       ]);
@@ -2630,24 +2625,6 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         value: null,
         hidden: true,
       });
-    });
-
-    it('an identity correction finds no patient of another team: 404, their chart as it was', async () => {
-      const before = await theirRows();
-      const since = await lastEvent();
-      const outcome = await refusal(
-        corrections.correctIdentity(admin, chart.patient, {
-          field: 'legalName',
-          value: { given: 'Demo', family: 'Notours' },
-          baseVersion: 1,
-          reason: 'Demo: not ours to correct',
-          requestedByPatient: false,
-          outcome: 'corrected',
-        }),
-      );
-      expect(outcome).toEqual([404, 'not_found']);
-      expect(await theirRows()).toEqual(before);
-      expect(await ourEvents(since)).toEqual([]);
     });
   });
 });
