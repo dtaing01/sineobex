@@ -34,6 +34,7 @@ import {
   finishNote,
   handOver,
   heldHash,
+  intakeValue,
   noteOn,
   push,
   register,
@@ -47,6 +48,7 @@ import {
   TEST_NOTE,
   TEST_NOTE_TYPES,
   visitOf,
+  type Change,
   type Clinician,
   type HeldNote,
   type Team,
@@ -2926,6 +2928,68 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
           }),
         );
         expect(issued).toMatchObject({ code: '23505', constraint_name: 'patient_id_links_pkey' });
+        expect(await theirRows()).toEqual(before);
+      });
+    });
+
+    describe('a create’s record IDs', () => {
+      /** Pushes [changes] from [who]'s phone on the bypass connection; each answer's status, reason and problem. */
+      const answers = async (who: TeamScope, phone: FakePhone, ...changes: Change[]) =>
+        (
+          await pushOnBypass(who, {
+            deviceId: phone.deviceId,
+            clock: { deviceTime: h.clock.now.toISOString() },
+            unsynced: { counts: {} },
+            changes,
+          })
+        ).results.map((r) => [r.status, r.status === 'rejected' && r.reason, r.details?.problem]);
+
+      it('a patient’s consent IDs another team holds are met by the key, as row-level security has it', async () => {
+        const before = await theirRows();
+        const value = intakeValue({ preferredName: 'Demo Ivy' });
+        const intake = await ours.phone.change({
+          entity: 'patient',
+          op: 'create',
+          value: { ...value, consent: { ...value.consent, id: chart.patient_consent } },
+        });
+        expect(await answers(staff, ours.phone, intake)).toEqual([
+          ['rejected', 'validation', 'server_constraint'],
+        ]);
+        expect(await theirRows()).toEqual(before);
+        expect(
+          await h.scratch.owner`select 1 from sineobex.patients where id = ${intake.recordId}`,
+        ).toHaveLength(0);
+      });
+
+      it('a correction’s ID another team holds is met by the key, which rolls back our note’s change', async () => {
+        const lou = await clinician(h, ours, 'lakeside-lou@example.com', 'Lou (demo)', 'attending');
+        const note = await noteOn(lou, await visitOf(lou, ourPatient), TEST_NOTE_TYPES[0]!, {
+          'care.plan': 'Demo: water',
+        });
+        await finishNote(lou, note, 'complete', 'completed');
+        const ourNote = () =>
+          h.scratch.owner`select data, version from sineobex.encounter_notes where id = ${note.noteId}`;
+        const ourBefore = await ourNote();
+        const before = await theirRows();
+        const correction = await lou.phone.change({
+          entity: 'note_correction',
+          recordId: chart.note_correction,
+          op: 'create',
+          value: {
+            noteId: note.noteId,
+            changes: [{ field: 'data.care.plan', newValue: 'Demo: water and a blanket', baseVersion: 1 }],
+            reason: 'Demo: the wrong field was picked',
+            requestedByPatient: false,
+            declined: false,
+            claimedCredential: null,
+            signoffId: null,
+          },
+        });
+        const louScope = await bypass.scope(ours.teamId, 'lakeside-lou@example.com');
+        expect(await answers(louScope, lou.phone, correction)).toEqual([
+          ['rejected', 'validation', 'server_constraint'],
+        ]);
+        expect(await ourNote()).toEqual(ourBefore);
         expect(await theirRows()).toEqual(before);
       });
     });

@@ -165,8 +165,10 @@ interface Write {
 async function applyCorrection(ctx: ChangeContext, v: Value): Promise<Outcome> {
   const { tx, actor, change: c } = ctx;
   // An applied correction writes the note before its row, which names the history rows it wrote, so
-  // a record ID already taken is found first.
-  const taken = await tx`select 1 from sineobex.note_corrections where id = ${c.recordId}`;
+  // a record ID already taken is found first: the team's own. One another team holds is met by the
+  // insert's key, which rolls the note back with the change, as row-level security has it.
+  const taken = await tx`
+    select 1 from sineobex.note_corrections where team_id = ${actor.teamId} and id = ${c.recordId}`;
   if (taken.length > 0) return invalid('record_exists');
   const other = await signoffOfOther(tx, v.signoffId, v.noteId, null);
   if (other) return other;

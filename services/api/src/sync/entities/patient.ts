@@ -134,11 +134,13 @@ export const patientRules: EntityRules<PatientCreateValue> = {
     const { tx, change: c } = ctx;
     const birth = v.birth ?? null;
     return storeCreate(ctx, 'patient', {
-      // The two consent decisions are rows of their own, with the IDs the phone made.
+      // The two consent decisions are rows of their own, with the IDs the phone made. The team's own
+      // rows: an ID another team holds is met by the insert's key, as row-level security has it.
       check: async () => {
         if (v.consent.id === v.privacyNotice.id) return invalid('record_exists');
         const taken = await tx`
-          select 1 from sineobex.patient_consents where id in (${v.consent.id}, ${v.privacyNotice.id})`;
+          select 1 from sineobex.patient_consents
+          where team_id = ${ctx.actor.teamId} and id in (${v.consent.id}, ${v.privacyNotice.id})`;
         return taken.length > 0 ? invalid('record_exists') : null;
       },
       insert: async (input) => {
