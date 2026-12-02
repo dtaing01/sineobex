@@ -5,7 +5,7 @@ import { ApiError } from '../src/lib/errors.ts';
 import type * as Flags from '../src/patients/flags.ts';
 import { newIdLinkToken } from '../src/patients/id-links.ts';
 import { valueHash } from '../src/sync/canonical.ts';
-import { listDevices, MAX_PENDING_PER_PERSON, requestWipe } from '../src/sync/devices.ts';
+import { listDevices, MAX_PENDING_PER_PERSON, registerDevice, requestWipe } from '../src/sync/devices.ts';
 import { RULES } from '../src/sync/entities/index.ts';
 import { push as pushOnBypass } from '../src/sync/push.ts';
 import { MAX_NOTE_FIELDS } from '../src/sync/records.ts';
@@ -2415,6 +2415,8 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
     const chart = {} as Record<AnyRecordEntityName, string>;
     /** A patient of ours. */
     let ourPatient: string;
+    /** Our member's phone on their team, where they are a member too. */
+    let theirPhoneOfOurs: FakePhone;
     /**
      * The patient routes' handlers, imported once the harness has loaded the app. Imported first, a
      * patient handler would load the entity registry before an entity's own rules (sync/entities/
@@ -2552,6 +2554,9 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       const [ourStaff] = await h.scratch.owner<{ id: string }[]>`
         select id from sineobex.users where email = 'lakeside-staff@example.com'`;
       ourPatient = (await createPatient(h, ours.teamId, ourStaff!.id, { preferredName: 'Demo Fern' })).id;
+      const both = await addMember(h, theirs, 'lakeside-staff@example.com', 'Taylor (demo)');
+      theirPhoneOfOurs = await FakePhone.create();
+      await register(h, theirPhoneOfOurs, both.token, theirs.teamId);
       flags = await import('../src/patients/flags.ts');
       bypass = bypassRowSecurity(h);
       admin = await bypass.scope(ours.teamId, 'lakeside-admin@example.com');
@@ -2676,6 +2681,44 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       expect(outcome).toEqual([404, 'not_found']);
       expect(await theirRows()).toEqual(before);
       expect(await ourEvents(since)).toEqual([]);
+    });
+
+    it('a push names a phone of the team: one its person registered on another team is refused, and nothing is written', async () => {
+      const before = await theirRows();
+      const since = await lastEvent();
+      const visit = await theirPhoneOfOurs.change({
+        entity: 'encounter',
+        op: 'create',
+        value: { kind: 'outreach' },
+      });
+      const outcome = await refusal(
+        pushOnBypass(staff, {
+          deviceId: theirPhoneOfOurs.deviceId,
+          clock: { deviceTime: h.clock.now.toISOString() },
+          unsynced: { counts: { encounters: 1 } },
+          changes: [visit],
+        }),
+      );
+      expect(outcome).toEqual([409, 'device_not_registered']);
+      expect(await theirRows()).toEqual(before);
+      expect(await ourEvents(since)).toEqual([]);
+      expect(
+        await h.scratch.owner`select 1 from sineobex.encounters where id = ${visit.recordId}`,
+      ).toHaveLength(0);
+    });
+
+    it('registering a phone another team holds is refused, even by its own person with its own key', async () => {
+      const before = await theirRows();
+      const outcome = await refusal(
+        registerDevice(staff, {
+          deviceId: theirPhoneOfOurs.deviceId,
+          platform: 'android',
+          appVersion: '0.3.0',
+          publicKey: theirPhoneOfOurs.publicKey,
+        }),
+      );
+      expect(outcome).toEqual([409, 'device_exists']);
+      expect(await theirRows()).toEqual(before);
     });
   });
 });

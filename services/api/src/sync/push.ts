@@ -46,9 +46,10 @@ export async function push(scope: TeamScope, input: PushInput) {
   const oldest = input.unsynced.oldest && isPhoneTime(input.unsynced.oldest) ? input.unsynced.oldest : null;
 
   const device = await scope.tx(async (tx, audit) => {
+    // A phone of this team: one its person registered on another team is no phone here (D146).
     const rows = await tx<DeviceRow[]>`
       select id, user_id, status, clock_flagged_at from sineobex.devices
-      where id = ${input.deviceId} for update`;
+      where team_id = ${scope.team.teamId} and id = ${input.deviceId} for update`;
     const d = rows[0];
     if (!d || d.userId !== scope.principal.userId) {
       throw conflict('device_not_registered', 'Register this phone before syncing.');

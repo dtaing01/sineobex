@@ -91,9 +91,11 @@ export async function registerDevice(scope: TeamScope, input: RegisterInput) {
       });
       return { created: true, device: deviceOut(inserted[0]) };
     }
-    // Registering again with the same key is a retry. Anything else is refused: a key never changes.
+    // Registering again with the same key is a retry. Anything else is refused: a key never changes,
+    // and a phone ID another team holds, even for its own person, is one this team never had.
     const rows = await tx<DeviceRow[]>`
-      select id, user_id, public_key, status, registered_at from sineobex.devices where id = ${input.deviceId}`;
+      select id, user_id, public_key, status, registered_at from sineobex.devices
+      where team_id = ${scope.team.teamId} and id = ${input.deviceId}`;
     const existing = rows[0];
     if (!existing || existing.userId !== scope.principal.userId || existing.publicKey !== input.publicKey) {
       throw conflict(
