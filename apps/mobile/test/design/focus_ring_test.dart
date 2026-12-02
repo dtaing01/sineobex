@@ -933,6 +933,98 @@ void main() {
     expect(hex(await colorAt(tester, Offset(rect.left - 3, rect.center.dy))), hex(colors.focusRing));
   });
 
+  // Drawn in a layer above every page, the ring keeps within each clip the control is painted in, so
+  // it never shows over what covers the control.
+  testWidgets('a control half scrolled up under the app bar is ringed only below the app bar', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        appBar: AppBar(title: const Text('Demo: a list')),
+        body: ListView(controller: scroll, padding: const EdgeInsets.all(FieldSpace.s4), children: demoRows()),
+      ),
+    );
+    final row = find.widgetWithText(OutlinedButton, 'Demo: row 3');
+    await tabTo(tester, row);
+    final list = tester.getRect(find.byType(ListView));
+    // Its top half under the app bar.
+    scroll.jumpTo(scroll.offset + tester.getRect(row).top - list.top + 24);
+    await tester.pump();
+    final rect = tester.getRect(row);
+    expect(rect.top, closeTo(list.top - 24, 0.01));
+    // The ring's left side, below the app bar and over it.
+    expect(hex(await colorAt(tester, Offset(rect.left - 3, list.top + 10))), hex(colors.focusRing));
+    expect(hex(await colorAt(tester, Offset(rect.left - 3, list.top - 3))), isNot(hex(colors.focusRing)));
+  });
+
+  testWidgets('a focused control Offstage takes off the screen is not ringed', (tester) async {
+    final hidden = ValueNotifier(false);
+    addTearDown(hidden.dispose);
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: Column(
+          children: [
+            OutlinedButton(onPressed: () {}, child: const Text('Demo: first')),
+            ValueListenableBuilder<bool>(
+              valueListenable: hidden,
+              builder: (context, off, child) => Offstage(offstage: off, child: child),
+              child: OutlinedButton(onPressed: () {}, child: const Text('Demo: hidden')),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tabTo(tester, find.widgetWithText(OutlinedButton, 'Demo: hidden'));
+    expect(ringPainter(tester), paints..drrect(color: colors.focusRing));
+    hidden.value = true;
+    await tester.pumpAndSettle();
+    // Still focused and laid out, but not painted.
+    expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<Offstage>()?.offstage, isTrue);
+    expect(ringPainter(tester), paintsNothing);
+  });
+
+  testWidgets('a page with nothing to focus is not ringed round its edge', (tester) async {
+    await pumpPage(tester, day, const Scaffold(body: Center(child: Text('Demo: nothing to press'))));
+    await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+    // The focus is the page's own scope.
+    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+    expect(ringPainter(tester), paintsNothing);
+  });
+
+  // A dropdown field's focus sits above its decorator, a text field's below it: either way the
+  // field's border draws the ring, open where its label crosses it, and the root draws none.
+  testWidgets('a dropdown field draws its own ring round its box, and the root none', (tester) async {
+    await pumpPage(
+      tester,
+      day,
+      Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(FieldSpace.s4),
+          child: DropdownButtonFormField<String>(
+            initialValue: 'a',
+            decoration: const InputDecoration(labelText: 'Demo: language'),
+            items: const [
+              DropdownMenuItem(value: 'a', child: Text('Demo: first')),
+              DropdownMenuItem(value: 'b', child: Text('Demo: second')),
+            ],
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tabTo(tester, find.byType(DropdownButtonFormField<String>));
+    final box = InputDecorator.containerOf(tester.element(find.text('Demo: first').first))!;
+    final edge = RRect.fromRectAndRadius(Offset.zero & box.size, const Radius.circular(FieldRadius.md));
+    expect(box, drawsRing(outside(edge), colors.focusRing));
+    expect(ringPainter(tester), paintsNothing);
+  });
+
   // Flutter's own traversal scrolls a control Tab reaches flush with its list's end, and one Shift+Tab
   // reaches flush with its start, where the list's edge cut the ring's side off; Shift+Tab never
   // scrolled a list on to a control below it (review B, SB-1 and SB-3).
