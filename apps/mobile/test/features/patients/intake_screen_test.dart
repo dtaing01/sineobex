@@ -344,6 +344,52 @@ void main() {
     });
   });
 
+  // A Focus there only to hear a name field lose focus was a Tab stop of its own: ringed as if it
+  // were the field, with typing going nowhere (review B, SB-2).
+  testWidgets('Tab through New patient stops in each name field, never on a box round one', (tester) async {
+    await offlineIntake(tester);
+
+    /// The name of the PHI field [e] is, by its `phi.` key.
+    String? fieldAt(Element e) => switch (e.widget.key) {
+      ValueKey<String>(:final value) when value.startsWith('phi.') => value.substring(4),
+      _ => null,
+    };
+
+    /// The fields at [e] and under it.
+    List<String> fieldsUnder(Element e) {
+      final names = <String>[];
+      void visit(Element x) {
+        if (fieldAt(x) case final name?) names.add(name);
+        x.visitChildren(visit);
+      }
+
+      visit(e);
+      return names;
+    }
+
+    final reached = <String>{};
+    final round = <String>[];
+    FocusNode? first;
+    for (var i = 0; i < 80; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await settle(tester);
+      final focused = FocusManager.instance.primaryFocus!;
+      // Round the page and back to its first stop.
+      if (focused == first) break;
+      first ??= focused;
+      final at = focused.context! as Element;
+      final held = fieldsUnder(at);
+      if (held.isNotEmpty) round.add('a stop round ${held.join(' and ')}');
+      at.visitAncestorElements((e) {
+        final name = fieldAt(e);
+        if (name != null) reached.add(name);
+        return name == null;
+      });
+    }
+    expect(round, isEmpty);
+    expect(reached, containsAll(['preferredName', 'legalGiven', 'legalFamily']));
+  });
+
   testWidgets('This is them opens the chart and offers to add what was typed', (tester) async {
     final handle = tester.ensureSemantics();
     final h = await offlineIntake(tester);
