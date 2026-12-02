@@ -23,6 +23,14 @@ import {
 // kept in the browser, and addresses that carry only IDs. Each page joins this file with its page
 // (design 13.4); the Done when walks them in presets.spec.ts. Every name is made up.
 
+// CI runs the suite in shards (Playwright's --shard), and a shard takes a file's tests for a project
+// whole: this file's would fill one shard and leave the next with none. So each describe below is a
+// group of its own (mode 'default': its tests one after another, in order;
+// tools/test/e2e-shards.test.mjs holds each to it), which a shard may take apart from the rest of the
+// file, and each makes the data it reads, as every spec file does (playwright.config.ts). With one
+// worker, 'parallel' runs nothing at the same time.
+test.describe.configure({ mode: 'parallel' });
+
 /**
  * Team setup's addresses: a page of it, a preset's, and the notice of an act, or of one another
  * admin's act refused, by ID only, with the field an error summary's link moved to (a form's ID and
@@ -125,6 +133,7 @@ async function expectedCards() {
 }
 
 test.describe('the hub, /team/presets', () => {
+  test.describe.configure({ mode: 'default' });
   test('@responsive a Program Admin opens Presets from the navigation and finds a card per area with its count, accessible in all three themes', async ({
     page,
   }) => {
@@ -224,6 +233,7 @@ test.describe('the hub, /team/presets', () => {
 // ------------------------------------------------------------------------------------------------
 
 test.describe('categories, /team/presets/categories', () => {
+  test.describe.configure({ mode: 'default' });
   const PAGE = '/team/presets/categories';
   const HOLDS = { supply: 'Supplies', medication: 'Medications', lab: 'Tests' } as const;
 
@@ -786,6 +796,7 @@ async function staleSignIn() {
 // ------------------------------------------------------------------------------------------------
 
 test.describe('items, /team/presets/items', () => {
+  test.describe.configure({ mode: 'default' });
   const PAGE = '/team/presets/items';
 
   /** The groups the page shows: each category with active items, in its place, its items A to Z. */
@@ -1066,6 +1077,7 @@ test.describe('items, /team/presets/items', () => {
 // ------------------------------------------------------------------------------------------------
 
 test.describe('an item, /team/presets/items/[id]', () => {
+  test.describe.configure({ mode: 'default' });
   const LIST = '/team/presets/items';
 
   /** An item of the team's own in a category, as another admin would add it; its ID. */
@@ -1414,6 +1426,7 @@ test.describe('an item, /team/presets/items/[id]', () => {
 // ------------------------------------------------------------------------------------------------
 
 test.describe('bundles, /team/presets/bundles', () => {
+  test.describe.configure({ mode: 'default' });
   const PAGE = '/team/presets/bundles';
 
   /** "Medical · 3 items, 1 optional · Asks before applying", as the list says what a bundle is. */
@@ -1689,6 +1702,7 @@ test.describe('bundles, /team/presets/bundles', () => {
 // ------------------------------------------------------------------------------------------------
 
 test.describe('a bundle, /team/presets/bundles/[id]', () => {
+  test.describe.configure({ mode: 'default' });
   const LIST = '/team/presets/bundles';
 
   /** A bundle of the team's own, as another admin would add it, its lines by their items' names; its ID. */
@@ -2015,6 +2029,7 @@ const ordinal = (n: number) =>
   `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 test.describe('flags, /team/presets/flags', () => {
+  test.describe.configure({ mode: 'default' });
   const PAGE = '/team/presets/flags';
 
   test('@responsive a Program Admin opens Flags from the hub and finds the risk levels, highest risk first, and the conditions, each as staff see it, accessible in all three themes', async ({
@@ -2402,6 +2417,7 @@ test.describe('flags, /team/presets/flags', () => {
 });
 
 test.describe('a flag, /team/presets/flags/[id]', () => {
+  test.describe.configure({ mode: 'default' });
   const LIST = '/team/presets/flags';
 
   test('@responsive a Program Admin opens a flag from the list and finds its form as the flag is, its list and Sensitive fixed, accessible in all three themes', async ({
@@ -2698,6 +2714,7 @@ const factOf = (section: Locator, term: string) => section.locator(`dt:text-is("
 // ------------------------------------------------------------------------------------------------
 
 test.describe('condition supplies, /team/presets/condition-supplies', () => {
+  test.describe.configure({ mode: 'default' });
   const PAGE = '/team/presets/condition-supplies';
   const CODES_HINT =
     'ICD-10-CM codes, such as R21 or L30.9: 1 to 20 of them. A problem counts only when its code is one of these exactly, so L30 doesn’t count L30.9.';
@@ -3174,6 +3191,7 @@ test.describe('condition supplies, /team/presets/condition-supplies', () => {
 type BagBody = { name: string; minimums: Minimum[] };
 
 test.describe('bag minimums, /team/presets/bag-minimums', () => {
+  test.describe.configure({ mode: 'default' });
   const PAGE = '/team/presets/bag-minimums';
   const OFF = 'Bag minimums are off. Nobody is reminded to restock.';
   const ON =
@@ -3864,6 +3882,7 @@ async function expectReview(review: Locator, rows: [field: string, now: string, 
 }
 
 test.describe('Sineobex’s update, on an item’s page', () => {
+  test.describe.configure({ mode: 'default' });
   test.afterEach(noOfferLeft);
   const LIST = '/team/presets/items';
   const ITEM_FIELDS = ['Name', 'Category', 'Counted in', 'Medical', 'Capture lot and expiry', 'Result'];
@@ -4185,6 +4204,7 @@ test.describe('Sineobex’s update, on an item’s page', () => {
 });
 
 test.describe('Sineobex’s update, on a flag the team ranked', () => {
+  test.describe.configure({ mode: 'default' });
   test.afterEach(noOfferLeft);
   test('the review shows the place in its list that taking the update gives back, and the flag takes that place', async ({
     page,
@@ -4257,6 +4277,7 @@ test.describe('Sineobex’s update, on a flag the team ranked', () => {
 });
 
 test.describe('Sineobex’s update, to a removed flag', () => {
+  test.describe.configure({ mode: 'default' });
   test.afterEach(noOfferLeft);
   test('a removed copy that can’t be restored is offered its update as a new flag, badged on the hub, in the Removed list and on its page, and takes it so', async ({
     page,
@@ -4341,6 +4362,7 @@ test.describe('Sineobex’s update, to a removed flag', () => {
 });
 
 test.describe('Sineobex’s update, to the team’s settings', () => {
+  test.describe.configure({ mode: 'default' });
   test.afterEach(noOfferLeft);
 
   test('an update to the settings badges both cards that show them, is reviewed on Condition supplies, and taken there puts Sineobex’s settings back', async ({
@@ -4410,6 +4432,7 @@ test.describe('Sineobex’s update, to the team’s settings', () => {
 });
 
 test.describe('Sineobex’s update, to two categories nobody edited', () => {
+  test.describe.configure({ mode: 'default' });
   test.afterEach(noOfferLeft);
   test('each offer says Sineobex updated the category, says nothing of an edited copy, since nobody edited it, and names its category in its controls', async ({
     page,
@@ -4490,6 +4513,7 @@ async function expectWholeWordsAt320(page: Page, label: string) {
 }
 
 test.describe('a preset’s history and the review of its update, at 320 px', () => {
+  test.describe.configure({ mode: 'default' });
   test.afterEach(noOfferLeft);
   test('keep every word whole, each table scrolling sideways in a group of its own that takes focus, on a list page and on a preset’s page', async ({
     page,
@@ -4552,6 +4576,7 @@ function headingWordsSplit(): string[] {
 // page sideways at 320 px, the nav and main widened to it. Each preset's page heads it with its name
 // (the note type list with an h2), and the shell sizes by what its headings can't break.
 test.describe('a preset named as medications are, with one word longer than its heading’s line', () => {
+  test.describe.configure({ mode: 'default' });
   test('its page and its list break that word alone and never scroll sideways at 320 px, with or without text spacing, accessible in all three themes', async ({
     page,
   }) => {
@@ -4643,6 +4668,7 @@ test.describe('a preset named as medications are, with one word longer than its 
 });
 
 test.describe('a list of lines or of boxes, by keyboard', () => {
+  test.describe.configure({ mode: 'default' });
   test('Add moves focus to the new line or box, and Take out to the one that takes its place, else the one before it, else Add', async ({
     page,
   }) => {
@@ -4740,6 +4766,7 @@ async function heardSoFar(page: Page): Promise<string[]> {
 }
 
 test.describe('a done save, by keyboard', () => {
+  test.describe.configure({ mode: 'default' });
   test('keeps focus on Save and says each save, a second one with the same words as the first too', async ({
     page,
   }) => {
@@ -4797,6 +4824,7 @@ test.describe('a done save, by keyboard', () => {
 });
 
 test.describe('an item the template for new bags holds', () => {
+  test.describe.configure({ mode: 'default' });
   test('its page says the template uses it, and Remove is refused while the template holds it', async ({
     page,
   }) => {
@@ -4854,6 +4882,7 @@ async function madeBundle(name: string, itemId: string): Promise<string> {
 }
 
 test.describe('acts after another admin acted meanwhile', () => {
+  test.describe.configure({ mode: 'default' });
   test('Remove is refused stale after another admin changed the bundle meanwhile, and after another admin removed it the page says so and shows it removed; neither removes it again', async ({
     page,
   }) => {
@@ -5018,6 +5047,7 @@ test.describe('acts after another admin acted meanwhile', () => {
 });
 
 test.describe('Remove and Restore with a stale sign-in', () => {
+  test.describe.configure({ mode: 'default' });
   test('a stale sign-in sends Remove and Restore through /reauth and back to the page, changing nothing', async ({
     page,
   }) => {

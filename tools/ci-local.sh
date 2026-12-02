@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ADMIN_URL="${ADMIN_URL:-postgres://postgres@localhost:5432/postgres}"
 export TEST_ADMIN_DATABASE_URL="$ADMIN_URL"
+# The portal's end-to-end tests run in the shards CI runs them in, its portal job's matrix
+# (tools/test/e2e-shards.test.mjs holds the two to one count).
+E2E_SHARDS=4
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 # set -e does not stop at a failure inside an && list, only at its last command, so the checks of a
 # step are separate commands (or one subshell).
@@ -52,7 +55,14 @@ git diff --exit-code -- "${FORMS_GENERATED[@]}"
 git status --short -- "${FORMS_GENERATED[@]}"
 test -z "$(git status --porcelain -- "${FORMS_GENERATED[@]}")"
 step "Flutter";                  (cd apps/mobile && flutter pub get --enforce-lockfile >/dev/null && tool/format_check.sh && flutter analyze --fatal-infos && flutter test)
-step "Portal end-to-end";        ADMIN_URL="$ADMIN_URL" tools/e2e-db.sh >/dev/null; pnpm -s --filter @sineobex/portal build >/dev/null; (cd apps/portal && CI=1 pnpm -s test:a11y)
+step "Portal build";             pnpm -s --filter @sineobex/portal build >/dev/null
+# One shard after another, since they share the fixed ports, each on a fresh database as on its own
+# runner: a spec that reads another's data fails here as it would there.
+for shard in $(seq "$E2E_SHARDS"); do
+  step "Portal end-to-end, shard $shard of $E2E_SHARDS"
+  ADMIN_URL="$ADMIN_URL" tools/e2e-db.sh >/dev/null
+  (cd apps/portal && CI=1 pnpm -s test:a11y --shard="$shard/$E2E_SHARDS")
+done
 step "Phone sync, real API";     ADMIN_URL="$ADMIN_URL" tools/live-sync.sh
 step "Website";                  pnpm -s --filter @sineobex/website typecheck; pnpm -s --filter @sineobex/website build >/dev/null
 step "Workflows and scripts";    actionlint; git ls-files '*.sh' | xargs shellcheck

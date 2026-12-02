@@ -1,25 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ciJobs, standsFor } from './workflow.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
-
-/** The check names the workflow's jobs report: a matrix job's once for each of its values. */
-function ciCheckNames(yaml) {
-  const jobs = yaml.slice(yaml.indexOf('\njobs:\n'));
-  return jobs
-    .split(/\n(?= {2}[a-z][a-z0-9-]*:\n)/)
-    .slice(1)
-    .flatMap((block) => {
-      const name = /^ {4}name: (.+)$/m.exec(block)?.[1];
-      if (!name) throw new Error(`job ${block.split('\n')[0].trim()} has no name`);
-      const matrix = /\$\{\{ matrix\.(\w+) \}\}/.exec(name);
-      if (!matrix) return [name];
-      const values = new RegExp(`^ +${matrix[1]}: \\[(.+)\\]$`, 'm').exec(block)?.[1];
-      if (!values) throw new Error(`job ${name} has no ${matrix[1]} list`);
-      return values.split(',').map((v) => name.replace(matrix[0], v.trim().replace(/^'|'$/g, '')));
-    });
-}
 
 /** The checks the setup page says branch protection requires. */
 function requiredChecks(setup) {
@@ -30,13 +14,76 @@ function requiredChecks(setup) {
 }
 
 describe('the setup page', () => {
+  const jobs = ciJobs(read('.github/workflows/ci.yml'));
+  const stoodFor = new Set(jobs.flatMap(standsFor));
+
   // A required check no job reports holds every pull request open, waiting for it; a job left off
-  // the list is one a red run doesn't stop from merging.
-  it('requires exactly the checks CI reports', () => {
-    const jobs = ciCheckNames(read('.github/workflows/ci.yml'));
+  // the list is one a red run doesn't stop from merging. A job another stands for is left off: the
+  // other fails when it does, and its own names change with its matrix.
+  it('requires exactly the checks CI reports, but those another job stands for', () => {
     const listed = requiredChecks(read('docs/setup.md'));
-    expect(jobs).toContain('Migrations and API tests (Postgres 17)');
+    const required = jobs.filter((j) => !stoodFor.has(j.id)).flatMap((j) => j.names);
+    expect(required).toContain('Migrations and API tests (Postgres 17)');
     expect(new Set(listed).size).toBe(listed.length);
-    expect([...listed].sort()).toEqual([...jobs].sort());
+    expect([...listed].sort()).toEqual([...required].sort());
+  });
+
+  // The portal's end-to-end shards (tools/test/e2e-shards.test.mjs): branch protection names one
+  // check for them, however many there are.
+  it('requires one portal end-to-end check, which stands for every shard', () => {
+    expect(jobs.find((j) => j.id === 'portal')?.names.length).toBeGreaterThan(1);
+    expect(stoodFor.has('portal')).toBe(true);
+    expect(jobs.filter((j) => standsFor(j).includes('portal')).map((j) => j.names)).toEqual([
+      ['Portal end-to-end and accessibility'],
+    ]);
+  });
+});
+
+describe('a job that stands for others', () => {
+  const gate = (...lines) => ({ id: 'gate', names: ['Gate'], needs: ['shards'], block: lines.join('\n') });
+  const always = '    if: ${{ always() }}';
+  const bound = '          RESULT: ${{ needs.shards.result }}';
+  const check = '          test "$RESULT" = success';
+
+  it('runs whatever their result and fails unless they passed', () => {
+    expect(standsFor(gate('  gate:', always, bound, check))).toEqual(['shards']);
+  });
+
+  it('is not one when a failure would skip it, and a skipped check passes', () => {
+    expect(standsFor(gate('  gate:', bound, check))).toEqual([]);
+  });
+
+  it('is not one when it passes whatever they did', () => {
+    expect(standsFor(gate('  gate:', always, bound, '          echo "$RESULT"'))).toEqual([]);
+    expect(standsFor(gate('  gate:', always, bound, '          test "$OTHER" = success'))).toEqual([]);
+  });
+
+  it('stands only for the jobs whose result it checks', () => {
+    const other = '          RESULT: ${{ needs.other.result }}';
+    expect(standsFor(gate('  gate:', always, other, check))).toEqual([]);
+  });
+});
+
+describe('the check names a job reports', () => {
+  const workflow = (...job) => ['on: push', 'jobs:', ...job, ''].join('\n');
+
+  it('are a matrix job’s once for each value, with their count', () => {
+    const [job] = ciJobs(
+      workflow(
+        '  shards:',
+        '    name: Shards (${{ matrix.shard }} of ${{ strategy.job-total }})',
+        '    strategy:',
+        '      matrix:',
+        '        shard: [1, 2, 3]',
+      ),
+    );
+    expect(job.names).toEqual(['Shards (1 of 3)', 'Shards (2 of 3)', 'Shards (3 of 3)']);
+  });
+
+  // A name read with its expression left in would be listed as a check no job reports.
+  it('are refused when an expression is left that the tests can’t read', () => {
+    expect(() => ciJobs(workflow('  other:', '    name: Other (${{ github.ref }})'))).toThrow(
+      /can't read: Other/,
+    );
   });
 });
