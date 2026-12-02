@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/design/theme.dart';
 import 'package:sineobex_field/design/tokens.dart';
 
 /// WCAG 2.x relative luminance and contrast ratio.
@@ -45,6 +46,27 @@ void main() {
     'muted ink on surface-sunken (a read-only answer’s label)': ((c) => c.inkMuted, (c) => c.surfaceSunken),
   };
 
+  // What the focus ring (lib/design/widgets/focus_ring.dart) can sit on. It needs 3:1 against each
+  // (WCAG 1.4.11; plan risk 15). Outside a control it lies on what is behind the control: a screen's
+  // ground, a card or sheet's surface, a dialog's sunken surface, a tinted banner or panel. Inside one
+  // (a row that fills its card, a tab of the bottom navigation) it lies on the control's own fill
+  // under the theme's focus highlight; a filled button's inside ring is drawn in on-accent instead.
+  // A snack bar's ink is not here: accent on ink is under 3:1 in every theme, and no snack bar holds
+  // a control. One that gets an action needs a ring of its own colour.
+  final ringSurfaces = <String, Color Function(FieldColors, Color highlight)>{
+    'ground': (c, _) => c.ground,
+    'surface': (c, _) => c.surface,
+    'surface-sunken (dialogs)': (c, _) => c.surfaceSunken,
+    'accent-soft': (c, _) => c.accentSoft,
+    'critical-soft': (c, _) => c.criticalSoft,
+    'warning-soft (demo banner)': (c, _) => c.warningSoft,
+    'good-soft': (c, _) => c.goodSoft,
+    'info-soft': (c, _) => c.infoSoft,
+    'surface under the focus highlight': (c, h) => Color.alphaBlend(h, c.surface),
+    'ground under the focus highlight': (c, h) => Color.alphaBlend(h, c.ground),
+    'surface-sunken under the focus highlight': (c, h) => Color.alphaBlend(h, c.surfaceSunken),
+  };
+
   for (final theme in FieldTheme.values) {
     final colors = FieldColors.of(theme);
     final minimum = theme == FieldTheme.contrast ? 7.0 : 4.5;
@@ -55,6 +77,18 @@ void main() {
           expect(contrast(fg(colors), bg(colors)), greaterThanOrEqualTo(minimum));
         });
       }
+      // The ring as it is drawn: a translucent ring is what shows through it, blended.
+      final highlight = buildFieldTheme(theme).focusColor;
+      for (final entry in ringSurfaces.entries) {
+        test('the focus ring on ${entry.key} meets 3:1', () {
+          final under = entry.value(colors, highlight);
+          expect(contrast(Color.alphaBlend(colors.focusRing, under), under), greaterThanOrEqualTo(3.0));
+        });
+      }
+      test('the focus ring inside a filled button (on-accent on accent) meets 3:1', () {
+        final under = Color.alphaBlend(highlight, colors.accent);
+        expect(contrast(Color.alphaBlend(colors.onAccent, under), under), greaterThanOrEqualTo(3.0));
+      });
     });
   }
 }
