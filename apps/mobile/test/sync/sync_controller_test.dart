@@ -950,6 +950,10 @@ void main() {
       await sync.tick();
     }
     expect(sync.store!.entry(stuck)!.otherHash, 5);
+    // A sync fault since its third: in what Home and Needs attention count, and still waiting to sync.
+    expect(sync.snapshot.attention.map((e) => e.changeId), [stuck]);
+    expect(sync.snapshot.unsynced.total, 1);
+    expect(sync.store!.needsAttention(), isEmpty, reason: 'nothing for the person to fix');
 
     final later = sync.store!.createEncounter(kind: 'non_medical');
     final sent = await ticks(1);
@@ -957,6 +961,7 @@ void main() {
     expect(server.records.containsKey(later), isTrue);
     expect(sync.store!.outbox().map((e) => e.changeId), [stuck]);
     expect(sync.snapshot.nextAttempt, isNull);
+    expect(sync.snapshot.attention.map((e) => e.changeId), [stuck]);
     // The ticks while it backs off send nothing.
     expect(pushes(await ticks(1)), isEmpty);
   });

@@ -52,8 +52,8 @@ import '../patients/sheet_gate.dart' show DialogGate, SheetGate;
 import 'sync_labels.dart';
 
 /// Rejected changes and conflicts, until someone resolves them (module 9 "Rejections", Oct 19
-/// reconciliation rule), then the notices that need no fix. Nothing here is ever dropped by the app.
-/// Titles never hold a value: field and record names only.
+/// reconciliation rule), then sync faults (plan risk 16), then the notices that need no fix. Nothing
+/// here is ever dropped by the app. Titles never hold a value: field and record names only.
 class NeedsAttentionScreen extends ConsumerWidget {
   const NeedsAttentionScreen({super.key});
 
@@ -148,6 +148,8 @@ class NeedsAttentionScreen extends ConsumerWidget {
                         if (!await sync.resolveConflict(e.changeId, keepMine: keepMine)) outOfDate();
                       }),
               )
+            else if (e.state == ChangeState.pending)
+              _SyncFaultCard(entry: e, encounters: encounters)
             else
               _RejectionCard(entry: e, services: services, encounters: encounters, paused: snapshot.clock.paused),
           if (snapshot.held > 0 && frozen == null)
@@ -281,6 +283,13 @@ void _loadDefinitions(EncounterServices services, Iterable<OutboxEntry> entries)
 /// [noteAnswerWords]' heading, else the change's own field or record words.
 String noteAnswerHeading(EncounterServices services, OutboxEntry e) =>
     noteAnswerWords(services, e)?.heading ?? (e.field != null ? fieldLabel(e.field!) : entityLabel(e.entity));
+
+/// A card's heading: a note's answer as its form names it, else the change's field or record words.
+String _headingOf(OutboxEntry e, EncounterServices? encounters) => encounters != null && e.entity == entityNote
+    ? noteAnswerHeading(encounters, e)
+    : e.field != null
+    ? fieldLabel(e.field!)
+    : entityLabel(e.entity);
 
 class _ConflictCard extends StatelessWidget {
   const _ConflictCard({
@@ -470,11 +479,7 @@ class _RejectionCard extends ConsumerWidget {
     final s = services;
     final n = encounters;
     final patientSide = e.entity != entityEncounter && e.entity != entityNote;
-    final what = n != null && e.entity == entityNote
-        ? noteAnswerHeading(n, e)
-        : e.field != null
-        ? fieldLabel(e.field!)
-        : entityLabel(e.entity);
+    final what = _headingOf(e, n);
     final card = e.entity == entityIdLink && e.op == 'create';
     final attach =
         !card &&
@@ -732,6 +737,34 @@ class _RejectionCard extends ConsumerWidget {
               Text('You can choose once the phone’s clock is right.', style: text.bodyMedium),
             ],
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A change the server keeps answering under a hash this phone never sent (plan risk 16, row TM-39):
+/// a sync fault. Nothing here is the person's to fix, so no button: what happened, whom to tell, and
+/// that the change stays and keeps trying. Its stored receipt confirms it if the server ever names its
+/// hash, and the card goes.
+class _SyncFaultCard extends StatelessWidget {
+  const _SyncFaultCard({required this.entry, required this.encounters});
+  final OutboxEntry entry;
+  final EncounterServices? encounters;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),
+          const SizedBox(height: FieldSpace.s1),
+          Text(syncFaultLabel, style: text.titleMedium),
+          const SizedBox(height: FieldSpace.s1),
+          Text(syncFaultKeptLine, style: text.bodyMedium),
         ],
       ),
     );

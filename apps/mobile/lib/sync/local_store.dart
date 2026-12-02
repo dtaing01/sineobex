@@ -1867,6 +1867,21 @@ class LocalStore {
 
   int _count(String sql, [List<Object?> args = const []]) => _db.select(sql, args).first['n']! as int;
 
+  // PLAN-OPEN (TM-39): when does a change whose answer keeps naming another hash show in Needs
+  // attention (plan risk 16)? After three pushes in a row; it stays unconfirmed and is never let go of.
+  static const syncFaultAfter = 3;
+
+  /// Sync faults (plan risk 16): changes the server answered under a hash this phone never sent
+  /// [syncFaultAfter] pushes in a row or more. Needs attention shows each, with whom to tell. Each is
+  /// still unconfirmed and stays in the outbox: it goes at its own backoff, is handed over at a
+  /// removal and kept by Log out anyway, and its stored receipt confirms it if the server ever names
+  /// its hash, when it leaves this list. Not in [needsAttention], which Complete and a visit's checks
+  /// read: nothing here is the person's to fix.
+  List<OutboxEntry> syncFaults() => _db
+      .select("SELECT * FROM outbox WHERE state = 'pending' AND other_hash >= ? ORDER BY seq", [syncFaultAfter])
+      .map(OutboxEntry.fromRow)
+      .toList();
+
   /// The Needs attention list: rejections the person can fix and conflicts they must choose on.
   ///
   /// A field with several conflicts (edited twice before syncing) shows once, with the server's

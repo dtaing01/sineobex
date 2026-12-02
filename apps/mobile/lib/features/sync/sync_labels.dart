@@ -109,6 +109,14 @@ String? problemLabel(String? problem) => switch (problem) {
   _ => null,
 };
 
+/// A sync fault (plan risk 16, row TM-39): the server keeps answering a change under a hash this phone
+/// never sent, so nothing confirms it. Nothing on the phone fixes that: what happened, and whom to
+/// tell, as beside `definition_error`.
+const syncFaultLabel = 'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.';
+
+/// What becomes of a sync fault meanwhile.
+const syncFaultKeptLine = 'It stays on this phone and keeps trying to sync.';
+
 /// A notice that needs no fix (design 12.1, Needs attention): kind and field only, never a value. A
 /// held flag change's notice says what the phone holds of the change ([flagChange]): a set, a clear or
 /// an Entered in error mark, else nothing of it (review finding W1).

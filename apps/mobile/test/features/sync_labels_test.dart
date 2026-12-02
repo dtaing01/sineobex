@@ -98,6 +98,17 @@ void main() {
     );
   });
 
+  // Plan risk 16 (row TM-39): a change the server keeps answering under a hash this phone never sent.
+  // Nothing on the phone fixes it: what happened, and whom to tell, as beside definition_error's.
+  test('a sync fault says what happened and whom to tell, and that the change stays', () {
+    expect(
+      syncFaultLabel,
+      'The server’s copy of this change doesn’t match what this phone sent. Tell a Program Admin.',
+    );
+    expect(syncFaultKeptLine, 'It stays on this phone and keeps trying to sync.');
+    expect(problemLabel('definition_error'), endsWith(' Tell a Program Admin.'));
+  });
+
   test('every outbox category has a name', () {
     for (final entity in [...recordEntities, entityAudit]) {
       final category = categoryOf(entity);

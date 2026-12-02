@@ -1240,6 +1240,66 @@ void main() {
       expect(retryAt.difference(p.wall), between(const Duration(seconds: 80), const Duration(seconds: 160)));
       expect(await tick(), isNull);
     });
+
+    // Row TM-39: past the threshold it shows in Needs attention as a sync fault, still unconfirmed.
+    test('it is a sync fault after three pushes in a row, not after two, and any other answer ends it', () async {
+      p.store.createEncounter(kind: 'medical');
+      final first = only();
+      await stuck(first, 2);
+      expect(p.store.syncFaults(), isEmpty, reason: 'two pushes in a row');
+      await stuck(first, 3);
+      expect(p.store.syncFaults().map((e) => e.changeId), [first], reason: 'three');
+      expect(p.store.syncFaults().single.state, ChangeState.pending, reason: 'still unconfirmed');
+      // Nothing for the person to fix: the list Complete and a visit's checks read leaves it out.
+      expect(p.store.needsAttention(), isEmpty);
+
+      link.mismatched.add(first);
+      wait(SyncEngine.maxBackoff);
+      await p.engine.syncAll();
+      expect(p.store.syncFaults(), isEmpty);
+      expect(p.store.outbox().map((e) => e.changeId), [first]);
+    });
+
+    test('a sync fault is never let go of: kept by Log out anyway and a restart, waiting on the devices page, '
+        'and confirmed by its stored receipt, when the fault goes', () async {
+      final encounter = p.store.createEncounter(kind: 'medical');
+      final first = only();
+      await stuck(first, 3);
+      final device = server.devices.values.single;
+      expect(device.unsynced, {categoryOf(entityEncounter): 1}, reason: 'the devices page sees it waiting');
+      expect(device.oldestUnsynced, isNotNull);
+
+      // Log out anyway clears the server's copies and keeps local work, then the app starts again.
+      p.store.clearServerData();
+      await p.restart();
+      expect(p.store.syncFaults().map((e) => [e.changeId, e.otherHash]), [
+        [first, 3],
+      ]);
+
+      // Its own backoff goes on; the server then names the hash the phone sent.
+      wait(SyncEngine.maxBackoff);
+      expect(await p.engine.syncAll(), isA<SyncDone>());
+      expect(p.store.entry(first)!.otherHash, 4);
+      link.keep.clear();
+      wait(SyncEngine.maxBackoff);
+      expect(await p.engine.syncAll(), isA<SyncDone>());
+      expect(p.store.outbox(), isEmpty);
+      expect(p.store.syncFaults(), isEmpty);
+      expect(server.records.containsKey(encounter), isTrue);
+      expect(server.devices.values.single.unsynced, isEmpty);
+    });
+
+    test('a sync fault is handed over at a removal', () async {
+      p.store.createEncounter(kind: 'medical');
+      final first = only();
+      await stuck(first, 3);
+      p.store.createEncounter(kind: 'non_medical');
+      server.removedUsers.add(alex);
+      final handed = await p.engine.uploadToQuarantine();
+      expect(handed, p.store.handOverIds());
+      expect(handed, hasLength(2));
+      expect(handed, contains(first));
+    });
   });
 
   // Phase 5 (design 5.3, 6.2, 10.2; D135): a patient's flags are changes, each created once at its own

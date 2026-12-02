@@ -37,6 +37,9 @@ class SyncSnapshot {
   /// A team's database is open (the app is unlocked with a team chosen).
   final bool open;
   final UnsyncedSummary unsynced;
+
+  /// What Needs attention lists, and Home and sign-out count: rejections and conflicts, then sync
+  /// faults (plan risk 16), each still waiting to sync.
   final List<OutboxEntry> attention;
   final int held;
   final int inReview;
@@ -175,7 +178,7 @@ class SyncController extends ChangeNotifier implements LocalData {
     return SyncSnapshot(
       open: true,
       unsynced: store.unsynced(),
-      attention: store.needsAttention(),
+      attention: [...store.needsAttention(), ...store.syncFaults()],
       held: store.heldCount(),
       inReview: store.inReviewCount(),
       clock: _clock?.status ?? const ClockStatus(ClockState.unverified, null),
