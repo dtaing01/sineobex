@@ -11,14 +11,15 @@ import '../tokens.dart';
 /// it lies on (test/design/contrast_test.dart).
 ///
 /// One widget at the app's root draws it, in a layer above every page, dialog and sheet, so a new
-/// control is ringed without being told, and a theme can't miss one. It shows only while the
-/// keyboard (or a switch) is in use, never for a touch, as a browser's :focus-visible. It goes round
-/// the control's own shape: a button's rounded corners, an icon button's circle. Where that ring
-/// would be cut off (by a card that clips the control, or the edge of a bar, a sheet or the screen),
-/// it is drawn inside the control's edge instead, as the design system's row button, in on-accent on
-/// a filled button. A text field draws its own ([FieldFocusedBorder]), to leave its label's gap. A
-/// place focus is sent but Tab never stops at (a section's heading) draws none: it does nothing, as
-/// the portal's tabIndex=-1 heading (review finding VX-3).
+/// control is ringed without being told, and a theme can't miss one. It shows only once a key has
+/// been pressed since the last touch (Flutter's traditional highlight mode), never for a touch, as
+/// a browser's :focus-visible. It goes round the control's own shape: a button's rounded corners,
+/// an icon button's circle. Where that ring would be cut off (by a card that clips the control, or
+/// the edge of a bar, a sheet or the screen), it is drawn inside the control's edge instead, as the
+/// design system's row button, in on-accent on a filled button. A text field draws its own
+/// ([FieldFocusedBorder]), to leave its label's gap. A place focus is sent but Tab never stops at (a
+/// section's heading) draws none: it does nothing, as the portal's tabIndex=-1 heading (review
+/// finding VX-3).
 class FocusRing extends StatefulWidget {
   const FocusRing({super.key, required this.child});
 
