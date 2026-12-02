@@ -2656,21 +2656,70 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       expect(await ourEvents(since)).toEqual([]);
     });
 
+    /** A change of our staff's, held in our review queue: its ID. */
+    const held = async (c: {
+      entity: string;
+      recordId: string;
+      op: string;
+      field: string | null;
+      value: unknown;
+    }) =>
+      (
+        await h.scratch.owner<{ id: string }[]>`
+          insert into sineobex.quarantine_items
+            (team_id, device_id, user_id, change_id, entity, record_id, op, field, value, value_hash, details,
+             device_time, reason)
+          select ${ours.teamId}, d.id, d.user_id, gen_random_uuid(), ${c.entity}, ${c.recordId}, ${c.op}, ${c.field},
+                 ${h.scratch.owner.json(c.value as never)}, 'Demo: no hash', '{}'::jsonb, now(), 'permission'
+          from sineobex.devices d where d.id = ${ours.phone.deviceId}
+          returning id`
+      )[0]!.id;
+    /** How [reviewer] is shown the held change [item] in the queue. */
+    const shownTo = async (reviewer: TeamScope, item: string) =>
+      (await listQuarantine(reviewer, { status: 'pending' })).items.find((i) => i.id === item);
+    const HIDDEN = { field: null, value: null, hidden: true };
+
     it('the review queue reads a held change naming another team’s note as one naming no note: listed, its value hidden', async () => {
-      const [item] = await h.scratch.owner<{ id: string }[]>`
-        insert into sineobex.quarantine_items
-          (team_id, device_id, user_id, change_id, entity, record_id, op, field, value, value_hash, details,
-           device_time, reason)
-        select ${ours.teamId}, d.id, d.user_id, gen_random_uuid(), 'encounter_note', ${chart.encounter_note}, 'set',
-               'data.care.plan', '"Demo: held for review"'::jsonb, 'Demo: no hash', '{}'::jsonb, now(), 'permission'
-        from sineobex.devices d where d.id = ${ours.phone.deviceId}
-        returning id`;
-      const page = await listQuarantine(admin, { status: 'pending' });
-      expect(page.items.find((i) => i.id === item!.id)).toMatchObject({
-        field: null,
-        value: null,
-        hidden: true,
+      const item = await held({
+        entity: 'encounter_note',
+        recordId: chart.encounter_note,
+        op: 'set',
+        field: 'data.care.plan',
+        value: 'Demo: held for review',
       });
+      expect(await shownTo(admin, item)).toMatchObject(HIDDEN);
+    });
+
+    it('the review queue reads a held change naming another team’s problem or visit as one naming none, for a reviewer who may not see what either could hold', async () => {
+      // Their Non-Medical visit, whose summary a reviewer who reads no Medical note would be shown.
+      const visit = await tess.phone.change({
+        entity: 'encounter',
+        op: 'create',
+        value: { kind: 'non_medical' },
+      });
+      expect((await tess.send(visit)).map((r) => r.status)).toEqual(['accepted']);
+      const summary = await held({
+        entity: 'encounter',
+        recordId: visit.recordId,
+        op: 'set',
+        field: 'summary',
+        value: 'Demo: held for review',
+      });
+      const problemNote = await held({
+        entity: 'problem_note',
+        recordId: randomUUID(),
+        op: 'create',
+        field: null,
+        value: { problemId: chart.problem, text: 'Demo: held for review' },
+      });
+      const noMedical = await bypass.scope(ours.teamId, 'lakeside-admin@example.com', {
+        permissions: PERMISSION_KEYS.filter((p) => p !== 'patients.view'),
+      });
+      const noSensitive = await bypass.scope(ours.teamId, 'lakeside-admin@example.com', {
+        permissions: PERMISSION_KEYS.filter((p) => p !== 'patients.view_sensitive'),
+      });
+      expect(await shownTo(noMedical, summary)).toMatchObject(HIDDEN);
+      expect(await shownTo(noSensitive, problemNote)).toMatchObject(HIDDEN);
     });
 
     it('a flag’s change id is checked against the team’s own changes: one another team holds is no change of ours', async () => {
@@ -2711,7 +2760,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       const visit = await theirPhoneOfOurs.change({
         entity: 'encounter',
         op: 'create',
-        value: { kind: 'outreach' },
+        value: { kind: 'non_medical' },
       });
       const outcome = await refusal(
         pushOnBypass(staff, {
