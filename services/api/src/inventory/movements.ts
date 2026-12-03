@@ -285,9 +285,10 @@ export async function writeMovement(tx: Tx, audit: AuditFn, m: MovementInput): P
 
 /**
  * Opens and closes a line's alerts where its balance now stands (alertEffect, 5.2), read under the
- * team lock after the line's last movement, which opens or closes them. An alert's events name its
- * kind and nothing of its line: its item and bag are read from the alert by whoever may read stock,
- * and the event may be written in a patient's order's transaction (design 9).
+ * team lock after the line's last movement, which opens or closes them. An alert's events name the
+ * alert, its kind and the balance, and nothing of its line: its item and bag are read from the alert
+ * by whoever may read stock, and the event may be written in a patient's order's transaction, beside
+ * its `order.created` (design 9).
  */
 async function followBalance(
   tx: Tx,
@@ -323,7 +324,7 @@ async function followBalance(
       action: 'inventory.alert_closed',
       entity: 'stock_alert',
       entityId: alert.id,
-      details: { kind },
+      details: { alertId: alert.id, kind, balance: balance!.quantity },
     });
   }
   for (const kind of effect.open) {
@@ -337,7 +338,7 @@ async function followBalance(
       action: 'inventory.alert_opened',
       entity: 'stock_alert',
       entityId: alert!.id,
-      details: { kind },
+      details: { alertId: alert!.id, kind, balance: balance!.quantity },
     });
   }
   return { opened: effect.open, closed: effect.close };
