@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/encounters/encounter_repository.dart' hide Expanded;
 import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 import 'package:sineobex_field/sync/entities.dart' show entityCorrection;
 
-import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tab;
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tab, tabInto;
 import 'encounter_kit.dart';
 
 /// The correction sheet (lifecycle 3.6, 9.7; card L5-correction-sheet): the answer's labels and its
@@ -282,5 +283,23 @@ void main() {
       expect(focusWithin(find.byType(BottomSheet)), isTrue, reason: focused());
       expectRinged(tester, 'Tab in the sheet');
     });
+
+    for (final (type, label, asked) in [
+      (FilledButton, 'Save the correction', false),
+      (FilledButton, 'Make the change', true),
+      (OutlinedButton, 'Record that it was declined', true),
+    ]) {
+      testWidgets('$label pressed from the keyboard: it says why, and the focus stays on it, ringed', (tester) async {
+        await openSheet(tester);
+        if (asked) await tapInSheet(tester, find.text('The patient asked for this change'));
+        final pressed = find.widgetWithText(type, label);
+        await tabInto(tester, pressed);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+        expect(focusWithin(pressed), isTrue, reason: focused());
+        expectRinged(tester, label);
+        await revealInSheet(tester, find.text('Change an answer first.'));
+      });
+    }
   });
 }

@@ -276,16 +276,28 @@ class _CorrectionState extends State<_Correction> {
             ),
             if (_problem != null) ...[const SizedBox(height: FieldSpace.s2), ErrorMessage(_problem!)],
             const SizedBox(height: FieldSpace.s3),
+            // Keyed: a problem said above them moves them down the list, and each stays the same
+            // button, with the focus a keyboard left on it (verification of w2fix-r2, question 3).
             if (!_patientAsked)
               WideButton(
+                key: const ValueKey('correction.save'),
                 label: saveCorrectionAction,
                 filled: true,
                 onPressed: _busy ? null : () => _save(declined: false),
               )
             else ...[
-              WideButton(label: makeChangeAction, filled: true, onPressed: _busy ? null : () => _save(declined: false)),
+              WideButton(
+                key: const ValueKey('correction.change'),
+                label: makeChangeAction,
+                filled: true,
+                onPressed: _busy ? null : () => _save(declined: false),
+              ),
               const SizedBox(height: FieldSpace.s2),
-              WideButton(label: recordDeclinedAction, onPressed: _busy ? null : () => _save(declined: true)),
+              WideButton(
+                key: const ValueKey('correction.declined'),
+                label: recordDeclinedAction,
+                onPressed: _busy ? null : () => _save(declined: true),
+              ),
             ],
           ],
         ),

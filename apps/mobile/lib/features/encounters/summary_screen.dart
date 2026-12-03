@@ -396,7 +396,10 @@ class _SummaryState extends ConsumerState<_Summary> with VisitReading<_Summary> 
           Text(sentence, style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: FieldSpace.s3),
         ],
+        // Keyed: a refusal said above it moves it down the list, and it stays the same button, with
+        // the focus a keyboard left on it (verification of w2fix-r2, question 3).
         WideButton(
+          key: const ValueKey('summary.complete'),
           label: switch (plan.button) {
             CompleteButton.complete => completeAction,
             CompleteButton.completeAndSign => completeAndSignAction,

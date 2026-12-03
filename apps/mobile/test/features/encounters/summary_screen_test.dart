@@ -14,7 +14,7 @@ import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 import 'package:sineobex_field/sync/entities.dart'
     show entityAddendum, entityEncounter, entityNote, entityReferral, entitySignoff;
 
-import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tab, tabInto;
+import '../../design/tab_kit.dart' show drawnRing, expectRinged, focusWithin, focused, tab, tabInto;
 import '../../encounters/scripted_api.dart' show userRef, visitJson, visitNoteJson;
 
 import 'encounter_kit.dart';
@@ -545,6 +545,18 @@ void main() {
       await tab(tester);
       expect(focusWithin(find.byType(SummaryScreen)), isTrue, reason: focused());
       expectRinged(tester, 'Tab on the summary');
+    });
+
+    testWidgets('Complete pressed from the keyboard: it says why, and the focus stays on it, ringed', (tester) async {
+      await changedUnder(tester);
+      await tabInto(tester, button('Complete'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(focusWithin(button('Complete')), isTrue, reason: focused());
+      // Ringed where it stands: the line said above it moves it down, here partly below the screen.
+      final ring = drawnRing(tester);
+      expect(ring?.outerRect.contains(tester.getCenter(button('Complete'))), isTrue, reason: 'Complete is ringed');
+      await expectShown(tester, find.text('This note changed. Read it again.'));
     });
 
     testWidgets('Save & Close pressed from the keyboard, its question cancelled: the focus is back on it, ringed', (
