@@ -1953,14 +1953,22 @@ void main() {
       expect(focusWithin(row), isTrue, reason: focused());
     });
 
-    /// The list's offset before Enter on section 1's header, the long section 0 open above it, at each of
-    /// 20 frames after, and where it ends: the app brings the header into view after the frame, over
-    /// [glide] or at once ([_Sections]). On a page with the ring or without, from the same place.
-    Future<List<double>> openSection(WidgetTester tester, {required bool ring, required Duration glide}) async {
+    /// The list's offset before Enter on section 1's header, section 0 open above it ([above] tall), at each
+    /// of 20 frames after, and where it ends: the app brings the header into view after the frame, over
+    /// [glide] or at once ([_Sections]). On a page with the ring or without, from the same place. [laidOut]
+    /// is told whether the list laid the header out in the frame Enter opens it in, the one the ring's look
+    /// follows.
+    Future<List<double>> openSection(
+      WidgetTester tester, {
+      required bool ring,
+      required Duration glide,
+      double above = 1500,
+      void Function(bool laidOut)? laidOut,
+    }) async {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       final page = Scaffold(
-        body: _Sections(scroll: scroll, glide: glide),
+        body: _Sections(scroll: scroll, glide: glide, above: above),
       );
       if (ring) {
         await pumpPage(tester, day, page);
@@ -1973,7 +1981,9 @@ void main() {
       final header = find.widgetWithText(OutlinedButton, 'Demo: section 1', skipOffstage: false);
       scroll.jumpTo(1000);
       await tester.pumpAndSettle();
-      scroll.jumpTo(1000 + tester.getRect(header).bottom - (tester.getRect(find.byType(Viewport)).bottom - 20));
+      scroll.jumpTo(
+        scroll.offset + tester.getRect(header).bottom - (tester.getRect(find.byType(Viewport)).bottom - 20),
+      );
       await tester.pumpAndSettle();
       Focus.of(tester.element(find.text('Demo: section 1'))).requestFocus();
       await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
@@ -1982,6 +1992,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       for (var frame = 0; frame < 20; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
+        if (frame == 0) laidOut?.call(!keptPast(tester, header));
         offsets.add(scroll.offset);
       }
       await tester.pumpAndSettle();
@@ -2009,6 +2020,37 @@ void main() {
         'put it', (tester) async {
       final flutters = await openSection(tester, ring: false, glide: Duration.zero);
       final ours = await openSection(tester, ring: true, glide: Duration.zero);
+      expect(ours, flutters);
+      expectRinged(tester, 'section 1’s header, brought in by the app');
+    });
+
+    // The long section closing pushes the header past the room the list lays out beyond its top, where the
+    // look finds no place for it and asks nothing (verification of w2fix-r5, F1). A shorter one leaves it
+    // above the list's top within that room: the look finds it pushed out of sight and asks to bring it back
+    // at the next frame's start, and the app's scroll, started after the look in the same frame's callbacks,
+    // drops that (verification of w2fix-r4, V4-3).
+    void laidOutForTheLook(bool laidOut) =>
+        expect(laidOut, isTrue, reason: 'the list lays the header out in the frame the look follows');
+
+    testWidgets('a section opened from the keyboard, a shorter one above it closing, glides its header in as the '
+        'app glides it, never back', (tester) async {
+      const glide = Duration(milliseconds: 200);
+      final flutters = await openSection(tester, ring: false, glide: glide, above: 900);
+      final ours = await openSection(tester, ring: true, glide: glide, above: 900, laidOut: laidOutForTheLook);
+      double largest(List<double> offsets) =>
+          [for (var i = 1; i < offsets.length; i++) (offsets[i] - offsets[i - 1]).abs()].reduce(math.max);
+      expect(largest(flutters), greaterThan(0), reason: 'the app glides it');
+      expect(largest(ours), lessThanOrEqualTo(largest(flutters) + 0.5), reason: 'no step larger than the glide’s');
+      for (var i = 1; i < ours.length; i++) {
+        expect(ours[i], lessThanOrEqualTo(ours[i - 1] + 0.01), reason: 'never back, frame $i: $ours');
+      }
+      expectRinged(tester, 'section 1’s header, glided in');
+    });
+
+    testWidgets('a section opened from the keyboard, a shorter one above it closing, whose header the app brings '
+        'in at once ends where the app put it', (tester) async {
+      final flutters = await openSection(tester, ring: false, glide: Duration.zero, above: 900);
+      final ours = await openSection(tester, ring: true, glide: Duration.zero, above: 900, laidOut: laidOutForTheLook);
       expect(ours, flutters);
       expectRinged(tester, 'section 1’s header, brought in by the app');
     });
@@ -2666,11 +2708,20 @@ void main() {
       portal.show();
       await tester.pumpAndSettle();
       final over = find.widgetWithText(OutlinedButton, 'Demo: drawn over the list');
-      await tabTo(tester, over);
-      expect(tester.takeException(), isNull);
-      lines.value = 3;
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+      // What the ring throws is kept and checked here: the test binding reports two throws or more as faults
+      // of their own, ahead of the case's check.
+      final faults = <Object>[];
+      final report = FlutterError.onError;
+      FlutterError.onError = (details) => faults.add(details.exception);
+      try {
+        await tabTo(tester, over);
+        expect(faults, isEmpty, reason: 'Tab onto the button');
+        lines.value = 3;
+        await tester.pumpAndSettle();
+        expect(faults, isEmpty, reason: 'the look after the lines');
+      } finally {
+        FlutterError.onError = report;
+      }
       expect(focusWithin(over), isTrue, reason: focused());
       expect(scroll.offset, 0);
       expectRinged(tester, 'the button drawn over the list');
@@ -3378,10 +3429,13 @@ class _RenderJumpy extends RenderProxyBox {
 /// one open at a time. A header pressed opens its section and closes the one open, and once that is
 /// drawn the header is brought into view (note_form.dart's `_reveal`): over [glide], or at once.
 class _Sections extends StatefulWidget {
-  const _Sections({required this.scroll, required this.glide});
+  const _Sections({required this.scroll, required this.glide, this.above = 1500});
 
   final ScrollController scroll;
   final Duration glide;
+
+  /// How tall section 0 is open; every other section is 1500 px.
+  final double above;
 
   @override
   State<_Sections> createState() => _SectionsState();
@@ -3411,7 +3465,7 @@ class _SectionsState extends State<_Sections> {
           padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
           child: OutlinedButton(key: _headers[i], onPressed: () => _toggle(i), child: Text('Demo: section $i')),
         ),
-        if (_open == i) SizedBox(key: ValueKey('body $i'), height: 1500),
+        if (_open == i) SizedBox(key: ValueKey('body $i'), height: i == 0 ? widget.above : 1500),
       ],
     ],
   );
