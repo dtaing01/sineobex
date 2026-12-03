@@ -1910,6 +1910,10 @@ describe('taking a platform update (design 5.1, 5.2, 7)', () => {
 
   it('takes an update as a new preset: the old one archived and no longer the platform’s, the new one with its origin', async () => {
     const preg = ids('item.pregnancy_test');
+    // The version the release above gave it: one past the newest the platform ships.
+    const released = Math.max(
+      ...PLATFORM.filter((e) => e.originKey === 'item.pregnancy_test').map((e) => e.platformVersion),
+    );
     const r0 = await revisionOf(h, u.teamId);
     const r = await a.takeUpdate('item', preg, 1, true, 'Demo: counted in kits from now on');
     expect(r.status, JSON.stringify(r.body)).toBe(200);
@@ -1939,14 +1943,19 @@ describe('taking a platform update (design 5.1, 5.2, 7)', () => {
       state: 'active',
       currentVersion: 1,
       originKey: 'item.pregnancy_test',
-      originVersion: 2,
-      platformLatest: 2,
+      originVersion: released,
+      platformLatest: released,
       customized: false,
       revision: r0 + 1,
       createdBy: u.admin.userId,
     });
     expect(await versionsOf(h, fresh)).toEqual([
-      { version: 1, body: platformBody('item.pregnancy_test', 2), source: 'platform', createdBy: null },
+      {
+        version: 1,
+        body: platformBody('item.pregnancy_test', released),
+        source: 'platform',
+        createdBy: null,
+      },
     ]);
     expect(await eventsOf(h, fresh)).toEqual([
       {
