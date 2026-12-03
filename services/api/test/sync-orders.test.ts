@@ -1243,6 +1243,19 @@ describe('phase 6 sync: orders', () => {
     expect(await row(made.recordId)).toMatchObject({ voidedBy: rae.id, voidedAt: new Date(voidTime) });
   });
 
+  it('dates an order by its own time, never after its receipt, and its dispense with it', async () => {
+    const bag = await newBag('Demo: order time bag');
+    // A phone whose clock is ahead of the server's.
+    const ahead = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag }), {
+      deviceTime: fromNow(60),
+    });
+    expect(await ana.send(ahead)).toEqual([taken(ahead)]);
+    const stored = (await row(ahead.recordId))!;
+    expect(stored.orderedAt).toEqual(stored.receivedAt);
+    const [dispense] = await movementsOf(ahead.recordId);
+    expect(dispense!.effectiveAt).toEqual(stored.receivedAt);
+  });
+
   it('dates a void by its own time, never before its order’s nor after its receipt', async () => {
     const bag = await newBag('Demo: void time bag');
     const orderedAt = fromNow(-10);

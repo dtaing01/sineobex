@@ -15,6 +15,8 @@ import 'package:sineobex_field/forms/field_at.dart';
 import 'package:sineobex_field/forms/paths.dart' show CodesHolds, FieldNode;
 import 'package:sineobex_field/forms/finish.dart';
 import 'package:sineobex_field/forms/visible.dart';
+import 'package:sineobex_field/orders/allergy_check.dart' show AllergyOutcome, allergyMatches, allergyOutcome;
+import 'package:sineobex_field/orders/rules.dart' show ReviewFlag, mayOrderItem, orderProblem, orderVisibleTo;
 import 'package:sineobex_field/patients/access.dart';
 import 'package:sineobex_field/patients/dob.dart';
 import 'package:sineobex_field/patients/generated/sensitive_codes.dart';
@@ -23,7 +25,19 @@ import 'package:sineobex_field/patients/match_constants.dart';
 import 'package:sineobex_field/patients/matching.dart';
 import 'package:sineobex_field/patients/recognisable.dart';
 import 'package:sineobex_field/presets/current_flags.dart';
-import 'package:sineobex_field/presets/models.dart' show FlagColor, FlagTier, PresetState;
+import 'package:sineobex_field/presets/models.dart'
+    show
+        BagBody,
+        BundleBody,
+        FlagColor,
+        FlagTier,
+        ItemBody,
+        ItemSensitivity,
+        OrderCategoryBody,
+        PresetBody,
+        PresetState,
+        SettingsBody,
+        parsePreset;
 import 'package:sineobex_field/presets/problem_check.dart';
 import 'package:sineobex_field/sync/canonical_json.dart';
 import 'package:sineobex_field/sync/entities.dart';
@@ -108,6 +122,35 @@ import 'test_note_types.dart';
 /// the counter moving at a flag change that changes nothing the index shows, as the API's triggers
 /// move it at every one: here it moves when what the team's index shows changes, under any
 /// projection, as for every other record.
+///
+/// Phase 6's orders (design 6.1, 6.3), as services/api/src/sync/entities/order.ts, inventory/movements.ts,
+/// sync/read-rules.ts and sync/review.ts build them, each rule with its case in fake_parity_test.dart
+/// named as the API's own: the value through the phone's registry, and the visit and the note as its
+/// parents; then, before anything is written, the item (one of the team's, in any state, at a version
+/// it holds: `unknown_item`), the bag (`unknown_bag`), the result (`orderProblem` at the order's
+/// version) and the note (one of the same visit: `note_other_visit`), each settled by the same record
+/// sent again; a bundle at a version the team does not hold, and a field map it does not hold, stored
+/// as none; a version it does not hold, a body that does not parse or a category it does not hold, a
+/// definition error ([_orderChecks]); the flags, never a refusal, by the credential [signedUnder] finds
+/// for the order's time and by the allergy re-check over the patient's merged group as the server
+/// holds it, in the row, in the answer's details and in the `order_flagged` notice to its author; the
+/// order's time, never later than its receipt, a held order's hold time; its dispense, and its void's
+/// return, dated by the void's own time, never before the order's nor after its receipt, in the
+/// fake's own ledger ([movements], [balanceOf]), a late one a count already held followed by its
+/// `count_absorbed`, and the line's alerts opened and closed by [alertEffect], whose answers
+/// stock-rules.json holds ([stockAlerts]); nothing of stock in any answer; `voided` set once, by its
+/// author, anyone else's held for a Program Admin, and a second kept in history; a held order or void a
+/// Program Admin rejects telling its sender `order_not_applied`, naming the patient of its visit, or
+/// none for a visit with no patient; the read rule ([_orderRead]) in the sync read and a value sent
+/// back, the void's reason only to its author and Program Admins; another team's order missing; and
+/// each order its own receipt instant. A test counts a line as I2's count route will ([countLine]).
+/// Not mirrored: the team lock and the audit events (`order.created`, `order.flagged`,
+/// `order.allergy_override`, `order.voided`, `inventory.alert_opened` and `inventory.alert_closed`);
+/// outings, which the fake holds none of until the field bundle brings them, so every order's outing
+/// is stored as none, as the API stores one the team does not hold, and every movement and alert is on
+/// none; a stock location's own row, a movement naming its bag or none for the team's stock; the review
+/// queue and the orders to review; the visit read, with its orders among `records`, which tests script
+/// (`scripted_api.dart`); and `queuePush` and the drain.
 class FakeSyncServer {
   FakeSyncServer({required this.now});
 
@@ -601,14 +644,15 @@ class FakeSyncServer {
 
   /// A Program Admin rejects a change held for review (review.ts decideQuarantine): it stays held,
   /// decided, and a retry says so. A held sign-off rejected tells its sender the note needs
-  /// completing again, a held correction that it needs correcting again, and a held flag change that
-  /// it was not made.
+  /// completing again, a held correction that it needs correcting again, and a held flag change, and a
+  /// held order or its void, that it was not made.
   void rejectHeld(String changeId) {
     final c = quarantine[changeId]!;
     rejectedHeld.add(changeId);
     _signoffNotApplied(held[changeId]!.userId, c);
     _correctionNotApplied(held[changeId]!.userId, c);
     _flagChangeNotApplied(held[changeId]!.userId, c);
+    _orderOrAlertNotApplied(changeId);
   }
 
   /// A held flag change that will not reach the chart (review.ts flagChangeNotApplied, design 6.2):
@@ -1159,6 +1203,7 @@ class FakeSyncServer {
     NoteTypeDef? noteType;
     String? authorCredential;
     _FlagHead? flag;
+    ({Map<String, Object?>? refusal, Map<String, Object?> attributes, List<String> flags})? order;
     switch (rules.entity) {
       case entitySignoff:
         return _signoff(actor, c, v);
@@ -1190,6 +1235,9 @@ class FakeSyncServer {
         flag = _flagHead(actor.teamId, v['flagId']);
         if (flag == null) return _invalid('unknown_flag');
         if (_flagHidden(actor.permissions, flag)) return _rejected('permission');
+      case entityOrder:
+        order = _orderChecks(actor, c, v);
+        if (order.refusal case final refusal?) return refusal;
       // In this order (note.ts applyCreate): the type and the visit, which the worker can fix; the
       // gate, which holds the change for review; then each answer, as a set of it is checked. A note
       // is taken whatever state the visit's other notes are in.
@@ -1325,6 +1373,34 @@ class FakeSyncServer {
           'effectiveAt': record.attributes['effectiveAt'],
           'indexVersion': _indexCounter(record.teamId!),
         };
+      // As its row holds it (order.ts load): its time, never later than its receipt, to the
+      // millisecond; then its flags' notice to its author and its dispense, and the flags in the
+      // answer, so the phone holds them before the record reaches it. Nothing of stock, ever.
+      case entityOrder:
+        final receipt = record.storedAt!;
+        final made = _toMs(DateTime.parse(at));
+        final orderedAt = made.isAfter(receipt) ? receipt : made;
+        final team = (actor.teamId ?? homeTeam)!.toLowerCase();
+        record.teamId = team;
+        record.attributes
+          ..clear()
+          ..addAll({...order!.attributes, 'orderedAt': _isoMs(orderedAt), 'clockVerified': c['clockVerified'] == true});
+        if (order.flags.isNotEmpty) _notify(actor.userId, 'order_flagged', entityOrder, recordId);
+        _writeMovement(
+          teamId: team,
+          bagId: order.attributes['locationId'] as String?,
+          itemId: order.attributes['itemId']! as String,
+          quantity: -(v['quantity']! as int),
+          reason: 'dispense',
+          orderId: recordId,
+          at: orderedAt,
+          receivedAt: receipt,
+          recordedBy: actor.userId,
+          clockVerified: c['clockVerified'] == true,
+          deviceId: actor.deviceId,
+          changeId: changeId,
+        );
+        if (order.flags.isNotEmpty) details = {'flags': order.flags};
       case entityEncounter:
         // What the server keeps with a visit and no set changes (encounter.ts load).
         record.attributes.addAll({
@@ -1531,6 +1607,11 @@ class FakeSyncServer {
             (named.author != actor.userId && !actor.permissions.contains('team.manage_users')))) {
       return _rejected('permission');
     }
+    // An order is voided by its author; anyone else's void is held for a Program Admin, whose accept
+    // applies it as its sender made it (order.ts mayChange, BM-94).
+    if (rules.entity == entityOrder && named.author != actor.userId && actor.approvedBy == null) {
+      return _rejected('permission');
+    }
     // A Medical visit's summary from a sender the sync read withholds it from is held, whatever
     // version it names, before anything answers with what it holds (apply.ts set, VS-1).
     if (actor.approvedBy == null && _summaryWithheld(actor.permissions, named, field)) {
@@ -1633,6 +1714,7 @@ class FakeSyncServer {
       _rematch(s.rec.id, 'edit');
     }
     if (s.rec.entity == entityAlias) _rematch(s.rec.patientId!, 'edit');
+    if (s.rec.entity == entityOrder && s.field == 'voided') _voidMoves(s);
     // A patient set that applies moves the new patient's last seen to the visit's start (afterWrite).
     if (s.rec.entity == entityEncounter && s.field == 'patientId' && s.value is String) {
       _seen(s.value! as String, DateTime.parse(s.rec.attributes['startedAt']! as String));
@@ -1663,6 +1745,8 @@ class FakeSyncServer {
           (entityReferral, 'enteredInError') ||
           (entityFlagChange, 'enteredInError'):
         rec.status = 'entered_in_error';
+      case (entityOrder, 'voided'):
+        rec.status = 'voided';
       case (entityProblem, 'enteredInError'):
         rec.retracted = true;
       case (entityProblem, 'status'):
@@ -1963,7 +2047,7 @@ class FakeSyncServer {
   /// all of ([_fieldForSender]) and a Medical visit's summary withheld from them ([_summaryWithheld])
   /// are a field that holds nothing. A flag change's mark goes as [_flagChangeShown] shows it: an
   /// entered-in-error change's reason only to its author and Program Admins, as they are when the
-  /// answer is made (review finding MJ-1).
+  /// answer is made (review finding MJ-1), and an order's void as [_orderShown] shows it.
   Map<String, Object?> _fieldForAnswer(String userId, FakeRecord rec, String field) {
     final perms = permissionsOf(userId);
     if (!_readsRecord(perms, rec)) return _nothingShown;
@@ -1971,6 +2055,11 @@ class FakeSyncServer {
     if (_summaryWithheld(perms, rec, field)) return _nothingShown;
     if (rec.entity == entityFlagChange) {
       final shown = _flagChangeShown(userId, perms, rec, _flagHead(rec.teamId, rec.attributes['flagId']));
+      if (shown == null) return _nothingShown;
+      return ((shown['fields']! as Map<String, Object?>)[field] as Map<String, Object?>?) ?? rec.state(field);
+    }
+    if (rec.entity == entityOrder) {
+      final shown = _orderShown(userId, perms, rec);
       if (shown == null) return _nothingShown;
       return ((shown['fields']! as Map<String, Object?>)[field] as Map<String, Object?>?) ?? rec.state(field);
     }
@@ -2530,7 +2619,7 @@ class FakeSyncServer {
   }
 
   /// A notice with no text (user_notices). Only a held sign-off's or correction's names a note, and
-  /// only a held flag change's a patient.
+  /// only a held flag change's or order's a patient.
   void _notify(String userId, String kind, String entity, String recordId, {String? noteId, String? patientId}) =>
       notices.add(FakeNotice(_uuid(), userId, kind, entity, recordId, now(), noteId: noteId, patientId: patientId));
 
@@ -4058,6 +4147,473 @@ class FakeSyncServer {
   static Map<String, Object?> _copyJson(Map<String, Object?> body) =>
       jsonDecode(jsonEncode(body)) as Map<String, Object?>;
 
+  // ---- orders and stock (phase 6 design 4.2, 5.1, 5.2, 6.1; services/api/src/sync/entities/order.ts,
+  // inventory/movements.ts) ----
+
+  /// Every stock movement (stock_movements), in the order the server wrote them: an order's dispense
+  /// and its void, the `count_absorbed` that follows a late one, and the counts a test writes
+  /// ([countLine]). Stock is their sum ([balanceOf]). A movement names its bag, or none for the
+  /// team's stock, where the API names the bag's location; it is on no outing (the fake holds none).
+  final movements = <FakeMovement>[];
+
+  /// Every stock alert (stock_alerts), opened and closed by [alertEffect] where its line's balance
+  /// stands after the line's last movement.
+  final stockAlerts = <FakeStockAlert>[];
+
+  /// A line's balance (stock_balances, as 0028's trigger keeps it): the sum of its movements, and
+  /// whether the bag carries the item. A line a dispense, a void or an absorbed movement makes starts
+  /// not carried, one any other movement makes starts carried; Not carried stops it, and a restock in,
+  /// a receipt or a count carries it again. Null for a line no movement made.
+  ({int quantity, bool carried})? balanceOf(String teamId, String? bagId, String itemId) {
+    ({int quantity, bool carried})? line;
+    for (final m in movements.where((m) => m.isOn(teamId, bagId, itemId))) {
+      final carried = line == null
+          ? !const {'dispense', 'void', 'count_absorbed', 'not_carried'}.contains(m.reason)
+          : m.reason != 'not_carried' &&
+                (const {'restock_in', 'received', 'setup_count', 'recount'}.contains(m.reason) || line.carried);
+      line = (quantity: (line?.quantity ?? 0) + m.quantity, carried: carried);
+    }
+    return line;
+  }
+
+  /// A set-up count of a line, as the API's tests write one through the movement writer, and as I2's
+  /// count route will: the row that makes the line's balance [counted], dated when the server received
+  /// it ([at], else now), then the line's alerts. A dispense or a void dated before it is held by it.
+  void countLine(String teamId, String? bagId, String itemId, int counted, {DateTime? at, String by = 'admin-user'}) =>
+      _writeMovement(
+        teamId: teamId,
+        bagId: bagId,
+        itemId: itemId,
+        quantity: counted - (balanceOf(teamId, bagId, itemId)?.quantity ?? 0),
+        reason: 'setup_count',
+        counted: counted,
+        at: null,
+        receivedAt: (at ?? now()).toUtc(),
+        recordedBy: by,
+        clockVerified: true,
+      );
+
+  /// A stock alert's kinds (inventory/rules.ts STOCK_ALERT_KINDS), in their one order.
+  static const stockAlertKinds = ['negative', 'below_minimum'];
+
+  /// Which alerts a movement opens and closes (inventory/rules.ts alertEffect, 5.2), whose answers
+  /// stock-rules.json holds: a kind opens when its line is under (below 0, or below a minimum that
+  /// counts) and none of the kind is open, and an open one closes when its line no longer is.
+  static ({List<String> open, List<String> close}) alertEffect({
+    required List<String> openKinds,
+    required int after,
+    required int? minimum,
+  }) {
+    bool under(String kind) => kind == 'negative' ? after < 0 : minimum != null && after < minimum;
+    return (
+      open: [
+        for (final kind in stockAlertKinds)
+          if (under(kind) && !openKinds.contains(kind)) kind,
+      ],
+      close: [
+        for (final kind in stockAlertKinds)
+          if (!under(kind) && openKinds.contains(kind)) kind,
+      ],
+    );
+  }
+
+  /// The movement writer (movements.ts writeMovement, 5.2), in the change's own step: the movement,
+  /// dated by its own time ([at]) and never later than its receipt, or by the receipt when it has
+  /// none; for a dispense or a void dated before a count of its line, the `count_absorbed` that gives
+  /// back what the count already held, the server's own act, dated by the receipt; then the line's
+  /// alerts where its balance now stands ([_followBalance]). IDs as the database writes them. Nothing
+  /// of it reaches an answer (6.1).
+  void _writeMovement({
+    required String teamId,
+    required String? bagId,
+    required String itemId,
+    required int quantity,
+    required String reason,
+    String? orderId,
+    int? counted,
+    required DateTime? at,
+    required DateTime receivedAt,
+    required String recordedBy,
+    required bool clockVerified,
+    String? deviceId,
+    String? changeId,
+  }) {
+    final effectiveAt = at == null || at.isAfter(receivedAt) ? receivedAt : at;
+    FakeMovement write(int qty, String why, DateTime when, {String? absorbs, String? order, bool verified = true}) {
+      final m = FakeMovement(
+        id: _uuid(),
+        teamId: teamId.toLowerCase(),
+        bagId: bagId?.toLowerCase(),
+        itemId: itemId.toLowerCase(),
+        quantity: qty,
+        reason: why,
+        orderId: order,
+        absorbs: absorbs,
+        counted: why == reason ? counted : null,
+        effectiveAt: when,
+        receivedAt: receivedAt,
+        recordedBy: recordedBy,
+        clockVerified: verified,
+        deviceId: deviceId,
+        changeId: changeId,
+      );
+      movements.add(m);
+      return m;
+    }
+
+    final made = write(quantity, reason, effectiveAt, order: orderId, verified: clockVerified);
+    var last = made;
+    // A count records what was there when it was taken: a dispense or a void dated before it already
+    // happened by then, so the count held it and the sum must not take it twice ([absorbs]).
+    if (reason == 'dispense' || reason == 'void') {
+      final countsAt = [
+        for (final m in movements)
+          if (m.isOn(teamId, bagId, itemId) && const {'setup_count', 'recount', 'not_carried'}.contains(m.reason))
+            m.effectiveAt,
+      ];
+      if (absorbs(movementAt: effectiveAt, countsAt: countsAt)) {
+        last = write(-quantity, 'count_absorbed', receivedAt, absorbs: made.id);
+      }
+    }
+    _followBalance(teamId, bagId, itemId, last.id, recordedBy);
+  }
+
+  /// Whether a count of a line already held a movement (inventory/rules.ts absorbs, 5.2), whose
+  /// answers stock-rules.json holds: one taken after the movement's time, compared to the
+  /// millisecond as the API's dates hold them.
+  static bool absorbs({required DateTime movementAt, required List<DateTime> countsAt}) =>
+      countsAt.any((count) => count.millisecondsSinceEpoch > movementAt.millisecondsSinceEpoch);
+
+  /// Opens and closes a line's alerts where its balance now stands (movements.ts followBalance), each
+  /// when the server received the change: against the bag's current minimum for the item
+  /// ([_currentMinimum]) while the bag carries it, and none for the team's stock.
+  void _followBalance(String teamId, String? bagId, String itemId, String movementId, String recordedBy) {
+    final balance = balanceOf(teamId, bagId, itemId)!;
+    final minimum = bagId == null || !balance.carried ? null : _currentMinimum(teamId, bagId, itemId);
+    final open = [
+      for (final a in stockAlerts)
+        if (a.isOn(teamId, bagId, itemId) && a.closedAt == null) a,
+    ];
+    final effect = alertEffect(openKinds: [for (final a in open) a.kind], after: balance.quantity, minimum: minimum);
+    final at = _receiptNow();
+    for (final kind in effect.close) {
+      open.firstWhere((a) => a.kind == kind)
+        ..closedAt = at
+        ..closedByMovement = movementId;
+    }
+    for (final kind in effect.open) {
+      stockAlerts.add(
+        FakeStockAlert(
+          id: _uuid(),
+          teamId: teamId.toLowerCase(),
+          bagId: bagId?.toLowerCase(),
+          itemId: itemId.toLowerCase(),
+          kind: kind,
+          openedAt: at,
+          openedByMovement: movementId,
+          openedBy: recordedBy,
+        ),
+      );
+    }
+  }
+
+  /// The bag's current minimum for an item, as it counts for its alerts (movements.ts currentMinimum):
+  /// none while the team's minimums are off, for a team with no settings preset, or when the bag lists
+  /// none for the item. Each body as its current version holds it: one that does not parse, or a bag
+  /// the team does not hold, is a definition fault.
+  int? _currentMinimum(String teamId, String bagId, String itemId) {
+    final heads = presetTeams[teamId.toLowerCase()]?.heads.values ?? const <FakePreset>[];
+    final settings = heads.where((p) => p.kind == 'settings' && p.versions.containsKey(p.currentVersion)).firstOrNull;
+    if (settings == null || !_bodyAt<SettingsBody>(settings, settings.currentVersion).bagMinimumsOn) return null;
+    final bag = _presetOf(teamId, bagId, 'bag');
+    if (bag == null) throw _DefinitionError();
+    final wanted = itemId.toLowerCase();
+    return _bodyAt<BagBody>(
+      bag,
+      bag.currentVersion,
+    ).minimums.where((m) => m.itemId.toLowerCase() == wanted).firstOrNull?.min;
+  }
+
+  /// [teamId]'s preset [id] when it is one of [kind], in any state (team_presets), its ID read as the
+  /// database compares a UUID. Null for another kind's, another team's, or none.
+  FakePreset? _presetOf(String? teamId, Object? id, String kind) {
+    if (teamId == null || id is! String) return null;
+    final wanted = id.toLowerCase();
+    for (final preset in presetTeams[teamId.toLowerCase()]?.heads.values ?? const <FakePreset>[]) {
+      if (preset.id.toLowerCase() == wanted) return preset.kind == kind ? preset : null;
+    }
+    return null;
+  }
+
+  /// [preset]'s body at [version], parsed as its kind's schema (presets/models.dart parsePreset, which
+  /// preset-bodies.json pins to the server's): a version the team does not hold, or a body that does
+  /// not parse, is a definition fault (order.ts and movements.ts bodyOf).
+  static T _bodyAt<T extends PresetBody>(FakePreset preset, int version) {
+    final body = preset.versions[version];
+    if (body == null) throw _DefinitionError();
+    return _byDefinition(() => parsePreset(preset.kind, body)! as T);
+  }
+
+  /// An order's checks before its insert (order.ts applyCreate), in the API's order: the item (one of
+  /// the team's, in any state, at a version it holds), the bag and the result, each a refusal the
+  /// phone fixes by choosing again; the note, one of the same visit; where a suggested line came from,
+  /// a bundle at its version and a field map kept only when the team holds them; then the flags,
+  /// never a refusal: the credential [signedUnder] finds for the order's time, believed no earlier
+  /// than when the server received the visit ([mayOrderItem]), and the allergy re-check over the
+  /// patient's merged group as the server holds it, with the item's name and words as the team holds
+  /// it now (5.4). A version the team does not hold, a body that does not parse, or a category it does
+  /// not hold throws [_DefinitionError]. Returns the refusal, or what the order's row holds.
+  ({Map<String, Object?>? refusal, Map<String, Object?> attributes, List<String> flags}) _orderChecks(
+    _Actor actor,
+    Map<String, Object?> c,
+    Map<String, Object?> v,
+  ) {
+    ({Map<String, Object?>? refusal, Map<String, Object?> attributes, List<String> flags}) refused(String problem) =>
+        (refusal: _invalid(problem), attributes: const {}, flags: const []);
+    final team = (actor.teamId ?? homeTeam)?.toLowerCase();
+    String? lower(Object? id) => id is String ? id.toLowerCase() : null;
+    final itemId = lower(v['itemId'])!;
+    final locationId = lower(v['locationId']);
+    // Its visit, and its note when it names one, exist: _create checked them as its parents.
+    final visit = records[v['encounterId']]!;
+    final noteId = v['noteId'] as String?;
+    final item = _presetOf(team, itemId, 'item');
+    if (item == null) return refused('unknown_item');
+    final ordered = _bodyAt<ItemBody>(item, v['itemVersion']! as int);
+    final head = _bodyAt<ItemBody>(item, item.currentVersion);
+    if (locationId != null && _presetOf(team, locationId, 'bag') == null) return refused('unknown_bag');
+    final problem = _byDefinition(() => orderProblem(v['labResult'] as String?, ordered.result));
+    if (problem != null) return refused(problem.code);
+    if (noteId != null && records[noteId]!.attributes['encounterId'] != visit.id) return refused('note_other_visit');
+    final bundleId = lower(v['bundleId']);
+    final keepsBundle = _presetOf(team, bundleId, 'bundle')?.versions.containsKey(v['bundleVersion']) ?? false;
+    final mapId = lower(v['mapId']);
+    final keepsMap = _presetOf(team, mapId, 'field_supply_map') != null;
+
+    // PLAN-OPEN (PL-30), as the API reads it: the credential held at the order's time, when that time
+    // is believed, else the credential now.
+    final under = _signedUnderFor(actor, c, notBefore: visit.storedAt ?? visit.createdAt);
+    final category = _presetOf(team, ordered.categoryId, 'order_category');
+    if (category == null) throw _DefinitionError();
+    final behaviour = _bodyAt<OrderCategoryBody>(category, category.currentVersion).behaviour;
+    final can = capabilities[under.credential]!;
+    final flags = {
+      ..._byDefinition(
+        () => mayOrderItem(
+          itemMedical: ordered.medical,
+          behaviour: behaviour,
+          chartMedical: can.chartMedical,
+          orderMedications: can.orderMedications,
+        ),
+      ),
+    };
+    final override = v['allergyOverride'] as Map<String, Object?>?;
+    final overrideIds = [for (final id in (override?['allergyIds'] as List<Object?>?) ?? const []) lower(id)!];
+    final patient = visit.fields['patientId']?.value as String?;
+    final allergies = patient == null ? const <FakeRecord>[] : _ofGroup(entityAllergy, canonicalOf(patient));
+    final outcome = _byDefinition(
+      () => allergyOutcome(
+        matches: allergyMatches(
+          itemName: head.name,
+          allergenTerms: head.allergenTerms,
+          allergies: [
+            for (final a in allergies)
+              (id: a.id, substance: a.attributes['substance']! as String, active: a.status != 'entered_in_error'),
+          ],
+        ),
+        overrideIds: overrideIds,
+      ),
+    );
+    if (outcome == AllergyOutcome.unchecked) flags.add(ReviewFlag.allergyUnchecked);
+    // In their one order, so the row, the answer and the record read alike.
+    final reviewFlags = [
+      for (final flag in ReviewFlag.values)
+        if (flags.contains(flag)) flag.code,
+    ];
+    return (
+      refusal: null,
+      flags: reviewFlags,
+      attributes: {
+        'encounterId': visit.id,
+        'itemId': itemId,
+        'itemVersion': v['itemVersion'],
+        'quantity': v['quantity'],
+        'locationId': locationId,
+        'outingId': null,
+        'source': v['source'],
+        'bundleId': keepsBundle ? bundleId : null,
+        'bundleVersion': keepsBundle ? v['bundleVersion'] : null,
+        'mapId': keepsMap ? mapId : null,
+        'noteId': noteId,
+        'labResult': v['labResult'] == '' ? null : v['labResult'],
+        'lot': v['lot'],
+        'expiry': v['expiry'],
+        'allergyOverride': override == null ? null : {'allergyIds': overrideIds, 'reason': override['reason']},
+        'flags': reviewFlags,
+      },
+    );
+  }
+
+  /// [t] floored to its millisecond, as a JavaScript Date holds a time the API compares.
+  static DateTime _toMs(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch, isUtc: true);
+
+  /// An order's void gives its stock back where it was taken (order.ts write and afterWrite): dated by
+  /// the void's own time, held to its receipt and never before the order's, so a phone clock behind
+  /// the one that placed it never dates the stock it gives back before the stock left.
+  void _voidMoves(_SetContext s) {
+    final order = s.rec.attributes;
+    final receipt = heldAt[s.c['changeId']] ?? _receiptNow();
+    final orderedAt = DateTime.parse(order['orderedAt']! as String);
+    final when = _toMs(DateTime.parse(_when(s.c)));
+    final held = when.isAfter(receipt) ? receipt : when;
+    _writeMovement(
+      teamId: s.rec.teamId!,
+      bagId: order['locationId'] as String?,
+      itemId: order['itemId']! as String,
+      quantity: order['quantity']! as int,
+      reason: 'void',
+      orderId: s.rec.id,
+      at: held.isBefore(orderedAt) ? orderedAt : held,
+      receivedAt: receipt,
+      recordedBy: s.actor.userId,
+      clockVerified: s.c['clockVerified'] == true,
+      deviceId: s.actor.deviceId,
+      changeId: s.c['changeId'] as String?,
+    );
+  }
+
+  /// What an order is read by of its items (read-rules.ts orderMarks, design 5.1; CO-19): its item's
+  /// marks at the order's version and as the team holds it now, and for a bundled line those of every
+  /// item its bundle's version lists, as the team holds them now; the strictest of them all. A bundle
+  /// the team does not hold at that version is none; an item or a version it does not hold, and a body
+  /// that does not parse, throw [_DefinitionError]: what they would mark cannot be told.
+  ({bool medical, ItemSensitivity sensitivity}) _orderMarks(String? teamId, Map<String, Object?> order) {
+    ({bool medical, ItemSensitivity sensitivity}) marksOf(ItemBody body) =>
+        (medical: body.medical, sensitivity: body.sensitivity);
+    ({bool medical, ItemSensitivity sensitivity}) stricter(
+      ({bool medical, ItemSensitivity sensitivity}) a,
+      ({bool medical, ItemSensitivity sensitivity}) b,
+    ) => (
+      medical: a.medical || b.medical,
+      sensitivity: b.sensitivity.index > a.sensitivity.index ? b.sensitivity : a.sensitivity,
+    );
+    final item = _presetOf(teamId, order['itemId'], 'item');
+    if (item == null) throw _DefinitionError();
+    var marks = stricter(
+      marksOf(_bodyAt<ItemBody>(item, order['itemVersion']! as int)),
+      marksOf(_bodyAt<ItemBody>(item, item.currentVersion)),
+    );
+    final bundle = _presetOf(teamId, order['bundleId'], 'bundle');
+    final version = order['bundleVersion'] as int?;
+    if (bundle == null || version == null || !bundle.versions.containsKey(version)) return marks;
+    final listed = {for (final line in _bodyAt<BundleBody>(bundle, version).lines) line.itemId.toLowerCase()};
+    for (final id in listed) {
+      final listedItem = _presetOf(teamId, id, 'item');
+      if (listedItem == null) throw _DefinitionError();
+      marks = stricter(marks, marksOf(_bodyAt<ItemBody>(listedItem, listedItem.currentVersion)));
+    }
+    return marks;
+  }
+
+  /// Who reads an order, and its void reason with it (read-rules.ts orderRead, design 5.1, D99): its
+  /// author always; anyone else by `orderVisibleTo` with its strictest marks ([_orderMarks]), and for
+  /// a line a mapping suggested, by whether they may read the note it fired on ([_noteAsRead]). One
+  /// whose marks cannot be read is hidden from all but its author. A reader's credential is theirs
+  /// now; a Program Admin is whoever manages the team's people (PL-19, PL-35).
+  ({bool visible, bool voidReasonShown}) _orderRead(String userId, Set<String> perms, FakeRecord order) {
+    final voided = order.fields['voided']?.value != null;
+    if (order.author == userId) return (visible: true, voidReasonShown: voided);
+    final ({bool medical, ItemSensitivity sensitivity}) marks;
+    try {
+      marks = _orderMarks(order.teamId, order.attributes);
+    } on _DefinitionError {
+      return (visible: false, voidReasonShown: false);
+    }
+    final noteId = order.attributes['noteId'] as String?;
+    return orderVisibleTo(
+      isAuthor: false,
+      isProgramAdmin: perms.contains('team.manage_users'),
+      canViewPatients: perms.contains('patients.view'),
+      readsMedical: mayViewProblems(perms),
+      viewSensitive: perms.contains('patients.view_sensitive'),
+      chartsMedical: capabilities[credentialOf(userId)]!.chartMedical,
+      itemMedical: marks.medical,
+      sensitivity: marks.sensitivity,
+      fromNote: noteId == null ? null : (readable: _noteAsRead(userId, perms, records[noteId]) != null),
+      voided: voided,
+    );
+  }
+
+  /// A stored order as [userId] may see it (read-rules.ts orderShown): null when it is hidden from them
+  /// ([_orderRead]), and voided with its reason left out when that is not theirs to read: the field's
+  /// value `{}`, voided and nothing of why.
+  Map<String, Object?>? _orderShown(String userId, Set<String> perms, FakeRecord order) {
+    final read = _orderRead(userId, perms, order);
+    if (!read.visible) return null;
+    final shown = _readSnapshot(order);
+    if (order.fields['voided']?.value == null || read.voidReasonShown) return shown;
+    return {
+      ...shown,
+      'fields': {
+        'voided': {...order.state('voided'), 'value': const <String, Object?>{}},
+      },
+    };
+  }
+
+  /// The patient a held order or its void is about, as 0029's patient_of_change names it: its visit's
+  /// patient as stored, else the one the latest held create of the visit names, the visit being the
+  /// stored order's, else the one the change's value names, else the one the latest held create of
+  /// the order names; each in [teamId], and named only by a UUID, as as_uuid reads one, since a held
+  /// value was never checked.
+  String? _patientOfHeldOrder(String? teamId, String recordId, Object? value) {
+    String? uuidIn(Object? v, String key) {
+      final id = v is Map<String, Object?> ? v[key] : null;
+      return id is String && _anyUuid.hasMatch(id) ? id.toLowerCase() : null;
+    }
+
+    Object? latestHeldCreate(String entity, String id) {
+      final creates = [
+        for (final MapEntry(key: changeId, value: q) in quarantine.entries)
+          if (heldInTeam[changeId]?.toLowerCase() == teamId?.toLowerCase() &&
+              q['entity'] == entity &&
+              q['op'] == 'create' &&
+              (q['recordId']! as String).toLowerCase() == id)
+            changeId,
+      ]..sort((a, b) => heldAt[a]!.compareTo(heldAt[b]!));
+      return creates.isEmpty ? null : quarantine[creates.last]!['value'];
+    }
+
+    final stored = records[recordId];
+    final ours = stored?.entity == entityOrder && (teamId == null || _inTeam(stored!, teamId));
+    final encounterId =
+        (ours ? stored!.attributes['encounterId'] as String? : null) ??
+        uuidIn(value, 'encounterId') ??
+        uuidIn(latestHeldCreate(entityOrder, recordId), 'encounterId');
+    if (encounterId == null) return null;
+    final visit = records[encounterId];
+    return (visit?.entity == entityEncounter ? visit!.fields['patientId']?.value as String? : null) ??
+        uuidIn(latestHeldCreate(entityEncounter, encounterId), 'patientId');
+  }
+
+  /// A held order or its void that a Program Admin rejected (review.ts orderOrAlertNotApplied, design
+  /// 6.1): its phone let go of it when it was held, so its sender gets `order_not_applied` naming the
+  /// order and its patient ([_patientOfHeldOrder]) when the patient is the team's, and none for a
+  /// visit with no patient. Once per sender and order; the notice holds no text of it.
+  void _orderOrAlertNotApplied(String changeId) {
+    final c = quarantine[changeId]!;
+    if (c['entity'] != entityOrder) return;
+    final userId = held[changeId]!.userId;
+    final teamId = heldInTeam[changeId];
+    final recordId = (c['recordId']! as String).toLowerCase();
+    final named = _patientOfHeldOrder(teamId, recordId, c['value']);
+    final patient = records[named];
+    final patientId = patient?.entity == entityPatient && (teamId == null || _inTeam(patient!, teamId)) ? named : null;
+    final told = notices.any(
+      (n) => n.userId == userId && n.kind == 'order_not_applied' && n.entity == entityOrder && n.recordId == recordId,
+    );
+    if (!told) _notify(userId, 'order_not_applied', entityOrder, recordId, patientId: patientId);
+  }
+
   // ---- reads ----
 
   /// POST /v1/sync/records (routes/sync.ts requireRead, review.ts fetchRecords): each kind of record
@@ -4106,14 +4662,15 @@ class FakeSyncServer {
 
   /// Who may read a record of each kind through sync at all (read-rules.ts readNeed, the one copy the
   /// sync read, the review queue and every value sent back to a phone use; review findings VA-1 and
-  /// VS-1): a visit's records encounters.chart, a problem and its notes the problem list's rule, every
-  /// other record, a referral among them, patients.view.
+  /// VS-1): a visit's records encounters.chart, its orders among them, a problem and its notes the
+  /// problem list's rule, every other record, a referral among them, patients.view.
   static bool _readsEntity(Set<String> perms, String entity) => switch (entity) {
     entityEncounter ||
     entityNote ||
     entitySignoff ||
     entityAddendum ||
-    entityCorrection => perms.contains('encounters.chart'),
+    entityCorrection ||
+    entityOrder => perms.contains('encounters.chart'),
     entityProblem || entityProblemNote => mayViewProblems(perms),
     _ => perms.contains('patients.view'),
   };
@@ -4271,6 +4828,10 @@ class FakeSyncServer {
       // nor manages the team's people (review.ts asRead).
       case entityFlagChange:
         return _flagChangeShown(userId, perms, r, _flagHead(r.teamId, r.attributes['flagId']));
+      // By the order rule, and once voided without its reason for whoever neither placed it nor
+      // manages the team's people (read-rules.ts orderShown).
+      case entityOrder:
+        return _orderShown(userId, perms, r);
       // Who recorded it, by their name now: a referral keeps no name of its own (referral.ts load).
       case entityReferral:
         final read = _readSnapshot(r);
@@ -4436,7 +4997,7 @@ class FakeSyncServer {
   };
 
   /// A record as the sync read sends it: a visit shows each of its fields, at version 0 until one is
-  /// written (encounter.ts load), and a referral and a flag change their mark.
+  /// written (encounter.ts load), a referral and a flag change their mark, and an order its void.
   Map<String, Object?> _readSnapshot(FakeRecord r, {List<String>? fields}) {
     final at = now().toUtc().toIso8601String();
     return {
@@ -4454,6 +5015,7 @@ class FakeSyncServer {
                 switch (r.entity) {
                   entityEncounter => _encounterFields,
                   entityReferral || entityFlagChange => const ['enteredInError'],
+                  entityOrder => const ['voided'],
                   _ => r.fields.keys,
                 })
           name: r.state(name),
@@ -4461,11 +5023,13 @@ class FakeSyncServer {
     };
   }
 
-  /// The patient a record is about now: a visit's, and through it its notes' and what hangs off them.
+  /// The patient a record is about now: a visit's, and through it its notes', its orders' and what
+  /// hangs off them.
   String? _patientOf(FakeRecord? r) => switch (r?.entity) {
     entityEncounter => r!.fields['patientId']?.value as String?,
     entityNote || entityAddendum => _patientOf(records[r!.attributes['encounterId']]),
     entitySignoff || entityCorrection => _patientOf(records[r!.attributes['noteId']]),
+    entityOrder => _patientOf(records[r!.attributes['encounterId']]),
     _ => r?.patientId,
   };
 
@@ -4806,6 +5370,88 @@ class FakePair {
   String? note;
 }
 
+/// A stock movement (stock_movements): its line (its team, its bag or none for the team's stock, and
+/// its item), what it moved and why, and when: its own time ([effectiveAt]) and when the server
+/// received it.
+class FakeMovement {
+  FakeMovement({
+    required this.id,
+    required this.teamId,
+    required this.bagId,
+    required this.itemId,
+    required this.quantity,
+    required this.reason,
+    required this.orderId,
+    required this.absorbs,
+    required this.counted,
+    required this.effectiveAt,
+    required this.receivedAt,
+    required this.recordedBy,
+    required this.clockVerified,
+    required this.deviceId,
+    required this.changeId,
+  });
+  final String id;
+  final String teamId;
+  final String? bagId;
+  final String itemId;
+
+  /// Signed: a dispense takes away, a void gives back.
+  final int quantity;
+
+  /// dispense, void, setup_count or count_absorbed here; the portal's restocks, receipts, recounts
+  /// and Not carried are I2's.
+  final String reason;
+
+  /// The order a dispense or a void moves for.
+  final String? orderId;
+
+  /// The movement a `count_absorbed` row gives back.
+  final String? absorbs;
+
+  /// What a count found.
+  final int? counted;
+  final DateTime effectiveAt;
+  final DateTime receivedAt;
+  final String recordedBy;
+  final bool clockVerified;
+  final String? deviceId;
+  final String? changeId;
+
+  /// Whether it is a movement of [teamId]'s line of [itemId] in [bagId] (none: the team's stock).
+  bool isOn(String teamId, String? bagId, String itemId) =>
+      this.teamId == teamId.toLowerCase() && this.bagId == bagId?.toLowerCase() && this.itemId == itemId.toLowerCase();
+}
+
+/// A stock alert (stock_alerts): its line, its kind (negative or below_minimum), and the movements
+/// that opened and closed it.
+class FakeStockAlert {
+  FakeStockAlert({
+    required this.id,
+    required this.teamId,
+    required this.bagId,
+    required this.itemId,
+    required this.kind,
+    required this.openedAt,
+    required this.openedByMovement,
+    required this.openedBy,
+  });
+  final String id;
+  final String teamId;
+  final String? bagId;
+  final String itemId;
+  final String kind;
+  final DateTime openedAt;
+  final String openedByMovement;
+  final String openedBy;
+  DateTime? closedAt;
+  String? closedByMovement;
+
+  /// Whether it is an alert of [teamId]'s line of [itemId] in [bagId] (none: the team's stock).
+  bool isOn(String teamId, String? bagId, String itemId) =>
+      this.teamId == teamId.toLowerCase() && this.bagId == bagId?.toLowerCase() && this.itemId == itemId.toLowerCase();
+}
+
 class FakeNotice {
   FakeNotice(
     this.id,
@@ -4827,8 +5473,8 @@ class FakeNotice {
   /// D104, VS-6); null for any other.
   final String? noteId;
 
-  /// The patient a `flag_change_not_applied` notice is about (user_notices.patient_id, design 6.2);
-  /// null for any other.
+  /// The patient a `flag_change_not_applied` or `order_not_applied` notice is about
+  /// (user_notices.patient_id, phase 5 design 6.2, phase 6 design 6.1); null for any other.
   final String? patientId;
   final DateTime createdAt;
   DateTime? readAt;
