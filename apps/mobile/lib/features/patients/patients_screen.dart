@@ -569,32 +569,36 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                 // header's own: its floating label and its focus ring stand above its box, and pinned at
                 // the list's top edge they would be cut off. Below it the header keeps only the room its
                 // ring needs and the list gives the rest of the gap, so pinned it hides no more of the
-                // list than it must.
+                // list than it must. Tab meets it before the results: the rows it pins over are laid
+                // out above it, where reading order alone would put them first (review V-R2).
                 PinnedHeaderSliver(
-                  child: ColoredBox(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, FieldSpace.s1),
-                      child: PhiField(
-                        name: 'search',
-                        label: 'Search by name, street name or what they look like',
-                        controller: _query,
-                        focusNode: _focus,
-                        textInputAction: TextInputAction.search,
-                        prefixIcon: const Icon(LucideIcons.search),
-                        onChanged: _typed,
-                        onSubmitted: (_) => unawaited(_search()),
-                        suffix: _query.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                icon: const Icon(LucideIcons.x),
-                                onPressed: () {
-                                  _query.clear();
-                                  _typed('');
-                                  _focus.requestFocus();
-                                },
-                              ),
+                  child: FocusTraversalOrder(
+                    order: const NumericFocusOrder(0),
+                    child: ColoredBox(
+                      color: Theme.of(context).scaffoldBackgroundColor,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, FieldSpace.s1),
+                        child: PhiField(
+                          name: 'search',
+                          label: 'Search by name, street name or what they look like',
+                          controller: _query,
+                          focusNode: _focus,
+                          textInputAction: TextInputAction.search,
+                          prefixIcon: const Icon(LucideIcons.search),
+                          onChanged: _typed,
+                          onSubmitted: (_) => unawaited(_search()),
+                          suffix: _query.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  icon: const Icon(LucideIcons.x),
+                                  onPressed: () {
+                                    _query.clear();
+                                    _typed('');
+                                    _focus.requestFocus();
+                                  },
+                                ),
+                        ),
                       ),
                     ),
                   ),
