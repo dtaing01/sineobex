@@ -1,0 +1,176 @@
+{
+  "note": "Hand-written (phase 6 design 5.5; BM-95, CO-18). The banners at the top of a chart, and who reads a patient alert. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/alerts/banners.ts (read by services/api/test/chart-banners.test.ts) and apps/mobile/lib/alerts/banners.dart (read by apps/mobile/test/alerts/banners_test.dart). Each function is called with a case's input as its one argument. chartBanners reads alerts and lab orders the reader may already see: each alert {id, kind, status, recordedAt}, each lab order {orderedAt, voided}, and `now`, an instant (ISO 8601, UTC). It answers, in this order: each active safety alert, each active clinical alert, one New test result banner when a lab order not voided was recorded less than 7 days (168 hours) before now, or after it, and each active other alert; within a kind the alert recorded last comes first, and of two recorded at the same instant the lower ID. A banner is {key, tone}, and an alert's also its alertId: key safety with tone danger, clinical with warning, new_test_result with info, other with neutral. The words of an alert's banner are its own text, which the screens read by alertId; New test result's are fixed. patientAlertShown: an alert not marked sensitive is shown to whoever reads the chart (patients.view, checked before it); one marked sensitive only to its author or to a reader with the sensitive projection (patients.view_sensitive with the problem list's keys, PL-23). IDs are made up.",
+  "answeredBy": {
+    "chartBanners": ["services/api/src/alerts/banners.ts", "apps/mobile/lib/alerts/banners.dart"],
+    "patientAlertShown": ["services/api/src/alerts/banners.ts", "apps/mobile/lib/alerts/banners.dart"]
+  },
+  "cases": {
+    "chartBanners": [
+      {
+        "name": "a chart with nothing to say has no banner",
+        "input": {"alerts": [], "labOrders": [], "now": "2025-01-10T12:00:00Z"},
+        "expected": []
+      },
+      {
+        "name": "an active safety alert",
+        "input": {
+          "alerts": [{"id": "00000000-0000-4000-8000-0000000001a1", "kind": "safety", "status": "active", "recordedAt": "2025-01-06T09:00:00Z"}],
+          "labOrders": [],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [{"key": "safety", "tone": "danger", "alertId": "00000000-0000-4000-8000-0000000001a1"}]
+      },
+      {
+        "name": "an ended alert has no banner",
+        "input": {
+          "alerts": [{"id": "00000000-0000-4000-8000-0000000001a1", "kind": "safety", "status": "ended", "recordedAt": "2025-01-06T09:00:00Z"}],
+          "labOrders": [],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": []
+      },
+      {
+        "name": "safety, then clinical, then a new test result, then other",
+        "input": {
+          "alerts": [
+            {"id": "00000000-0000-4000-8000-0000000001a1", "kind": "other", "status": "active", "recordedAt": "2025-01-09T09:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a2", "kind": "clinical", "status": "active", "recordedAt": "2025-01-08T09:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a3", "kind": "safety", "status": "active", "recordedAt": "2025-01-02T09:00:00Z"}
+          ],
+          "labOrders": [{"orderedAt": "2025-01-09T15:00:00Z", "voided": false}],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [
+          {"key": "safety", "tone": "danger", "alertId": "00000000-0000-4000-8000-0000000001a3"},
+          {"key": "clinical", "tone": "warning", "alertId": "00000000-0000-4000-8000-0000000001a2"},
+          {"key": "new_test_result", "tone": "info"},
+          {"key": "other", "tone": "neutral", "alertId": "00000000-0000-4000-8000-0000000001a1"}
+        ]
+      },
+      {
+        "name": "of two safety alerts, the one recorded last comes first",
+        "input": {
+          "alerts": [
+            {"id": "00000000-0000-4000-8000-0000000001a1", "kind": "safety", "status": "active", "recordedAt": "2025-01-03T09:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a2", "kind": "safety", "status": "active", "recordedAt": "2025-01-08T09:00:00Z"}
+          ],
+          "labOrders": [],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [
+          {"key": "safety", "tone": "danger", "alertId": "00000000-0000-4000-8000-0000000001a2"},
+          {"key": "safety", "tone": "danger", "alertId": "00000000-0000-4000-8000-0000000001a1"}
+        ]
+      },
+      {
+        "name": "of two alerts recorded at the same instant, the lower ID comes first",
+        "input": {
+          "alerts": [
+            {"id": "00000000-0000-4000-8000-0000000001a9", "kind": "clinical", "status": "active", "recordedAt": "2025-01-08T09:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a4", "kind": "clinical", "status": "active", "recordedAt": "2025-01-08T09:00:00.000Z"}
+          ],
+          "labOrders": [],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [
+          {"key": "clinical", "tone": "warning", "alertId": "00000000-0000-4000-8000-0000000001a4"},
+          {"key": "clinical", "tone": "warning", "alertId": "00000000-0000-4000-8000-0000000001a9"}
+        ]
+      },
+      {
+        "name": "ended alerts among active ones are left out",
+        "input": {
+          "alerts": [
+            {"id": "00000000-0000-4000-8000-0000000001a1", "kind": "clinical", "status": "ended", "recordedAt": "2025-01-09T09:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a2", "kind": "other", "status": "active", "recordedAt": "2025-01-08T09:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a3", "kind": "other", "status": "ended", "recordedAt": "2025-01-09T10:00:00Z"}
+          ],
+          "labOrders": [],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [{"key": "other", "tone": "neutral", "alertId": "00000000-0000-4000-8000-0000000001a2"}]
+      },
+      {
+        "name": "a result recorded 6 days and 23 hours ago is new",
+        "input": {"alerts": [], "labOrders": [{"orderedAt": "2025-01-03T13:00:00Z", "voided": false}], "now": "2025-01-10T12:00:00Z"},
+        "expected": [{"key": "new_test_result", "tone": "info"}]
+      },
+      {
+        "name": "a result recorded 7 days ago is no longer new",
+        "input": {"alerts": [], "labOrders": [{"orderedAt": "2025-01-03T12:00:00Z", "voided": false}], "now": "2025-01-10T12:00:00Z"},
+        "expected": []
+      },
+      {
+        "name": "a voided result has no banner",
+        "input": {"alerts": [], "labOrders": [{"orderedAt": "2025-01-09T12:00:00Z", "voided": true}], "now": "2025-01-10T12:00:00Z"},
+        "expected": []
+      },
+      {
+        "name": "two new results make one banner",
+        "input": {
+          "alerts": [],
+          "labOrders": [
+            {"orderedAt": "2025-01-09T12:00:00Z", "voided": false},
+            {"orderedAt": "2025-01-08T12:00:00Z", "voided": true},
+            {"orderedAt": "2025-01-07T12:00:00Z", "voided": false}
+          ],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [{"key": "new_test_result", "tone": "info"}]
+      },
+      {
+        "name": "a result dated after now, by a phone whose clock ran ahead, is new",
+        "input": {"alerts": [], "labOrders": [{"orderedAt": "2025-01-10T12:05:00Z", "voided": false}], "now": "2025-01-10T12:00:00Z"},
+        "expected": [{"key": "new_test_result", "tone": "info"}]
+      },
+      {
+        "name": "a new result comes after the clinical alerts and before the other ones",
+        "input": {
+          "alerts": [
+            {"id": "00000000-0000-4000-8000-0000000001a2", "kind": "other", "status": "active", "recordedAt": "2025-01-09T09:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a1", "kind": "other", "status": "active", "recordedAt": "2025-01-09T10:00:00Z"}
+          ],
+          "labOrders": [{"orderedAt": "2025-01-10T11:00:00Z", "voided": false}],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [
+          {"key": "new_test_result", "tone": "info"},
+          {"key": "other", "tone": "neutral", "alertId": "00000000-0000-4000-8000-0000000001a1"},
+          {"key": "other", "tone": "neutral", "alertId": "00000000-0000-4000-8000-0000000001a2"}
+        ]
+      }
+    ],
+    "patientAlertShown": [
+      {
+        "name": "an alert not marked sensitive is shown to any reader of the chart",
+        "input": {"isAuthor": false, "sensitiveProjection": false, "sensitive": false},
+        "expected": true
+      },
+      {
+        "name": "a sensitive alert is shown with the sensitive projection",
+        "input": {"isAuthor": false, "sensitiveProjection": true, "sensitive": true},
+        "expected": true
+      },
+      {
+        "name": "a sensitive alert is shown to its author without the sensitive projection",
+        "input": {"isAuthor": true, "sensitiveProjection": false, "sensitive": true},
+        "expected": true
+      },
+      {
+        "name": "a sensitive alert is absent for anyone else",
+        "input": {"isAuthor": false, "sensitiveProjection": false, "sensitive": true},
+        "expected": false
+      },
+      {
+        "name": "its author reads an alert not marked sensitive",
+        "input": {"isAuthor": true, "sensitiveProjection": false, "sensitive": false},
+        "expected": true
+      },
+      {
+        "name": "its author with the sensitive projection reads a sensitive alert",
+        "input": {"isAuthor": true, "sensitiveProjection": true, "sensitive": true},
+        "expected": true
+      }
+    ]
+  }
+}
