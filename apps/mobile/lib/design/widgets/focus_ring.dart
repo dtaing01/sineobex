@@ -635,7 +635,8 @@ bool _drawnIn(RenderObject? box, RenderAbstractViewport list) {
 
 /// Where the focused control lay after a frame: in which scroll view, scrolled how far, where in that
 /// scroll view's content, the scroll view how wide, the control how big, and whether it showed whole,
-/// with its ring's room ([_roomOf]): whether [_show] would leave the scroll view where it is.
+/// with its ring's room ([_roomOf]): whether [_show] would leave the scroll view where it is, and if
+/// not, which way it would scroll it (1 on into the content, -1 back).
 typedef _Place = ({
   FocusNode node,
   Element focused,
@@ -646,6 +647,7 @@ typedef _Place = ({
   double width,
   Size size,
   bool whole,
+  double way,
 });
 
 /// Where [node]'s control lies in the scroll view down the screen round it, or null for none to keep
@@ -666,6 +668,11 @@ _Place? _placeOf(FocusNode? node) {
       trailingEdgeOffset: list.getOffsetToReveal(box, 1, rect: room),
       currentOffset: position.pixels,
     );
+    // How far [_show] would scroll the list to show it so, as far as the list goes: at an end of what the
+    // list holds, nothing more to scroll, it is as whole as it can be shown.
+    final shift = to == null
+        ? 0.0
+        : clampDouble(to.offset, position.minScrollExtent, position.maxScrollExtent) - position.pixels;
     return (
       node: node,
       focused: focused,
@@ -680,10 +687,8 @@ _Place? _placeOf(FocusNode? node) {
       lead: list.getOffsetToReveal(box, 0, rect: Offset.zero & box.size).offset,
       width: view.size.width,
       size: box.size,
-      // At an end of what the list holds, nothing more to scroll: as whole as it can be shown.
-      whole:
-          to == null ||
-          _at(clampDouble(to.offset, position.minScrollExtent, position.maxScrollExtent), position.pixels),
+      whole: _at(shift, 0),
+      way: _at(shift, 0) ? 0 : shift.sign,
     );
   }
   return null;
@@ -764,8 +769,11 @@ class _RenderRing extends RenderBox {
   bool _watching = false;
   int _misses = 0;
 
-  /// Where the focused control lay at the last look ([_keep]).
+  /// Where the focused control lay at the last look ([_keep]), or where the last bring-back left it.
   _Place? _place;
+
+  /// Which way the bring-backs of a run go ([_Place.way]): 0 for no run.
+  double _way = 0;
 
   @override
   void attach(PipelineOwner owner) {
@@ -841,38 +849,52 @@ class _RenderRing extends RenderBox {
 
   /// A line said above the control the keyboard is on (a refusal said above the button pressed)
   /// pushes it down its list, out of sight, with nothing to scroll it back (verification of
-  /// w2fix-r3, R1). Shown whole at one look and not at the next, still focused, in a list that has
-  /// not scrolled, is not scrolling and is as wide, at the same size, its own place in the list's
-  /// content moved: what lies above it grew or shrank, and the control is shown again as Tab shows
-  /// one ([_show]), at the start of the next frame ([_bringBack]). Its place in the content, not the
-  /// list's on the screen: the line can grow a sheet to its full height in the same frame, which
-  /// moves the list up the screen too (verification of w2fix-r4, V4-1). Not while the list is
-  /// scrolling: a drag, held or moving (a scroll bar's thumb, two fingers on a trackpad), a fling or
-  /// an animation is someone's scroll, which a jump would end, and the place kept is then the one cut
-  /// off, so nothing is brought back once it ends either (verification of w2fix-r4, V4-2). Nothing
-  /// else is undone: a scroll (a person's, or a list's own correction of its place), a new focus
-  /// (Tab shows its own; a touch, autofocus or the app moving it scroll to nothing), a list moving or
-  /// changing height whole (a page's transition, the keyboard opening), the content laid out afresh
-  /// at a new width (the phone turning), a control that grew or shrank itself (a text field keeps its
-  /// caret in sight itself).
+  /// w2fix-r3, R1). The rule:
+  ///
+  /// A control the keyboard is on is brought back in sight, as Tab shows one ([_show]), when all of
+  /// these hold between the last look that found it whole and this one: it kept the focus; it is in
+  /// the same scroll view, and that view has not scrolled (same pixels), is not scrolling (no drag,
+  /// held or moving; no fling; no animation) (verification of w2fix-r4, V4-2), is the same width;
+  /// the control is the same size; its own place in the view's content moved (verification of
+  /// w2fix-r4, V4-1). The bring-back happens at the start of the next frame, after this frame's other
+  /// callbacks ([_bringBack]). There it is dropped if the keyboard was put down, the control lost the
+  /// focus or left the tree, the ring left the tree, or the scroll view scrolled or began to scroll
+  /// (verification of w2fix-r4, V4-3). After a bring-back, the place kept is where it left the
+  /// control: whole. A later look that finds it pushed the same way again brings it back again. A
+  /// control pushed back the other way is not chased: the run ends. A look that finds it whole, or a
+  /// new focus, also ends the run (verification of w2fix-r4, V4-4).
+  ///
+  /// Its place in the content, not the view's on the screen: the line can grow a sheet to its full
+  /// height in the same frame, which moves the view up the screen too. Not while the view scrolls: a
+  /// drag held still (a scroll bar's thumb, two fingers on a trackpad) is someone's scroll, which a
+  /// jump would end, and the place kept is then the one cut off, so nothing is brought back once it
+  /// ends either. At the next frame's start: a scroll the app starts in this frame's callbacks (the
+  /// note form glides a section's header into view as it opens) comes first. Run after run: a section
+  /// above can grow in over several frames, and each frame's push is brought back; a place that never
+  /// settles is chased one way at most. Nothing else is undone: a scroll (a person's, or a view's own
+  /// correction of its place), a new focus (Tab shows its own; a touch, autofocus or the app moving it
+  /// scroll to nothing), a view moving or changing height whole (a page's transition, the keyboard
+  /// opening), the content laid out afresh at a new width (the phone turning), a control that grew or
+  /// shrank itself (a text field keeps its caret in sight itself).
   void _keep() {
     final before = _place;
     final now = _place = _placeOf(FocusManager.instance.primaryFocus);
+    // A run goes on only through a look that brings the control back again.
+    final way = _way;
+    _way = 0;
     if (before == null || now == null || !before.whole || now.whole) return;
     if (now.node != before.node || now.list != before.list) return;
     if (!_still(now.position, before.pixels)) return;
     if (!_at(now.width, before.width)) return;
     if (!_at(now.size.width, before.size.width) || !_at(now.size.height, before.size.height)) return;
     if (!now.lead.isFinite || _at(now.lead, before.lead)) return;
+    // Pushed back the other way after a bring-back: not chased.
+    if (way != 0 && now.way != way) return;
     SchedulerBinding.instance.scheduleFrameCallback((_) => _bringBack(now));
   }
 
-  /// Brings [place]'s control back in sight for [_keep], at the start of the frame after the look
-  /// that found it pushed out: after that frame's other callbacks, so a scroll the app starts in them
-  /// comes first (the note form glides a section's header into view as it opens, which a jump would
-  /// cut short: verification of w2fix-r4, V4-3). Dropped if by then the keyboard was put down, the
-  /// control lost the focus or left the tree, the ring left the tree, or the list scrolled or began
-  /// to scroll. The frame it runs in is the one it asks for; nothing else is asked.
+  /// [_keep]'s bring-back of [place]'s control, at the start of the frame after the look that asked
+  /// for it. The frame it runs in is the one it asks for; nothing else is asked.
   void _bringBack(_Place place) {
     if (!attached || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
     if (!place.focused.mounted || FocusManager.instance.primaryFocus != place.node) return;
@@ -882,6 +904,12 @@ class _RenderRing extends RenderBox {
     final misses = _misses;
     _show(place.focused);
     _misses = misses;
+    // The place kept is where it left the control, whole: a look that finds it pushed the same way again
+    // (a section above still growing in) brings it back again.
+    if (_placeOf(place.node) case final kept? when kept.whole) {
+      _place = kept;
+      _way = place.way;
+    }
   }
 
   /// The ring round the focused control as it is now, or null for none.

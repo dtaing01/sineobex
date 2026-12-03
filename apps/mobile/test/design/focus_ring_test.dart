@@ -938,6 +938,82 @@ void main() {
       expect(tester.getRect(find.text('Demo: a line said above, 2')).bottom, lessThan(edge.top));
     });
 
+    // What lies above the control can change again in the frame that brings it back, or go on changing
+    // frame after frame: each frame's push is brought back, the same way (verification of w2fix-r4, V4-4).
+    for (final (first, second) in [(1, 2), (3, 6)]) {
+      testWidgets('$first then $second lines going in above the focused button, the second in the frame that '
+          'brings it back, bring it back twice', (tester) async {
+        final lines = ValueNotifier(0);
+        final scroll = ScrollController();
+        addTearDown(lines.dispose);
+        addTearDown(scroll.dispose);
+        await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+        final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+        await tabTo(tester, row);
+        final tabbed = scroll.offset;
+        lines.value = first;
+        await tester.pump();
+        lines.value = second;
+        await tester.pump();
+        await tester.pumpAndSettle();
+        final line = tester.getSize(find.byKey(const ValueKey('line 0'))).height;
+        expect(focusWithin(row), isTrue, reason: focused());
+        expect(scroll.offset, closeTo(tabbed + second * line, 0.5), reason: 'scrolled on as far as both pushed it');
+        expectRinged(tester, 'row 15, after the second change');
+      });
+    }
+
+    testWidgets('a section growing in above the focused button over 300 ms is followed frame by frame', (tester) async {
+      final open = ValueNotifier(false);
+      final scroll = ScrollController();
+      addTearDown(open.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: [
+              for (var i = 0; i < 30; i++) ...[
+                if (i == 15)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: open,
+                    builder: (context, shown, _) => AnimatedSize(
+                      duration: const Duration(milliseconds: 300),
+                      child: SizedBox(height: shown ? 240 : 0, width: double.infinity),
+                    ),
+                  ),
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+                  child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final tabbed = scroll.offset;
+      final foot = tester.getRect(find.byType(Viewport)).bottom;
+      open.value = true;
+      final offsets = [tabbed];
+      for (var frame = 0; frame < 24; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        offsets.add(scroll.offset);
+        // A frame's growth (13 px) out of sight at most: each is brought back at the next frame's start.
+        expect(tester.getRect(row).bottom, lessThan(foot + 16), reason: 'frame $frame: $offsets');
+      }
+      await tester.pumpAndSettle();
+      for (var i = 1; i < offsets.length; i++) {
+        expect(offsets[i], greaterThanOrEqualTo(offsets[i - 1]), reason: 'one way, frame $i: $offsets');
+      }
+      expect(scroll.offset, closeTo(tabbed + 240, 0.5), reason: 'scrolled on as far as the section grew');
+      expectRinged(tester, 'row 15, the section open');
+    });
+
     testWidgets('lines going in above the focused button in a dialog’s own scroll view bring it back too', (
       tester,
     ) async {
