@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { changedFixedFields, FIXED_FIELDS, presetWriteEffect, reorderRanks } from '../src/index.ts';
+import {
+  changedFixedFields,
+  FIXED_FIELDS,
+  presetWriteEffect,
+  reorderRanks,
+  RISING_FIELDS,
+} from '../src/index.ts';
 import type { PresetWriteInput } from '../src/index.ts';
 
 // What each act on a preset does and refuses (phase 5 design 5.1, 5.3), and what is fixed at
@@ -42,6 +48,11 @@ import type { PresetWriteInput } from '../src/index.ts';
 //
 //   /** Each kind's fields fixed at creation, in the order changedFixedFields reports them. */
 //   export const FIXED_FIELDS: { readonly [K in PresetKind]: readonly string[] };
+//   /**
+//    * Each kind's fields that may be raised but never lowered, with their levels from the lowest up
+//    * (phase 6 design 4.3): changedFixedFields reports one, after the fixed fields, when lowered.
+//    */
+//   export const RISING_FIELDS: { readonly [K in PresetKind]?: Readonly<Record<string, readonly string[]>> };
 //   export function changedFixedFields(kind: PresetKind, before: PresetBody, after: PresetBody): string[];
 
 interface Case {
@@ -74,6 +85,7 @@ describe('the rules of a preset’s acts', () => {
     expect(typeof reorderRanks).toBe('function');
     expect(typeof changedFixedFields).toBe('function');
     expect(FIXED_FIELDS).toBeDefined();
+    expect(RISING_FIELDS).toBeDefined();
   });
 
   it('has cases for each of the three functions and for nothing else, one name each', () => {
@@ -110,7 +122,7 @@ describe('the rules of a preset’s acts', () => {
     ]);
   });
 
-  it('fixes the fields of 4.4 and no others', () => {
+  it('fixes the fields of 4.4, lets an item’s sensitivity only rise (phase 6 design 4.3), and no others', () => {
     expect(FIXED_FIELDS).toEqual({
       order_category: ['behaviour'],
       item: ['unit', 'result.type'],
@@ -121,6 +133,7 @@ describe('the rules of a preset’s acts', () => {
       bag: [],
       settings: [],
     });
+    expect(RISING_FIELDS).toEqual({ item: { sensitivity: ['none', 'sensitive', 'treatment'] } });
     const kinds = new Set(vectors.cases.changedFixedFields.map((c) => c.input.kind));
     expect(kinds.size).toBe(8);
   });

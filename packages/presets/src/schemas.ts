@@ -10,7 +10,10 @@
  * Every length is counted in code points, as zod and the database's length() count it. Every object
  * is strict, so a key a later phase adds is refused by a server that does not know it yet; the phone
  * ignores such a key, so an older phone still reads a body a later phase grew. A field a later
- * phase adds joins its body optional, with a default, so an older body reads as a newer one does.
+ * phase adds joins its body optional, and one left out means its default wherever it is read (the
+ * rules here, the phone's parser), so an older body reads as a newer one does. Its default is not
+ * filled in: the platform's bodies and every body stored before the field joined are stored without
+ * it, and bodies are compared as stored, so one filled in on a write would read as a change.
  *
  * Pure, and in the API's edge bundle: nothing here may import a package but zod and the forms index
  * (test/import-path.test.ts).
@@ -88,6 +91,13 @@ const LabResult = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('number'), unit: text(1, 20) }),
 ]);
 
+/**
+ * How an item's orders are read, from the lowest level up (phase 6 design 4.3, 5.1): as any order,
+ * as a sensitive note is, or as a treatment record section is. Raised, never lowered (rules.ts).
+ */
+export const ITEM_SENSITIVITIES = ['none', 'sensitive', 'treatment'] as const;
+export type ItemSensitivity = (typeof ITEM_SENSITIVITIES)[number];
+
 const Item = z.strictObject({
   name: Name,
   categoryId: Id,
@@ -97,6 +107,11 @@ const Item = z.strictObject({
   captureLot: z.boolean(),
   // Null when the item records none. Never left out, so every body says which.
   result: LabResult.nullable(),
+  // What the allergy check matches besides the item's name, each a word or a run of words (phase 6
+  // design 5.4); left out, none. Kept as typed: the check normalizes both sides when it compares them.
+  allergenTerms: z.array(text(2, 60)).max(20).optional(),
+  // Left out, none: the lowest.
+  sensitivity: z.enum(ITEM_SENSITIVITIES).optional(),
 });
 
 const Bundle = z.strictObject({
@@ -230,6 +245,9 @@ const Settings = z.strictObject({
   // PLAN-OPEN (BM-76): when is a problem due a status check? When it is New or Ongoing and was not
   // checked within the team's window: 7 to 365 days, the platform's 90 (problem-check.ts).
   problemCheckDays: z.int().min(7).max(365),
+  // How many days a location may go uncounted before it is due a recount (phase 6 design 5.2). Null,
+  // or left out, asks for none; 0 is no number of days, so it is refused rather than read as off.
+  recountDays: z.int().min(7).max(365).nullable().optional(),
 });
 
 /** One schema per kind. The phone skips a kind it does not know; the server has no schema for one. */

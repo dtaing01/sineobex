@@ -103,7 +103,7 @@ void main() {
     final encoded = jsonEncode(cases, toEncodable: (number) => '$number');
     expect(
       {'revision': presetsReaderRevision, 'cases': sha256.convert(utf8.encode(encoded)).toString()},
-      {'revision': 1, 'cases': '09bb4744fe3da9ef0ebf1b0c7b8c2e68aa633cf9102517ce20561415e4fce3c4'},
+      {'revision': 1, 'cases': '5e9e9d67f1372797e230b2119d75a6470d8b13b9214ef87b76b54071faa7ed02'},
       reason:
           'preset-bodies.json’s cases changed. If parsePreset now reads a body it refused before in a '
           'way presetsReader’s codes do not show (a bound widened, a when test or a result type added), '
@@ -123,6 +123,7 @@ void main() {
         [for (final c in FlagColor.values) c.code],
         [for (final b in CategoryBehaviour.values) b.name],
         [for (final t in FlagTier.values) t.name],
+        [for (final s in ItemSensitivity.values) s.name],
       ],
     );
   });
@@ -229,6 +230,45 @@ void main() {
       expect((number! as NumberResult).unit, 'mg/dL');
     });
 
+    test('an item’s allergy words and sensitivity, left out or given', () {
+      Map<String, Object?> item(Map<String, Object?> extra) => {
+        'name': 'Demo: Doxy',
+        'categoryId': category,
+        'unit': 'tablet',
+        'medical': true,
+        'captureLot': false,
+        'result': null,
+        ...extra,
+      };
+      // Left out, as every body written before phase 6 is: none and the lowest, and written back left
+      // out, as the server stores it.
+      final plain = parsePreset('item', item({}))! as ItemBody;
+      expect(plain.allergenTerms, isEmpty);
+      expect(plain.sensitivity, ItemSensitivity.none);
+      expect(plain.toJson(), item({}));
+      for (final level in ItemSensitivity.values) {
+        final marked =
+            parsePreset(
+                  'item',
+                  item({
+                    'allergenTerms': ['tetracycline', 'Demo: doxy'],
+                    'sensitivity': level.name,
+                  }),
+                )!
+                as ItemBody;
+        expect(
+          [marked.allergenTerms, marked.sensitivity],
+          [
+            ['tetracycline', 'Demo: doxy'],
+            level,
+          ],
+        );
+      }
+      // Given as their defaults, they are written back as given.
+      final given = item({'allergenTerms': <Object?>[], 'sensitivity': 'none'});
+      expect(parsePreset('item', given)!.toJson(), given);
+    });
+
     test('a bundle with its lines, its prompt left out', () {
       final body =
           parsePreset('bundle', {
@@ -330,6 +370,22 @@ void main() {
               as SettingsBody;
       expect([settings.name, settings.bagMinimumsOn, settings.problemCheckDays], ['Team settings', true, 30]);
       expect(settings.newBagMinimums.single.min, 1);
+      // Recounts are off unless a window is set, whether the body leaves it out or says null; a body
+      // that leaves it out is written back without it, as the server stores it.
+      expect([settings.recountDays, settings.holdsRecountDays], [null, false]);
+      expect(settings.toJson().containsKey('recountDays'), isFalse);
+      SettingsBody recounting(Object? days) =>
+          parsePreset('settings', {
+                'name': 'Team settings',
+                'bagMinimumsOn': false,
+                'newBagMinimums': <Object?>[],
+                'problemCheckDays': 90,
+                'recountDays': days,
+              })!
+              as SettingsBody;
+      expect(recounting(30).recountDays, isA<int>().having((d) => d, 'recountDays', 30));
+      expect([recounting(null).recountDays, recounting(null).holdsRecountDays], [null, true]);
+      expect(recounting(null).toJson(), containsPair('recountDays', null));
     });
   });
 }

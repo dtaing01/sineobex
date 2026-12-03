@@ -1,5 +1,5 @@
 {
-  "note": "Hand-written (phase 5 design 4.4, 5.3; D128, D132). The body of each of the eight preset kinds. TypeScript: BODY_SCHEMAS[kind] in packages/presets/src/schemas.ts (zod); the reader is packages/presets/test/schemas.test.ts. Dart: parsePreset(kind, json) in apps/mobile/lib/presets/models.dart, whose test (apps/mobile/test/presets/models_test.dart) reads every case: it refuses what the schemas refuse, at the same field, so a body a later server widened is skipped by an older phone, never misread, and that phone's copy is pulled whole again once its app reads it (presetsReader). A valid body parses to itself, with `filled` added where it leaves a field out that has a default: a bundle's prompt and a flag's criteria default to the empty string, which means none. An invalid body fails its schema, and each issue's path (its parts joined by dots, an array index as its number, '' for the body itself) lies at or under one of `paths`, each of which has an issue at or under it: the field at fault, whatever union branch or refinement reports it. Every object is strict: a key the schema does not name is refused on the server, as an unrecognized key at the path of the object that holds it (`unknownFields`, one case for each object a body can hold: `at` and `key`), and ignored by the phone, which reads such a body as `known` (with `filled`), so an older phone reads a body a later phase grew. A kind the phone does not know (`unknownKinds`: phase 10 adds billing_code_map) is skipped by its parser and has no schema here. The rules: every text is trimmed (one that starts or ends with white space is refused, never trimmed for you), and its length is counted in Unicode code points, as the API's other schemas (zod) and the database's length() count it, and as the phone's text boxes cut it. name: 1 to 80. An id is a UUID as the API's Uuid takes it. order_category: behaviour supply, medication or lab; sort a whole number from 0 to 1,000,000. item: categoryId; unit 1 to 20; medical and captureLot true or false; result null (no result), {type: choice, options: 2 to 12 texts of 1 to 40, no two the same ignoring case (the later one is refused)} or {type: number, unit: 1 to 20}. bundle: medical true or false (the Medical or Non-Medical tag); prompt 0 to 300; lines 1 to 40 of {itemId, qty 1 to 99, core true or false}, no item twice (the later line's itemId is refused). flag: tier primary or secondary; criteria 0 to 500; color one of the keys of `colors`, each with the plain name a pill shows before the flag's own (\"Red · High\"); rank a whole number from 0 to 1,000,000; sensitive true or false. field_supply_map: noteTypeKey a note type key (^[a-z][a-z0-9_]{1,60}$); path and when both there or both left out, the one that is missing refused (left out, the map fires once for every note of the type); a path is 2 to 4 parts joined by dots, each ^[a-z][a-zA-Z0-9_]{0,60}$, written without an entry part; when is exactly one of {equals: an option code (^[a-z][a-z0-9_]{0,40}$), a number or true}, {includes: an option code} or {answered: true}; lines 1 to 10 of {itemId, qty: a whole number from 1 to 99, or {fromPath: a path}}, an item allowed twice. condition_supply_map: codes 1 to 20 ICD-10-CM codes in the shape of 0010_problems.sql (^[A-Z][0-9][0-9A-Z](\\.[0-9A-Z]{1,4})?$), exact codes only; lines 1 to 10 of {itemId, qtyPerPatient 1 to 99}. bag: minimums 0 to 200 of {itemId, min 1 to 999}, no item twice. settings: name exactly 'Team settings'; bagMinimumsOn true or false; newBagMinimums as a bag's minimums; problemCheckDays a whole number from 7 to 365. Ids are made up; no body here is checked against a team's presets or a note type, which validatePreset does (preset-validate.json). Some cases are written so the two readers decode them each their own way and must answer alike: a whole number written with a fraction or an exponent (3.0, 1e2, 1E6, -0.0), which Dart's jsonDecode reads as a double; a number too big for a double (1e400), which both read as Infinity and refuse; texts beside what JavaScript's trim takes off (not U+0085, which Dart's does; a lone surrogate counts as one code point); ids as zod's uuid() takes them (versions 1 to 8, variants 8 to b, either case, the nil and max ids); null as a value, never a field left out; and choice options told apart as JavaScript's toLowerCase folds them. So the numbers stay as they are written here: a tool that rewrites this file must keep them.",
+  "note": "Hand-written (phase 5 design 4.4, 5.3; D128, D132). The body of each of the eight preset kinds. TypeScript: BODY_SCHEMAS[kind] in packages/presets/src/schemas.ts (zod); the reader is packages/presets/test/schemas.test.ts. Dart: parsePreset(kind, json) in apps/mobile/lib/presets/models.dart, whose test (apps/mobile/test/presets/models_test.dart) reads every case: it refuses what the schemas refuse, at the same field, so a body a later server widened is skipped by an older phone, never misread, and that phone's copy is pulled whole again once its app reads it (presetsReader). A valid body parses to itself, with `filled` added where it leaves a field out that has a default: a bundle's prompt and a flag's criteria default to the empty string, which means none. The three fields phase 6 added (its design 4.3) are optional, and nothing is filled in for them, since the platform's bodies and every body stored before them leave them out and bodies are compared as stored: an item's allergenTerms left out means none, its sensitivity left out the lowest, none, and the settings' recountDays left out means off, as null does. So a body written before them reads as one written since. An invalid body fails its schema, and each issue's path (its parts joined by dots, an array index as its number, '' for the body itself) lies at or under one of `paths`, each of which has an issue at or under it: the field at fault, whatever union branch or refinement reports it. Every object is strict: a key the schema does not name is refused on the server, as an unrecognized key at the path of the object that holds it (`unknownFields`, one case for each object a body can hold: `at` and `key`), and ignored by the phone, which reads such a body as `known` (with `filled`), so an older phone reads a body a later phase grew. A kind the phone does not know (`unknownKinds`: phase 10 adds billing_code_map) is skipped by its parser and has no schema here. The rules: every text is trimmed (one that starts or ends with white space is refused, never trimmed for you), and its length is counted in Unicode code points, as the API's other schemas (zod) and the database's length() count it, and as the phone's text boxes cut it. name: 1 to 80. An id is a UUID as the API's Uuid takes it. order_category: behaviour supply, medication or lab; sort a whole number from 0 to 1,000,000. item: categoryId; unit 1 to 20; medical and captureLot true or false; result null (no result), {type: choice, options: 2 to 12 texts of 1 to 40, no two the same ignoring case (the later one is refused)} or {type: number, unit: 1 to 20}; allergenTerms 0 to 20 texts of 2 to 60, the words the allergy check matches besides the item's name (a text of several words is one run of them; the same text twice is kept); sensitivity none, sensitive or treatment, how the item's orders are read. bundle: medical true or false (the Medical or Non-Medical tag); prompt 0 to 300; lines 1 to 40 of {itemId, qty 1 to 99, core true or false}, no item twice (the later line's itemId is refused). flag: tier primary or secondary; criteria 0 to 500; color one of the keys of `colors`, each with the plain name a pill shows before the flag's own (\"Red · High\"); rank a whole number from 0 to 1,000,000; sensitive true or false. field_supply_map: noteTypeKey a note type key (^[a-z][a-z0-9_]{1,60}$); path and when both there or both left out, the one that is missing refused (left out, the map fires once for every note of the type); a path is 2 to 4 parts joined by dots, each ^[a-z][a-zA-Z0-9_]{0,60}$, written without an entry part; when is exactly one of {equals: an option code (^[a-z][a-z0-9_]{0,40}$), a number or true}, {includes: an option code} or {answered: true}; lines 1 to 10 of {itemId, qty: a whole number from 1 to 99, or {fromPath: a path}}, an item allowed twice. condition_supply_map: codes 1 to 20 ICD-10-CM codes in the shape of 0010_problems.sql (^[A-Z][0-9][0-9A-Z](\\.[0-9A-Z]{1,4})?$), exact codes only; lines 1 to 10 of {itemId, qtyPerPatient 1 to 99}. bag: minimums 0 to 200 of {itemId, min 1 to 999}, no item twice. settings: name exactly 'Team settings'; bagMinimumsOn true or false; newBagMinimums as a bag's minimums; problemCheckDays a whole number from 7 to 365; recountDays null (off) or a whole number from 7 to 365, the days a location may go uncounted before it is due a recount (0 is not off). Ids are made up; no body here is checked against a team's presets or a note type, which validatePreset does (preset-validate.json). Some cases are written so the two readers decode them each their own way and must answer alike: a whole number written with a fraction or an exponent (3.0, 1e2, 1E6, -0.0), which Dart's jsonDecode reads as a double; a number too big for a double (1e400), which both read as Infinity and refuse; texts beside what JavaScript's trim takes off (not U+0085, which Dart's does; a lone surrogate counts as one code point); ids as zod's uuid() takes them (versions 1 to 8, variants 8 to b, either case, the nil and max ids); null as a value, never a field left out; and choice options told apart as JavaScript's toLowerCase folds them. So the numbers stay as they are written here: a tool that rewrites this file must keep them.",
   "kinds": ["order_category", "item", "bundle", "flag", "field_supply_map", "condition_supply_map", "bag", "settings"],
   "colors": [{"color": "red", "name": "Red"}, {"color": "orange", "name": "Orange"}, {"color": "yellow", "name": "Yellow"}, {"color": "green", "name": "Green"}, {"color": "teal", "name": "Teal"}, {"color": "blue", "name": "Blue"}, {"color": "purple", "name": "Purple"}, {"color": "grey", "name": "Grey"}],
   "valid": [
@@ -77,6 +77,31 @@
       "name": "result options that differ only past their first letters",
       "kind": "item",
       "body": {"name": "Demo: Strep test", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "test", "medical": true, "captureLot": false, "result": {"type": "choice", "options": ["Positive", "Positive, faint"]}}
+    },
+    {
+      "name": "an item with allergy words, its sensitivity left out",
+      "kind": "item",
+      "body": {"name": "Demo: Doxycycline 100 mg", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "tablet", "medical": true, "captureLot": false, "result": null, "allergenTerms": ["tetracycline", "Demo: doxy"]}
+    },
+    {
+      "name": "an item marked sensitive, its allergy words left out",
+      "kind": "item",
+      "body": {"name": "Demo: Pregnancy test", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "test", "medical": true, "captureLot": false, "result": {"type": "choice", "options": ["Positive", "Negative"]}, "sensitivity": "sensitive"}
+    },
+    {
+      "name": "an item marked treatment, with no allergy words",
+      "kind": "item",
+      "body": {"name": "Demo: Treatment tablet", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "tablet", "medical": true, "captureLot": true, "result": null, "allergenTerms": [], "sensitivity": "treatment"}
+    },
+    {
+      "name": "twenty allergy words, the shortest of 2 characters and the longest of 60",
+      "kind": "item",
+      "body": {"name": "Demo: Many words", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": ["Fe", "Demo: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "w03", "w04", "w05", "w06", "w07", "w08", "w09", "w10", "w11", "w12", "w13", "w14", "w15", "w16", "w17", "w18", "w19", "w20"], "sensitivity": "none"}
+    },
+    {
+      "name": "an allergy word of several words, and one word twice",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": ["sulfa drugs", "latex", "latex"], "sensitivity": "none"}
     },
     {
       "name": "a bundle with a prompt, a core line and an optional one",
@@ -276,6 +301,21 @@
       "body": {"name": "Team settings", "bagMinimumsOn": true, "newBagMinimums": [{"itemId": "00000000-0000-4000-8000-0000000a0001", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0002", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0003", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0004", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0005", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0006", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0007", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0008", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0009", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a000a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a000b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a000c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a000d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a000e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a000f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0010", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0011", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0012", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0013", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0014", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0015", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0016", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0017", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0018", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0019", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a001a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a001b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a001c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a001d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a001e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a001f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0020", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0021", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0022", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0023", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0024", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0025", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0026", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0027", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0028", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0029", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a002a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a002b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a002c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a002d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a002e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a002f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0030", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0031", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0032", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0033", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0034", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0035", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0036", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0037", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0038", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0039", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a003a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a003b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a003c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a003d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a003e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a003f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0040", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0041", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0042", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0043", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0044", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0045", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0046", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0047", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0048", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0049", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a004a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a004b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a004c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a004d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a004e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a004f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0050", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0051", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0052", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0053", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0054", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0055", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0056", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0057", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0058", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0059", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a005a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a005b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a005c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a005d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a005e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a005f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0060", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0061", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0062", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0063", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0064", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0065", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0066", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0067", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0068", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0069", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a006a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a006b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a006c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a006d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a006e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a006f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0070", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0071", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0072", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0073", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0074", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0075", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0076", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0077", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0078", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0079", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a007a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a007b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a007c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a007d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a007e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a007f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0080", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0081", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0082", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0083", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0084", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0085", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0086", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0087", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0088", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0089", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a008a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a008b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a008c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a008d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a008e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a008f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0090", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0091", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0092", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0093", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0094", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0095", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0096", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0097", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0098", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a0099", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a009a", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a009b", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a009c", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a009d", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a009e", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a009f", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a0", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a1", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a2", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a3", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a4", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a5", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a6", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a7", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a8", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00a9", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00aa", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00ab", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00ac", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00ad", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00ae", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00af", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b0", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b1", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b2", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b3", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b4", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b5", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b6", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b7", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b8", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00b9", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00ba", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00bb", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00bc", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00bd", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00be", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00bf", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c0", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c1", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c2", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c3", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c4", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c5", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c6", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c7", "min": 2}, {"itemId": "00000000-0000-4000-8000-0000000a00c8", "min": 2}], "problemCheckDays": 365}
     },
     {
+      "name": "recounts due after 7 days, the shortest window",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": true, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": 7}
+    },
+    {
+      "name": "recounts due after 365 days, the longest window",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": 365}
+    },
+    {
+      "name": "recounts off, written as null",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": null}
+    },
+    {
       "name": "a name ending in U+0085, which is no white space to JavaScript",
       "kind": "order_category",
       "body": {"name": "Demo: A\u0085", "behaviour": "supply", "sort": 0}
@@ -334,6 +374,11 @@
       "name": "a window of 3.65e2",
       "kind": "settings",
       "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 3.65e2}
+    },
+    {
+      "name": "a recount window of 3.0e1",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": 3.0e1}
     },
     {
       "name": "a quantity of 99.0",
@@ -589,6 +634,78 @@
       "kind": "item",
       "body": {"name": "Demo: Gauze", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": {"type": "number", "unit": "uuuuuuuuuuuuuuuuuuuuu"}},
       "paths": ["result.unit"]
+    },
+    {
+      "name": "an allergy word of one character",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": ["Demo: latex", "D"]},
+      "paths": ["allergenTerms.1"]
+    },
+    {
+      "name": "an empty allergy word",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": [""]},
+      "paths": ["allergenTerms.0"]
+    },
+    {
+      "name": "an allergy word of 61 characters",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": ["Demo: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]},
+      "paths": ["allergenTerms.0"]
+    },
+    {
+      "name": "an allergy word with a space after it",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": ["Demo: latex "]},
+      "paths": ["allergenTerms.0"]
+    },
+    {
+      "name": "an allergy word that is a number",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": ["Demo: latex", 12]},
+      "paths": ["allergenTerms.1"]
+    },
+    {
+      "name": "twenty-one allergy words",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": ["w01", "w02", "w03", "w04", "w05", "w06", "w07", "w08", "w09", "w10", "w11", "w12", "w13", "w14", "w15", "w16", "w17", "w18", "w19", "w20", "w21"]},
+      "paths": ["allergenTerms"]
+    },
+    {
+      "name": "allergy words written as one text",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": "Demo: latex"},
+      "paths": ["allergenTerms"]
+    },
+    {
+      "name": "allergy words of null: none is an empty list",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": null},
+      "paths": ["allergenTerms"]
+    },
+    {
+      "name": "a sensitivity that is none of the three",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "sensitivity": "secret"},
+      "paths": ["sensitivity"]
+    },
+    {
+      "name": "a sensitivity in capitals",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "sensitivity": "Sensitive"},
+      "paths": ["sensitivity"]
+    },
+    {
+      "name": "a sensitivity written as true, as a flag’s sensitive is",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "sensitivity": true},
+      "paths": ["sensitivity"]
+    },
+    {
+      "name": "a sensitivity of null: none is a level of its own",
+      "kind": "item",
+      "body": {"name": "Demo: Gloves", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "sensitivity": null},
+      "paths": ["sensitivity"]
     },
     {
       "name": "a bundle with no lines",
@@ -979,6 +1096,42 @@
       "kind": "settings",
       "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": "90"},
       "paths": ["problemCheckDays"]
+    },
+    {
+      "name": "a recount window of 6 days",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": 6},
+      "paths": ["recountDays"]
+    },
+    {
+      "name": "a recount window of 366 days",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": 366},
+      "paths": ["recountDays"]
+    },
+    {
+      "name": "a recount window of 0: off is null",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": 0},
+      "paths": ["recountDays"]
+    },
+    {
+      "name": "a recount window written as false: off is null",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": false},
+      "paths": ["recountDays"]
+    },
+    {
+      "name": "a recount window that is not whole",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": 30.5},
+      "paths": ["recountDays"]
+    },
+    {
+      "name": "a recount window written as text",
+      "kind": "settings",
+      "body": {"name": "Team settings", "bagMinimumsOn": false, "newBagMinimums": [], "problemCheckDays": 90, "recountDays": "30"},
+      "paths": ["recountDays"]
     },
     {
       "name": "no switch for bag minimums",
