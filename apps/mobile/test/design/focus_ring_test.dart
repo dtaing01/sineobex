@@ -209,6 +209,58 @@ Widget linesAbove(ValueListenable<int> lines, {int at = 15, int rows = 30, Scrol
       ),
     );
 
+/// The Patients tab's shape: a status at the top of a list, a header 120 px tall that pins to the list's
+/// top as it scrolls, and 30 keyed rows below, 8 px apart. [said] holds how many lines the status says
+/// below its first, [grown] how much taller the header is; the header holds a button when [button]
+/// (verification of w2fix-r5, F2 and L3).
+Widget statusOverHeader({
+  required ScrollController scroll,
+  required ValueListenable<int> said,
+  ValueListenable<double>? grown,
+  bool button = false,
+}) => ListenableBuilder(
+  listenable: Listenable.merge([said, grown]),
+  builder: (context, _) => CustomScrollView(
+    controller: scroll,
+    slivers: [
+      SliverToBoxAdapter(
+        child: Column(
+          children: [
+            const SizedBox(height: 40, child: Text('Demo: a status line')),
+            for (var k = 0; k < said.value; k++) Text('Demo: a status said above, $k', key: ValueKey('said $k')),
+          ],
+        ),
+      ),
+      PinnedHeaderSliver(
+        child: Material(
+          key: const ValueKey('header'),
+          child: SizedBox(
+            height: 120 + (grown?.value ?? 0),
+            child: Center(
+              child: button
+                  ? OutlinedButton(onPressed: () {}, child: const Text('Demo: in the header'))
+                  : const Text('Demo: a pinned header'),
+            ),
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.all(FieldSpace.s4),
+        sliver: SliverList.list(
+          children: [
+            for (var i = 0; i < 30; i++)
+              Padding(
+                key: ValueKey('row $i'),
+                padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+                child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+              ),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
+
 /// [linesAbove]'s list, row 15 opening a route over it: a screen's button that opens a dialog or a
 /// page, and says the answer above that button as it closes (verification of w2fix-r4, question 1).
 /// Rows 14 and 15 take [row14] and [row15] for their focus; while [gone] holds true, row 15 is out
@@ -1614,6 +1666,129 @@ void main() {
       expect(tester.getRect(find.byKey(const ValueKey('header'))), header, reason: 'the header stays pinned');
       expectRinged(tester, 'row 15, the lines above it taken away');
       expect(drawnRing(tester)!.outerRect.top, closeTo(header.bottom, 0.5), reason: 'scrolled back as far as its ring');
+    });
+
+    // Flutter gives a control a pinned header holds no place in the content by its top (it is pinned
+    // there), but lines said above the header push it down while the header isn't pinned (verification of
+    // w2fix-r5, F2).
+    testWidgets('lines said above a pinned header not pinned yet bring the button it holds back in sight, ringed', (
+      tester,
+    ) async {
+      final said = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(said.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: statusOverHeader(scroll: scroll, said: said, button: true),
+        ),
+      );
+      final button = find.widgetWithText(OutlinedButton, 'Demo: in the header', skipOffstage: false);
+      final list = tester.getRect(find.byType(Viewport));
+      await tabTo(tester, button);
+      expect(scroll.offset, 0);
+      // Thirty lines push the header, and the button in it, past the screen's foot.
+      said.value = 30;
+      await tester.pumpAndSettle();
+      expect(focusWithin(button), isTrue, reason: focused());
+      expectRinged(tester, 'the header’s button, thirty lines said above the header');
+      expect(drawnRing(tester)!.outerRect.bottom, closeTo(list.bottom, 0.5), reason: 'scrolled as far as its ring');
+      expect(tester.getRect(find.byKey(const ValueKey('header'))).top, greaterThan(list.top), reason: 'not pinned');
+    });
+
+    testWidgets('lines said above a pinned header, pinned, leave the button it holds where it is', (tester) async {
+      final said = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(said.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: statusOverHeader(scroll: scroll, said: said, button: true),
+        ),
+      );
+      final button = find.widgetWithText(OutlinedButton, 'Demo: in the header', skipOffstage: false);
+      // The list scrolled 400 px, the header pinned over it; the button focused by code, which scrolls
+      // nothing, with the keyboard in use.
+      scroll.jumpTo(400);
+      await tester.pumpAndSettle();
+      Focus.of(tester.element(find.text('Demo: in the header'))).requestFocus();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      final at = tester.getRect(button);
+      // Three lines, less than the list is scrolled past the header's place: it stays pinned.
+      said.value = 3;
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 400);
+      expect(tester.getRect(button), at);
+      expectRinged(tester, 'the pinned header’s button, three lines said above the header');
+    });
+
+    testWidgets('the keyboard opening over a pinned header not pinned yet scrolls nothing of the ring’s', (
+      tester,
+    ) async {
+      final said = ValueNotifier(15);
+      final scroll = ScrollController();
+      addTearDown(said.dispose);
+      addTearDown(scroll.dispose);
+      addTearDown(tester.view.resetViewInsets);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: statusOverHeader(scroll: scroll, said: said, button: true),
+        ),
+      );
+      final button = find.widgetWithText(OutlinedButton, 'Demo: in the header', skipOffstage: false);
+      await tabTo(tester, button);
+      expect(scroll.offset, 0);
+      expectRinged(tester, 'the header’s button, near the foot');
+      // A keyboard a third of the screen tall: the list is shorter, and the button lies below what it shows.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      await tester.pumpAndSettle();
+      expect(focusWithin(button), isTrue, reason: focused());
+      expect(scroll.offset, 0);
+      expect(tester.getRect(button).top, greaterThan(tester.getRect(find.byType(Viewport)).bottom));
+    });
+
+    // A limit (verification of w2fix-r5, L3): a row's place in the content is Flutter's, which takes the
+    // pinned headers above it off, so a header that grows while pinned moves the row down the screen and
+    // leaves its place as it was, as the view moving would.
+    testWidgets('limit: a pinned header that grows pushes the row the keyboard is on past the foot, unseen', (
+      tester,
+    ) async {
+      final said = ValueNotifier(0);
+      final grown = ValueNotifier(0.0);
+      final scroll = ScrollController();
+      addTearDown(said.dispose);
+      addTearDown(grown.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: statusOverHeader(scroll: scroll, said: said, grown: grown),
+        ),
+      );
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      final list = tester.getRect(find.byType(Viewport));
+      await tabTo(tester, row);
+      // Row 15 56 px above the list's foot, the header pinned over the list's top.
+      scroll.jumpTo(scroll.offset + tester.getRect(row).bottom - (list.bottom - 56));
+      await tester.pumpAndSettle();
+      final offset = scroll.offset;
+      final before = tester.getRect(row);
+      expect(tester.getRect(find.byKey(const ValueKey('header'))).top, list.top, reason: 'pinned');
+      expectRinged(tester, 'row 15, under the pinned header');
+      grown.value = 80;
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, offset);
+      expect(tester.getRect(row), before.translate(0, 80));
+      expect(tester.getRect(row).bottom, greaterThan(list.bottom), reason: 'past the foot, not brought back');
     });
 
     testWidgets('a wheel that scrolls the focused button out of sight is not undone', (tester) async {

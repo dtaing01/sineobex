@@ -813,6 +813,43 @@ typedef _Place = ({
   double way,
 });
 
+/// How far into [list]'s content [box]'s leading edge lies: what a line said above it moves, and what
+/// moves or resizes the scroll view itself doesn't (a sheet growing to hold that line, the keyboard
+/// opening, a page's transition). Flutter's offset for it by its leading edge, which leaves out the
+/// scroll view's own size, taken for its own edge: its room cut to what shows would take that size in.
+///
+/// Flutter gives a control a pinned header holds no such offset (infinity: wherever the list is
+/// scrolled, the header shows it at that edge), though what goes in above the header pushes it down
+/// while the header isn't pinned. For such a control, where its header starts in the content
+/// ([SliverConstraints.precedingScrollExtent]) and its place in the header, found as Flutter finds
+/// a place in a sliver (verification of w2fix-r5, F2): not less the pinned headers above it, as
+/// Flutter's offset is, but [_keep] only compares a control's lead with its own. In a list that runs up
+/// the screen, such a control keeps Flutter's infinity, and is left alone.
+double _leadOf(RenderBox box, RenderAbstractViewport list) {
+  final lead = list.getOffsetToReveal(box, 0, rect: Offset.zero & box.size).offset;
+  if (lead.isFinite || list is! RenderViewportBase || list.axisDirection != AxisDirection.down) return lead;
+  // Up to the sliver the list holds: the outermost box on the way, and how far into that sliver it lies.
+  RenderObject child = box;
+  var pivot = box;
+  var within = 0.0;
+  while (child.parent != list) {
+    final parent = child.parent;
+    if (parent == null) return lead;
+    if (child is RenderBox) pivot = child;
+    if (parent is! RenderSliver) {
+      within = 0;
+    } else if (parent.childScrollOffset(child) case final offset?) {
+      within += offset;
+    } else {
+      return lead;
+    }
+    child = parent;
+  }
+  if (child is! RenderSliver || child.constraints.growthDirection != GrowthDirection.forward) return lead;
+  final inPivot = MatrixUtils.transformRect(box.getTransformTo(pivot), Offset.zero & box.size);
+  return child.constraints.precedingScrollExtent + within + inPivot.top;
+}
+
 /// Where [node]'s control lies in the scroll view down the screen round it, or null for none to keep
 /// in sight: a page, a place Tab never stops at, a control in no scroll view.
 _Place? _placeOf(FocusNode? node) {
@@ -846,12 +883,7 @@ _Place? _placeOf(FocusNode? node) {
       list: list,
       position: position,
       pixels: position.pixels,
-      // How far into the content its leading edge lies: what a line said above it moves, and what moves or
-      // resizes the scroll view itself doesn't (a sheet growing to hold that line, the keyboard opening, a
-      // page's transition). Flutter's offset for it by its leading edge, which leaves out the scroll
-      // view's own size, taken for its own edge: its room cut to what shows would take that size in.
-      // Infinite for a control a pinned header holds, which nothing above it pushes.
-      lead: list.getOffsetToReveal(box, 0, rect: Offset.zero & box.size).offset,
+      lead: _leadOf(box, list),
       width: view.size.width,
       size: box.size,
       whole: _at(shift, 0),
@@ -1037,8 +1069,8 @@ class _RenderRing extends RenderBox {
   /// back when a route above closed (verification of w2fix-r4, question 1: [_lastLook]); it is in the
   /// same scroll view, and that view has not scrolled (same pixels), is not scrolling (no drag, held
   /// or moving; no fling; no animation) (verification of w2fix-r4, V4-2), is the same width;
-  /// the control is the same size; its own place in the view's content moved (verification of
-  /// w2fix-r4, V4-1). The bring-back happens at the start of the next frame, after this frame's other
+  /// the control is the same size; its own place in the view's content moved ([_leadOf]; verification
+  /// of w2fix-r4, V4-1). The bring-back happens at the start of the next frame, after this frame's other
   /// callbacks ([_bringBack]). There it is dropped if the keyboard was put down, the control lost the
   /// focus or left the tree, the ring left the tree, or the scroll view scrolled or began to scroll
   /// (verification of w2fix-r4, V4-3). After a bring-back, the place kept is where it left the
