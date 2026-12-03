@@ -9,7 +9,13 @@ import {
 } from '../src/patients/id-links.ts';
 import { RULES } from '../src/sync/entities/index.ts';
 import { AuditAppend, CREATE_SCHEMAS, valueParents } from '../src/sync/entities/values.ts';
-import { NOTE_LIFE_ENTITIES, REFERRAL_ENTITIES, type AnyRecordEntityName } from '../src/sync/schemas.ts';
+import {
+  NOTE_LIFE_ENTITIES,
+  ORDER_ENTITIES,
+  PATIENT_ALERT_ENTITIES,
+  REFERRAL_ENTITIES,
+  type AnyRecordEntityName,
+} from '../src/sync/schemas.ts';
 
 // The vectors the API shares with the phone (packages/contract/test-vectors): sync values (phase 3
 // design 2.1, 2.8; phase 4 lifecycle 4.6 to 4.8) and ID link tokens (10.1). The phone's tests read
@@ -46,8 +52,14 @@ const problemOf = (c: ValueCase, value: unknown) =>
     : (rulesOf(c).valueProblem?.(c.op as 'create' | 'set', c.field, value, sync.today) ?? null);
 
 describe('sync-values.json', () => {
-  it('covers every patient-side entity and phase 4’s records, valid and invalid, and the 50-patient audit limit', () => {
-    for (const e of [...Object.keys(CREATE_SCHEMAS), ...NOTE_LIFE_ENTITIES, ...REFERRAL_ENTITIES]) {
+  it('covers every patient-side entity, phase 4’s and phase 6’s records, valid and invalid, and the 50-patient audit limit', () => {
+    for (const e of [
+      ...Object.keys(CREATE_SCHEMAS),
+      ...NOTE_LIFE_ENTITIES,
+      ...REFERRAL_ENTITIES,
+      ...ORDER_ENTITIES,
+      ...PATIENT_ALERT_ENTITIES,
+    ]) {
       expect(sync.valid.some((c) => c.entity === e)).toBe(true);
       expect(sync.invalid.some((c) => c.entity === e)).toBe(true);
     }
