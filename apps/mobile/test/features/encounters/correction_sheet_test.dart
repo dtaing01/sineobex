@@ -4,6 +4,7 @@ import 'package:sineobex_field/encounters/encounter_repository.dart' hide Expand
 import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 import 'package:sineobex_field/sync/entities.dart' show entityCorrection;
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tab;
 import 'encounter_kit.dart';
 
 /// The correction sheet (lifecycle 3.6, 9.7; card L5-correction-sheet): the answer's labels and its
@@ -236,5 +237,50 @@ void main() {
       changes,
       unorderedEquals([('data.follow_up.when', 'specific_date'), ('data.follow_up.date', '${fixtureNow.year}-12-01')]),
     );
+  });
+
+  // What an answer's box holds reaches the sheet as the box loses focus; no other focus is taken
+  // (verification of w2fix-r2, question 3).
+  group('saving takes the focus only from a box being typed in', () {
+    final save = find.widgetWithText(FilledButton, 'Save the correction');
+
+    Future<AppHarness> openSheet(WidgetTester tester) async {
+      final h = await signInToChart(tester);
+      final v = await finishedVisit(tester, h);
+      await openVisitScreen(tester, v.visit);
+      await tapOn(tester, find.bySemanticsLabel('Correct Chief concern'));
+      return h;
+    }
+
+    testWidgets('Save pressed while the answer’s box is still being typed in: what it holds is the change', (
+      tester,
+    ) async {
+      final h = await openSheet(tester);
+      await typeIn(tester, reasonBox, 'Demo: the fever was missed');
+      await revealInSheet(tester, concernBox);
+      await tester.enterText(concernBox, 'Demo: cough and a fever');
+      await tester.pump();
+      await tapInSheet(tester, save);
+      expect(find.text('Correction saved'), findsOneWidget);
+      expect(
+        (corrections(h).single['changes']! as List<Object?>).single,
+        containsPair('newValue', 'Demo: cough and a fever'),
+      );
+    });
+
+    testWidgets('Save pressed with nothing in the sheet focused, by touch: it says why, and Tab goes into the sheet', (
+      tester,
+    ) async {
+      await openSheet(tester);
+      final route = FocusScope.of(tester.element(inSheet(find.text('Correct this note'))));
+      expect(FocusManager.instance.primaryFocus, route, reason: 'nothing in the sheet is focused');
+      await tapInSheet(tester, save);
+      await settle(tester);
+      await revealInSheet(tester, find.text('Change an answer first.'));
+      expect(FocusManager.instance.primaryFocus, route, reason: focused());
+      await tab(tester);
+      expect(focusWithin(find.byType(BottomSheet)), isTrue, reason: focused());
+      expectRinged(tester, 'Tab in the sheet');
+    });
   });
 }

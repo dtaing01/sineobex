@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/design/tokens.dart' show FieldTheme;
 import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
@@ -9,6 +10,7 @@ import 'package:sineobex_field/features/forms/note_read_view.dart';
 import 'package:sineobex_field/patients/problems.dart' show Problems;
 import 'package:sineobex_field/sync/local_store.dart' show entityNote;
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tab, tabInto;
 import 'encounter_kit.dart';
 
 /// The note screen (lifecycle 9.5; card L5-note-screen): the frame around a note's form. The header
@@ -406,5 +408,45 @@ void main() {
     await signInToChart(tester);
     await openNote(tester, '0f000000-0000-4000-8000-000000000001');
     expect(find.text('This note isn’t on this phone. Connect to open it.'), findsOneWidget);
+  });
+
+  // What a box being typed in holds is saved as the box loses focus ("Save & Close while typing",
+  // above); no other focus is taken (verification of w2fix-r2, question 3).
+  group('saving what is typed takes the focus only from a box', () {
+    Future<void> socialNote(WidgetTester tester) async {
+      final h = await signInToChart(tester);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      await openNote(tester, await chart(tester, h, visit, 'social_needs'));
+    }
+
+    final continueButton = find.widgetWithText(FilledButton, 'Continue');
+
+    testWidgets('Continue pressed with nothing on the note focused, by touch: the summary opens, and Tab goes '
+        'into it', (tester) async {
+      await socialNote(tester);
+      final route = FocusScope.of(tester.element(find.byType(NoteScreen)));
+      expect(FocusManager.instance.primaryFocus, route, reason: 'nothing on the note is focused');
+      await tapOn(tester, continueButton);
+      expect(find.byType(SummaryScreen), findsOneWidget);
+      await tab(tester);
+      expect(focusWithin(find.byType(SummaryScreen)), isTrue, reason: focused());
+      expectRinged(tester, 'Tab on the summary');
+    });
+
+    testWidgets('Continue pressed from the keyboard keeps the focus: back from the summary, it is on Continue, '
+        'ringed', (tester) async {
+      await socialNote(tester);
+      await tabInto(tester, continueButton);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(SummaryScreen), findsOneWidget);
+      // Back from the keyboard too: the summary's back button.
+      await tabInto(tester, find.byType(BackButton));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(SummaryScreen), findsNothing);
+      expect(focusWithin(continueButton), isTrue, reason: focused());
+      expectRinged(tester, 'Continue');
+    });
   });
 }

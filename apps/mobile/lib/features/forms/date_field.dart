@@ -18,7 +18,6 @@ import 'text_field.dart' show ReadOnlyAnswer, TypingSaver;
 const datePickerYearsBack = 100;
 const datePickerYearsAhead = 10;
 
-/// `YYYY-MM-DD` of [day].
 /// Saves a date still being typed in a [DateField]'s boxes before a button acts on what the field
 /// holds: the boxes save as they are left, so focus leaves them. Focus anywhere else stays where it
 /// is, on the button a keyboard pressed among them, never nowhere (lifecycle 9; review finding
@@ -30,6 +29,19 @@ Future<void> commitTypedDate() async {
   await Future<void>.delayed(Duration.zero);
 }
 
+/// Saves what is still being typed in a box, any box, before a button acts on what the screen
+/// holds: a box saves as it is left, so focus leaves it for the screen it is on. Focus anywhere
+/// else stays where it is: on the button a keyboard pressed, and on the screen itself when nothing
+/// on it was focused (a touch); taken from there, it would rest above every screen, where Tab moves
+/// nothing (verification of w2fix-r2, question 3).
+Future<void> commitTyping() async {
+  final focus = FocusManager.instance.primaryFocus;
+  if (focus?.context?.findAncestorWidgetOfExactType<EditableText>() == null) return;
+  focus!.unfocus();
+  await Future<void>.delayed(Duration.zero);
+}
+
+/// `YYYY-MM-DD` of [day].
 String isoDate(DateTime day) =>
     '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 

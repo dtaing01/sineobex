@@ -73,6 +73,15 @@ Future<void> tabUntil(WidgetTester tester, String words, {int max = 150, bool ba
   fail('Tab never reached "$words"');
 }
 
+/// Presses Tab until the focus is inside a widget [target] finds.
+Future<void> tabInto(WidgetTester tester, Finder target, {int max = 150}) async {
+  for (var i = 0; i < max; i++) {
+    if (focusWithin(target)) return;
+    await tab(tester);
+  }
+  fail('Tab never reached $target');
+}
+
 /// Presses Tab (Shift+Tab when [back]) round the page from where the focus is, until it comes back
 /// to the first stop it reached, or [max] times: each stop, the first again at the end if it came
 /// back.

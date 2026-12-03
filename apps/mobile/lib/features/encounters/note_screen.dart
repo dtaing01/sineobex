@@ -17,6 +17,7 @@ import '../../forms/definition.dart';
 import '../../forms/field_at.dart' show fieldAt;
 import '../../sync/local_store.dart' show ChartingPaused, LocalValidationError, entityEncounter;
 import '../../sync/sync_controller.dart' show SyncController;
+import '../forms/date_field.dart' show commitTyping;
 import '../forms/note_form.dart';
 import '../forms/note_read_view.dart';
 import '../forms/problem_field.dart';
@@ -247,10 +248,7 @@ class _NoteState extends ConsumerState<_Note> {
   };
 
   /// What a box being typed in holds is saved as it loses focus, before the screen goes.
-  Future<void> _flushTyping() async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    await Future<void>.delayed(Duration.zero);
-  }
+  Future<void> _flushTyping() => commitTyping();
 
   /// **Save & Close** (lifecycle 3.2): every answer is saved as it is entered, so nothing more is
   /// saved; the visit's screens go, the patient's chart shows, and a sync is asked for now. The draft

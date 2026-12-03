@@ -13,6 +13,7 @@ import '../../forms/read_model.dart' show ReadEntry, ReadItem, ReadModel, ReadSe
 import '../../sync/canonical_json.dart';
 import '../../sync/entities.dart' show maxCorrectionChanges;
 import '../../sync/local_store.dart' show LocalValidationError;
+import '../forms/date_field.dart' show commitTyping;
 import '../forms/field_host.dart';
 import '../forms/text_field.dart' show limitCodePoints;
 import '../patients/patient_labels.dart' show count;
@@ -167,8 +168,7 @@ class _CorrectionState extends State<_Correction> {
   /// [declined] records a patient's request as declined, the note unchanged (3.6).
   Future<void> _save({required bool declined}) async {
     // What a box being typed in holds reaches the sheet as it loses focus.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await Future<void>.delayed(Duration.zero);
+    await commitTyping();
     if (!mounted) return;
     final changes = _changes();
     if (changes.isEmpty) return setState(() => _problem = changeAnAnswerFirst);

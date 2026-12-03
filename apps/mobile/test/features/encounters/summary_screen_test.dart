@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
@@ -13,6 +14,7 @@ import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 import 'package:sineobex_field/sync/entities.dart'
     show entityAddendum, entityEncounter, entityNote, entityReferral, entitySignoff;
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tab, tabInto;
 import '../../encounters/scripted_api.dart' show userRef, visitJson, visitNoteJson;
 
 import 'encounter_kit.dart';
@@ -513,5 +515,68 @@ void main() {
     await settle(tester);
     expect(find.bySemanticsLabel('Loading the visit'), findsNothing);
     handle.dispose();
+  });
+
+  // What the assessment holds is saved as its box loses focus ("Complete and sign: the assessment
+  // typed", above); no other focus is taken (verification of w2fix-r2, question 3).
+  group('saving what is typed takes the focus only from a box', () {
+    /// The summary of a visit whose note changed under it once it was drawn: Complete says so, and
+    /// the summary stays.
+    Future<void> changedUnder(WidgetTester tester) async {
+      final h = await signInToChart(tester);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      final social = await chart(tester, h, visit, 'social_needs', {
+        'needs.needs': ['food'],
+      });
+      await openSummary(tester, visit);
+      await expectShown(tester, find.text('Current needs: Food'));
+      h.sync.store!.setField(social, 'data.needs.needs', ['housing']);
+      await settle(tester);
+    }
+
+    testWidgets('Complete pressed with nothing on the summary focused, by touch: it says why, and Tab goes into '
+        'the summary', (tester) async {
+      await changedUnder(tester);
+      final route = FocusScope.of(tester.element(find.byType(SummaryScreen)));
+      expect(FocusManager.instance.primaryFocus, route, reason: 'nothing on the summary is focused');
+      await tapOn(tester, button('Complete'));
+      await expectShown(tester, find.text('This note changed. Read it again.'));
+      expect(FocusManager.instance.primaryFocus, route, reason: focused());
+      await tab(tester);
+      expect(focusWithin(find.byType(SummaryScreen)), isTrue, reason: focused());
+      expectRinged(tester, 'Tab on the summary');
+    });
+
+    testWidgets('Save & Close pressed from the keyboard, its question cancelled: the focus is back on it, ringed', (
+      tester,
+    ) async {
+      final h = await signInToChart(tester);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      await chart(tester, h, visit, 'social_needs', {
+        'needs.needs': ['food'],
+      });
+      final r = h.encounters.repository;
+      r.complete((await tester.runAsync<CompletePlan?>(() => r.openComplete(visit)))!);
+      final type = await noteType(tester, h, 'social_needs');
+      final second = (await tester.runAsync(() => r.addNote(visit, type, another: true)))!.noteId;
+      await tester.runAsync(() => r.openNote(second));
+      r.saveAnswer(second, 'needs.needs', ['clothing']);
+      await openSummary(tester, visit);
+      final box = find.byKey(const ValueKey('phi.form.summary_addition'));
+      await reveal(tester, box);
+      await tester.enterText(box, 'Demo: socks given too');
+      await tester.pump(typingPause);
+      final saveAndClose = find.widgetWithText(OutlinedButton, 'Save & Close');
+      await tabInto(tester, saveAndClose);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Leave what you added?'), findsOneWidget);
+      await tabInto(tester, find.widgetWithText(TextButton, 'Cancel'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Leave what you added?'), findsNothing);
+      expect(focusWithin(saveAndClose), isTrue, reason: focused());
+      expectRinged(tester, 'Save & Close');
+    });
   });
 }

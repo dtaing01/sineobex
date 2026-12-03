@@ -17,6 +17,7 @@ import '../../forms/effective.dart' show effectiveAnswers;
 import '../../forms/layout.dart' show layOut;
 import '../../forms/suggestions.dart';
 import '../../sync/local_store.dart' show ChartingPaused;
+import '../forms/date_field.dart' show commitTyping;
 import '../forms/text_field.dart' show NoteTextField, ReadOnlyAnswer;
 import '../../sync/canonical_json.dart' show canonicalJson;
 import '../patients/patient_widgets.dart' show SectionHeading, WideButton, confirm;
@@ -167,10 +168,7 @@ class _SummaryState extends ConsumerState<_Summary> with VisitReading<_Summary> 
     }
   }
 
-  Future<void> _flushTyping() async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    await Future<void>.delayed(Duration.zero);
-  }
+  Future<void> _flushTyping() => commitTyping();
 
   // ---- the buttons ----
 
