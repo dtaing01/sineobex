@@ -1,5 +1,7 @@
 // What the Tab round tests share: what has the focus, whether it shows with its ring, and the pages
 // they walk.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -89,14 +91,27 @@ Future<List<String>> walk(WidgetTester tester, {bool back = false, int max = 150
 
 Rect _global(RenderBox box) => MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
 
-/// What of [box] can show: the screen, less what every list round it scrolls out of view.
+/// What of [box] can show: the screen, less what every list round it scrolls out of view, and less
+/// what a list holds under a header pinned at its top (the Patients tab's search box) unless [box] is
+/// in that header.
 Rect _visibleAround(WidgetTester tester, RenderObject box) {
   var visible = Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
-  for (RenderObject? at = box; at != null;) {
-    final viewport = RenderAbstractViewport.maybeOf(at);
-    if (viewport == null) break;
-    visible = visible.intersect(_global(viewport as RenderBox));
-    at = (viewport as RenderObject).parent;
+  var child = box;
+  for (var at = box.parent; at != null; child = at, at = at.parent) {
+    if (at is! RenderViewportBase) continue;
+    visible = visible.intersect(_global(at));
+    if (at.axis != Axis.vertical) continue;
+    for (var sliver = at.firstChild; sliver != null && sliver != child; sliver = at.childAfter(sliver)) {
+      final geometry = sliver.geometry;
+      if (geometry == null || geometry.maxScrollObstructionExtent <= 0) continue;
+      final header = MatrixUtils.transformRect(
+        sliver.getTransformTo(null),
+        Offset.zero & Size(sliver.constraints.crossAxisExtent, geometry.paintExtent),
+      );
+      if (header.bottom > visible.top) {
+        visible = Rect.fromLTRB(visible.left, math.min(header.bottom, visible.bottom), visible.right, visible.bottom);
+      }
+    }
   }
   return visible;
 }
@@ -139,6 +154,30 @@ void expectRinged(WidgetTester tester, String what) {
     expect(ring, isNotNull, reason: '$what: ${focused()} is ringed');
     expect(_holds(visible, ring!.outerRect), isTrue, reason: '$what: its ring at ${ring.outerRect} shows whole');
   }
+}
+
+/// The focused control, taller than what its list shows (a Patients row at 200% text), shows its
+/// top part: its top at the top of what shows, below a pinned header, with the ring's top edge, and
+/// [words], its first line.
+void expectTopRinged(WidgetTester tester, String what, Finder words) {
+  final box = (FocusManager.instance.primaryFocus!.context! as Element).renderObject! as RenderBox;
+  final rect = _global(box);
+  final visible = _visibleAround(tester, box);
+  expect(
+    rect.height,
+    greaterThan(visible.height),
+    reason: '$what: ${focused()} is taller than the $visible that shows',
+  );
+  final ring = drawnRing(tester);
+  expect(ring, isNotNull, reason: '$what: ${focused()} is ringed');
+  expect(
+    ring!.outerRect.top,
+    closeTo(visible.top, 0.5),
+    reason: '$what: ${focused()} at $rect, its ring’s top edge at the top of the $visible that shows',
+  );
+  expect(rect.top, greaterThan(visible.top), reason: '$what: its top shows');
+  final line = tester.getRect(words);
+  expect(_holds(visible, line), isTrue, reason: '$what: its words at $line show within $visible');
 }
 
 /// Whether the focus is inside a widget [finder] finds.

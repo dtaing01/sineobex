@@ -538,7 +538,10 @@ class _ScrollStops extends ScrollBehavior {
 /// on screen with its ring's room round it, whichever way it lies off its list. Flutter's own scroll
 /// leaves it flush with the list's end, where the list cuts the ring off, and Shift+Tab's never
 /// scrolls on to a control below the list's end, which is then focused out of sight (review B, SB-1
-/// and SB-3).
+/// and SB-3). A control taller than its list shows, less what a pinned header covers, shows its top
+/// part whichever way the key went: Flutter's own scroll lines it up by its bottom when it lies above,
+/// which leaves its top and first line under the header (a Patients row at 200% text, under the
+/// search box; verification of w2fix-r2, question 1).
 void _reveal(
   FocusNode node, {
   ScrollPositionAlignmentPolicy? alignmentPolicy,
@@ -563,11 +566,23 @@ void _reveal(
   // A text field's ring goes round its bordered box.
   if (_fieldOf(focused)?.box case final field?) box = field;
   if (box is! RenderBox || !box.attached || !box.hasSize) return;
-  box.showOnScreen(
-    rect: (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width),
-    duration: duration ?? Duration.zero,
-    curve: curve ?? Curves.ease,
-  );
+  var room = (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width);
+  if (_listAround(box) case final list?) {
+    // Flutter's place for it by its top less its place by its bottom is what the list shows, less a
+    // pinned header, less its height: below none, it is taller than that, and only its top part, as
+    // tall as what shows, is shown.
+    final spare = list.getOffsetToReveal(box, 0, rect: room).offset - list.getOffsetToReveal(box, 1, rect: room).offset;
+    if (spare.isFinite && spare < 0) room = Rect.fromLTWH(room.left, room.top, room.width, room.height + spare);
+  }
+  box.showOnScreen(rect: room, duration: duration ?? Duration.zero, curve: curve ?? Curves.ease);
+}
+
+/// The nearest list down the screen that [box] scrolls in.
+RenderViewportBase? _listAround(RenderObject box) {
+  for (var at = box.parent; at != null; at = at.parent) {
+    if (at is RenderViewportBase && at.axis == Axis.vertical) return at;
+  }
+  return null;
 }
 
 /// The screen's size, and what covers its edges (the keyboard, the system's bars).

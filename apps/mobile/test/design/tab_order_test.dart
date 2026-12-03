@@ -3,7 +3,9 @@
 // its lists have built: each scroll view's controls one unit in the page's reading order, the
 // Patients tab's search box before its results, a page's last button after every control above it.
 // A Tab between two stops in no list goes at once and builds no list, and every press is taken, in
-// turn, however fast they come (verification of w2fix-r2, F2).
+// turn, however fast they come (verification of w2fix-r2, F2). Tab into a grid comes in among what it
+// shows (F1), and a row taller than what its list shows shows its top, whichever way Tab came
+// (question 1).
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -492,6 +494,70 @@ void main() {
         expect(cellFocused(), back ? into! + 1 : into! - 1, reason: 'on from the cell $from came to');
         expectRinged(tester, 'the cell on from it');
       }
+    });
+  });
+
+  group('a row taller than what its list shows below the pinned search box shows its top, both ways (question 1)', () {
+    for (final run in [runs.first, runs[3], runs[4]]) {
+      final tall = run == runs[3];
+      testWidgets('the Patients tab’s results: Tab down to the twelfth row and Shift+Tab back up, each row '
+          '${tall ? 'its top and name' : 'whole'} below the search box, ringed (${runName(run)})', (tester) async {
+        final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+        await findPeople(tester, h);
+        await tabUntil(tester, 'Born');
+        void shows(String what, int person) {
+          expect(focused(), contains('Demo Person $person'), reason: what);
+          if (tall) {
+            expectTopRinged(tester, what, find.text('Demo Person $person'));
+          } else {
+            expectRinged(tester, what);
+          }
+        }
+
+        for (var person = 10; person <= 21; person++) {
+          await tab(tester);
+          shows('Tab to Demo Person $person', person);
+        }
+        for (var person = 20; person >= 10; person--) {
+          await tab(tester, back: true);
+          shows('Shift+Tab to Demo Person $person', person);
+        }
+      });
+    }
+
+    // The checks above count what the list holds under the search box as not shown: a row there, its
+    // top and its ring's top edge hidden, fails them (verification of w2fix-r2, question 1).
+    testWidgets('a row the pinned search box covers the top of does not pass as shown', (tester) async {
+      final h = await signIn(tester);
+      await findPeople(tester, h);
+      // A key first, for the ring; then the list scrolled by hand, and the focus put on a row by code,
+      // which scrolls nothing.
+      await tabUntil(tester, 'Born');
+      final list = tester
+          .state<ScrollableState>(
+            find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first,
+          )
+          .position;
+      // Far enough for the search box to be pinned at the list's top, then a row's top 20 px under it.
+      list.jumpTo(list.pixels + 200);
+      await tester.pumpAndSettle();
+      final box = tester.getRect(
+        find.descendant(of: find.byType(PinnedHeaderSliver), matching: find.byType(ColoredBox)).first,
+      );
+      final name = find.text('Demo Person 11', skipOffstage: false);
+      final row = find.ancestor(of: name, matching: find.byType(PatientRow, skipOffstage: false));
+      list.jumpTo(list.pixels + tester.getRect(row).top - box.bottom + 20);
+      await tester.pumpAndSettle();
+      Focus.of(tester.element(name)).requestFocus();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.descendant(of: find.byType(PinnedHeaderSliver), matching: find.byType(ColoredBox)).first),
+        box,
+        reason: 'the box stays pinned',
+      );
+      expect(tester.getRect(row).top, closeTo(box.bottom - 20, 0.5), reason: 'the row’s top lies under the box');
+      expect(drawnRing(tester), isNotNull, reason: 'the row is ringed where it shows');
+      expect(() => expectRinged(tester, 'the row'), throwsA(isA<TestFailure>()));
     });
   });
 
