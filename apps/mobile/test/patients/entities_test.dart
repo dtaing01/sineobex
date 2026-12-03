@@ -41,7 +41,7 @@ void main() {
       for (final e in recordEntities)
         if (rulesFor(e)!.patientSide && e != 'patient_flag_change') e,
     ];
-    expect(patientSide, hasLength(11));
+    expect(patientSide, hasLength(13));
     for (final entity in patientSide) {
       expect(cases('valid').any((c) => c['entity'] == entity), isTrue, reason: entity);
       expect(cases('invalid').any((c) => c['entity'] == entity), isTrue, reason: entity);
@@ -100,6 +100,9 @@ void main() {
       entityAddendum: true,
       entityCorrection: true,
       entityReferral: false,
+      // An order follows its visit; an alert is dated as an allergy is (phase 6 design 6.1, 6.2).
+      entityOrder: true,
+      entityPatientAlert: false,
     });
   });
 
@@ -122,6 +125,11 @@ void main() {
     expect(key(entityEncounter, 'set', 'kind'), 'encounters.chart');
     expect(key(entityReferral, 'create'), 'referrals.create');
     expect(key(entityReferral, 'set', 'enteredInError'), 'referrals.create');
+    // Phase 6 (design 6.1, 6.2): an order and its void, an alert and its end.
+    expect(key(entityOrder, 'create'), 'encounters.chart');
+    expect(key(entityOrder, 'set', 'voided'), 'encounters.chart');
+    expect(key(entityPatientAlert, 'create'), 'encounters.chart');
+    expect(key(entityPatientAlert, 'set', 'ended'), 'encounters.chart');
   });
 
   test('categories group the unsynced summary', () {
@@ -134,6 +142,9 @@ void main() {
       expect(categoryOf(entity), 'notes', reason: entity);
     }
     expect(categoryOf(entityReferral), 'patients');
+    // Phase 6 (design 6.1, 6.2): the items given at a visit have a category of their own.
+    expect(categoryOf(entityOrder), 'inventory');
+    expect(categoryOf(entityPatientAlert), 'patients');
   });
 
   test('field classes follow the design (2.4)', () {
@@ -154,6 +165,8 @@ void main() {
     for (final entity in [entitySignoff, entityAddendum, entityCorrection]) {
       expect(rulesFor(entity)!.settable('status'), isFalse, reason: entity);
     }
+    expect(rulesFor(entityOrder)!.fieldClass('voided'), FieldClass.setOnce);
+    expect(rulesFor(entityPatientAlert)!.fieldClass('ended'), FieldClass.setOnce);
   });
 
   group('the encounter (lifecycle 4.3)', () {
@@ -523,6 +536,273 @@ void main() {
         expect(
           [for (final n in store.notices()) (n.kind, n.patientId, n.recordId, n.noteId)],
           [('flag_change_not_applied', patient, change, null)],
+        );
+      });
+    });
+  });
+
+  // Phase 6 (design 4.3, 4.4, 6.1, 6.2): services/api/src/sync/entities/order.ts, patient-alert.ts and
+  // values.ts hold the server's side; sync-orders.test.ts and sync-patient-alerts.test.ts the same
+  // rules through a push.
+  group('the order and the patient alert (phase 6 design 6.1, 6.2)', () {
+    const patient = '5eed0000-0000-4000-8000-000000000001';
+    const visit = '0e0e0000-0000-4000-8000-000000000001';
+    const note = 'a0a00000-0000-4000-8000-000000000001';
+    const item = '17e50000-0000-4000-8000-000000000001';
+    const map = '3a950000-0000-4000-8000-000000000001';
+    const order = '0dde0000-0000-4000-8000-000000000001';
+    const alert = 'a1e70000-0000-4000-8000-000000000001';
+    const voiding = {'reason': 'Demo: charted on the wrong person'};
+    const ending = {'reason': 'Demo: no longer a concern'};
+    Map<String, Object?> given([Map<String, Object?> also = const {}]) => {
+      'encounterId': visit,
+      'itemId': item,
+      'itemVersion': 1,
+      'quantity': 2,
+      'locationId': null,
+      'outingId': null,
+      'source': 'manual',
+      'bundleId': null,
+      'bundleVersion': null,
+      'mapId': null,
+      'noteId': null,
+      'labResult': null,
+      'lot': null,
+      'expiry': null,
+      'allergyOverride': null,
+      ...also,
+    };
+    Map<String, Object?> safety({bool sensitive = false}) => {
+      'patientId': patient,
+      'kind': 'safety',
+      'text': 'Demo: dog at the camp entrance',
+      'sensitive': sensitive,
+    };
+
+    test('the vectors cover both, valid and invalid, their refinements among them', () {
+      for (final entity in [entityOrder, entityPatientAlert]) {
+        expect(cases('valid').where((c) => c['entity'] == entity), isNotEmpty, reason: entity);
+        expect(cases('invalid').where((c) => c['entity'] == entity), isNotEmpty, reason: entity);
+      }
+      final paths = {
+        for (final c in cases('invalid'))
+          if (c['entity'] == entityOrder) ...((c['expect']! as Map<String, Object?>)['paths']! as List<Object?>),
+      };
+      expect(paths, containsAll(['bundleVersion', 'noteId', 'allergyOverride.allergyIds']));
+    });
+
+    test('are the server’s encounter_order and patient_alert, each with one field set once', () {
+      expect([entityOrder, entityPatientAlert], ['encounter_order', 'patient_alert']);
+      expect(recordEntities, containsAll([entityOrder, entityPatientAlert]));
+      final orders = rulesFor(entityOrder)!, alerts = rulesFor(entityPatientAlert)!;
+      // An order is timed as its visit is; an alert as an allergy is (D35).
+      expect([orders.patientSide, orders.pausesWithClock, orders.category], [true, true, 'inventory']);
+      expect([alerts.patientSide, alerts.pausesWithClock, alerts.category], [true, false, 'patients']);
+      for (final (rules, field) in [(orders, 'voided'), (alerts, 'ended')]) {
+        expect(rules.permission('create'), 'encounters.chart', reason: rules.entity);
+        expect(rules.permission('set', field), 'encounters.chart', reason: rules.entity);
+        expect(rules.fieldClass(field), FieldClass.setOnce, reason: rules.entity);
+        expect(rules.fieldIssues(field, voiding), isEmpty, reason: rules.entity);
+        expect(rules.fieldIssues(field, const {'reason': 'No'}), {'reason'}, reason: rules.entity);
+        expect(rules.parentsOfSet(field, voiding), isEmpty, reason: rules.entity);
+      }
+      // What was given, how much and from where are fixed at its create; so is what an alert says.
+      for (final field in ['quantity', 'itemId', 'locationId', 'labResult', 'flags', 'status', 'ended']) {
+        expect(orders.settable(field), isFalse, reason: field);
+      }
+      for (final field in ['text', 'kind', 'sensitive', 'status', 'voided']) {
+        expect(alerts.settable(field), isFalse, reason: field);
+      }
+    });
+
+    test('an order names its visit, and the note a mapping fired on, and is about the visit’s patient', () {
+      final orders = rulesFor(entityOrder)!;
+      expect(orders.parentsOfCreate(given()), [(entity: entityEncounter, id: visit)]);
+      expect(
+        parentsOf(entity: entityOrder, op: 'create', value: given({'source': 'mapping', 'mapId': map, 'noteId': note})),
+        [(entity: entityEncounter, id: visit), (entity: entityNote, id: note)],
+      );
+      expect(orders.patientOfCreate(order, given()), isNull);
+      expect(orders.patientVia(given()), (entity: entityEncounter, id: visit));
+      // The server sets its time and flags (6.1); the phone keeps the value it sent.
+      expect(orders.attributes(given()), given());
+      expect(orders.createdFields(given()), isEmpty);
+      expect(orders.initialStatus(given()), 'active');
+      expect(orders.statusAfter('voided', voiding), 'voided');
+      expect(orders.statusAfter('ended', ending), isNull);
+    });
+
+    test('an alert names its patient, its one parent, and keeps what it says as the phone made it', () {
+      final alerts = rulesFor(entityPatientAlert)!;
+      expect(alerts.parentsOfCreate(safety()), [(entity: entityPatient, id: patient)]);
+      expect(alerts.patientOfCreate(alert, safety()), patient);
+      expect(alerts.patientVia(safety()), isNull);
+      expect(alerts.attributes(safety(sensitive: true)), safety(sensitive: true));
+      expect(alerts.createdFields(safety()), isEmpty);
+      expect(alerts.initialStatus(safety()), 'active');
+      expect(alerts.statusAfter('ended', ending), 'ended');
+      expect(alerts.statusAfter('voided', voiding), isNull);
+    });
+
+    // Beyond the shared vectors: where Zod 4 runs a refinement and where it does not, as the API's
+    // OrderCreate and PatientAlertCreate answered each of these values.
+    test('an order fails at the paths the API names, its refinements included', () {
+      const other = '0dde0000-0000-4000-8000-000000000002';
+      Set<String> issues(Map<String, Object?> also) => rulesFor(entityOrder)!.createIssues(given(also));
+      expect(issues({}), isEmpty);
+      expect(issues({'labResult': ''}), isEmpty);
+      // A key it does not know, a length, a format or a bound leaves the refinements to run; a number
+      // that is no whole number, or a choice it does not know, stops them.
+      expect(issues({'extra': 1, 'bundleId': other}), {'', 'bundleVersion'});
+      expect(issues({'lot': 'L' * 41, 'bundleId': other}), {'lot', 'bundleVersion'});
+      expect(issues({'itemId': 'nope', 'mapId': other}), {'itemId', 'noteId'});
+      expect(issues({'quantity': 0, 'mapId': other}), {'quantity', 'noteId'});
+      expect(issues({'expiry': '2026-02-30', 'noteId': note}), {'expiry', 'noteId'});
+      expect(issues({'quantity': 1.5, 'mapId': other}), {'quantity'});
+      expect(issues({'source': 'kit', 'bundleId': other}), {'source'});
+      expect(issues({'bundleVersion': 0}), {'bundleVersion'});
+      Map<String, Object?> override(List<Object?> ids, [Map<String, Object?> also = const {}]) => {
+        'allergyOverride': {'allergyIds': ids, 'reason': 'Demo: a rash only, years ago', ...also},
+      };
+      expect(issues(override([other, other.toUpperCase(), 'bad'])), {
+        'allergyOverride.allergyIds.2',
+        'allergyOverride.allergyIds',
+      });
+      expect(issues(override([other, other, 3])), {'allergyOverride.allergyIds.2'});
+      expect(issues(override(List.filled(31, other))), {'allergyOverride.allergyIds'});
+      expect(issues(override([other], {'x': 1})), {'allergyOverride'});
+      expect(rulesFor(entityPatientAlert)!.createIssues({...safety(), 'y': 1}), {''});
+    });
+
+    group('in the store', () {
+      const userId = '7d1c1b9e-5f6a-4c1e-9d3a-2b4c6d8e0f12';
+      final key = Uint8List.fromList(List<int>.generate(32, (i) => i * 7 % 256));
+      late Directory dir;
+      late LocalDatabase db;
+      late LocalStore store;
+      var paused = false;
+      final now = DateTime.utc(2026, 10, 22, 15);
+
+      setUp(() {
+        dir = Directory.systemTemp.createTempSync('orders');
+        db = LocalDatabase.open(LocalDatabase.fileFor(dir.path, userId, 'team-1'), key);
+        paused = false;
+        store = LocalStore(
+          db,
+          userId: userId,
+          stamp: () => ClockStamp(deviceTime: now, correctedTime: now, verified: true),
+          chartingPaused: () => paused,
+          now: () => now,
+        );
+      });
+      tearDown(() {
+        db.close();
+        dir.deleteSync(recursive: true);
+      });
+
+      test('an order made here waits under its visit’s patient, in the Encounter inventory category', () {
+        final visitId = store.createEncounter(kind: 'medical', patientId: patient);
+        final id = store.createRecord(entityOrder, given({'encounterId': visitId}));
+        final entry = store.outbox().singleWhere((e) => e.entity == entityOrder);
+        expect([entry.recordId, entry.op, entry.category, entry.patientId], [id, 'create', 'inventory', patient]);
+        expect(store.record(id)!.patientId, patient);
+        expect(store.unsynced().counts, {'encounters': 1, 'inventory': 1});
+      });
+
+      test('one made at a visit with no patient goes under the patient the visit is given', () {
+        final visitId = store.createEncounter(kind: 'non_medical');
+        final id = store.createRecord(entityOrder, given({'encounterId': visitId}));
+        expect(store.record(id)!.patientId, isNull);
+        store.setField(visitId, 'patientId', patient);
+        expect(store.record(id)!.patientId, patient);
+        expect(store.outbox().singleWhere((e) => e.entity == entityOrder).patientId, patient);
+      });
+
+      test('its void waits under its visit’s patient, for an order a visit read brought here too', () {
+        store
+          ..importServerRecord(
+            const ServerRecord(
+              entity: entityEncounter,
+              id: visit,
+              status: 'draft',
+              authorUserId: userId,
+              attributes: {},
+              fields: {
+                'patientId': ServerField(value: patient, version: 1),
+                'kind': ServerField(value: 'medical', version: 1),
+              },
+            ),
+            open: false,
+          )
+          ..importServerRecord(
+            ServerRecord(
+              entity: entityOrder,
+              id: order,
+              status: 'active',
+              authorUserId: userId,
+              attributes: {
+                ...given(),
+                'flags': const <String>[],
+                'orderedAt': '2026-10-22T14:00:00.000Z',
+                'clockVerified': true,
+              },
+              fields: const {'voided': ServerField(value: null, version: 0)},
+            ),
+            open: false,
+          );
+        expect(store.record(order)!.patientId, patient);
+        store.setField(order, 'voided', voiding);
+        final mark = store.outbox().single;
+        expect(
+          [mark.entity, mark.op, mark.field, mark.category, mark.patientId],
+          [entityOrder, 'set', 'voided', 'inventory', patient],
+        );
+        expect(store.record(order)!.status, 'voided');
+      });
+
+      test('an alert waits under its patient, in the patients category, whatever the clock; an order waits for it', () {
+        paused = true;
+        late final String id;
+        expect(() => id = store.createRecord(entityPatientAlert, safety(sensitive: true)), returnsNormally);
+        final entry = store.outbox().single;
+        expect(
+          [entry.entity, entry.recordId, entry.op, entry.category, entry.patientId],
+          [entityPatientAlert, id, 'create', 'patients', patient],
+        );
+        expect(store.record(id)!.patientId, patient);
+        expect(store.unsynced().counts, {'patients': 1});
+        store.setField(id, 'ended', ending);
+        expect(store.outbox().last.patientId, patient);
+        expect(store.record(id)!.status, 'ended');
+        expect(() => store.createRecord(entityOrder, given()), throwsA(isA<ChartingPaused>()));
+      });
+
+      test('neither is queued with a value the API refuses', () {
+        expect(
+          () => store.createRecord(entityOrder, given({'quantity': 1000})),
+          throwsA(isA<LocalValidationError>().having((e) => e.paths, 'paths', {'quantity'})),
+        );
+        expect(
+          () => store.createRecord(entityPatientAlert, {...safety(), 'text': 'Demo: a space after '}),
+          throwsA(isA<LocalValidationError>().having((e) => e.paths, 'paths', {'text'})),
+        );
+        expect(store.outbox(), isEmpty);
+      });
+
+      test('the notices of a flagged order and of a held order or alert not applied are the server’s kinds', () {
+        expect(
+          [noticeOrderFlagged, noticeOrderNotApplied, noticePatientAlertNotApplied],
+          ['order_flagged', 'order_not_applied', 'patient_alert_not_applied'],
+        );
+        store
+          ..addNotice(noticeOrderNotApplied, patientId: patient, recordId: order)
+          ..addNotice(noticePatientAlertNotApplied, patientId: patient, recordId: alert);
+        expect(
+          [for (final n in store.notices()) (n.kind, n.patientId, n.recordId, n.noteId)],
+          unorderedEquals([
+            ('order_not_applied', patient, order, null),
+            ('patient_alert_not_applied', patient, alert, null),
+          ]),
         );
       });
     });

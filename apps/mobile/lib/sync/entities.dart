@@ -31,6 +31,14 @@ const entityReferral = 'referral';
 /// once and marked entered in error at most once.
 const entityFlagChange = 'patient_flag_change';
 
+/// Phase 6's order (design 4.3, 6.1): an item given or a test done at a visit, created once and voided
+/// at most once.
+const entityOrder = 'encounter_order';
+
+/// Phase 6's patient alert (design 4.4, 6.2): a concern shown on a patient's chart, created once and
+/// ended at most once.
+const entityPatientAlert = 'patient_alert';
+
 /// How two values for one field are reconciled on the server (design 2.4).
 enum FieldClass { draft, keepBoth, identity, status, setOnce }
 
@@ -559,6 +567,76 @@ const flagReasonMax = 500;
 bool flagReasonInvalid(String reason) =>
     reason != reason.trim() || reason.isEmpty || reason.runes.length > flagReasonMax;
 
+// Phase 6's order and patient alert (services/api/src/sync/entities/values.ts, design 6.1 and 6.2).
+
+/// Most of an item one order gives, in its unit (OrderCreate's quantity).
+const orderMaxQuantity = 999;
+
+/// Most allergies one override names (OVERRIDE_MAX_ALLERGIES in the API, 0029's check).
+const overrideMaxAllergies = 30;
+
+/// Where a line came from: chosen by hand, suggested by a bundle, or by a field supply map.
+const orderSources = {'manual', 'bundle', 'mapping'};
+
+final _presetVersion = _number(integer: true, min: 1, max: maxVersion);
+
+/// Giving an item past an allergy the phone matched: the allergies, each once, whatever the case its ID
+/// is written in, as the database reads an ID, and why.
+final _allergyOverride = _object({
+  'allergyIds': _req(
+    _array(
+      _uuid,
+      min: 1,
+      max: overrideMaxAllergies,
+      refine: (ids) => {for (final id in ids) (id! as String).toLowerCase()}.length == ids.length,
+    ),
+  ),
+  'reason': _req(_syncReason),
+});
+
+/// An item given or a test done at a visit: the item and the version the phone held, how many in its
+/// unit, the bag (null is team stock) and the outing the phone chose, where a suggested line came from,
+/// and what the person recorded with it. Every key is sent, null where it says nothing, so its hash
+/// reads one way. A bundle comes with its version and a map with its note, each both or neither. A lab
+/// result left empty is none given. What needs the team's presets (the item, the bag, the result, the
+/// note) is the server's entity rule.
+final _orderCreate = _object(
+  {
+    'encounterId': _req(_uuid),
+    'itemId': _req(_uuid),
+    'itemVersion': _req(_presetVersion),
+    'quantity': _req(_number(integer: true, min: 1, max: orderMaxQuantity)),
+    'locationId': _req(_nullable(_uuid)),
+    'outingId': _req(_nullable(_uuid)),
+    'source': _req(_oneOf(orderSources)),
+    'bundleId': _req(_nullable(_uuid)),
+    'bundleVersion': _req(_nullable(_presetVersion)),
+    'mapId': _req(_nullable(_uuid)),
+    'noteId': _req(_nullable(_uuid)),
+    'labResult': _req(_nullable(_trimmed(0, 120))),
+    'lot': _req(_nullable(_trimmed(1, 40))),
+    'expiry': _req(_nullable(_isoDate)),
+    'allergyOverride': _req(_nullable(_allergyOverride)),
+  },
+  refine: (v, path, issues) {
+    if ((v['bundleId'] == null) != (v['bundleVersion'] == null)) issues.add(_at(path, 'bundleVersion'));
+    if ((v['mapId'] == null) != (v['noteId'] == null)) issues.add(_at(path, 'noteId'));
+  },
+);
+
+/// What a patient alert is about (PATIENT_ALERT_KINDS in the API).
+const patientAlertKinds = {'safety', 'clinical', 'other'};
+
+/// A patient's alert: its kind, a short line, and whether it is read as a sensitive note is. Always
+/// sent whole: no key has a default, so a phone that left one out is refused rather than showing the
+/// alert to every reader.
+final _patientAlertCreate = _object({
+  'patientId': _req(_uuid),
+  'kind': _req(_oneOf(patientAlertKinds)),
+  'text': _req(_text200),
+  'sensitive': _req(_bool),
+});
+
 // ------------------------------------------------------------------------------------------------
 // Rules a value breaks on its own (values.ts valueProblem)
 // ------------------------------------------------------------------------------------------------
@@ -710,6 +788,8 @@ class EntityRules {
         (entity == entityAllergy || entity == entityReferral || entity == entityFlagChange)) {
       return 'entered_in_error';
     }
+    if (field == 'voided' && entity == entityOrder) return 'voided';
+    if (field == 'ended' && entity == entityPatientAlert) return 'ended';
     return null;
   }
 
@@ -723,13 +803,14 @@ class EntityRules {
     entityProblem ||
     entityIdLink ||
     entityReferral ||
-    entityFlagChange => value['patientId'] as String?,
+    entityFlagChange ||
+    entityPatientAlert => value['patientId'] as String?,
     _ => null,
   };
 
   /// The record whose patient a create's patient is, when its value names none (lifecycle 4.8): a
-  /// problem note's problem, a note's encounter, a sign-off's or a correction's note, an addendum's
-  /// visit.
+  /// problem note's problem, a note's encounter, a sign-off's or a correction's note, an addendum's or
+  /// an order's visit.
   ParentRef? patientVia(Map<String, Object?> value) => _patientVia?.call(value);
 }
 
@@ -964,6 +1045,36 @@ final Map<String, EntityRules> _registry = {
     // PLAN-OPEN (BM-69): who may flag a patient? Whoever holds patients.edit, the key that edits the
     // chart; its mark needs the same, as the server's entity says.
     permission: (_, _) => _edit,
+    parents: (v) => _refs([(entityPatient, v['patientId'])]),
+  ),
+  // Phase 6 (design 4.3, 6.1): never overwritten, and voided once, with a reason, by its author (the
+  // server's mayChange; anyone else's void is held for a Program Admin). It is about its visit's
+  // patient and waits with the visit's other records, timed by the clock as the visit is (D35). The
+  // server keeps its time and flags; the phone keeps the value it sent.
+  entityOrder: EntityRules._(
+    entity: entityOrder,
+    category: 'inventory',
+    pausesWithClock: true,
+    patientSide: true,
+    create: _orderCreate,
+    fields: {'voided': (_retraction, FieldClass.setOnce)},
+    permission: (_, _) => _chart,
+    // The note a mapping fired on, so a refused or held note holds the line it suggested.
+    parents: (v) => _refs([(entityEncounter, v['encounterId']), (entityNote, v['noteId'])]),
+    patientVia: (v) => _via(entityEncounter, v['encounterId']),
+  ),
+  // Phase 6 (design 4.4, 6.2): never overwritten, and ended once, with a reason, by anyone who charts.
+  // It is dated by its own time, as an allergy is, so it never waits for the clock (D35).
+  entityPatientAlert: EntityRules._(
+    entity: entityPatientAlert,
+    category: 'patients',
+    pausesWithClock: false,
+    patientSide: true,
+    create: _patientAlertCreate,
+    fields: {'ended': (_retraction, FieldClass.setOnce)},
+    // PLAN-OPEN (BM-96): who adds and ends a patient alert? Whoever charts (encounters.chart), online
+    // or offline, ending one with a reason, as the server's entity says.
+    permission: (_, _) => _chart,
     parents: (v) => _refs([(entityPatient, v['patientId'])]),
   ),
 };
