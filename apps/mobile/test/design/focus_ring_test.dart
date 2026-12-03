@@ -1246,6 +1246,194 @@ void main() {
       expect(tester.getRect(row).top, greaterThan(list.bottom));
     });
 
+    // A person's scroll held still is theirs, with the keyboard still in use: a mouse on a scroll bar's
+    // thumb, two fingers on a trackpad. The ring's jump would end it (verification of w2fix-r4, V4-2).
+    testWidgets('a scroll bar’s thumb held as lines go in above the focused button still moves the list, and '
+        'nothing is brought back', (tester) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: Scrollbar(
+            controller: scroll,
+            thumbVisibility: true,
+            interactive: true,
+            child: linesAbove(lines, scroll: scroll),
+          ),
+        ),
+      );
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final list = tester.getRect(find.byType(Viewport));
+      // The thumb taken with a mouse, moved a pixel and back: a drag held still.
+      final thumb = list.top + list.height * scroll.offset / (scroll.position.maxScrollExtent + list.height) + 20;
+      final mouse = await tester.startGesture(Offset(list.right - 3, thumb), kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      await mouse.moveBy(const Offset(0, -1));
+      await tester.pump();
+      await mouse.moveBy(const Offset(0, 1));
+      await tester.pumpAndSettle();
+      expect(scroll.position.isScrollingNotifier.value, isTrue, reason: 'the drag is held');
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      final held = scroll.offset;
+      expectRinged(tester, 'row 15, the thumb held');
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      expect(scroll.offset, held, reason: 'nothing brought back while the person holds the list');
+      await mouse.moveBy(const Offset(0, -20));
+      await tester.pump();
+      expect(scroll.offset, lessThan(held - 1), reason: 'the thumb still moves the list');
+      final moved = scroll.offset;
+      await mouse.up();
+      await tester.pumpAndSettle();
+      // Where the person's scroll left it: nothing brought back once they let go either.
+      expect(scroll.offset, moved);
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(tester.getRect(row).top, greaterThan(list.bottom));
+    });
+
+    testWidgets('a trackpad pan held as lines go in above the focused button still moves the list', (tester) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final list = tester.getRect(find.byType(Viewport));
+      // Two fingers move the list on 30 px and stay down.
+      final pad = TestPointer(2, PointerDeviceKind.trackpad);
+      final at = list.center;
+      await tester.sendEventToBinding(pad.panZoomStart(at));
+      await tester.pump();
+      await tester.sendEventToBinding(pad.panZoomUpdate(at, pan: const Offset(0, -30)));
+      await tester.pumpAndSettle();
+      expect(scroll.position.isScrollingNotifier.value, isTrue, reason: 'the pan is held');
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      final held = scroll.offset;
+      expectRinged(tester, 'row 15, the pan held');
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      expect(scroll.offset, held, reason: 'nothing brought back while the person holds the list');
+      // 60 px more: the row comes up into sight by the person's own scroll.
+      await tester.sendEventToBinding(pad.panZoomUpdate(at, pan: const Offset(0, -90)));
+      await tester.pump();
+      expect(scroll.offset, greaterThan(held + 1), reason: 'the pan still moves the list');
+      final panned = scroll.offset;
+      await tester.sendEventToBinding(pad.panZoomEnd());
+      await tester.pumpAndSettle();
+      expect(scroll.offset, panned, reason: 'nothing brought back once the person lets go');
+      expect(focusWithin(row), isTrue, reason: focused());
+    });
+
+    /// The list's offset before Enter on section 1's header, the long section 0 open above it, at each of
+    /// 20 frames after, and where it ends: the app brings the header into view after the frame, over
+    /// [glide] or at once ([_Sections]). On a page with the ring or without, from the same place.
+    Future<List<double>> openSection(WidgetTester tester, {required bool ring, required Duration glide}) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final page = Scaffold(
+        body: _Sections(scroll: scroll, glide: glide),
+      );
+      if (ring) {
+        await pumpPage(tester, day, page);
+      } else {
+        usePhoneSize(tester);
+        await tester.pumpWidget(MaterialApp(theme: buildFieldTheme(day.theme), home: page));
+        await tester.pumpAndSettle();
+      }
+      // Section 1's header 20 px above the list's foot, focused with the keyboard in use.
+      final header = find.widgetWithText(OutlinedButton, 'Demo: section 1', skipOffstage: false);
+      scroll.jumpTo(1000);
+      await tester.pumpAndSettle();
+      scroll.jumpTo(1000 + tester.getRect(header).bottom - (tester.getRect(find.byType(Viewport)).bottom - 20));
+      await tester.pumpAndSettle();
+      Focus.of(tester.element(find.text('Demo: section 1'))).requestFocus();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      final offsets = [scroll.offset];
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        offsets.add(scroll.offset);
+      }
+      await tester.pumpAndSettle();
+      expect(focusWithin(header), isTrue, reason: focused());
+      return offsets..add(scroll.offset);
+    }
+
+    // The app's own scroll started in the same frame's callbacks comes first: the note form glides a
+    // section's header into view as the section opens (verification of w2fix-r4, V4-3).
+    testWidgets('a section opened from the keyboard, the one above it closing, glides its header in as the app '
+        'glides it, never back', (tester) async {
+      final flutters = await openSection(tester, ring: false, glide: const Duration(milliseconds: 200));
+      final ours = await openSection(tester, ring: true, glide: const Duration(milliseconds: 200));
+      double largest(List<double> offsets) =>
+          [for (var i = 1; i < offsets.length; i++) (offsets[i] - offsets[i - 1]).abs()].reduce(math.max);
+      expect(largest(flutters), greaterThan(0), reason: 'the app glides it');
+      expect(largest(ours), lessThanOrEqualTo(largest(flutters) + 0.5), reason: 'no step larger than the glide’s');
+      for (var i = 1; i < ours.length; i++) {
+        expect(ours[i], lessThanOrEqualTo(ours[i - 1] + 0.01), reason: 'never back, frame $i: $ours');
+      }
+      expectRinged(tester, 'section 1’s header, glided in');
+    });
+
+    testWidgets('a section opened from the keyboard whose header the app brings in at once ends where the app '
+        'put it', (tester) async {
+      final flutters = await openSection(tester, ring: false, glide: Duration.zero);
+      final ours = await openSection(tester, ring: true, glide: Duration.zero);
+      expect(ours, flutters);
+      expectRinged(tester, 'section 1’s header, brought in by the app');
+    });
+
+    // Pressed before the frame that would bring the button back: the focus is elsewhere by then.
+    testWidgets('Shift+Tab pressed just after lines go in above the focused button scrolls nothing for the button '
+        'it leaves', (tester) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+      await tabTo(tester, find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false));
+      final tabbed = scroll.offset;
+      lines.value = 3;
+      await tester.pump();
+      await shiftTab(tester);
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 14', skipOffstage: false);
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, tabbed);
+      expectRinged(tester, 'row 14');
+    });
+
+    // A finger put down before that frame puts the keyboard down: the button is the person's to find.
+    testWidgets('a finger put on the list just after lines go in above the focused button scrolls nothing for '
+        'it', (tester) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final tabbed = scroll.offset;
+      lines.value = 3;
+      await tester.pump();
+      // On another row, still: it holds the list without scrolling it, and is taken off without a press.
+      final finger = await tester.startGesture(tester.getCenter(find.widgetWithText(OutlinedButton, 'Demo: row 5')));
+      await tester.pump();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+      expect(scroll.position.isScrollingNotifier.value, isFalse, reason: 'held, not scrolled');
+      expect(scroll.offset, tabbed);
+      await finger.cancel();
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, tabbed);
+    });
+
     testWidgets('lines going in while the keyboard is put down are not brought back when a key is pressed', (
       tester,
     ) async {
@@ -1549,12 +1737,21 @@ void main() {
       await tester.pumpAndSettle();
       expectRinged(tester, 'the button, before it starts moving');
       tester.renderObject<_RenderJumpy>(find.byType(_Jumpy)).restless = true;
-      // Each frame asked for is drawn, the first by the button: it is brought back a time or two, and
-      // then the ring stops asking for frames.
+      // Each frame asked for is drawn, the first by the button. Pushed out of sight by a frame, it is
+      // brought back at the next one's start, the way it was pushed; pushed back the other way the
+      // frame after, it is not chased; and then the ring stops asking for frames.
+      final offsets = <double>[];
       for (var frame = 0; frame < 20; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
+        offsets.add(scroll.offset);
       }
-      expect(scroll.offset, isNot(2600), reason: 'brought back while it moved');
+      expect(offsets[0], 2600, reason: 'not brought back in the frame that pushed it: $offsets');
+      expect(offsets[1], greaterThan(2600), reason: 'brought back down at the next frame’s start: $offsets');
+      for (var i = 2; i < offsets.length; i++) {
+        if (offsets[i - 1] != offsets[i - 2]) {
+          expect(offsets[i], offsets[i - 1], reason: 'not brought back two frames running, frame $i: $offsets');
+        }
+      }
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
   });
@@ -1973,8 +2170,10 @@ class _RenderCorrected extends RenderSliver {
 }
 
 /// Once [_RenderJumpy.restless], moves its child a pixel across each time anything asks where it is,
-/// as [_Restless] does, and 1500 px down its scroll view and back again each frame: a place that never
-/// settles, shown whole one frame and out of sight the next, which keeping it in sight would chase.
+/// as [_Restless] does, and 1500 px down its scroll view and back again with each frame laid out: a
+/// place that never settles, shown whole one frame and out of sight the next, which keeping it in
+/// sight would chase. Between frames, and at a frame's start before its layout, it is where the last
+/// frame left it, as anything laid out is.
 class _Jumpy extends SingleChildRenderObjectWidget {
   const _Jumpy({super.child});
 
@@ -1997,13 +2196,60 @@ class _RenderJumpy extends RenderProxyBox {
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     if (!_restless) return;
-    final frame = SchedulerBinding.instance.currentFrameTimeStamp;
-    if (frame != _frame) {
-      _frame = frame;
+    final scheduler = SchedulerBinding.instance;
+    final laidOut = switch (scheduler.schedulerPhase) {
+      SchedulerPhase.persistentCallbacks || SchedulerPhase.postFrameCallbacks => true,
+      _ => false,
+    };
+    if (laidOut && scheduler.currentFrameTimeStamp != _frame) {
+      _frame = scheduler.currentFrameTimeStamp;
       _away = !_away;
     }
     transform.translateByDouble((++_asked).toDouble(), _away ? 1500 : 0, 0, 1);
   }
+}
+
+/// Sections down a list as the note form draws them: a header each, the open one's long body under it,
+/// one open at a time. A header pressed opens its section and closes the one open, and once that is
+/// drawn the header is brought into view (note_form.dart's `_reveal`): over [glide], or at once.
+class _Sections extends StatefulWidget {
+  const _Sections({required this.scroll, required this.glide});
+
+  final ScrollController scroll;
+  final Duration glide;
+
+  @override
+  State<_Sections> createState() => _SectionsState();
+}
+
+class _SectionsState extends State<_Sections> {
+  final _headers = [for (var i = 0; i < 6; i++) GlobalKey()];
+  var _open = 0;
+
+  void _toggle(int section) {
+    setState(() => _open = _open == section ? -1 : section);
+    if (_open != section) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = _headers[section].currentContext;
+      if (at != null && at.mounted) Scrollable.ensureVisible(at, duration: widget.glide);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    controller: widget.scroll,
+    padding: const EdgeInsets.all(FieldSpace.s4),
+    children: [
+      for (var i = 0; i < 6; i++) ...[
+        Padding(
+          key: ValueKey('section $i'),
+          padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+          child: OutlinedButton(key: _headers[i], onPressed: () => _toggle(i), child: Text('Demo: section $i')),
+        ),
+        if (_open == i) SizedBox(key: ValueKey('body $i'), height: 1500),
+      ],
+    ],
+  );
 }
 
 /// The app's three tabs (lib/app.dart's TabShell), under a page with nothing else to focus.

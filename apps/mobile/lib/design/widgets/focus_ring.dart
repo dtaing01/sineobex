@@ -640,6 +640,7 @@ typedef _Place = ({
   FocusNode node,
   Element focused,
   RenderAbstractViewport list,
+  ScrollPosition position,
   double pixels,
   double lead,
   double width,
@@ -669,6 +670,7 @@ _Place? _placeOf(FocusNode? node) {
       node: node,
       focused: focused,
       list: list,
+      position: position,
       pixels: position.pixels,
       // How far into the content its leading edge lies: what a line said above it moves, and what moves or
       // resizes the scroll view itself doesn't (a sheet growing to hold that line, the keyboard opening, a
@@ -840,28 +842,45 @@ class _RenderRing extends RenderBox {
   /// A line said above the control the keyboard is on (a refusal said above the button pressed)
   /// pushes it down its list, out of sight, with nothing to scroll it back (verification of
   /// w2fix-r3, R1). Shown whole at one look and not at the next, still focused, in a list that has
-  /// not scrolled and is as wide, at the same size, its own place in the list's content moved: what
-  /// lies above it grew or shrank, and the control is shown again as Tab shows one ([_show]). Its
-  /// place in the content, not the list's on the screen: the line can grow a sheet to its full height
-  /// in the same frame, which moves the list up the screen too (verification of w2fix-r4, V4-1).
-  /// Nothing else is undone: a scroll (a person's, or a list's own correction of its place), a new
-  /// focus (Tab shows its own; a touch, autofocus or the app moving it scroll to nothing), a list
-  /// moving or changing height whole (a page's transition, the keyboard opening), the content laid
-  /// out afresh at a new width (the phone turning), a control that grew or shrank itself (a text
-  /// field keeps its caret in sight itself).
+  /// not scrolled, is not scrolling and is as wide, at the same size, its own place in the list's
+  /// content moved: what lies above it grew or shrank, and the control is shown again as Tab shows
+  /// one ([_show]), at the start of the next frame ([_bringBack]). Its place in the content, not the
+  /// list's on the screen: the line can grow a sheet to its full height in the same frame, which
+  /// moves the list up the screen too (verification of w2fix-r4, V4-1). Not while the list is
+  /// scrolling: a drag, held or moving (a scroll bar's thumb, two fingers on a trackpad), a fling or
+  /// an animation is someone's scroll, which a jump would end, and the place kept is then the one cut
+  /// off, so nothing is brought back once it ends either (verification of w2fix-r4, V4-2). Nothing
+  /// else is undone: a scroll (a person's, or a list's own correction of its place), a new focus
+  /// (Tab shows its own; a touch, autofocus or the app moving it scroll to nothing), a list moving or
+  /// changing height whole (a page's transition, the keyboard opening), the content laid out afresh
+  /// at a new width (the phone turning), a control that grew or shrank itself (a text field keeps its
+  /// caret in sight itself).
   void _keep() {
     final before = _place;
     final now = _place = _placeOf(FocusManager.instance.primaryFocus);
     if (before == null || now == null || !before.whole || now.whole) return;
     if (now.node != before.node || now.list != before.list) return;
-    if (!_at(now.pixels, before.pixels)) return;
+    if (!_still(now.position, before.pixels)) return;
     if (!_at(now.width, before.width)) return;
     if (!_at(now.size.width, before.size.width) || !_at(now.size.height, before.size.height)) return;
     if (!now.lead.isFinite || _at(now.lead, before.lead)) return;
+    SchedulerBinding.instance.scheduleFrameCallback((_) => _bringBack(now));
+  }
+
+  /// Brings [place]'s control back in sight for [_keep], at the start of the frame after the look
+  /// that found it pushed out: after that frame's other callbacks, so a scroll the app starts in them
+  /// comes first (the note form glides a section's header into view as it opens, which a jump would
+  /// cut short: verification of w2fix-r4, V4-3). Dropped if by then the keyboard was put down, the
+  /// control lost the focus or left the tree, the ring left the tree, or the list scrolled or began
+  /// to scroll. The frame it runs in is the one it asks for; nothing else is asked.
+  void _bringBack(_Place place) {
+    if (!attached || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
+    if (!place.focused.mounted || FocusManager.instance.primaryFocus != place.node) return;
+    if (!_still(place.position, place.pixels)) return;
     // The ring's own scroll is no news: the count of looks that found it moving stands, and a control
     // that never settles still stops the ring asking for frames.
     final misses = _misses;
-    _show(now.focused);
+    _show(place.focused);
     _misses = misses;
   }
 
@@ -1108,6 +1127,13 @@ RRect _moveRRect(RRect r, Matrix4 transform) {
 const _slack = 0.5;
 
 bool _at(double a, double b) => (a - b).abs() < _slack;
+
+/// Whether [position] is still at [pixels], with nothing scrolling it: no drag, held or moving, no
+/// fling, no animation. A pointer pressed without moving holds the list (a [HoldScrollActivity]) and
+/// is not scrolling it: a jump ends the hold, and the drag that follows starts from where the jump
+/// left the list.
+bool _still(ScrollPosition position, double pixels) =>
+    !position.isScrollingNotifier.value && _at(position.pixels, pixels);
 
 bool _same(Rect a, Rect b) =>
     _at(a.left, b.left) && _at(a.top, b.top) && _at(a.right, b.right) && _at(a.bottom, b.bottom);

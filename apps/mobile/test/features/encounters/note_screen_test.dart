@@ -449,4 +449,31 @@ void main() {
       expectRinged(tester, 'Continue');
     });
   });
+
+  // The form glides a section's header into view as it opens (note_form.dart's `_reveal`). The section
+  // above closing pushes the header out of sight first; the ring leaves the app's glide to bring it
+  // back (verification of w2fix-r4, V4-3).
+  testWidgets('at 200% text, History of present illness opened from the keyboard glides into view, ringed', (
+    tester,
+  ) async {
+    final h = await signInToChart(tester, run: runs[3]);
+    final visit = startVisit(h);
+    await openNote(tester, await chart(tester, h, visit, 'general_primary_care'));
+    final header = find.byKey(const ValueKey('form.section.hpi'));
+    await tabInto(tester, header);
+    final position = Scrollable.of(tester.element(header)).position;
+    final offsets = [position.pixels];
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    for (var frame = 0; frame < 16; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      offsets.add(position.pixels);
+    }
+    await settle(tester);
+    expect(offsets.last, lessThan(offsets.first), reason: 'the list goes back up to the header: $offsets');
+    for (var i = 1; i < offsets.length; i++) {
+      expect(offsets[i] - offsets[i - 1], inInclusiveRange(-200, 0), reason: 'a glide, one way, frame $i: $offsets');
+    }
+    expect(focusWithin(header), isTrue, reason: focused());
+    expectRinged(tester, 'History of present illness');
+  });
 }
