@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { allergyMatches, allergyOutcome } from '../src/orders/allergy-check.ts';
+import { allergyMatches, allergyOutcome, asWritten, asWrittenJoined } from '../src/orders/allergy-check.ts';
 
 // The allergy hard stop's match is data (phase 6 design 5.4): the answers live in
 // packages/contract/test-vectors/allergy-check.json, which the phone's
@@ -20,7 +21,11 @@ const vectors = JSON.parse(
     new URL('../../../packages/contract/test-vectors/allergy-check.json', import.meta.url),
     'utf8',
   ),
-) as { answeredBy: Record<string, string[]>; cases: Record<string, Case[]> };
+) as {
+  answeredBy: Record<string, string[]>;
+  cases: Record<string, Case[]>;
+  readings: { digest: string };
+};
 
 // Each function takes a case's input as its one argument.
 const RULES: Record<string, (input: never) => unknown> = { allergyMatches, allergyOutcome };
@@ -40,6 +45,27 @@ describe('the allergy check', () => {
       new Set(['clear', 'overridden', 'unchecked']),
     );
   });
+
+  // The phone's reader computes the same lines and compares them with the same digest, so a Node
+  // whose Unicode tables read a code point otherwise than Dart's fails here or there (I1a's
+  // verification, question 3).
+  it("reads every code point as the vectors' digest says, as the phone does", () => {
+    const lines: string[] = [];
+    for (let point = 0; point <= 0x10ffff; point++) {
+      const text = `a${String.fromCodePoint(point)}b`;
+      lines.push(`${point.toString(16)}\t${asWritten(text) ?? ''}\t${asWrittenJoined(text) ?? ''}\n`);
+    }
+    const all = lines.join('');
+    const out = process.env.ALLERGY_READINGS_OUT;
+    if (out) writeFileSync(out, all);
+    expect(
+      createHash('sha256').update(all, 'utf8').digest('hex'),
+      'This Node reads a code point otherwise than the digest in the vectors, as a new Unicode version ' +
+        "does. Write each side's lines (ALLERGY_READINGS_OUT=<file> here and for the phone's " +
+        'allergy_check_test.dart) and compare them: pin each code point the two read differently in ' +
+        "both pinned tables, with the server's answer, then commit the new digest.",
+    ).toBe(vectors.readings.digest);
+  }, 60_000);
 
   for (const [rule, call] of Object.entries(RULES)) {
     describe(rule, () => {
