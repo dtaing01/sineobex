@@ -64,6 +64,15 @@ export const SENSITIVITIES = {
   treatment: 'Treatment record: only clinicians who see sensitive details see who was given it',
 } as const;
 
+/**
+ * What a body that leaves a field out holds there, as the API reads it (packages/presets/src/schemas.ts):
+ * phase 6's fields, which every body before it leaves out.
+ */
+const LEFT_OUT: { readonly [K in PresetKind]?: Readonly<Record<string, unknown>> } = {
+  item: { allergenTerms: [], sensitivity: 'none' },
+  settings: { recountDays: null },
+};
+
 const TIERS: Readonly<Record<string, string>> = { primary: 'Risk level', secondary: 'Conditions' };
 
 /** A field's value as a person reads it: a text, or a list for a body's lines. */
@@ -206,11 +215,14 @@ export function reviewRows(
   const others = [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter((f) => !known.includes(f) && !(kind === 'settings' && f === 'name'))
     .sort();
+  // A field left out is compared as what it holds, so a body that says that in so many words is no change.
+  const held = (body: Record<string, unknown>, field: string) =>
+    body[field] === undefined ? LEFT_OUT[kind]?.[field] : body[field];
   return [...known, ...others].map((field) => ({
     field,
     label: labels[field] ?? field,
     now: words?.(field, a[field], a) ?? describeField(kind, field, a[field], names),
     update: words?.(field, b[field], b) ?? describeField(kind, field, b[field], names),
-    changes: !same(a[field], b[field]),
+    changes: !same(held(a, field), held(b, field)),
   }));
 }

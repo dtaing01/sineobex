@@ -164,6 +164,33 @@ describe('the review of an update', () => {
       changes: true,
     });
   });
+
+  // A body before phase 6 leaves its fields out, and a form may say the same in so many words: no
+  // allergy words, not sensitive, no recount. Taking such an update changes nothing a person reads,
+  // so no row is marked as changing between two cells that say the same.
+  it('marks no change between a field left out and the same said in so many words', () => {
+    const item = {
+      name: 'Demo: Swab kit',
+      categoryId: SUPPLIES,
+      unit: 'kit',
+      medical: true,
+      captureLot: false,
+      result: null,
+    };
+    const said = { ...item, allergenTerms: [], sensitivity: 'none' };
+    expect(reviewRows('item', item, said, names).filter((r) => r.changes)).toEqual([]);
+    expect(reviewRows('item', said, item, names).filter((r) => r.changes)).toEqual([]);
+    const settings = { name: 'Team settings', bagMinimumsOn: true, newBagMinimums: [], problemCheckDays: 90 };
+    const off = { ...settings, recountDays: null };
+    expect(reviewRows('settings', settings, off, names).filter((r) => r.changes)).toEqual([]);
+    expect(reviewRows('settings', off, settings, names).filter((r) => r.changes)).toEqual([]);
+    // What is said otherwise still changes.
+    expect(
+      reviewRows('item', item, { ...item, sensitivity: 'treatment' }, names)
+        .filter((r) => r.changes)
+        .map((r) => r.field),
+    ).toEqual(['sensitivity']);
+  });
 });
 
 describe('a field in words', () => {
