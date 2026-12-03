@@ -177,10 +177,17 @@ class _InDirection extends DirectionalFocusAction {
 ///   place again, and goes on from there ([_buildLists]: the same case, and tab_order_test, "the
 ///   patient chart: Tab and Shift+Tab from a timeline chip the wheel has scrolled past what the list
 ///   lays out go on from it in the page’s order"; bite r6-buildlists-placeless).
+/// - The arrow keys measure every control the scope holds ([inDirection]): where one has no place, the
+///   move waits for the scope's lists to be built whole and is made then (focus_ring_test, "each arrow
+///   key goes to the nearest button its way: Down to C below A, not on to B as Tab goes"; bite
+///   r6-arrows-widen), and Flutter's move is made only when every control it measures has a place
+///   (tab_order_test, "the patient chart: each arrow key from Change flags moves the focus to a control
+///   on the page, ringed" at 320 px and 200% text, where every arrow key threw; bite r6-arrows-place).
 ///
 /// So no press throws and none holds the focus: a control left out comes in when its list is built
 /// whole, and from one that still has none then (Offstage, faded out, in a grid or a list across the
-/// screen), Tab goes to its group's first stop and Shift+Tab back past its group.
+/// screen), Tab goes to its group's first stop and Shift+Tab back past its group, and an arrow key as Tab
+/// (down, right) or Shift+Tab (up, left).
 class _Traversal extends OrderedTraversalPolicy {
   _Traversal(this._ring) : super(requestFocusCallback: _reveal, secondary: ReadingOrderTraversalPolicy());
 
@@ -217,6 +224,47 @@ class _Traversal extends OrderedTraversalPolicy {
     return [...start, ...super.sortDescendants(placed, currentNode)];
   }
 
+  /// The arrow keys: Flutter's own move, to the nearest control the key's way. It measures where every
+  /// control the scope holds lies, not through [sortDescendants], and a box never laid out throws there
+  /// too: every arrow key on the chart threw (verification of w2fix-r5, question 2). Where the scope
+  /// holds a control with no place ([_measurable]), the move waits for the scope's lists to be built
+  /// whole for a frame, as a Tab into a list does, and is made after it, through here again; a control
+  /// still with none then (a grid's, a list's across the screen, one Offstage or faded out) leaves the
+  /// move to Tab's order, which passes over it: down and right as Tab, up and left as Shift+Tab.
+  /// Flutter's own move keeps the rest: which control is nearest, where a scope's edge sends the key, and
+  /// the way back along the keys pressed.
+  @override
+  bool inDirection(FocusNode currentNode, TraversalDirection direction) {
+    if (!_moves.inside) {
+      if (_moves.waiting) {
+        _moves.pressed.add(direction);
+        return true;
+      }
+      if (!_measurable(currentNode)) {
+        final reach = _reach(currentNode);
+        if (reach != null && _widen(_unbuiltIn(reach), () => inDirection(currentNode, direction))) return true;
+      }
+    }
+    if (_measurable(currentNode)) return super.inDirection(currentNode, direction);
+    final forward = direction == TraversalDirection.down || direction == TraversalDirection.right;
+    if (_moves.inside) return _step(currentNode, forward: forward);
+    _moves.inside = true;
+    try {
+      return _step(currentNode, forward: forward);
+    } finally {
+      _moves.inside = false;
+    }
+  }
+
+  /// Whether every control Flutter's arrow move from [current] measures has a place on the page: those
+  /// its scope holds, and the one in it the focus last had.
+  static bool _measurable(FocusNode current) {
+    final scope = current.nearestScope;
+    if (scope == null) return true;
+    final last = scope.focusedChild;
+    return (last == null || _hasPlace(last)) && scope.traversalDescendants.every(_hasPlace);
+  }
+
   bool _move(FocusNode current, {required bool forward}) {
     if (_moves.inside) return _step(current, forward: forward);
     // A key pressed again before the frame the last one waits for: taken after that move, in turn
@@ -242,10 +290,17 @@ class _Traversal extends OrderedTraversalPolicy {
     if (_moves.pressed.isEmpty) return;
     scheduleMicrotask(() {
       if (_moves.waiting || _moves.pressed.isEmpty) return;
-      final forward = _moves.pressed.removeAt(0);
+      final press = _moves.pressed.removeAt(0);
       try {
         final at = FocusManager.instance.primaryFocus;
-        if (at != null) _move(at, forward: forward);
+        if (at != null) {
+          switch (press) {
+            case final TraversalDirection direction:
+              inDirection(at, direction);
+            case final bool forward:
+              _move(at, forward: forward);
+          }
+        }
       } finally {
         _takeWaiting();
       }
@@ -541,8 +596,9 @@ class _Moves {
   bool inside = false;
   bool waiting = false;
 
-  /// The presses that came while a move waited, in order: true for Tab, false for Shift+Tab.
-  final pressed = <bool>[];
+  /// The presses that came while a move waited, in order: true for Tab, false for Shift+Tab, a
+  /// direction for an arrow key.
+  final pressed = <Object>[];
 }
 
 /// The app's scroll behaviour, [inner], with each scroll view's controls one unit in Tab's order: a
@@ -637,9 +693,9 @@ void _show(Element focused, {Duration duration = Duration.zero, Curve curve = Cu
 
 /// Whether [node]'s control has a place on the page now ([_placed]). Every reader of a control's place
 /// asks this first: Tab's order ([_Traversal.sortDescendants], and through it [_Traversal._peek] and
-/// [_Traversal._step]), the look that keeps the focused control in sight ([_placeOf]) and a scroll to
-/// show one ([_show]); the ring asks the same of every render object as far as its own layer
-/// ([_RenderRing._ring]). A step into a grid ([_Traversal._intoGrid]) measures only the cells of a grid
+/// [_Traversal._step]), the arrow keys ([_Traversal.inDirection]), the look that keeps the focused
+/// control in sight ([_placeOf]) and a scroll to show one ([_show]); the ring asks the same of every
+/// render object as far as its own layer ([_RenderRing._ring]). A step into a grid ([_Traversal._intoGrid]) measures only the cells of a grid
 /// a stop with a place led it to: a cell the grid keeps past what it lays out measures at no number,
 /// which overlaps nothing shown, and a grid lays out each cell at a fixed size, by itself, so a cell's
 /// controls are laid out even there.

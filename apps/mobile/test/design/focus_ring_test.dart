@@ -2627,6 +2627,20 @@ void main() {
       expectRinged(tester, 'B');
     });
 
+    // Flutter's arrow move measures every control the page holds: it waits for the list to be built
+    // whole, which lays the filled-in button out, and goes to the nearest control the key's way.
+    testWidgets('each arrow key goes to the nearest button its way: Down to C below A, not on to B as Tab goes', (
+      tester,
+    ) async {
+      final (a, _) = await fillIn(tester);
+      await from(tester, a, LogicalKeyboardKey.arrowDown);
+      expect(focusWithin(button('C')), isTrue, reason: focused());
+      expectRinged(tester, 'Down from A');
+      await from(tester, a, LogicalKeyboardKey.arrowRight);
+      expect(focusWithin(button('B')), isTrue, reason: focused());
+      expectRinged(tester, 'Right from A');
+    });
+
     // The focus put on it by code where the list keeps it: Tab and Shift+Tab build the list whole first,
     // which lays it out, and go on from it in the page's order to the rows round it, brought on screen.
     testWidgets('Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round it, ringed', (

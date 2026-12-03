@@ -811,8 +811,8 @@ void main() {
   // A control has a place on the page when its box is laid out and every render object above it paints
   // it now. The patient chart keeps its timeline alive past what its list lays out, and fills its chips
   // in there, never laid out: reading order measured them, and Tab and Shift+Tab threw on every press at
-  // 320 px or 200% text, the focus held where it was (verification of w2fix-r5, F4). A control with no
-  // place is no stop until its list is built whole.
+  // 320 px or 200% text, the focus held where it was (verification of w2fix-r5, F4), and so did the
+  // arrows (its question 2). A control with no place is no stop until its list is built whole.
   group('a control with no place on the page is passed over until its list is built whole (F4)', () {
     final changeFlags = find.widgetWithText(OutlinedButton, changeFlagsAction);
 
@@ -841,6 +841,29 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(node.hasPrimaryFocus, isTrue, reason: focused());
         await onAndBack('scrolled to the end and back');
+      });
+
+      testWidgets('the patient chart: each arrow key from Change flags moves the focus to a control on the page, '
+          'ringed (${runName(run)})', (tester) async {
+        await openChart(tester, run);
+        await press(tester);
+        while (!focusWithin(changeFlags)) {
+          await press(tester);
+        }
+        final node = FocusManager.instance.primaryFocus!;
+        for (final arrow in [
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.arrowUp,
+          LogicalKeyboardKey.arrowLeft,
+          LogicalKeyboardKey.arrowRight,
+        ]) {
+          node.requestFocus();
+          await tester.pumpAndSettle();
+          await tester.sendKeyEvent(arrow);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '${arrow.keyLabel} to ${focused()} threw');
+          expectRinged(tester, arrow.keyLabel);
+        }
       });
     }
 
