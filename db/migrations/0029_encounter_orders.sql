@@ -82,7 +82,9 @@ create table sineobex.encounter_orders (
   foreign key (team_id, created_device_id) references sineobex.devices (team_id, id),
   -- A bundle the server doesn't know is stored null with its version (6.1).
   constraint encounter_orders_bundle_with_version check ((bundle_id is null) = (bundle_version is null)),
-  constraint encounter_orders_note_with_map check ((note_id is null) = (map_id is null)),
+  -- A map names the note it fired on. A note outlives a map the server doesn't know, which is stored
+  -- null with the line kept (6.1), so the line is still read as its note is (5.1).
+  constraint encounter_orders_note_with_map check (map_id is null or note_id is not null),
   constraint encounter_orders_override_with_reason check ((override_allergy_ids is null) = (override_reason is null)),
   -- Why, who and when go with the void, all three or none.
   constraint encounter_orders_void_with_reason check (num_nulls(void_reason, voided_by, voided_at) in (0, 3)),
