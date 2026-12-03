@@ -34,7 +34,7 @@ import '../auth/fakes.dart';
 import '../features/forms/forms_test_helpers.dart' show presetField;
 import '../features/patients/patient_kit.dart';
 import '../sync/fake_server.dart';
-import 'tab_kit.dart' show expectRinged, focusWithin, focused;
+import 'tab_kit.dart' show drawnRing, expectRinged, expectTopRinged, focusWithin, focused;
 
 /// The ring outside an edge: 2 px wide, 2 px out, its corners following the edge's (a square corner
 /// stays square, as a browser draws an outline).
@@ -993,6 +993,102 @@ void main() {
       expect(focusWithin(row), isTrue, reason: focused());
       expectRinged(tester, 'the dialog’s row 12, three lines said above it');
       expect(edgeOf(tester, _in(row, Material)).bottom, closeTo(shows.bottom - ringRoom, 0.5));
+    });
+
+    testWidgets('lines going in above a stop taller than the list bring its top back, as Tab shows it', (tester) async {
+      final lines = ValueNotifier(0);
+      addTearDown(lines.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ValueListenableBuilder<int>(
+            valueListenable: lines,
+            builder: (context, n, _) => ListView(
+              padding: const EdgeInsets.all(FieldSpace.s4),
+              children: [
+                OutlinedButton(key: const ValueKey('above'), onPressed: () {}, child: const Text('Demo: above')),
+                for (var k = 0; k < n; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+                Padding(
+                  key: const ValueKey('tall'),
+                  padding: const EdgeInsets.only(top: FieldSpace.s2),
+                  child: OutlinedButton(
+                    onPressed: () {},
+                    child: const Column(children: [Text('Demo: the tall stop’s first line'), SizedBox(height: 1200)]),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final line = find.text('Demo: the tall stop’s first line', skipOffstage: false);
+      await tabTo(tester, find.ancestor(of: line, matching: find.byType(OutlinedButton, skipOffstage: false)));
+      expectTopRinged(tester, 'Tab onto it', line);
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      expectTopRinged(tester, 'three lines said above it', line);
+    });
+
+    testWidgets('lines taken away above a button bring it back from under a pinned header, below it', (tester) async {
+      final lines = ValueNotifier(3);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ValueListenableBuilder<int>(
+            valueListenable: lines,
+            builder: (context, n, _) => CustomScrollView(
+              controller: scroll,
+              slivers: [
+                const PinnedHeaderSliver(
+                  child: Material(
+                    key: ValueKey('header'),
+                    child: SizedBox(height: 120, child: Center(child: Text('Demo: a pinned header'))),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.all(FieldSpace.s4),
+                  sliver: SliverList.list(
+                    children: [
+                      for (var i = 0; i < 30; i++) ...[
+                        if (i == 15)
+                          for (var k = 0; k < n; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+                        Padding(
+                          key: ValueKey('row $i'),
+                          padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+                          child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      final header = tester.getRect(find.byKey(const ValueKey('header')));
+      // Row 15 20 px below the header, focused by code, which scrolls nothing, with the keyboard in use.
+      scroll.jumpTo(600);
+      await tester.pumpAndSettle();
+      scroll.jumpTo(scroll.offset + tester.getRect(row).top - header.bottom - 20);
+      await tester.pumpAndSettle();
+      Focus.of(tester.element(find.text('Demo: row 15'))).requestFocus();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(row).top, closeTo(header.bottom + 20, 0.5));
+      // The lines taken away move it up, under the header.
+      lines.value = 0;
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(tester.getRect(find.byKey(const ValueKey('header'))), header, reason: 'the header stays pinned');
+      expectRinged(tester, 'row 15, the lines above it taken away');
+      expect(drawnRing(tester)!.outerRect.top, closeTo(header.bottom, 0.5), reason: 'scrolled back as far as its ring');
     });
 
     testWidgets('a wheel that scrolls the focused button out of sight is not undone', (tester) async {
