@@ -146,6 +146,38 @@ final Map<int, int?> _pinned = {
     for (var k = 0; k <= last - first; k++) first + k: readAs == null ? null : readAs + k,
 };
 
+// The format characters (Unicode Cf, as Unicode 17 has them), which the joined reading drops: a soft
+// hyphen, a zero width space, a joiner, a direction mark. A list both sides hold, rather than each
+// platform's own table, so the two can't read one differently. None is in the pinned table.
+const _formatRuns = <(int, int)>[
+  (0x00ad, 0x00ad),
+  (0x0600, 0x0605),
+  (0x061c, 0x061c),
+  (0x06dd, 0x06dd),
+  (0x070f, 0x070f),
+  (0x0890, 0x0891),
+  (0x08e2, 0x08e2),
+  (0x180e, 0x180e),
+  (0x200b, 0x200f),
+  (0x202a, 0x202e),
+  (0x2060, 0x2064),
+  (0x2066, 0x206f),
+  (0xfeff, 0xfeff),
+  (0xfff9, 0xfffb),
+  (0x110bd, 0x110bd),
+  (0x110cd, 0x110cd),
+  (0x13430, 0x1343f),
+  (0x1bca0, 0x1bca3),
+  (0x1d173, 0x1d17a),
+  (0xe0001, 0xe0001),
+  (0xe0020, 0xe007f),
+];
+
+final Set<int> _format = {
+  for (final (first, last) in _formatRuns)
+    for (var rune = first; rune <= last; rune++) rune,
+};
+
 /// One letter in lower case, read on its own: the one rune its lower case gives, else the letter as
 /// it is (a lower case of two runes, as İ's, would put a mark into the word). Final sigma is sigma,
 /// so a word typed in capitals matches it written small.
@@ -159,7 +191,15 @@ String _lowerOne(String letter) {
 /// alone: every letter (Unicode L) and decimal digit (Nd) kept, each lower-cased on its own; a mark
 /// (M) dropped, as the normalization drops a combining accent; every other rune a space; runs of
 /// spaces one, the ends trimmed; null when nothing is left.
-String? asWritten(String text) {
+String? asWritten(String text) => _written(text, joined: false);
+
+/// A side as written with each format character dropped too ([_formatRuns]), so a soft hyphen or a
+/// zero width space inside a word joins it here and parts it in [asWritten]: a name pasted with one,
+/// "Peni\u00ADcillin", still meets a penicillin allergy, and a Persian word written with a zero width
+/// non-joiner still meets its spelling written joined.
+String? asWrittenJoined(String text) => _written(text, joined: true);
+
+String? _written(String text, {required bool joined}) {
   final out = StringBuffer();
   for (final rune in text.runes) {
     if (_pinned.containsKey(rune)) {
@@ -169,7 +209,7 @@ String? asWritten(String text) {
     final point = String.fromCharCode(rune);
     if (_kept.hasMatch(point)) {
       out.write(_lowerOne(point));
-    } else if (!_mark.hasMatch(point)) {
+    } else if (!_mark.hasMatch(point) && !(joined && _format.contains(rune))) {
       out.write(' ');
     }
   }
@@ -183,19 +223,19 @@ bool _runOf(String inner, String outer) => ' $outer '.contains(' $inner ');
 bool _sidesMatch(String a, String b) =>
     a == b || (a.runes.length >= _shortestRun && b.runes.length >= _shortestRun && (_runOf(a, b) || _runOf(b, a)));
 
-/// The two readings of a side, each compared only with the same reading of another.
-const List<String? Function(String)> _readings = [normalizeName, asWritten];
+/// The three readings of a side, each compared only with the same reading of another.
+const List<String? Function(String)> _readings = [normalizeName, asWritten, asWrittenJoined];
 
 /// Which of a patient's [allergies] an order of an item matches (5.4). The item's [itemName], each
-/// of its [allergenTerms] and each allergy's substance are read two ways: normalized as names are
-/// (D43), which folds Latin accents and reads no other script, and as written ([asWritten]), which
-/// reads every script, case aside. Two readings match when they are equal, or one is a run of whole
-/// words, in order, inside the other; an allergy matches when either reading of its substance
-/// matches the same reading of the item's name or of one of its words. A missed match is a missed
-/// stop, and a false one only asks for an override with a reason, so the check errs towards
-/// matching. A side that reads as nothing matches nothing, and an allergy that is not active
-/// (entered in error, here or on the server: `AllergyView.active`) never matches. The IDs come back
-/// sorted.
+/// of its [allergenTerms] and each allergy's substance are read three ways: normalized as names are
+/// (D43), which folds Latin accents and reads no other script; as written ([asWritten]), which
+/// reads every script, case aside; and as written with each format character dropped
+/// ([asWrittenJoined]). Two readings match when they are equal, or one is a run of whole words, in
+/// order, inside the other; an allergy matches when any reading of its substance matches the same
+/// reading of the item's name or of one of its words. A missed match is a missed stop, and a false
+/// one only asks for an override with a reason, so the check errs towards matching. A side that
+/// reads as nothing matches nothing, and an allergy that is not active (entered in error, here or
+/// on the server: `AllergyView.active`) never matches. The IDs come back sorted.
 ///
 /// PLAN-OPEN (BM-91): the check reads words, never meaning. A plural and an abbreviation are other
 /// words; "latex-free" stops a latex allergy; a word written with and without an accent its script

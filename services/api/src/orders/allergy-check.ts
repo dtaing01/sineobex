@@ -155,6 +155,37 @@ const PINNED = new Map<number, number | null>(
   ),
 );
 
+// The format characters (Unicode Cf, as Unicode 17 has them), which the joined reading drops: a
+// soft hyphen, a zero width space, a joiner, a direction mark. A list both sides hold, rather than
+// each platform's own table, so the two can't read one differently. None is in the pinned table.
+const FORMAT_RUNS: readonly (readonly [number, number])[] = [
+  [0x00ad, 0x00ad],
+  [0x0600, 0x0605],
+  [0x061c, 0x061c],
+  [0x06dd, 0x06dd],
+  [0x070f, 0x070f],
+  [0x0890, 0x0891],
+  [0x08e2, 0x08e2],
+  [0x180e, 0x180e],
+  [0x200b, 0x200f],
+  [0x202a, 0x202e],
+  [0x2060, 0x2064],
+  [0x2066, 0x206f],
+  [0xfeff, 0xfeff],
+  [0xfff9, 0xfffb],
+  [0x110bd, 0x110bd],
+  [0x110cd, 0x110cd],
+  [0x13430, 0x1343f],
+  [0x1bca0, 0x1bca3],
+  [0x1d173, 0x1d17a],
+  [0xe0001, 0xe0001],
+  [0xe0020, 0xe007f],
+];
+
+const FORMAT = new Set<number>(
+  FORMAT_RUNS.flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, k) => first + k)),
+);
+
 /**
  * One letter in lower case, read on its own: the one code point its lower case gives, else the
  * letter as it is (a lower case of two code points, as İ's, would put a mark into the word). Final
@@ -173,13 +204,28 @@ function lowerOne(letter: string): string {
  * of spaces one, the ends trimmed; null when nothing is left.
  */
 export function asWritten(text: string): string | null {
+  return written(text, false);
+}
+
+/**
+ * A side as written with each format character dropped too (`FORMAT_RUNS`), so a soft hyphen or a
+ * zero width space inside a word joins it here and parts it in `asWritten`: a name pasted with one,
+ * "Peni\u00ADcillin", still meets a penicillin allergy, and a Persian word written with a zero width
+ * non-joiner still meets its spelling written joined.
+ */
+export function asWrittenJoined(text: string): string | null {
+  return written(text, true);
+}
+
+function written(text: string, joined: boolean): string | null {
   let out = '';
   for (const point of text) {
-    const pinned = PINNED.get(point.codePointAt(0)!);
+    const code = point.codePointAt(0)!;
+    const pinned = PINNED.get(code);
     if (pinned !== undefined) {
       if (pinned !== null) out += String.fromCodePoint(pinned);
     } else if (KEPT.test(point)) out += lowerOne(point);
-    else if (!MARK.test(point)) out += ' ';
+    else if (!MARK.test(point) && !(joined && FORMAT.has(code))) out += ' ';
   }
   const words = out
     .split(' ')
@@ -196,19 +242,19 @@ const pointsIn = (side: string): number => [...side].length;
 const sidesMatch = (a: string, b: string): boolean =>
   a === b || (pointsIn(a) >= SHORTEST_RUN && pointsIn(b) >= SHORTEST_RUN && (runOf(a, b) || runOf(b, a)));
 
-/** The two readings of a side, each compared only with the same reading of another. */
-const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten];
+/** The three readings of a side, each compared only with the same reading of another. */
+const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten, asWrittenJoined];
 
 /**
  * Which of a patient's allergies an order of an item matches (5.4). The item's name, each of its
- * allergy words and each allergy's substance are read two ways: normalized as names are (D43),
- * which folds Latin accents and reads no other script, and as written (`asWritten`), which reads
- * every script, case aside. Two readings match when they are equal, or one is a run of whole words,
- * in order, inside the other; an allergy matches when either reading of its substance matches the
- * same reading of the item's name or of one of its words. A missed match is a missed stop, and a
- * false one only asks for an override with a reason, so the check errs towards matching. A side that
- * reads as nothing matches nothing, and an allergy entered in error never matches. The IDs come back
- * sorted.
+ * allergy words and each allergy's substance are read three ways: normalized as names are (D43),
+ * which folds Latin accents and reads no other script; as written (`asWritten`), which reads every
+ * script, case aside; and as written with each format character dropped (`asWrittenJoined`). Two
+ * readings match when they are equal, or one is a run of whole words, in order, inside the other;
+ * an allergy matches when any reading of its substance matches the same reading of the item's name
+ * or of one of its words. A missed match is a missed stop, and a false one only asks for an
+ * override with a reason, so the check errs towards matching. A side that reads as nothing matches
+ * nothing, and an allergy entered in error never matches. The IDs come back sorted.
  *
  * PLAN-OPEN (BM-91): the check reads words, never meaning. A plural and an abbreviation are other
  * words; "latex-free" stops a latex allergy; a word written with and without an accent its script
