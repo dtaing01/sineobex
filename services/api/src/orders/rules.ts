@@ -51,13 +51,15 @@ const NUMBER = /^-?[0-9]+(\.[0-9]+)?$/;
 /**
  * Whether an order's `value` (its lab result, or null) fits its item at the order's version (5.1): an
  * item that records nothing takes none; a choice takes one of its options exactly, as written; a
- * number takes digits. An item that records something and is given nothing is missing its result.
+ * number takes digits. An item that records something and is given nothing is missing its result,
+ * and an empty value is nothing given: it says no more than a blank field.
  */
 export function orderProblem(value: string | null, item: OrderedItem): OrderProblem | null {
   const result = item.result;
-  if (result === null) return value === null ? null : 'result_invalid';
-  if (value === null) return 'result_missing';
-  const fits = result.type === 'choice' ? result.options.includes(value) : NUMBER.test(value);
+  const given = value === '' ? null : value;
+  if (result === null) return given === null ? null : 'result_invalid';
+  if (given === null) return 'result_missing';
+  const fits = result.type === 'choice' ? result.options.includes(given) : NUMBER.test(given);
   return fits ? null : 'result_invalid';
 }
 

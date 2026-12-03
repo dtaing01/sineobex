@@ -42,6 +42,16 @@
         "expected": []
       },
       {
+        "name": "an abbreviation is another word: a PCN allergy against Penicillin V 500 mg",
+        "input": {"itemName": "Penicillin V 500 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "PCN", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "an item's allergy word PCN matches a PCN allergy",
+        "input": {"itemName": "Penicillin V 500 mg", "allergenTerms": ["PCN"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "PCN", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
         "name": "accents, case and punctuation are dropped",
         "input": {"itemName": "Co trimoxazole 480 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "CO-TRIMOXAZOLÉ", "status": "active"}]},
         "expected": ["00000000-0000-4000-8000-0000000000d1"]

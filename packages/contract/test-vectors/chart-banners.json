@@ -190,6 +190,16 @@
         "name": "its author with the sensitive projection reads a sensitive alert",
         "input": {"isAuthor": true, "sensitiveProjection": true, "sensitive": true},
         "expected": true
+      },
+      {
+        "name": "an alert not marked sensitive is shown to a reader with the sensitive projection",
+        "input": {"isAuthor": false, "sensitiveProjection": true, "sensitive": false},
+        "expected": true
+      },
+      {
+        "name": "its author with the sensitive projection reads an alert not marked sensitive",
+        "input": {"isAuthor": true, "sensitiveProjection": true, "sensitive": false},
+        "expected": true
       }
     ]
   }
