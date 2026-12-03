@@ -186,27 +186,28 @@ List<Widget> demoRows({int? at, FocusNode? node}) => [
     ),
 ];
 
-/// 30 outlined buttons down a list, 8 px apart, and above the one at [at] as many lines as [lines]
+/// [rows] outlined buttons down a list, 8 px apart, and above the one at [at] as many lines as [lines]
 /// holds: what a screen says above a button that was pressed. Each button is keyed, as a screen keys
 /// the controls a line goes in above, so it keeps its place in the tree and its focus.
-Widget linesAbove(ValueListenable<int> lines, {int at = 15, ScrollController? scroll}) => ValueListenableBuilder<int>(
-  valueListenable: lines,
-  builder: (context, n, _) => ListView(
-    controller: scroll,
-    padding: const EdgeInsets.all(FieldSpace.s4),
-    children: [
-      for (var i = 0; i < 30; i++) ...[
-        if (i == at)
-          for (var k = 0; k < n; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
-        Padding(
-          key: ValueKey('row $i'),
-          padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
-          child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
-        ),
-      ],
-    ],
-  ),
-);
+Widget linesAbove(ValueListenable<int> lines, {int at = 15, int rows = 30, ScrollController? scroll}) =>
+    ValueListenableBuilder<int>(
+      valueListenable: lines,
+      builder: (context, n, _) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.all(FieldSpace.s4),
+        children: [
+          for (var i = 0; i < rows; i++) ...[
+            if (i == at)
+              for (var k = 0; k < n; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+            Padding(
+              key: ValueKey('row $i'),
+              padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+              child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+            ),
+          ],
+        ],
+      ),
+    );
 
 /// [linesAbove]'s list, row 15 opening a route over it: a screen's button that opens a dialog or a
 /// page, and says the answer above that button as it closes (verification of w2fix-r4, question 1).
@@ -1126,6 +1127,38 @@ void main() {
       expectRinged(tester, 'row 15, the section open');
     });
 
+    // A run ends at a look that finds the control whole: pushed the other way after that, it is brought
+    // back the other way (verification of w2fix-r4, V4-4).
+    testWidgets('lines going in above the focused button, then taken away once it is scrolled up to the list’s '
+        'top, bring it back each time', (tester) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      // Rows enough below it that taking the lines away leaves the list's offset where it is.
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, rows: 50, scroll: scroll)));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      final list = tester.getRect(find.byType(Viewport));
+      await tabTo(tester, row);
+      lines.value = 3;
+      await tester.pump();
+      expect(tester.getRect(row).bottom, greaterThan(list.bottom), reason: 'pushed down');
+      await tester.pumpAndSettle();
+      expectRinged(tester, 'row 15, brought back down');
+      // Scrolled on until the row lies just below the list's top, the lines above it out of sight.
+      scroll.jumpTo(scroll.offset + tester.getRect(row).top - list.top - ringRoom - 4);
+      await tester.pumpAndSettle();
+      final top = scroll.offset;
+      lines.value = 0;
+      await tester.pump();
+      expect(scroll.offset, top, reason: 'the list keeps its offset');
+      expect(tester.getRect(row).top, lessThan(list.top), reason: 'pushed up');
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expectRinged(tester, 'row 15, the lines above it taken away');
+      expect(drawnRing(tester)!.outerRect.top, closeTo(list.top, 0.5), reason: 'brought back up, as far as its ring');
+    });
+
     testWidgets('lines going in above the focused button in a dialog’s own scroll view bring it back too', (
       tester,
     ) async {
@@ -1702,6 +1735,58 @@ void main() {
       expect(tester.getRect(row).top, greaterThan(list.bottom));
     });
 
+    // Another scroll view: the control the app moves into another list keeps its focus, but where it lay
+    // in the first says nothing of where it lies in the second.
+    testWidgets('a focused button the app moves into another list scrolls nothing of the ring’s there', (tester) async {
+      final moved = ValueNotifier(false);
+      final left = ScrollController();
+      final right = ScrollController();
+      final key = GlobalKey();
+      addTearDown(moved.dispose);
+      addTearDown(left.dispose);
+      addTearDown(right.dispose);
+      Widget list(ScrollController scroll, String side, {required int holds}) => Expanded(
+        child: ListView(
+          controller: scroll,
+          padding: const EdgeInsets.all(FieldSpace.s4),
+          children: [
+            for (var i = 0; i < 30; i++)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+                child: i == holds
+                    ? OutlinedButton(key: key, onPressed: () {}, child: const Text('Demo: moves'))
+                    : OutlinedButton(onPressed: () {}, child: Text('Demo: $side $i')),
+              ),
+          ],
+        ),
+      );
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ValueListenableBuilder<bool>(
+            valueListenable: moved,
+            builder: (context, isMoved, _) => Row(
+              children: [
+                list(left, 'left', holds: isMoved ? -1 : 2),
+                list(right, 'right', holds: isMoved ? 15 : -1),
+              ],
+            ),
+          ),
+        ),
+      );
+      final button = find.byKey(key, skipOffstage: false);
+      await tabTo(tester, button);
+      final foot = tester.getRect(find.byType(Viewport).last).bottom;
+      moved.value = true;
+      await tester.pumpAndSettle();
+      expect(focusWithin(button), isTrue, reason: focused());
+      // In the right list now, below its foot, where the move left it.
+      expect(tester.getRect(button).left, greaterThan(tester.getRect(find.byType(Viewport).first).right));
+      expect(right.offset, 0);
+      expect(tester.getRect(button).top, greaterThan(foot));
+    });
+
     testWidgets('a field growing as it is typed in is scrolled only as Flutter scrolls it', (tester) async {
       /// The offsets the list goes through as four lines are typed into a field 60 px above its foot,
       /// on a page with the ring or without.
@@ -1752,6 +1837,67 @@ void main() {
       final ours = await typeLines(ring: true);
       expect(flutters, isNotEmpty, reason: 'Flutter scrolls the caret into sight');
       expect(ours, flutters);
+    });
+
+    // Its own size changed: a control that grew or shrank itself, its top moving with it (centred in a
+    // taller row), is not taken for one a line above it pushed.
+    testWidgets('a button whose words grow as it is pressed, centred in a taller row at the list’s foot, scrolls '
+        'nothing of the ring’s', (tester) async {
+      final pressed = ValueNotifier(false);
+      final scroll = ScrollController();
+      addTearDown(pressed.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: [
+              for (var i = 0; i < 30; i++)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+                  child: i != 15
+                      ? OutlinedButton(onPressed: () {}, child: Text('Demo: row $i'))
+                      : Row(
+                          children: [
+                            const SizedBox(height: 160),
+                            Expanded(
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: pressed,
+                                builder: (context, done, _) => OutlinedButton(
+                                  key: const ValueKey('grows'),
+                                  onPressed: () => pressed.value = true,
+                                  child: Text(
+                                    done
+                                        ? 'Demo: pressed, its words now running on over three lines, as a '
+                                              'screen’s button can say what it did'
+                                        : 'Demo: row 15',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+            ],
+          ),
+        ),
+      );
+      final button = find.byKey(const ValueKey('grows'), skipOffstage: false);
+      await tabTo(tester, button);
+      final tabbed = scroll.offset;
+      final list = tester.getRect(find.byType(Viewport));
+      final before = tester.getRect(button);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final after = tester.getRect(button);
+      expect(after.height, greaterThan(before.height + 20), reason: 'its words run on');
+      expect(after.top, lessThan(before.top - 10), reason: 'centred in its row, its top moved up');
+      expect(focusWithin(button), isTrue, reason: focused());
+      expect(scroll.offset, tabbed);
+      expect(after.bottom, greaterThan(list.bottom));
     });
 
     testWidgets('the keyboard opening under a list that starts at its foot scrolls nothing of the ring’s', (
