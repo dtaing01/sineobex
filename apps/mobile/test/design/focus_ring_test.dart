@@ -1084,22 +1084,32 @@ void main() {
     await expectWholeRing(tester, edge, colors.focusRing);
   });
 
-  testWidgets('the Patients tab: Shift+Tab round from the bars below into the results shows the row it stops on', (
+  testWidgets('the Patients tab: Shift+Tab round from the bars below into the results shows the list’s last stop', (
     tester,
   ) async {
     final h = await signInShot(tester);
     await findPeople(tester, h);
     // From the search box, the results at their top, back round through the bars below the list.
     await tabTo(tester, find.byKey(const ValueKey('phi.search')));
-    Element? row;
-    for (var i = 0; i < 8 && row == null; i++) {
-      await shiftTab(tester);
-      FocusManager.instance.primaryFocus!.context!.visitAncestorElements((e) {
-        if (e.widget is PatientRow) row = e;
-        return row == null;
-      });
+    final results = find.descendant(of: find.byType(CustomScrollView).first, matching: find.byType(Viewport));
+    bool inResults() {
+      final at = results.evaluate().single;
+      var within = false;
+      FocusManager.instance.primaryFocus!.context!.visitAncestorElements((e) => !(within = e == at));
+      return within;
     }
-    expect(row, isNotNull, reason: 'Shift+Tab never reached a row');
+
+    for (var i = 0; i < 8; i++) {
+      await shiftTab(tester);
+      if (inResults()) break;
+    }
+    // The list's own last stop, under its last row: built for the move, it lay far below the list's end.
+    expect(inResults(), isTrue, reason: 'Shift+Tab never reached the results');
+    expect(
+      FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<OutlinedButton>()?.child,
+      isA<Text>().having((t) => t.data, 'words', 'Show more'),
+      reason: 'Shift+Tab from the bars below comes to the list’s last stop',
+    );
     final edge = focusedSurface();
     final list = resultsList(tester);
     // On screen with its ring's room: the list scrolled on to it, where it lay below the list's end.
