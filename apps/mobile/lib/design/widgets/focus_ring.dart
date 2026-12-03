@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 import '../theme.dart';
 import '../tokens.dart';
@@ -40,12 +42,16 @@ class FocusRing extends StatefulWidget {
 class _FocusRingState extends State<FocusRing> {
   final _moved = _Moved();
 
-  /// Tab's order is Flutter's own, a page's reading order; how far it scrolls, and where it goes at a
-  /// page's end, are the app's.
+  /// Tab's order is a page's reading order, each scroll view's controls one unit in it ([_ScrollStops]),
+  /// but where a page gives an order of its own ([FocusTraversalOrder]); how far it scrolls, and where
+  /// it goes at a page's end, are the app's.
   late final _traversal = _Traversal(() => _group);
 
   /// The node of the ring's own traversal group, round every route.
   FocusNode? _group;
+
+  /// The app's scroll behaviour, with a traversal group round each scroll view.
+  _ScrollStops? _scrolling;
 
   /// The keys that move the focus move it through [_traversal] wherever the focus is. Inside a group
   /// with an order of its own (a radio group's, which skips the radios not chosen) they would move
@@ -85,6 +91,8 @@ class _FocusRingState extends State<FocusRing> {
   @override
   Widget build(BuildContext context) {
     final c = context.field;
+    final scrolling = ScrollConfiguration.of(context);
+    if (_scrolling?.inner != scrolling) _scrolling = _ScrollStops(scrolling, _traversal);
     // The keyboard opening, the phone turning: the page lays out afresh and the focused control
     // moves, with no scroll to say so. Each new screen rebuilds this before that layout, and the
     // ring is drawn afresh after it, in the same frame.
@@ -105,7 +113,7 @@ class _FocusRingState extends State<FocusRing> {
             child: FocusTraversalGroup(
               policy: _traversal,
               onFocusNodeCreated: (node) => _group = node,
-              child: widget.child,
+              child: ScrollConfiguration(behavior: _scrolling!, child: widget.child),
             ),
           ),
           Positioned.fill(
@@ -147,11 +155,15 @@ class _InDirection extends DirectionalFocusAction {
 
 /// The order Tab and Shift+Tab move the focus in: Flutter's own step within a page, a sheet or a
 /// dialog, through [_reveal]; at its end, where the app says.
-class _Traversal extends ReadingOrderTraversalPolicy {
-  _Traversal(this._ring) : super(requestFocusCallback: _reveal);
+class _Traversal extends OrderedTraversalPolicy {
+  _Traversal(this._ring) : super(requestFocusCallback: _reveal, secondary: ReadingOrderTraversalPolicy());
 
   /// The node of the ring's own traversal group. A scope above it is outside the app's routes.
   final FocusNode? Function() _ring;
+
+  /// Whether a move is under way (Flutter's own step on to the scope round a page runs this policy
+  /// again, and that step must not wait), and whether one waits for a list to build ([_buildLists]).
+  final _moves = _Moves();
 
   @override
   bool next(FocusNode currentNode) => _move(currentNode, forward: true);
@@ -160,6 +172,18 @@ class _Traversal extends ReadingOrderTraversalPolicy {
   bool previous(FocusNode currentNode) => _move(currentNode, forward: false);
 
   bool _move(FocusNode current, {required bool forward}) {
+    if (_moves.inside) return _step(current, forward: forward);
+    // A key pressed again before the frame the last one waits for: that move goes first.
+    if (_moves.waiting || _buildLists(current, forward: forward)) return true;
+    _moves.inside = true;
+    try {
+      return _step(current, forward: forward);
+    } finally {
+      _moves.inside = false;
+    }
+  }
+
+  bool _step(FocusNode current, {required bool forward}) {
     final scope = current.nearestScope;
     final child = scope?.focusedChild;
     // Nothing in the scope has had the focus yet: its first (last) stop, Flutter's own way.
@@ -233,6 +257,164 @@ class _Traversal extends ReadingOrderTraversalPolicy {
     requestFocusCallback(stop);
     return !had;
   }
+
+  /// A list builds its children as they come near the screen and lets them go as they leave it, so
+  /// the stops of a long one (a form at 200% text, the Patients tab's results) are only partly there.
+  /// Before a move that goes into or out of a list, every list in the scope Tab goes round that has
+  /// children it hasn't built is given room to build them all, for one frame, and the move waits
+  /// for that frame: Tab then meets each of a list's stops in its turn wherever the list stands,
+  /// and the wrap reaches a page's own first (last) stop. A move from one stop of a list to the next
+  /// of the same list doesn't wait: what a list has built is always one run of its children.
+  /// Returns whether the move waits.
+  bool _buildLists(FocusNode current, {required bool forward}) {
+    final list = _listOf(current);
+    if (list != null && list == _listOf(_peek(current, forward: forward))) return false;
+    final root = _reach(current)?.context?.findRenderObject();
+    if (root == null) return false;
+    final widened = <(RenderViewportBase, ScrollCacheExtent)>[];
+    void visit(RenderObject child) {
+      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child)) {
+        final viewport = RenderAbstractViewport.maybeOf(child);
+        if (viewport is RenderViewportBase && !widened.any((w) => w.$1 == viewport)) {
+          widened.add((viewport, viewport.scrollCacheExtent));
+          viewport.scrollCacheExtent = _whole;
+        }
+      }
+      child.visitChildren(visit);
+    }
+
+    visit(root);
+    if (widened.isEmpty) return false;
+    final from = FocusManager.instance.primaryFocus;
+    _moves.waiting = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _moves.waiting = false;
+      // Unless something else moved the focus meanwhile (a touch, the app).
+      if (FocusManager.instance.primaryFocus == from) {
+        _moves.inside = true;
+        try {
+          _step(current, forward: forward);
+        } finally {
+          _moves.inside = false;
+        }
+      }
+      for (final (viewport, was) in widened) {
+        if (viewport.attached && viewport.scrollCacheExtent == _whole) viewport.scrollCacheExtent = was;
+      }
+    }, debugLabel: 'FocusRing.buildLists');
+    SchedulerBinding.instance.ensureVisualUpdate();
+    return true;
+  }
+
+  /// Room to build every child of a list: far more than any of the app's lists is long.
+  static const _whole = ScrollCacheExtent.pixels(1e6);
+
+  /// Whether [list] holds fewer than all its children now. Only a list down the page, of a known
+  /// length that [_whole] holds, is built whole: a list that never ends, or a date picker's months
+  /// side by side, are left to themselves.
+  static bool _unbuilt(RenderSliverMultiBoxAdaptor list) {
+    final length = list.geometry?.scrollExtent;
+    if (length == null || !length.isFinite || length > _whole.value) return false;
+    if (list.constraints.axis != Axis.vertical) return false;
+    final first = list.firstChild, last = list.lastChild;
+    if (first == null || last == null) return length > 0;
+    return list.indexOf(first) > 0 || list.childScrollOffset(last)! + last.size.height < length - _slack;
+  }
+
+  /// The list [node] is a stop in, if any.
+  static RenderSliverMultiBoxAdaptor? _listOf(FocusNode? node) {
+    final context = node?.context;
+    if (context is! Element || !context.mounted) return null;
+    for (RenderObject? at = context.findRenderObject(); at != null; at = at.parent) {
+      if (at is RenderSliverMultiBoxAdaptor) return at;
+    }
+    return null;
+  }
+
+  /// Where Flutter's own step from [current] goes within its scope, without going there: null at
+  /// the scope's end.
+  FocusNode? _peek(FocusNode current, {required bool forward}) {
+    final scope = current.nearestScope;
+    if (scope == null) return null;
+    FocusNode? found;
+    final peek = ReadingOrderTraversalPolicy(
+      requestFocusCallback: (node, {alignmentPolicy, alignment, duration, curve}) => found = node,
+    );
+    final edge = scope.traversalEdgeBehavior;
+    scope.traversalEdgeBehavior = TraversalEdgeBehavior.stop;
+    try {
+      forward ? peek.next(current) : peek.previous(current);
+    } finally {
+      scope.traversalEdgeBehavior = edge;
+    }
+    return found;
+  }
+
+  /// The scope Tab goes round from [node]: the nearest that comes round inside itself.
+  FocusScopeNode? _reach(FocusNode node) {
+    var scope = node.nearestScope;
+    while (scope != null && !_keepsFocus(scope) && scope.traversalEdgeBehavior == TraversalEdgeBehavior.parentScope) {
+      final parent = scope.enclosingScope;
+      if (parent == null || parent == FocusManager.instance.rootScope) break;
+      scope = parent;
+    }
+    return scope;
+  }
+}
+
+class _Moves {
+  bool inside = false;
+  bool waiting = false;
+}
+
+/// The app's scroll behaviour, [inner], with each scroll view's controls one unit in Tab's order: a
+/// group round each scroll view, placed by the scroll view's own box, that sorts its controls among
+/// themselves. Reading order sorts by where each control is laid out, and a scroll view lays out
+/// controls past its visible edge (above the app bar, level with the button below the list), where
+/// they sorted among the controls outside it: where the list stood decided the order, and a round of
+/// Tab closed early or met a control twice (review V-R2). The group takes the ring's policy, or a
+/// field's Next key inside it would go back to Flutter's own scroll. A text field's own scroll view,
+/// a dropdown's menu and a menu turn their overscroll indicator off, so they get no group: a field is
+/// one stop, and a menu's items keep their own order.
+class _ScrollStops extends ScrollBehavior {
+  const _ScrollStops(this.inner, this.policy);
+
+  final ScrollBehavior inner;
+  final FocusTraversalPolicy policy;
+
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) =>
+      FocusTraversalGroup(policy: policy, child: inner.buildOverscrollIndicator(context, child, details));
+
+  @override
+  Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) =>
+      inner.buildScrollbar(context, child, details);
+
+  @override
+  TargetPlatform getPlatform(BuildContext context) => inner.getPlatform(context);
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => inner.dragDevices;
+
+  @override
+  MultitouchDragStrategy getMultitouchDragStrategy(BuildContext context) => inner.getMultitouchDragStrategy(context);
+
+  @override
+  Set<LogicalKeyboardKey> get pointerAxisModifiers => inner.pointerAxisModifiers;
+
+  @override
+  GestureVelocityTrackerBuilder velocityTrackerBuilder(BuildContext context) => inner.velocityTrackerBuilder(context);
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => inner.getScrollPhysics(context);
+
+  @override
+  ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(BuildContext context) =>
+      inner.getKeyboardDismissBehavior(context);
+
+  @override
+  bool shouldNotify(_ScrollStops oldDelegate) =>
+      policy != oldDelegate.policy || (inner != oldDelegate.inner && inner.shouldNotify(oldDelegate.inner));
 }
 
 /// Focuses [node] for Tab, Shift+Tab or an arrow key, then scrolls only as far as brings the control

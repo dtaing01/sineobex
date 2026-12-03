@@ -1,6 +1,6 @@
 // Tab's round of a page (verification of w2fix-r, V-R1; its question 2): Tab from a page's last stop
-// comes round to its first, on screen and ringed, through the ring's own policy; a sheet or a dialog
-// keeps the focus wherever its navigator is.
+// comes round to its first (Shift+Tab from its first to its last), on screen and ringed, through the
+// ring's own policy; a sheet or a dialog keeps the focus wherever its navigator is.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,21 +20,27 @@ void main() {
       expectRinged(tester, 'Tab from Start');
     });
 
-    testWidgets('New patient: Tab from Create patient comes round to a stop on screen', (tester) async {
+    testWidgets('New patient: Tab from Create patient comes round to its first stop, on screen', (tester) async {
       await newPatient(tester, runs.first);
-      await tabUntil(tester, 'Ask later');
+      await tab(tester);
+      final first = FocusManager.instance.primaryFocus;
       await tabUntil(tester, 'Create patient');
       await tab(tester);
+      expect(FocusManager.instance.primaryFocus, first, reason: focused());
       expectRinged(tester, 'Tab from Create patient');
     });
 
-    testWidgets('a note: Shift+Tab from its first stop comes round to a stop on screen', (tester) async {
+    testWidgets('a note: Shift+Tab from its first stop comes round to its last, on screen', (tester) async {
       final h = await signInToChart(tester, run: runs.first);
       final note = await chart(tester, h, startVisit(h), 'sexual_reproductive');
       await openNote(tester, note);
       await tab(tester);
+      final first = FocusManager.instance.primaryFocus;
       await tab(tester, back: true);
       expectRinged(tester, 'Shift+Tab from the first stop');
+      // The stop Tab goes on from to the first is the last.
+      await tab(tester);
+      expect(FocusManager.instance.primaryFocus, first, reason: focused());
     });
 
     testWidgets('the Change flags sheet at 200% text: Tab from Reason comes round to its first stop, on screen', (
