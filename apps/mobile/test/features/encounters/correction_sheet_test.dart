@@ -5,7 +5,7 @@ import 'package:sineobex_field/encounters/encounter_repository.dart' hide Expand
 import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 import 'package:sineobex_field/sync/entities.dart' show entityCorrection;
 
-import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tab, tabInto;
+import '../../design/tab_kit.dart' show expectRinged, expectWhole, focusWithin, focused, tab, tabInto;
 import 'encounter_kit.dart';
 
 /// The correction sheet (lifecycle 3.6, 9.7; card L5-correction-sheet): the answer's labels and its
@@ -299,6 +299,35 @@ void main() {
         expect(focusWithin(pressed), isTrue, reason: focused());
         expectRinged(tester, label);
         await revealInSheet(tester, find.text('Change an answer first.'));
+      });
+    }
+  });
+
+  // The line saying why goes in above the button pressed. Where the sheet already fills the screen (at
+  // 200% text and at 320 px) it pushes the button down the sheet's list, there off the screen: the ring
+  // brings it back in sight, the line above it (verification of w2fix-r3, R1).
+  group('a button pressed from the keyboard and refused stays in sight, ringed, below the line saying why', () {
+    for (final (type, label, asked, run) in [
+      (FilledButton, 'Save the correction', false, runs.first),
+      (FilledButton, 'Save the correction', false, runs[3]),
+      (FilledButton, 'Save the correction', false, runs[4]),
+      (FilledButton, 'Make the change', true, runs[3]),
+      (OutlinedButton, 'Record that it was declined', true, runs[3]),
+    ]) {
+      testWidgets('$label (${runName(run)})', (tester) async {
+        final h = await signInToChart(tester, run: run);
+        final v = await finishedVisit(tester, h);
+        await openVisitScreen(tester, v.visit);
+        await tapOn(tester, find.bySemanticsLabel('Correct Chief concern'));
+        if (asked) await tapInSheet(tester, find.text('The patient asked for this change'));
+        // Found wherever it lies, in sight or not: expectRinged says where.
+        final pressed = find.widgetWithText(type, label, skipOffstage: false);
+        await tabInto(tester, pressed);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+        expect(focusWithin(pressed), isTrue, reason: focused());
+        expectRinged(tester, '$label, refused');
+        expectWhole(tester, 'the line saying why', find.text('Change an answer first.'));
       });
     }
   });

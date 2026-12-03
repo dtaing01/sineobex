@@ -8,8 +8,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/api/generated/api.dart' show MatchBand;
@@ -31,6 +34,7 @@ import '../auth/fakes.dart';
 import '../features/forms/forms_test_helpers.dart' show presetField;
 import '../features/patients/patient_kit.dart';
 import '../sync/fake_server.dart';
+import 'tab_kit.dart' show expectRinged, focusWithin, focused;
 
 /// The ring outside an edge: 2 px wide, 2 px out, its corners following the edge's (a square corner
 /// stays square, as a browser draws an outline).
@@ -181,6 +185,28 @@ List<Widget> demoRows({int? at, FocusNode? node}) => [
       child: OutlinedButton(focusNode: i == at ? node : null, onPressed: () {}, child: Text('Demo: row $i')),
     ),
 ];
+
+/// 30 outlined buttons down a list, 8 px apart, and above the one at [at] as many lines as [lines]
+/// holds: what a screen says above a button that was pressed. Each button is keyed, as a screen keys
+/// the controls a line goes in above, so it keeps its place in the tree and its focus.
+Widget linesAbove(ValueListenable<int> lines, {int at = 15, ScrollController? scroll}) => ValueListenableBuilder<int>(
+  valueListenable: lines,
+  builder: (context, n, _) => ListView(
+    controller: scroll,
+    padding: const EdgeInsets.all(FieldSpace.s4),
+    children: [
+      for (var i = 0; i < 30; i++) ...[
+        if (i == at)
+          for (var k = 0; k < n; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+        Padding(
+          key: ValueKey('row $i'),
+          padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+          child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+        ),
+      ],
+    ],
+  ),
+);
 
 /// patient_kit's signIn, the app in the repaint boundary [colorAt] reads.
 Future<AppHarness> signInShot(WidgetTester tester) async {
@@ -881,6 +907,453 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  // A line said above the control the keyboard is on (a refusal said above the button pressed) moves
+  // it down its list with nothing to scroll it back (verification of w2fix-r3, R1). The ring brings it
+  // back as Tab shows a control, and only then: never after a person's own scroll, for a new focus,
+  // for a control that grows, for a list that moves or changes size whole, or against Flutter's own
+  // correction of a list's offset; and never frame after frame.
+  group('the control the keyboard is on stays in sight when what lies above it changes', () {
+    testWidgets('lines going in above the focused button in a list bring it back, with room for its ring', (
+      tester,
+    ) async {
+      final lines = ValueNotifier(0);
+      addTearDown(lines.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines)));
+      // Found wherever it lies, in sight or not: the checks say where.
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      final outline = find
+          .descendant(of: row, matching: find.byType(Material, skipOffstage: false), skipOffstage: false)
+          .first;
+      await tabTo(tester, row);
+      final list = tester.getRect(find.byType(Viewport));
+      // Tab left it at the list's foot, as far as its ring.
+      expect(edgeOf(tester, outline).bottom, closeTo(list.bottom - ringRoom, 0.5));
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      final edge = edgeOf(tester, outline);
+      expect(edge.bottom, closeTo(list.bottom - ringRoom, 0.5), reason: 'scrolled on as far as its ring');
+      await expectWholeRing(tester, edge, colors.focusRing);
+      // The lines show above it.
+      expect(tester.getRect(find.text('Demo: a line said above, 2')).bottom, lessThan(edge.top));
+    });
+
+    testWidgets('lines going in above the focused button in a dialog’s own scroll view bring it back too', (
+      tester,
+    ) async {
+      final lines = ValueNotifier(0);
+      addTearDown(lines.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => OutlinedButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    scrollable: true,
+                    title: const Text('Demo: a long dialog'),
+                    content: ValueListenableBuilder<int>(
+                      valueListenable: lines,
+                      builder: (context, n, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < 20; i++) ...[
+                            if (i == 12)
+                              for (var k = 0; k < n; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+                            Padding(
+                              key: ValueKey('row $i'),
+                              padding: const EdgeInsets.only(top: FieldSpace.s2),
+                              child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Demo: close'))],
+                  ),
+                ),
+                child: const Text('Demo: open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tabTo(tester, find.widgetWithText(OutlinedButton, 'Demo: open'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 12', skipOffstage: false);
+      await tabTo(tester, row);
+      final shows = tester.getRect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable)));
+      expect(edgeOf(tester, _in(row, Material)).bottom, closeTo(shows.bottom - ringRoom, 0.5));
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expectRinged(tester, 'the dialog’s row 12, three lines said above it');
+      expect(edgeOf(tester, _in(row, Material)).bottom, closeTo(shows.bottom - ringRoom, 0.5));
+    });
+
+    testWidgets('a wheel that scrolls the focused button out of sight is not undone', (tester) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 5', skipOffstage: false);
+      await tabTo(tester, row);
+      expect(scroll.offset, 0);
+      final wheel = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(wheel.hover(tester.getCenter(find.byType(Viewport))));
+      await tester.sendEventToBinding(wheel.scroll(const Offset(0, 400)));
+      await tester.pumpAndSettle();
+      // Above what the list shows, where the wheel left it, the keyboard still in use.
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, 400);
+      expect(tester.getRect(row).bottom, lessThan(tester.getRect(find.byType(Viewport)).top));
+    });
+
+    testWidgets('a drag that takes the focused button out of sight, then lines going in above it, scroll nothing', (
+      tester,
+    ) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final list = tester.getRect(find.byType(Viewport));
+      // A finger draws the list back down: the button goes below the list's foot.
+      await tester.drag(find.byType(Viewport), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      final dragged = scroll.offset;
+      expect(tester.getRect(row).top, greaterThan(list.bottom));
+      // The keyboard in use again (a key that moves nothing), and then the lines.
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, dragged);
+      expect(tester.getRect(row).top, greaterThan(list.bottom));
+    });
+
+    testWidgets('lines going in while the keyboard is put down are not brought back when a key is pressed', (
+      tester,
+    ) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final tabbed = scroll.offset;
+      final list = tester.getRect(find.byType(Viewport));
+      // A touch on words, which takes no focus and moves nothing: the keyboard is put down.
+      await tester.tapAt(tester.getCenter(find.text('Demo: row 3')) + const Offset(0, 30));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, tabbed);
+      expect(tester.getRect(row).bottom, greaterThan(list.bottom));
+    });
+
+    testWidgets('focus moved by code onto a button below the list’s foot scrolls nothing', (tester) async {
+      final node = FocusNode(debugLabel: 'demo row 16');
+      final scroll = ScrollController();
+      addTearDown(node.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: demoRows(at: 16, node: node),
+          ),
+        ),
+      );
+      await tabTo(tester, find.widgetWithText(OutlinedButton, 'Demo: row 2', skipOffstage: false));
+      final list = tester.getRect(find.byType(Viewport));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 16', skipOffstage: false);
+      // The same size as the button that had the focus, built below the list's foot.
+      expect(
+        tester.getSize(row),
+        tester.getSize(find.widgetWithText(OutlinedButton, 'Demo: row 2', skipOffstage: false)),
+      );
+      expect(tester.getRect(row).top, greaterThan(list.bottom));
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(scroll.offset, 0);
+      expect(tester.getRect(row).top, greaterThan(list.bottom));
+    });
+
+    testWidgets('a field growing as it is typed in is scrolled only as Flutter scrolls it', (tester) async {
+      /// The offsets the list goes through as four lines are typed into a field 60 px above its foot,
+      /// on a page with the ring or without.
+      Future<List<double>> typeLines({required bool ring}) async {
+        final scroll = ScrollController();
+        final node = FocusNode(debugLabel: 'demo notes');
+        addTearDown(scroll.dispose);
+        addTearDown(node.dispose);
+        final page = Scaffold(
+          body: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: [
+              const SizedBox(height: 1000),
+              TextField(
+                focusNode: node,
+                maxLines: null,
+                decoration: const InputDecoration(labelText: 'Demo: notes'),
+              ),
+              const SizedBox(height: 1000),
+            ],
+          ),
+        );
+        if (ring) {
+          await pumpPage(tester, day, page);
+        } else {
+          usePhoneSize(tester);
+          await tester.pumpWidget(MaterialApp(theme: buildFieldTheme(day.theme), home: page));
+          await tester.pumpAndSettle();
+        }
+        scroll.jumpTo(1000);
+        await tester.pumpAndSettle();
+        final field = tester.getRect(find.byType(TextField));
+        scroll.jumpTo(1000 + field.bottom - (tester.getRect(find.byType(Viewport)).bottom - 60));
+        await tester.pumpAndSettle();
+        node.requestFocus();
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        final offsets = <double>[];
+        scroll.addListener(() => offsets.add(scroll.offset));
+        await tester.enterText(find.byType(TextField), 'Demo: one\nDemo: two\nDemo: three\nDemo: four');
+        await tester.pumpAndSettle();
+        return offsets;
+      }
+
+      final flutters = await typeLines(ring: false);
+      final ours = await typeLines(ring: true);
+      expect(flutters, isNotEmpty, reason: 'Flutter scrolls the caret into sight');
+      expect(ours, flutters);
+    });
+
+    testWidgets('the keyboard opening under a list that starts at its foot scrolls nothing of the ring’s', (
+      tester,
+    ) async {
+      final node = FocusNode(debugLabel: 'demo row 13');
+      final scroll = ScrollController();
+      addTearDown(node.dispose);
+      addTearDown(scroll.dispose);
+      addTearDown(tester.view.resetViewInsets);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ListView(
+            controller: scroll,
+            reverse: true,
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: demoRows(at: 13, node: node),
+          ),
+        ),
+      );
+      // Row 13, near the top of what the list shows: it starts at its foot, row 0 at the bottom.
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 13', skipOffstage: false);
+      expect(tester.getRect(row).top, greaterThan(tester.getRect(find.byType(Viewport)).top + ringRoom));
+      // A keyboard a third of the screen tall: the list is shorter, and what it shows moves up with its foot.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+      expect(scroll.offset, 0);
+      expect(tester.getRect(row).bottom, lessThan(tester.getRect(find.byType(Viewport)).top));
+    });
+
+    testWidgets('a page pushed over the list and popped scrolls nothing of the ring’s', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ListView(controller: scroll, padding: const EdgeInsets.all(FieldSpace.s4), children: demoRows()),
+        ),
+      );
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final tabbed = scroll.offset;
+      final at = tester.getRect(row);
+      final navigator = Navigator.of(tester.element(row));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(appBar: AppBar(title: const Text('Demo: another page'))),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, tabbed);
+      expect(tester.getRect(row), at);
+      expectRinged(tester, 'row 15, back from the page pushed over it');
+    });
+
+    testWidgets('a list that corrects its own offset as a block above what it shows grows scrolls nothing of the '
+        'ring’s', (tester) async {
+      final node = FocusNode(debugLabel: 'demo row 10');
+      final scroll = ScrollController();
+      final grown = ValueNotifier(false);
+      addTearDown(node.dispose);
+      addTearDown(scroll.dispose);
+      addTearDown(grown.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              ValueListenableBuilder<bool>(
+                valueListenable: grown,
+                builder: (context, g, _) => _Corrected(height: g ? 600 : 400),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.all(FieldSpace.s4),
+                sliver: SliverList.list(children: demoRows(at: 10, node: node)),
+              ),
+            ],
+          ),
+        ),
+      );
+      scroll.jumpTo(800);
+      await tester.pumpAndSettle();
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 10', skipOffstage: false);
+      final at = tester.getRect(row);
+      grown.value = true;
+      await tester.pumpAndSettle();
+      // Flutter's correction alone: the offset on by as much as the block grew, what shows in place.
+      expect(scroll.offset, 1000);
+      expect(tester.getRect(row), at);
+      expect(node.hasPrimaryFocus, isTrue);
+      expectRinged(tester, 'row 10, the block above what shows grown');
+    });
+
+    testWidgets('a button an overlay draws over the list it is built in is never scrolled for, and is no fault', (
+      tester,
+    ) async {
+      final portal = OverlayPortalController();
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ValueListenableBuilder<int>(
+            valueListenable: lines,
+            builder: (context, n, _) => ListView(
+              controller: scroll,
+              padding: const EdgeInsets.all(FieldSpace.s4),
+              children: [
+                for (var k = 0; k < n; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+                // Built in the list, drawn at the screen's foot over it, as a menu an anchor opens.
+                OverlayPortal(
+                  key: const ValueKey('portal'),
+                  controller: portal,
+                  overlayChildBuilder: (context) => Positioned(
+                    left: FieldSpace.s4,
+                    right: FieldSpace.s4,
+                    bottom: FieldSpace.s4,
+                    child: OutlinedButton(onPressed: () {}, child: const Text('Demo: drawn over the list')),
+                  ),
+                  child: const Text('Demo: built in the list'),
+                ),
+                ...demoRows(),
+              ],
+            ),
+          ),
+        ),
+      );
+      portal.show();
+      await tester.pumpAndSettle();
+      final over = find.widgetWithText(OutlinedButton, 'Demo: drawn over the list');
+      await tabTo(tester, over);
+      expect(tester.takeException(), isNull);
+      lines.value = 3;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(focusWithin(over), isTrue, reason: focused());
+      expect(scroll.offset, 0);
+      expectRinged(tester, 'the button drawn over the list');
+    });
+
+    testWidgets('a control in a scroll view whose place never settles does not keep the app drawing frames', (
+      tester,
+    ) async {
+      final node = FocusNode(debugLabel: 'demo restless');
+      final scroll = ScrollController();
+      addTearDown(node.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          // Its children laid out wherever it is scrolled, where a list drops one far out of sight.
+          body: SingleChildScrollView(
+            controller: scroll,
+            child: Column(
+              children: [
+                const SizedBox(height: 3000),
+                _Jumpy(
+                  child: OutlinedButton(focusNode: node, onPressed: () {}, child: const Text('Demo: restless')),
+                ),
+                const SizedBox(height: 3000),
+              ],
+            ),
+          ),
+        ),
+      );
+      scroll.jumpTo(2600);
+      await tester.pumpAndSettle();
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expectRinged(tester, 'the button, before it starts moving');
+      tester.renderObject<_RenderJumpy>(find.byType(_Jumpy)).restless = true;
+      // Frames drawn for other reasons, as an animation elsewhere on the page draws them: the button is
+      // brought back a few times, and then the ring stops asking for frames of its own.
+      for (var frame = 0; frame < 20; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  });
+
   testWidgets('a field is ringed as soon as it takes the focus, not when its border has finished changing', (
     tester,
   ) async {
@@ -1252,6 +1725,74 @@ class _RenderRestless extends RenderProxyBox {
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) =>
       transform.translateByDouble((++_asked).toDouble(), 0, 0, 1);
+}
+
+/// A block [height] tall at the top of a list. Grown while the list is scrolled past it, it asks the
+/// list to scroll on by as much ([SliverGeometry.scrollOffsetCorrection]), as a lazy list does when
+/// rows above what it shows turn out taller than it took them for: what shows stays where it is.
+class _Corrected extends LeafRenderObjectWidget {
+  const _Corrected({required this.height});
+
+  final double height;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCorrected(height);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCorrected block) => block.height = height;
+}
+
+class _RenderCorrected extends RenderSliver {
+  _RenderCorrected(this._height);
+
+  double _height;
+  set height(double value) {
+    if (value == _height) return;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  double? _laidOut;
+
+  @override
+  void performLayout() {
+    final last = _laidOut;
+    _laidOut = _height;
+    if (last != null && last != _height && constraints.scrollOffset >= last) {
+      geometry = SliverGeometry(scrollOffsetCorrection: _height - last);
+      return;
+    }
+    final shown = calculatePaintOffset(constraints, from: 0, to: _height);
+    geometry = SliverGeometry(scrollExtent: _height, paintExtent: shown, maxPaintExtent: _height);
+  }
+}
+
+/// Once [_RenderJumpy.restless], moves its child a pixel across each time anything asks where it is,
+/// as [_Restless] does, and 1500 px down its scroll view and back again each frame: a place that never
+/// settles, shown whole one frame and out of sight the next, which keeping it in sight would chase.
+class _Jumpy extends SingleChildRenderObjectWidget {
+  const _Jumpy({super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderJumpy();
+}
+
+class _RenderJumpy extends RenderProxyBox {
+  bool restless = false;
+  var _asked = 0;
+  Duration? _frame;
+  var _away = false;
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    if (!restless) return;
+    final frame = SchedulerBinding.instance.currentFrameTimeStamp;
+    if (frame != _frame) {
+      _frame = frame;
+      _away = !_away;
+    }
+    transform.translateByDouble((++_asked).toDouble(), _away ? 1500 : 0, 0, 1);
+  }
 }
 
 /// The app's three tabs (lib/app.dart's TabShell), under a page with nothing else to focus.

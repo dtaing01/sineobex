@@ -14,7 +14,7 @@ import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 import 'package:sineobex_field/sync/entities.dart'
     show entityAddendum, entityEncounter, entityNote, entityReferral, entitySignoff;
 
-import '../../design/tab_kit.dart' show drawnRing, expectRinged, focusWithin, focused, tab, tabInto;
+import '../../design/tab_kit.dart' show drawnRing, expectRinged, expectWhole, focusWithin, focused, tab, tabInto;
 import '../../encounters/scripted_api.dart' show userRef, visitJson, visitNoteJson;
 
 import 'encounter_kit.dart';
@@ -590,5 +590,31 @@ void main() {
       expect(focusWithin(saveAndClose), isTrue, reason: focused());
       expectRinged(tester, 'Save & Close');
     });
+  });
+
+  // The line saying why goes in above Complete and pushes it down the list, here off the screen: the
+  // ring brings it back in sight, the line above it (verification of w2fix-r3, R1).
+  group('Complete pressed from the keyboard and refused stays in sight, ringed, below the line saying why', () {
+    for (final run in [runs.first, runs[3], runs[4]]) {
+      testWidgets(runName(run), (tester) async {
+        final h = await signInToChart(tester, run: run);
+        final visit = startVisit(h, kind: VisitKind.nonMedical);
+        final social = await chart(tester, h, visit, 'social_needs', {
+          'needs.needs': ['food'],
+        });
+        await openSummary(tester, visit);
+        await expectShown(tester, find.text('Current needs: Food'));
+        h.sync.store!.setField(social, 'data.needs.needs', ['housing']);
+        await settle(tester);
+        // Found wherever it lies, in sight or not: expectRinged says where.
+        final complete = find.widgetWithText(FilledButton, 'Complete', skipOffstage: false);
+        await tabInto(tester, complete);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+        expect(focusWithin(complete), isTrue, reason: focused());
+        expectRinged(tester, 'Complete, refused');
+        expectWhole(tester, 'the line saying why', find.text('This note changed. Read it again.'));
+      });
+    }
   });
 }

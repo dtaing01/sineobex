@@ -166,6 +166,15 @@ void expectRinged(WidgetTester tester, String what) {
   }
 }
 
+/// [words] show whole: within what of them can show (the screen, less what every scroll view round
+/// them cuts off and a pinned header covers), as a line said above a button shows with it.
+void expectWhole(WidgetTester tester, String what, Finder words) {
+  final box = tester.renderObject<RenderBox>(words);
+  final rect = _global(box);
+  final visible = _visibleAround(tester, box);
+  expect(_holds(visible, rect), isTrue, reason: '$what: at $rect, only $visible of it can show');
+}
+
 /// The focused control, taller than what its list shows (a Patients row at 200% text), shows its
 /// top part: its top at the top of what shows, below a pinned header, with the ring's top edge, and
 /// [words], its first line.

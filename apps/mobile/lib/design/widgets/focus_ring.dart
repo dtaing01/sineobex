@@ -20,7 +20,8 @@ import '../tokens.dart';
 /// been pressed since the last touch (Flutter's traditional highlight mode), never for a touch, as
 /// a browser's :focus-visible. It goes round the control's own shape: a button's rounded corners,
 /// an icon button's circle. Tab, Shift+Tab and the arrow keys scroll the control they move to on
-/// screen with room for the ring round it. Where the ring would still be cut off (by a card that
+/// screen with room for the ring round it, and a line said above the control that pushes it out of
+/// sight scrolls it back the same way. Where the ring would still be cut off (by a card that
 /// clips the control, a segmented button's outline, the edge of a bar, a sheet or the screen, or a
 /// list's end with no more to scroll), it is drawn inside the control's edge instead, as the design
 /// system's row button, in on-accent on a filled button or a chosen segment. A text field draws its
@@ -563,19 +564,38 @@ void _reveal(
     return;
   }
   node.requestFocus();
+  _show(focused, duration: duration ?? Duration.zero, curve: curve ?? Curves.ease);
+}
+
+/// Scrolls [focused]'s control on screen with its ring's room round it, as far as that takes and no
+/// further ([_reveal]).
+void _show(Element focused, {Duration duration = Duration.zero, Curve curve = Curves.ease}) {
+  if (_boxOf(focused) case final box?) {
+    box.showOnScreen(rect: _roomOf(box, _listAround(focused)?.$1), duration: duration, curve: curve);
+  }
+}
+
+/// The box the ring goes round [focused]: a text field's bordered box, or the control's own; null
+/// for one not laid out.
+RenderBox? _boxOf(Element focused) {
   var box = focused.renderObject;
   // A text field's ring goes round its bordered box.
   if (_fieldOf(focused)?.box case final field?) box = field;
-  if (box is! RenderBox || !box.attached || !box.hasSize) return;
+  return box is RenderBox && box.attached && box.hasSize ? box : null;
+}
+
+/// What of [box] is shown in [list], the scroll view round it: the box with its ring's room, or the
+/// top part of one taller than what the list shows.
+Rect _roomOf(RenderBox box, RenderAbstractViewport? list) {
   var room = (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width);
-  if (_listAround(focused) case (final list, _)) {
+  if (list != null) {
     // Flutter's place for it by its top less its place by its bottom is what the list shows, less a
     // pinned header, less its height: below none, it is taller than that, and only its top part, as
     // tall as what shows, is shown.
     final spare = list.getOffsetToReveal(box, 0, rect: room).offset - list.getOffsetToReveal(box, 1, rect: room).offset;
     if (spare.isFinite && spare < 0) room = Rect.fromLTWH(room.left, room.top, room.width, room.height + spare);
   }
-  box.showOnScreen(rect: room, duration: duration ?? Duration.zero, curve: curve ?? Curves.ease);
+  return room;
 }
 
 /// The nearest scroll view down the screen round [focused], with its place: a list, or a dialog's own
@@ -599,7 +619,65 @@ void _reveal(
     }
     return found == null;
   });
+  // A control an overlay draws (an OverlayPortal's child, as a menu an anchor opens) is built in a
+  // scroll view but drawn outside it, where the scroll view can't show it.
+  if (found case (final list, _) when !_drawnIn(focused.renderObject, list)) return null;
   return found;
+}
+
+/// Whether [box] is drawn inside [list].
+bool _drawnIn(RenderObject? box, RenderAbstractViewport list) {
+  for (var at = box?.parent; at != null; at = at.parent) {
+    if (at == list) return true;
+  }
+  return false;
+}
+
+/// Where the focused control lay after a frame: in which scroll view, scrolled how far, that scroll
+/// view where on the screen, the control how big, and whether it showed whole, with its ring's room
+/// ([_roomOf]): whether [_show] would leave the scroll view where it is.
+typedef _Place = ({
+  FocusNode node,
+  Element focused,
+  RenderAbstractViewport list,
+  double pixels,
+  Rect shows,
+  Size size,
+  bool whole,
+});
+
+/// Where [node]'s control lies in the scroll view down the screen round it, or null for none to keep
+/// in sight: a page, a place Tab never stops at, a control in no scroll view.
+_Place? _placeOf(FocusNode? node) {
+  final focused = node?.context;
+  if (node == null || node.skipTraversal || node is FocusScopeNode || focused is! Element || !focused.mounted) {
+    return null;
+  }
+  final box = _boxOf(focused);
+  final around = _listAround(focused);
+  if (box == null || around == null) return null;
+  final (list, position) = around;
+  if (list case final RenderBox view when view.hasSize && position.hasPixels && position.hasContentDimensions) {
+    final room = _roomOf(box, list);
+    final to = RevealedOffset.clampOffset(
+      leadingEdgeOffset: list.getOffsetToReveal(box, 0, rect: room),
+      trailingEdgeOffset: list.getOffsetToReveal(box, 1, rect: room),
+      currentOffset: position.pixels,
+    );
+    return (
+      node: node,
+      focused: focused,
+      list: list,
+      pixels: position.pixels,
+      shows: MatrixUtils.transformRect(view.getTransformTo(null), Offset.zero & view.size),
+      size: box.size,
+      // At an end of what the list holds, nothing more to scroll: as whole as it can be shown.
+      whole:
+          to == null ||
+          _at(clampDouble(to.offset, position.minScrollExtent, position.maxScrollExtent), position.pixels),
+    );
+  }
+  return null;
 }
 
 /// The screen's size, and what covers its edges (the keyboard, the system's bars).
@@ -677,6 +755,9 @@ class _RenderRing extends RenderBox {
   bool _watching = false;
   int _misses = 0;
 
+  /// Where the focused control lay at the last look ([_keep]).
+  _Place? _place;
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -722,17 +803,22 @@ class _RenderRing extends RenderBox {
   }
 
   /// Some things move the focused control without a word: a page's transition, a section opening
-  /// above it, a list growing. After each frame drawn while the keyboard is in use, look again. When
+  /// above it, a list growing. After each frame drawn while the keyboard is in use, look again: first
+  /// bring the control back in sight where what lies above it has pushed it out ([_keep]). When
   /// another frame is already on its way (something is moving), draw the ring afresh in it, which
   /// costs no frame. When none is and the ring has moved, ask for one: a frame late, where a
   /// scroll's is not. Twice in a row with nothing in between is a ring that can't settle: stop,
   /// rather than draw frames forever.
   void _watch() {
+    // The keyboard put down, what moves the control is the person's own doing, or happens unseen: no
+    // place is kept to bring it back to.
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) _place = null;
     if (_watching || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
     _watching = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _watching = false;
       if (!attached) return;
+      _keep();
       if (SchedulerBinding.instance.hasScheduledFrame) {
         markNeedsPaint();
       } else if (_ring() == _painted) {
@@ -742,6 +828,30 @@ class _RenderRing extends RenderBox {
         markNeedsPaint();
       }
     }, debugLabel: 'FocusRing.watch');
+  }
+
+  /// A line said above the control the keyboard is on (a refusal said above the button pressed)
+  /// pushes it down its list, out of sight, with nothing to scroll it back (verification of
+  /// w2fix-r3, R1). Shown whole at one look and not at the next, still focused, in a list that has
+  /// neither scrolled nor moved, at the same size: what lies above it grew or shrank, and the
+  /// control is shown again as Tab shows one ([_show]). Nothing else is undone: a scroll (a
+  /// person's, or a list's own correction of its place), a new focus (Tab shows its own; a touch,
+  /// autofocus or the app moving it scroll to nothing), a list moving or changing size whole (a
+  /// page's transition, the keyboard opening), a control that grew or shrank itself (a text field
+  /// keeps its caret in sight itself).
+  void _keep() {
+    final before = _place;
+    final now = _place = _placeOf(FocusManager.instance.primaryFocus);
+    if (before == null || now == null || !before.whole || now.whole) return;
+    if (now.node != before.node || now.list != before.list) return;
+    if (!_at(now.pixels, before.pixels)) return;
+    if (!_same(now.shows, before.shows)) return;
+    if (!_at(now.size.width, before.size.width) || !_at(now.size.height, before.size.height)) return;
+    // The ring's own scroll is no news: the count of looks that found it moving stands, and a control
+    // that never settles still stops the ring asking for frames.
+    final misses = _misses;
+    _show(now.focused);
+    _misses = misses;
   }
 
   /// The ring round the focused control as it is now, or null for none.
