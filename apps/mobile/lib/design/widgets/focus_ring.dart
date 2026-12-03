@@ -157,6 +157,30 @@ class _InDirection extends DirectionalFocusAction {
 
 /// The order Tab and Shift+Tab move the focus in: Flutter's own step within a page, a sheet or a
 /// dialog, through [_reveal]; at its end, where the app says.
+///
+/// Only a control with a place on the page ([_hasPlace]) is a stop in it: reading order measures where
+/// each control lies, and one with no place has nowhere to be measured (verification of w2fix-r5, F4).
+/// The rule as built, each condition with the case that holds it and the bite (this round's bites
+/// file) that takes it out and fails that case:
+///
+/// - A place is a box laid out (focus_ring_test, "Tab and Shift+Tab from a button on a page built under
+///   another and never shown, given the focus by code, throw nothing"; bite r6-place-laidout) and
+///   painted now by every render object above it (tab_order_test, "the patient chart, its timeline past
+///   what its list lays out" at 320 px, whose round went wrong; bite r6-place-painted).
+/// - Reading order sorts only the controls with a place ([sortDescendants], which [_peek] and [_step]
+///   sort through: focus_ring_test, "Tab goes on in reading order, passing it over", and the chart's
+///   round at 320 px and 200% text, where every press threw; bite r6-sort-place).
+/// - The control a step starts from stays in the sort, first in its group, place or none
+///   (focus_ring_test, "Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round
+///   it, ringed"; bite r6-start-kept).
+/// - From a control with no place, the step waits for its lists to be built whole, which gives it its
+///   place again, and goes on from there ([_buildLists]: the same case, and tab_order_test, "the
+///   patient chart: Tab and Shift+Tab from a timeline chip the wheel has scrolled past what the list
+///   lays out go on from it in the page’s order"; bite r6-buildlists-placeless).
+///
+/// So no press throws and none holds the focus: a control left out comes in when its list is built
+/// whole, and from one that still has none then (Offstage, faded out, in a grid or a list across the
+/// screen), Tab goes to its group's first stop and Shift+Tab back past its group.
 class _Traversal extends OrderedTraversalPolicy {
   _Traversal(this._ring) : super(requestFocusCallback: _reveal, secondary: ReadingOrderTraversalPolicy());
 
@@ -173,6 +197,25 @@ class _Traversal extends OrderedTraversalPolicy {
 
   @override
   bool previous(FocusNode currentNode) => _move(currentNode, forward: false);
+
+  /// Reading order, among the controls with a place on the page. A box never laid out throws: the
+  /// patient chart keeps its timeline alive past what its list lays out and fills its chips in there.
+  /// A row kept alive measures at no number at all (Flutter gives it a zero transform), and its place
+  /// in the order was chance. The control a step starts from stays in, with any group round it, as
+  /// Flutter finds the next stop from there.
+  @override
+  Iterable<FocusNode> sortDescendants(Iterable<FocusNode> descendants, FocusNode currentNode) {
+    final start = <FocusNode>[];
+    final placed = <FocusNode>[];
+    for (final node in descendants) {
+      if (_hasPlace(node)) {
+        placed.add(node);
+      } else if (node == currentNode || currentNode.ancestors.contains(node)) {
+        start.add(node);
+      }
+    }
+    return [...start, ...super.sortDescendants(placed, currentNode)];
+  }
 
   bool _move(FocusNode current, {required bool forward}) {
     if (_moves.inside) return _step(current, forward: forward);
@@ -366,28 +409,45 @@ class _Traversal extends OrderedTraversalPolicy {
   /// to focus, which it goes on past. Any other move goes at once, in its key's own event: one from a
   /// stop of a list to the next of the same list (what a list has built is always one run of its
   /// children), and one between two stops in no list (the bottom bar's), unless a list with none of
-  /// its stops built could hold some between them. Returns whether the move waits.
+  /// its stops built could hold some between them. From a control with no place on the page (a row its
+  /// list keeps alive past what it lays out, the focus on it as the person scrolled away) it always
+  /// waits where there is a list to build: built whole, the list gives that control its place again, and
+  /// the step goes on from it in the page's order, as from any other. Returns whether the move waits.
   bool _buildLists(FocusNode current, {required bool forward}) {
     final next = _peek(current, forward: forward);
     final seen = next != null && next is! FocusScopeNode;
     final list = _listOf(current), into = _listOf(next);
-    if (seen && list != null && list == into) return false;
+    final placed = current is FocusScopeNode || _hasPlace(current);
+    if (placed && seen && list != null && list == into) return false;
     final reach = _reach(current);
-    final root = reach?.context?.findRenderObject();
-    if (reach == null || root == null) return false;
-    final unbuilt = <RenderSliverMultiBoxAdaptor>[];
-    void visit(RenderObject child) {
-      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child)) unbuilt.add(child);
-      child.visitChildren(visit);
-    }
-
-    visit(root);
-    if (seen && list == null && into == null) {
+    if (reach == null) return false;
+    final unbuilt = _unbuiltIn(reach);
+    if (placed && seen && list == null && into == null) {
       // A list with a stop built is one unit in the order (its scroll view's group, [_ScrollStops]):
       // a step between two stops in no list that lay across it would have met that stop.
       final holding = {for (final node in reach.traversalDescendants) _listOf(node)};
       if (unbuilt.every(holding.contains)) return false;
     }
+    return _widen(unbuilt, () => _step(current, forward: forward));
+  }
+
+  /// The lists in [reach] with children they haven't built ([_unbuilt]).
+  static List<RenderSliverMultiBoxAdaptor> _unbuiltIn(FocusScopeNode reach) {
+    final unbuilt = <RenderSliverMultiBoxAdaptor>[];
+    final root = reach.context?.findRenderObject();
+    void visit(RenderObject child) {
+      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child)) unbuilt.add(child);
+      child.visitChildren(visit);
+    }
+
+    if (root != null) visit(root);
+    return unbuilt;
+  }
+
+  /// Gives each of [unbuilt] room to build every child, for one frame, and makes the move [then] after
+  /// that frame, unless something else moved the focus meanwhile. Returns whether the move waits: false
+  /// where there was nothing to widen.
+  bool _widen(List<RenderSliverMultiBoxAdaptor> unbuilt, void Function() then) {
     final widened = <(RenderViewportBase, ScrollCacheExtent)>[];
     for (final child in unbuilt) {
       final viewport = RenderAbstractViewport.maybeOf(child);
@@ -405,7 +465,7 @@ class _Traversal extends OrderedTraversalPolicy {
       if (FocusManager.instance.primaryFocus == from) {
         _moves.inside = true;
         try {
-          _step(current, forward: forward);
+          then();
         } finally {
           _moves.inside = false;
         }
@@ -570,10 +630,57 @@ void _reveal(
 /// Scrolls [focused]'s control on screen with its ring's room round it, as far as that takes and no
 /// further ([_reveal]).
 void _show(Element focused, {Duration duration = Duration.zero, Curve curve = Curves.ease}) {
-  if (_boxOf(focused) case final box?) {
+  if (_boxOf(focused) case final box? when _placed(box)) {
     box.showOnScreen(rect: _roomOf(box, _listAround(focused)?.$1), duration: duration, curve: curve);
   }
 }
+
+/// Whether [node]'s control has a place on the page now ([_placed]). Every reader of a control's place
+/// asks this first: Tab's order ([_Traversal.sortDescendants], and through it [_Traversal._peek] and
+/// [_Traversal._step]), the look that keeps the focused control in sight ([_placeOf]) and a scroll to
+/// show one ([_show]); the ring asks the same of every render object as far as its own layer
+/// ([_RenderRing._ring]). A step into a grid ([_Traversal._intoGrid]) measures only the cells of a grid
+/// a stop with a place led it to: a cell the grid keeps past what it lays out measures at no number,
+/// which overlaps nothing shown, and a grid lays out each cell at a fixed size, by itself, so a cell's
+/// controls are laid out even there.
+bool _hasPlace(FocusNode node) {
+  final context = node.context;
+  return context is Element && context.mounted && _placed(context.findRenderObject());
+}
+
+/// Whether [box] has a place on the page now: laid out, and painted by every render object above it.
+///
+/// Laid out: a box built and never laid out has no size, and measuring it throws. A list keeps a row
+/// alive past what it lays out (a focused control's, the patient chart's timeline), and a row filled in
+/// there holds boxes never laid out (verification of w2fix-r5, F4).
+///
+/// Painted ([RenderObject.paintsChild]) by every render object above it, as far as the screen's own:
+/// the row a list keeps alive past what it lays out, which measures at no number at all (Flutter gives
+/// it a zero transform) and holds an offset that no longer says where it would lie (the phone turned:
+/// F1); a page Offstage while a hero flight measures it; a control faded to nothing; a FittedBox's empty
+/// child; a list inside a row kept alive. As far as the screen's own, not the list's or the ring's: an
+/// Offstage or a fade round a whole page counts as much as a list's, and the walk is short (some 60
+/// render objects above a control on the patient chart). Two things are out of the focus's way by other
+/// means, which this does not see: an IndexedStack's hidden child (laid out and, to Flutter, painted;
+/// its ExcludeFocus keeps it out of Tab's order; the app has none) and a route below the top one (laid
+/// out no more, its old size kept and called painted; its scope is out of Tab's order until it is the
+/// top one again). A page built under another and never shown has never been laid out, which the first
+/// test sees.
+bool _placed(RenderObject? box) {
+  if (box == null || !box.attached || !_laidOut(box)) return false;
+  RenderObject child = box;
+  for (var p = box.parent; p != null; child = p, p = p.parent) {
+    // Each laid out too: a FittedBox reads its own size and its child's.
+    if (!_laidOut(p) || !p.paintsChild(child)) return false;
+  }
+  return true;
+}
+
+bool _laidOut(RenderObject object) => switch (object) {
+  RenderBox() => object.hasSize,
+  RenderSliver() => object.geometry != null,
+  _ => true,
+};
 
 /// The box the ring goes round [focused]: a text field's bordered box, or the control's own; null
 /// for one not laid out.
@@ -658,8 +765,12 @@ _Place? _placeOf(FocusNode? node) {
     return null;
   }
   final box = _boxOf(focused);
+  // A control with no place on the page has nowhere to be kept: the phone turned, a row kept alive past
+  // what its list lays out measures nowhere, and Flutter's offset for it there is no number, or throws
+  // (verification of w2fix-r5, F1).
+  if (box == null || !_placed(box)) return null;
   final around = _listAround(focused);
-  if (box == null || around == null) return null;
+  if (around == null) return null;
   final (list, position) = around;
   if (list case final RenderBox view when view.hasSize && position.hasPixels && position.hasContentDimensions) {
     final room = _roomOf(box, list);

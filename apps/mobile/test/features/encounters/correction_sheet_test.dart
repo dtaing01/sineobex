@@ -374,4 +374,26 @@ void main() {
       );
     }
   });
+
+  // Turned to landscape, the sheet's list no longer lays out the button, which it keeps for its focus:
+  // the button has no place on the page, so the line saying why going in above it is nothing the ring
+  // reads offsets for, which Flutter no longer has for it (verification of w2fix-r5, F1). The turn
+  // itself is not undone (the ring's limit).
+  testWidgets('Record that it was declined pressed from the keyboard and refused once the phone has turned: '
+      'nothing fails', (tester) async {
+    final h = await signInToChart(tester, run: runs.first);
+    final v = await finishedVisit(tester, h);
+    await openVisitScreen(tester, v.visit);
+    await tapOn(tester, find.bySemanticsLabel('Correct Chief concern'));
+    await tapInSheet(tester, find.text('The patient asked for this change'));
+    final pressed = find.widgetWithText(OutlinedButton, 'Record that it was declined', skipOffstage: false);
+    await tabInto(tester, pressed);
+    tester.view.physicalSize = const Size(844, 390) * tester.view.devicePixelRatio;
+    await settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(focusWithin(pressed), isTrue, reason: focused());
+    expect(find.text('Change an answer first.', skipOffstage: false), findsOneWidget);
+  });
 }

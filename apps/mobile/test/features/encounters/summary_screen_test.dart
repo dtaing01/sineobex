@@ -617,4 +617,31 @@ void main() {
       });
     }
   });
+
+  // Turned to landscape, the list no longer lays out Complete, which it keeps for its focus: the button
+  // has no place on the page, so the line saying why going in above it is nothing the ring reads
+  // offsets for, which Flutter no longer has for it (verification of w2fix-r5, F1). The turn itself is
+  // not undone (the ring's limit).
+  testWidgets('Complete pressed from the keyboard and refused once the phone has turned: nothing fails', (
+    tester,
+  ) async {
+    final h = await signInToChart(tester, run: runs.first);
+    final visit = startVisit(h, kind: VisitKind.nonMedical);
+    final social = await chart(tester, h, visit, 'social_needs', {
+      'needs.needs': ['food'],
+    });
+    await openSummary(tester, visit);
+    await expectShown(tester, find.text('Current needs: Food'));
+    h.sync.store!.setField(social, 'data.needs.needs', ['housing']);
+    await settle(tester);
+    final complete = find.widgetWithText(FilledButton, 'Complete', skipOffstage: false);
+    await tabInto(tester, complete);
+    tester.view.physicalSize = const Size(844, 390) * tester.view.devicePixelRatio;
+    await settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(focusWithin(complete), isTrue, reason: focused());
+    expect(find.text('This note changed. Read it again.', skipOffstage: false), findsOneWidget);
+  });
 }

@@ -8,14 +8,24 @@
 // (question 1).
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/design/tokens.dart';
+import 'package:sineobex_field/features/patients/flag_sheet.dart' show changeFlagsAction;
 import 'package:sineobex_field/features/patients/patient_row.dart';
+import 'package:sineobex_field/sync/entities.dart' show entityProblem;
 
 import '../features/encounters/encounter_kit.dart';
 import 'tab_kit.dart';
+
+/// Presses Tab (Shift+Tab when [back]) as [tab] does, and finds that it threw nothing.
+Future<void> press(WidgetTester tester, {bool back = false}) async {
+  await tab(tester, back: back);
+  expect(tester.takeException(), isNull, reason: '${back ? 'Shift+Tab' : 'Tab'} to ${focused()} threw');
+}
 
 /// Tab's round from the focused stop, as a screen tall enough for the whole page meets it: nothing
 /// scrolled and no list with a child unbuilt, so nothing laid out past a list's edge. Each stop
@@ -28,7 +38,7 @@ Future<List<String>> roundOnTallScreen(WidgetTester tester) async {
   final nodes = <FocusNode?>[];
   final stops = <String>[];
   while (nodes.length < 150 && (nodes.isEmpty || nodes.last != start)) {
-    await tab(tester);
+    await press(tester);
     nodes.add(FocusManager.instance.primaryFocus);
     stops.add(focused());
   }
@@ -45,14 +55,14 @@ Future<void> expectRounds(WidgetTester tester, List<String> round) async {
   final start = FocusManager.instance.primaryFocus;
   final forward = <String>[];
   for (var i = 0; i < round.length; i++) {
-    await tab(tester);
+    await press(tester);
     forward.add(focused());
   }
   expect(forward, round, reason: 'Tab meets the page’s stops in its order');
   expect(FocusManager.instance.primaryFocus, start, reason: 'and comes back where it began');
   final back = <String>[];
   for (var i = 0; i < round.length; i++) {
-    await tab(tester, back: true);
+    await press(tester, back: true);
     back.add(focused());
   }
   expect(back, [...round.reversed.skip(1), round.last], reason: 'Shift+Tab meets them in reverse');
@@ -115,6 +125,38 @@ Future<List<String>> inOneFrame(WidgetTester tester, List<bool> backs) async {
 /// The Patients tab's result rows built now.
 int builtRows() => find.byType(PatientRow, skipOffstage: false).evaluate().length;
 
+/// P1's chart at [run], with [problems] more open problems than the fixture's: twelve push its
+/// timeline past what the chart's list lays out on a 390 × 844 phone at 100% text, as the fixture's own
+/// chart lies at 320 px or 200% text (verification of w2fix-r5, F4 and its question 3).
+Future<void> openChart(WidgetTester tester, Run run, {int problems = 0}) async {
+  final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+  seedP1(h.server);
+  for (var i = 0; i < problems; i++) {
+    h.server.seed(entityProblem, {'patientId': p1Id, 'title': 'Demo: problem $i', 'status': 'new'});
+  }
+  await syncAndRefresh(tester, h);
+  await go(tester, '/patients/$p1Id');
+}
+
+/// Whether [node]'s control lies in a row its list keeps alive past what it lays out (a focused one, or
+/// the chart's timeline): built, but with no place on the page.
+bool keptPast(FocusNode node) {
+  RenderObject? child = node.context!.findRenderObject();
+  for (var p = child?.parent; p != null; child = p, p = p.parent) {
+    if (p is RenderSliverMultiBoxAdaptor) return !p.paintsChild(child! as RenderBox);
+  }
+  return false;
+}
+
+/// Turns a mouse wheel over the screen's list by [by] px, as a person scrolls with the keyboard still
+/// in use.
+Future<void> wheel(WidgetTester tester, double by) async {
+  final mouse = TestPointer(1, PointerDeviceKind.mouse);
+  await tester.sendEventToBinding(mouse.hover(tester.getCenter(find.byType(Scrollable).first)));
+  await tester.sendEventToBinding(mouse.scroll(Offset(0, by)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('every stop once a round, both ways, at every run (V-R2)', () {
     for (final run in runs) {
@@ -157,6 +199,12 @@ void main() {
         final note = await chart(tester, h, startVisit(h), 'sexual_reproductive');
         await openNote(tester, note);
         await tab(tester);
+        await expectRounds(tester, await roundOnTallScreen(tester));
+      });
+
+      testWidgets('the patient chart, its timeline past what its list lays out ($name)', (tester) async {
+        await openChart(tester, run, problems: 12);
+        await press(tester);
         await expectRounds(tester, await roundOnTallScreen(tester));
       });
 
@@ -756,6 +804,73 @@ void main() {
             if (s.contains('"Update and save"')) i,
         ];
         expect(at, [round.length - 2], reason: 'Update and save once, the last before the round comes back: $round');
+      });
+    }
+  });
+
+  // A control has a place on the page when its box is laid out and every render object above it paints
+  // it now. The patient chart keeps its timeline alive past what its list lays out, and fills its chips
+  // in there, never laid out: reading order measured them, and Tab and Shift+Tab threw on every press at
+  // 320 px or 200% text, the focus held where it was (verification of w2fix-r5, F4). A control with no
+  // place is no stop until its list is built whole.
+  group('a control with no place on the page is passed over until its list is built whole (F4)', () {
+    final changeFlags = find.widgetWithText(OutlinedButton, changeFlagsAction);
+
+    for (final run in [runs[3], runs[4]]) {
+      testWidgets('the patient chart: Tab from Change flags goes on to Encounter and Shift+Tab comes back, and again '
+          'once the wheel has scrolled the chart to its end and back (${runName(run)})', (tester) async {
+        await openChart(tester, run);
+        await press(tester);
+        while (!focusWithin(changeFlags)) {
+          await press(tester);
+        }
+        Future<void> onAndBack(String when) async {
+          await press(tester);
+          expect(focused(), contains('Encounter'), reason: when);
+          expectRinged(tester, 'Encounter, $when');
+          await press(tester, back: true);
+          expect(focusWithin(changeFlags), isTrue, reason: '$when: ${focused()}');
+          expectRinged(tester, 'Change flags, $when');
+        }
+
+        await onAndBack('as the chart opened');
+        final node = FocusManager.instance.primaryFocus!;
+        await wheel(tester, 20000);
+        expect(keptPast(node), isTrue, reason: 'at the chart’s end, Change flags lies past what its list lays out');
+        await wheel(tester, -20000);
+        expect(tester.takeException(), isNull);
+        expect(node.hasPrimaryFocus, isTrue, reason: focused());
+        await onAndBack('scrolled to the end and back');
+      });
+    }
+
+    // The focus on a control the wheel has scrolled out of what its list lays out: Tab and Shift+Tab go
+    // on from it in the page's order, which holds still however far the page is scrolled.
+    for (final run in [runs.first, runs[4]]) {
+      testWidgets('the patient chart: Tab and Shift+Tab from a timeline chip the wheel has scrolled past what the '
+          'list lays out go on from it in the page’s order (${runName(run)})', (tester) async {
+        await openChart(tester, run, problems: 12);
+        await press(tester);
+        final round = await roundOnTallScreen(tester);
+        final at = round.indexWhere((s) => s.contains('"Clinical"'));
+        expect(at, greaterThan(0), reason: '$round');
+        while (!focused().contains('"Clinical"')) {
+          await press(tester);
+        }
+        final clinical = FocusManager.instance.primaryFocus!;
+        await wheel(tester, -20000);
+        expect(clinical.hasPrimaryFocus, isTrue);
+        expect(keptPast(clinical), isTrue, reason: 'at the chart’s top, the timeline lies past what its list lays out');
+        await press(tester);
+        expect(focused(), round[at + 1], reason: 'Tab goes on from Clinical');
+        expectRinged(tester, 'Tab from Clinical scrolled away');
+        await press(tester, back: true);
+        expect(clinical.hasPrimaryFocus, isTrue, reason: focused());
+        await wheel(tester, -20000);
+        expect(keptPast(clinical), isTrue, reason: 'scrolled away again');
+        await press(tester, back: true);
+        expect(focused(), round[at - 1], reason: 'Shift+Tab goes back from Clinical');
+        expectRinged(tester, 'Shift+Tab from Clinical scrolled away');
       });
     }
   });

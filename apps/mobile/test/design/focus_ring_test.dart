@@ -274,6 +274,129 @@ class _Opener {
   }
 }
 
+/// 30 keyed rows down a list, as [linesAbove]'s; above row 12 a block [tall] px high and as many lines as
+/// [lines] holds, and pressing row 12 says why it can’t be done above it, as a refused Complete does
+/// (verification of w2fix-r5, F1).
+class _Refuses extends StatefulWidget {
+  const _Refuses({required this.lines, required this.tall, required this.scroll});
+
+  final ValueListenable<int> lines;
+  final ValueListenable<double> tall;
+  final ScrollController scroll;
+
+  @override
+  State<_Refuses> createState() => _RefusesState();
+}
+
+class _RefusesState extends State<_Refuses> {
+  var _refused = false;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: ListenableBuilder(
+      listenable: Listenable.merge([widget.lines, widget.tall]),
+      builder: (context, _) => ListView(
+        controller: widget.scroll,
+        padding: const EdgeInsets.all(FieldSpace.s4),
+        children: [
+          for (var i = 0; i < 30; i++) ...[
+            if (i == 12) ...[
+              if (widget.tall.value > 0) SizedBox(key: const ValueKey('tall'), height: widget.tall.value),
+              for (var k = 0; k < widget.lines.value; k++)
+                Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+              if (_refused) const Text('Demo: that can’t be done yet.', key: ValueKey('refused')),
+            ],
+            Padding(
+              key: ValueKey('row $i'),
+              padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+              child: OutlinedButton(
+                onPressed: i == 12 ? () => setState(() => _refused = true) : () {},
+                child: Text('Demo: row $i'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// A list of 40 rows, the first two of two buttons each (A, B above C, D), whose row 30 keeps itself
+/// alive and fills in a button once [filled] holds true: what the patient chart's timeline does, its
+/// chips coming with its read after its row has left what the list lays out, where the list never lays
+/// them out (verification of w2fix-r5, F4). [a] is A's focus node and [kept] the filled-in button's.
+class _FillsIn extends StatelessWidget {
+  const _FillsIn({required this.filled, required this.scroll, required this.a, required this.kept});
+
+  final ValueListenable<bool> filled;
+  final ScrollController scroll;
+  final FocusNode a;
+  final FocusNode kept;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: ListView(
+      controller: scroll,
+      padding: const EdgeInsets.all(FieldSpace.s4),
+      children: [
+        for (final (left, right) in [('A', 'B'), ('C', 'D')])
+          Padding(
+            padding: const EdgeInsets.only(bottom: FieldSpace.s2),
+            child: Row(
+              children: [
+                OutlinedButton(focusNode: left == 'A' ? a : null, onPressed: () {}, child: Text('Demo: $left')),
+                const SizedBox(width: FieldSpace.s4),
+                OutlinedButton(onPressed: () {}, child: Text('Demo: $right')),
+              ],
+            ),
+          ),
+        for (var i = 2; i < 40; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: FieldSpace.s2),
+            child: i == 30
+                ? _KeptAlive(filled: filled, node: kept)
+                : OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+          ),
+      ],
+    ),
+  );
+}
+
+class _KeptAlive extends StatefulWidget {
+  const _KeptAlive({required this.filled, required this.node});
+
+  final ValueListenable<bool> filled;
+  final FocusNode node;
+
+  @override
+  State<_KeptAlive> createState() => _KeptAliveState();
+}
+
+class _KeptAliveState extends State<_KeptAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: widget.filled,
+      builder: (context, filled, _) => filled
+          ? OutlinedButton(focusNode: widget.node, onPressed: () {}, child: const Text('Demo: filled in'))
+          : const Text('Demo: still reading'),
+    );
+  }
+}
+
+/// Whether the list [control] is in keeps it without laying it out: it is not painted where it last lay.
+bool keptPast(WidgetTester tester, Finder control) {
+  RenderObject child = tester.renderObject(control);
+  for (var p = child.parent; p != null; child = p, p = p.parent) {
+    if (p is RenderSliverMultiBoxAdaptor) return !p.paintsChild(child as RenderBox);
+  }
+  return false;
+}
+
 /// What a button opens: a dialog with a button for each of [buttons], its words and what pressing it
 /// does, given the dialog's own context to close it with.
 void Function(BuildContext) dialogWith(Map<String, void Function(BuildContext dialog)> buttons) =>
@@ -1323,6 +1446,54 @@ void main() {
       // The lines above it two each: it is pushed down below what the list shows, and left there.
       expect(tester.getRect(button).top, greaterThan(tester.getRect(find.byType(Viewport)).bottom));
     });
+
+    // A row the list keeps (its focus highlight keeps it alive) but no longer lays out has no place on the
+    // page: the look finds none, so there is nothing to keep or bring back, and nothing reads the list's
+    // offsets for it, which Flutter no longer has once lines go in above it (verification of w2fix-r5, F1).
+    for (final (name, change)
+        in <(String, Future<void> Function(WidgetTester, ValueNotifier<int>, ValueNotifier<double>))>[
+          (
+            'the phone turned, the focused row now past what its list lays out, then two lines going in above it',
+            (tester, lines, tall) async {
+              tester.view.physicalSize = const Size(844, 390) * tester.view.devicePixelRatio;
+              await tester.pumpAndSettle();
+              lines.value = 2;
+            },
+          ),
+          (
+            'the phone turned, then Enter on the focused row, which says why it can’t be done above it',
+            (tester, lines, tall) async {
+              tester.view.physicalSize = const Size(844, 390) * tester.view.devicePixelRatio;
+              await tester.pumpAndSettle();
+              await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+            },
+          ),
+          (
+            '700 px going in above the focused row, past the room the list lays out beyond its foot, then two lines',
+            (tester, lines, tall) async {
+              tall.value = 700;
+              await tester.pumpAndSettle();
+              lines.value = 2;
+            },
+          ),
+        ]) {
+      testWidgets('$name throws nothing and scrolls nothing', (tester) async {
+        final lines = ValueNotifier(0), tall = ValueNotifier(0.0), scroll = ScrollController();
+        addTearDown(lines.dispose);
+        addTearDown(tall.dispose);
+        addTearDown(scroll.dispose);
+        await pumpPage(tester, day, _Refuses(lines: lines, tall: tall, scroll: scroll));
+        final row = find.widgetWithText(OutlinedButton, 'Demo: row 12', skipOffstage: false);
+        await tabTo(tester, row);
+        final tabbed = scroll.offset;
+        await change(tester, lines, tall);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'the ring’s look after the change');
+        expect(focusWithin(row), isTrue, reason: focused());
+        expect(keptPast(tester, row), isTrue, reason: 'the list keeps the row without laying it out');
+        expect(scroll.offset, tabbed);
+      });
+    }
 
     testWidgets('lines going in above a stop taller than the list bring its top back, as Tab shows it', (tester) async {
       final lines = ValueNotifier(0);
@@ -2407,6 +2578,114 @@ void main() {
     // Still focused and laid out, but not painted.
     expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<Offstage>()?.offstage, isTrue);
     expect(ringPainter(tester), paintsNothing);
+  });
+
+  // A list keeps a row alive past what it lays out (the patient chart its timeline), and what fills in
+  // there is never laid out: reading order has nowhere to measure it, and every Tab threw, the focus held
+  // where it was (verification of w2fix-r5, F4).
+  group('a button filled in where its list keeps a row past what it lays out', () {
+    /// The list, its row 30 laid out once and then kept past what the list lays out, where it fills in
+    /// its button: a box never laid out.
+    Future<(FocusNode, FocusNode)> fillIn(WidgetTester tester) async {
+      final filled = ValueNotifier(false), scroll = ScrollController();
+      final a = FocusNode(debugLabel: 'demo A'), kept = FocusNode(debugLabel: 'demo filled in');
+      for (final d in [filled.dispose, scroll.dispose, a.dispose, kept.dispose]) {
+        addTearDown(d);
+      }
+      await pumpPage(tester, day, _FillsIn(filled: filled, scroll: scroll, a: a, kept: kept));
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+      filled.value = true;
+      await tester.pumpAndSettle();
+      final box = tester.renderObject<RenderBox>(
+        find.widgetWithText(OutlinedButton, 'Demo: filled in', skipOffstage: false),
+      );
+      expect(box.hasSize, isFalse, reason: 'filled in where the list does not lay it out');
+      // The keyboard in use: the ring shows.
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      return (a, kept);
+    }
+
+    Future<void> from(WidgetTester tester, FocusNode node, LogicalKeyboardKey key, {bool shift = false}) async {
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(key);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '${shift ? 'Shift+' : ''}${key.keyLabel} to ${focused()}');
+    }
+
+    Finder button(String words) => find.widgetWithText(OutlinedButton, 'Demo: $words', skipOffstage: false);
+
+    testWidgets('Tab goes on in reading order, passing it over', (tester) async {
+      final (a, _) = await fillIn(tester);
+      await from(tester, a, LogicalKeyboardKey.tab);
+      expect(focusWithin(button('B')), isTrue, reason: focused());
+      expectRinged(tester, 'B');
+    });
+
+    // The focus put on it by code where the list keeps it: Tab and Shift+Tab build the list whole first,
+    // which lays it out, and go on from it in the page's order to the rows round it, brought on screen.
+    testWidgets('Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round it, ringed', (
+      tester,
+    ) async {
+      final (_, kept) = await fillIn(tester);
+      await from(tester, kept, LogicalKeyboardKey.tab);
+      expect(focusWithin(button('row 31')), isTrue, reason: focused());
+      expectRinged(tester, 'Tab from the filled-in button');
+      await from(tester, kept, LogicalKeyboardKey.tab, shift: true);
+      expect(focusWithin(button('row 29')), isTrue, reason: focused());
+      expectRinged(tester, 'Shift+Tab from the filled-in button');
+    });
+  });
+
+  // A page built under another and never shown (as a link opens a screen with its parent below it) has
+  // never been laid out, and the overlay says nothing of not painting it. No screen puts the focus
+  // there; given it by code, Tab and Shift+Tab measure nothing of it.
+  testWidgets('Tab and Shift+Tab from a button on a page built under another and never shown, given the focus by '
+      'code, throw nothing', (tester) async {
+    final under = FocusNode(debugLabel: 'demo under');
+    addTearDown(under.dispose);
+    usePhoneSize(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildFieldTheme(day.theme),
+        builder: (context, child) => FocusRing(child: child!),
+        initialRoute: '/top',
+        routes: {
+          '/': (_) => Scaffold(
+            body: Column(
+              children: [
+                OutlinedButton(focusNode: under, onPressed: () {}, child: const Text('Demo: under')),
+                OutlinedButton(onPressed: () {}, child: const Text('Demo: under too')),
+              ],
+            ),
+          ),
+          '/top': (_) => Scaffold(
+            appBar: AppBar(title: const Text('Demo: on top')),
+            body: OutlinedButton(onPressed: () {}, child: const Text('Demo: on top')),
+          ),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final box = tester.renderObject<RenderBox>(find.widgetWithText(OutlinedButton, 'Demo: under', skipOffstage: false));
+    expect(box.hasSize, isFalse, reason: 'built under the page on top, never shown');
+    for (final back in [false, true]) {
+      under.requestFocus();
+      await tester.pumpAndSettle();
+      expect(under.hasPrimaryFocus, isTrue);
+      if (back) {
+        await shiftTab(tester);
+      } else {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull, reason: back ? 'Shift+Tab' : 'Tab');
+    }
   });
 
   testWidgets('a page with nothing to focus is not ringed round its edge', (tester) async {
