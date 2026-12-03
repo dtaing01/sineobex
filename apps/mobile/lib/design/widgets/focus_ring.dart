@@ -197,15 +197,24 @@ class _Traversal extends ReadingOrderTraversalPolicy {
     }
   }
 
-  /// Whether Tab comes round inside [scope] at its end rather than going on to the scope round it: a
-  /// route of the root navigator does. The scope round it is above the ring, where Flutter's own
+  /// Whether Tab comes round inside [scope] at its end rather than going on to the scope round it. A
+  /// route of the root navigator does: the scope round it is above the ring, where Flutter's own
   /// policy would pick the stop among every route's controls and scroll its own way, often leaving it
-  /// off screen with no ring (review V-R1). A page on the tab shell's navigator goes on, to the
-  /// bottom bar: the shell's scope round it is inside the ring.
+  /// off screen with no ring (review V-R1). So does a sheet, a dialog or any popup, wherever its
+  /// navigator is: it holds the focus as long as it is open, as the Born sheet on the tab shell's
+  /// navigator did not (it went on to the bottom bar). Only a page on the shell's navigator goes on,
+  /// to the bar: the shell's scope round it is inside the ring.
   bool _keepsFocus(FocusScopeNode scope) {
     final parent = scope.enclosingScope;
     final ring = _ring();
-    return parent != null && ring != null && ring.ancestors.contains(parent);
+    if (parent == null || ring == null) return false;
+    if (ring.ancestors.contains(parent)) return true;
+    final context = scope.context;
+    if (context == null) return false;
+    final route = ModalRoute.of(context);
+    // A route's own scope sits on its navigator's node; a scope a widget makes inside a page keeps
+    // its own edge.
+    return route is! PageRoute && route?.navigator?.focusNode == scope.parent;
   }
 
   /// Round to [scope]'s first stop (its last, back), in its own order, and into a page it holds (the
