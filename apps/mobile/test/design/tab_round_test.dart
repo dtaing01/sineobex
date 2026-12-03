@@ -1,5 +1,6 @@
-// Tab's round of a page (verification of w2fix-r, V-R1): Tab from a page's last stop comes round to
-// its first, on screen and ringed, through the ring's own policy.
+// Tab's round of a page (verification of w2fix-r, V-R1; its question 2): Tab from a page's last stop
+// comes round to its first, on screen and ringed, through the ring's own policy; a sheet or a dialog
+// keeps the focus wherever its navigator is.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,6 +61,39 @@ void main() {
       expectRinged(tester, 'Tab from New patient');
       await tab(tester, back: true);
       expect(focused(), contains('New patient"'));
+    });
+  });
+
+  group('a sheet keeps the focus (question 2)', () {
+    testWidgets('the Born sheet on the shell’s navigator: Tab and Shift+Tab come round inside it, never to the bar', (
+      tester,
+    ) async {
+      final h = await signIn(tester);
+      seedP1(h.server);
+      await syncAndRefresh(tester, h);
+      h.server.offline = true;
+      await openPatientsTab(tester);
+      await tapOn(tester, find.widgetWithText(ActionChip, 'Born'));
+      // A year read back, so the sheet holds more than its field.
+      await tester.enterText(find.byKey(const ValueKey('phi.born')), '03/07/1946');
+      await tester.pump(const Duration(milliseconds: 900));
+      await settle(tester);
+      final sheet = find.byType(BottomSheet);
+      final stops = <String>[];
+      for (var i = 0; i < 8; i++) {
+        await tab(tester);
+        expect(focusWithin(sheet), isTrue, reason: 'Tab ${i + 1} left the sheet for ${focused()}');
+        if (stops.isNotEmpty && focused() == stops.first) break;
+        stops.add(focused());
+      }
+      expect(stops.length, greaterThan(1), reason: 'the sheet has more than one stop: $stops');
+      expect(focused(), stops.first, reason: 'Tab from the sheet’s last stop comes round to its first');
+      await tab(tester, back: true);
+      expect(focused(), stops.last, reason: 'Shift+Tab from its first stop comes round to its last');
+      for (var i = 0; i < stops.length; i++) {
+        await tab(tester, back: true);
+        expect(focusWithin(sheet), isTrue, reason: 'Shift+Tab left the sheet for ${focused()}');
+      }
     });
   });
 }
