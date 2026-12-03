@@ -21,6 +21,9 @@ export const FIELD_LABELS = {
     medical: 'Medical',
     captureLot: 'Capture lot and expiry',
     result: 'Result',
+    // The item form's two parts from phase 6 (its design 8).
+    allergenTerms: 'Allergy words',
+    sensitivity: 'Sensitivity',
   },
   bundle: { name: 'Name', medical: 'Medical or Non-Medical', lines: 'Items', prompt: 'Ask before applying' },
   flag: {
@@ -37,6 +40,8 @@ export const FIELD_LABELS = {
   bag: { name: 'Name', minimums: 'Minimums' },
   settings: {
     bagMinimumsOn: 'Bag minimums',
+    // Beside Bag minimums on its page, from phase 6: "Ask for a recount every … days" (its design 8).
+    recountDays: 'Ask for a recount every',
     newBagMinimums: 'Template for new bags',
     problemCheckDays: 'Check problems not updated in',
   },
@@ -48,6 +53,16 @@ export const BEHAVIOURS = {
   medication: 'Medications',
   lab: 'Tests',
 } as const satisfies Readonly<Record<CategoryBody['behaviour'], string>>;
+
+/**
+ * An item's sensitivity (phase 6 design 4.3) in the item form's words (its design 8), from the
+ * lowest: who may see who was given the item.
+ */
+export const SENSITIVITIES = {
+  none: 'Not sensitive',
+  sensitive: 'Sensitive: only staff who see sensitive details see who was given it',
+  treatment: 'Treatment record: only clinicians who see sensitive details see who was given it',
+} as const;
 
 const TIERS: Readonly<Record<string, string>> = { primary: 'Risk level', secondary: 'Conditions' };
 
@@ -70,7 +85,13 @@ export function describeField(
   const named = (id: unknown) => (typeof id === 'string' && names[id]) || 'Not on your team’s list';
   const lines = (list: unknown, say: (line: Record<string, unknown>) => string) =>
     Array.isArray(list) ? list.map((l) => say(l as Record<string, unknown>)) : [];
-  if (value === undefined) return field === 'path' || field === 'when' ? 'Every note of this type' : 'None';
+  if (value === undefined) {
+    // Phase 6's fields, which every body before it leaves out: an item's sensitivity and the
+    // settings' recount are then none, as the API reads them (packages/presets/src/schemas.ts).
+    if (kind === 'item' && field === 'sensitivity') return SENSITIVITIES.none;
+    if (kind === 'settings' && field === 'recountDays') return 'Off';
+    return field === 'path' || field === 'when' ? 'Every note of this type' : 'None';
+  }
   switch (`${kind}.${field}`) {
     case 'order_category.behaviour':
       return (BEHAVIOURS as Readonly<Record<string, string>>)[String(value)] ?? String(value);
@@ -80,6 +101,10 @@ export function describeField(
     case 'item.captureLot':
     case 'flag.sensitive':
       return yesNo(value);
+    case 'item.allergenTerms':
+      return Array.isArray(value) ? value.map(String) : String(value);
+    case 'item.sensitivity':
+      return (SENSITIVITIES as Readonly<Record<string, string>>)[String(value)] ?? String(value);
     case 'item.result': {
       const result = value as LabResult | null;
       if (result === null) return 'None';
@@ -121,6 +146,8 @@ export function describeField(
       return lines(value, (l) => `${named(l.itemId)}: at least ${String(l.min)}`);
     case 'settings.bagMinimumsOn':
       return value === true ? 'On' : 'Off';
+    case 'settings.recountDays':
+      return value === null ? 'Off' : `${String(value)} days`;
     case 'settings.problemCheckDays':
       return `${String(value)} days`;
     default:
