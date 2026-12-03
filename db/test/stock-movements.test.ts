@@ -314,9 +314,28 @@ describe('0028 stock movements, balances and alerts', () => {
     });
 
     it('says why a count was corrected and why an item is no longer carried, in 3 to 300 characters', async () => {
-      const REQUIRED = { code: CHECK, constraint: 'stock_movements_note_with_reason' };
-      expect(await refused({ reason: 'recount', quantity: 1, counted: 5 })).toEqual(REQUIRED);
-      expect(await refused({ reason: 'not_carried', quantity: -1, counted: 0 })).toEqual(REQUIRED);
+      const TIED = { code: CHECK, constraint: 'stock_movements_note_with_reason' };
+      expect(await refused({ reason: 'recount', quantity: 1, counted: 5 })).toEqual(TIED);
+      expect(await refused({ reason: 'not_carried', quantity: -1, counted: 0 })).toEqual(TIED);
+      // And nothing else says why: a note beside a dispense would sit by a patient's order in a
+      // supply log read by people who may not read that order (design 7, 9).
+      const given = { reason: 'dispense', quantity: -1, location_id: teamStock, order_id: await orderFor() };
+      expect(await refused({ ...given, note: 'Demo: given at the camp' })).toEqual(TIED);
+      expect(
+        await refused({ reason: 'setup_count', quantity: 1, counted: 5, note: 'Demo: first count' }),
+      ).toEqual(TIED);
+      expect(
+        await refused({
+          reason: 'restock_out',
+          quantity: -4,
+          location_id: teamStock,
+          note: 'Demo: to the bag',
+        }),
+      ).toEqual(TIED);
+      expect(await refused({ reason: 'restock_in', quantity: 4, note: 'Demo: from team stock' })).toEqual(
+        TIED,
+      );
+      expect(await refused(given)).toBeNull();
       const length = { code: CHECK, constraint: 'stock_movements_note_check' };
       for (const note of ['', 'no', '  no  ', 'é'.repeat(301)]) {
         expect(await refused({ reason: 'recount', quantity: 1, counted: 5, note }), `${note.length}`).toEqual(
@@ -339,6 +358,28 @@ describe('0028 stock movements, balances and alerts', () => {
         await refused({ act_id: act, reason: 'restock_out', quantity: -4, location_id: teamStock }),
       ).toBeNull();
       expect(await refused({ act_id: act, reason: 'restock_in', quantity: 4 })).toBeNull();
+    });
+
+    it('pairs the two rows of a restock, and nothing else', async () => {
+      const TIED = { code: CHECK, constraint: 'stock_movements_pair_with_reason' };
+      const pair = randomUUID();
+      expect(await refused({ reason: 'received', pair_id: pair })).toEqual(TIED);
+      expect(
+        await refused({
+          reason: 'dispense',
+          quantity: -1,
+          location_id: teamStock,
+          order_id: await orderFor(),
+          pair_id: pair,
+        }),
+      ).toEqual(TIED);
+      expect(await refused({ reason: 'setup_count', quantity: 1, counted: 5, pair_id: pair })).toEqual(TIED);
+      expect(
+        await refused({ reason: 'restock_out', quantity: -4, location_id: teamStock, pair_id: pair }),
+      ).toBeNull();
+      expect(await refused({ reason: 'restock_in', quantity: 4, pair_id: pair })).toBeNull();
+      // A restock from outside the team is a restock_in alone (design 5.2, TM-38).
+      expect(await refused({ reason: 'restock_in', quantity: 4 })).toBeNull();
     });
 
     it('is never dated after the server received it', async () => {

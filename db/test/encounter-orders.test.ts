@@ -346,8 +346,13 @@ describe('0029 encounter orders', () => {
     expect(await refused({ source: 'mapping', map_id: map })).toEqual(TIED);
     expect(await refused({ note_id: note })).toEqual(TIED);
     expect(await refused({ source: 'mapping', map_id: map, note_id: note })).toBeNull();
-    // Where a line came from is kept when the server knows it, and stored null when it does not.
-    expect(await refused({ source: 'bundle', bundle_id: null, bundle_version: 2 })).toBeNull();
+    // Where a line came from is kept when the server knows it, and stored null when it does not: an
+    // unknown bundle with its version (6.1).
+    const VERSIONED = { code: CHECK, constraint: 'encounter_orders_bundle_with_version' };
+    expect(await refused({ source: 'bundle', bundle_id: null, bundle_version: 2 })).toEqual(VERSIONED);
+    expect(await refused({ source: 'bundle', bundle_id: bundle, bundle_version: null })).toEqual(VERSIONED);
+    expect(await refused({ source: 'bundle', bundle_id: null, bundle_version: null })).toBeNull();
+    expect(await refused({ source: 'bundle', bundle_id: bundle, bundle_version: 2 })).toBeNull();
   });
 
   it('gives a result of 1 to 120 characters and a lot of 1 to 40', async () => {
@@ -380,6 +385,26 @@ describe('0029 encounter orders', () => {
       code: CHECK,
       constraint: 'encounter_orders_override_allergy_ids_check',
     });
+    // A list: no hole, no allergy twice, and one dimension (review A's A6).
+    const [one, two] = many;
+    for (const ids of [
+      [null],
+      [one, one],
+      [one, two, null],
+      [
+        [one, two],
+        [two, one],
+      ],
+      [[one], [two]],
+    ]) {
+      expect(
+        await refused({ override_allergy_ids: ids, override_reason: reason }),
+        JSON.stringify(ids),
+      ).toEqual({
+        code: CHECK,
+        constraint: 'encounter_orders_override_allergy_ids_check',
+      });
+    }
     for (const short of ['no', '  no  ', 'é'.repeat(301)]) {
       expect(await refused({ override_allergy_ids: [randomUUID()], override_reason: short })).toEqual({
         code: CHECK,
@@ -393,7 +418,14 @@ describe('0029 encounter orders', () => {
 
   it('flags only what the server checks', async () => {
     const constraint = 'encounter_orders_review_flags_check';
-    for (const flags of [['allergy'], ['needs_medical_credential', 'other'], [null]]) {
+    for (const flags of [
+      ['allergy'],
+      ['needs_medical_credential', 'other'],
+      [null],
+      // Each flag once, in one dimension (review A's A6).
+      ['allergy_unchecked', 'allergy_unchecked'],
+      [['allergy_unchecked'], ['needs_medical_credential']],
+    ]) {
       expect(await refused({ review_flags: flags }), JSON.stringify(flags)).toEqual({
         code: CHECK,
         constraint,
@@ -404,6 +436,7 @@ describe('0029 encounter orders', () => {
         review_flags: ['allergy_unchecked', 'needs_medical_credential', 'needs_ordering_credential'],
       }),
     ).toBeNull();
+    expect(await refused({ review_flags: [] })).toBeNull();
   });
 
   it('is never dated after the server received it', async () => {
@@ -423,7 +456,7 @@ describe('0029 encounter orders', () => {
       ['encounter', { encounter_id: theirs.visit }, 'encounter_orders_team_id_encounter_id_fkey'],
       ['item', { item_id: theirs.item }, 'encounter_orders_team_id_item_id_fkey'],
       ['location', { location_id: theirs.bag }, 'encounter_orders_team_id_location_id_fkey'],
-      ['bundle', { bundle_id: theirs.bundle }, 'encounter_orders_team_id_bundle_id_fkey'],
+      ['bundle', { bundle_id: theirs.bundle, bundle_version: 1 }, 'encounter_orders_team_id_bundle_id_fkey'],
       [
         'map',
         { map_id: theirs.map, note_id: note, source: 'mapping' },
