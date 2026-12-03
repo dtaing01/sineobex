@@ -108,9 +108,10 @@ async function holds(tx: Tx, teamId: string, kind: string, id: string, version?:
 /**
  * When the server first received this change, on the database's clock: when its push held it for
  * review, if it was held (an admin's accept applies it later), else now. As receivedAtOf in
- * records.ts, with the team named: 0029 holds an order's time to it, and so does a movement's.
+ * records.ts, with the team named: 0029 holds an order's time to it, and so does a movement's, and a
+ * patient alert is stored with it (patient-alert.ts).
  */
-async function receiptOf(tx: Tx, teamId: string, changeId: string | null): Promise<Date> {
+export async function receiptOf(tx: Tx, teamId: string, changeId: string | null): Promise<Date> {
   const [row] = await tx<{ at: Date }[]>`
     select coalesce((select received_at from sineobex.quarantine_items
                      where team_id = ${teamId} and change_id = ${changeId}::uuid), now()) as at`;
