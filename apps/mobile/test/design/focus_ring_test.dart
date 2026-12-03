@@ -1920,7 +1920,11 @@ void main() {
         }),
       );
       await pressEnter(tester);
-      await tester.tap(find.widgetWithText(TextButton, 'Demo: say it'));
+      // A finger put down and lifted frames apart, as a person's is: the frames between are drawn with
+      // the focus still in the dialog.
+      final finger = await tester.startGesture(tester.getCenter(find.widgetWithText(TextButton, 'Demo: say it')));
+      await tester.pump(const Duration(milliseconds: 100));
+      await finger.up();
       await tester.pumpAndSettle();
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
       expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
