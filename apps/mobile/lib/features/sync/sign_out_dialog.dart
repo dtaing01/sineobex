@@ -127,7 +127,8 @@ class _SignOutDialogState extends State<_SignOutDialog> {
             if (snapshot.offline && _waiting) Text('No connection. Waiting keeps trying.', style: text.bodyMedium),
             if (attention > 0)
               Text(
-                '${plural(attention, 'item needs', 'items need')} attention before it can sync.',
+                '${plural(attention, 'item needs', 'items need')} attention before '
+                '${attention == 1 ? 'it' : 'they'} can sync.',
                 style: text.bodyMedium,
               ),
             if (snapshot.elsewhere != 0) ...[

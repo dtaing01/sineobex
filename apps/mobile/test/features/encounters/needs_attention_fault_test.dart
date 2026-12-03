@@ -372,4 +372,29 @@ void main() {
     expect(find.text('1 item needs attention before it can sync.'), findsOneWidget);
     expect(find.textContaining('fixed on the server'), findsNothing);
   });
+
+  // The attention line said "before it can sync" whatever the count (w2fix-s's open question).
+  testWidgets('signing out with two refusals says they need attention before they can sync', (tester) async {
+    final h = await signInToChart(tester);
+    final store = h.sync.store!;
+    final taken = startVisit(h);
+    final visits = [startVisit(h), startVisit(h)];
+    h.server.offline = false;
+    await syncAndRefresh(tester, h);
+    store.setField(taken, 'summary', 'Demo: seen at the shelter door');
+    final onTaken = store.outbox().last.changeId;
+    await syncAndRefresh(tester, h);
+    final reused = <String>[];
+    for (final visit in visits) {
+      store.setField(visit, 'summary', 'Demo: seen at the shelter door');
+      reused.add(store.outbox().last.changeId);
+      h.server.receipts[reused.last] = h.server.receipts[onTaken]!;
+    }
+    await syncAndRefresh(tester, h);
+    h.server.offline = true;
+    expect(store.needsAttention().map((e) => e.changeId), unorderedEquals(reused));
+    await home(tester);
+    await tapOn(tester, find.widgetWithText(TextButton, 'Sign out'));
+    expect(find.text('2 items need attention before they can sync.'), findsOneWidget);
+  });
 }
