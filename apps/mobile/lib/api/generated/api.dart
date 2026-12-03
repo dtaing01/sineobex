@@ -107,6 +107,8 @@ enum ChangeEntity {
   noteCorrection('note_correction'),
   referral('referral'),
   patientFlagChange('patient_flag_change'),
+  encounterOrder('encounter_order'),
+  patientAlert('patient_alert'),
 
   /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
   unknown('');
@@ -1269,6 +1271,8 @@ enum RecordEntity {
   noteCorrection('note_correction'),
   referral('referral'),
   patientFlagChange('patient_flag_change'),
+  encounterOrder('encounter_order'),
+  patientAlert('patient_alert'),
 
   /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
   unknown('');
@@ -5073,7 +5077,7 @@ class Notice {
   final String kind;
   /// The note a `signoff_not_applied` or `correction_not_applied` notice is about: its record is the held sign-off or correction, which no sync read gives, so a phone that never held it opens the note by this. Null for every other notice
   final String? noteId;
-  /// The patient a `flag_change_not_applied` notice is about: its record is the flag change a held create or Entered in error mark was for, which the phone let go of when it was held, so a phone opens the chart by this. Null for every other notice
+  /// The patient a `flag_change_not_applied`, `order_not_applied` or `patient_alert_not_applied` notice is about: its record is the flag change, order or patient alert a held create or mark (Entered in error, a void, an end) was for, which the phone let go of when it was held, so a phone opens the chart by this. An order’s patient is its visit’s, so the notice of an order at a visit with no patient names none. Null for every other notice
   final String? patientId;
   final DateTime? readAt;
   final String? recordId;
@@ -7386,7 +7390,7 @@ class SyncResult {
   });
 
   final String changeId;
-  /// What the server did beyond storing the value. A sign-off’s (lifecycle 4.6): effect, status, attestation, hashMatches, and for effect none its reason: already_finished, not_author or empty (an empty draft, which does not count). A patient flag change’s create (phase 5 design 6.1): receivedAt, when the server received it (a held one’s hold time), and once on the chart effectiveAt, the time it is ordered by. A flag change’s create taken onto the chart, and its Entered in error mark taken, also carry indexVersion: the team index’s counter just after the change (the number before the dot of the index’s version), so an index whose counter is below it was worked out without the change. All as stored, so a retry answers the same
+  /// What the server did beyond storing the value. A sign-off’s (lifecycle 4.6): effect, status, attestation, hashMatches, and for effect none its reason: already_finished, not_author or empty (an empty draft, which does not count). A patient flag change’s create (phase 5 design 6.1): receivedAt, when the server received it (a held one’s hold time), and once on the chart effectiveAt, the time it is ordered by. A flag change’s create taken onto the chart, and its Entered in error mark taken, also carry indexVersion: the team index’s counter just after the change (the number before the dot of the index’s version), so an index whose counter is below it was worked out without the change. An order’s create (phase 6 design 6.1): flags, the review flags it was stored with (allergy_unchecked, needs_medical_credential, needs_ordering_credential), when it has any; never anything of stock. All as stored, so a retry answers the same
   final Map<String, Object?>? details;
   /// The server’s hash of what it stored; purge only on a match
   final String? hash;

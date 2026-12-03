@@ -1,7 +1,7 @@
 import { visibleAnswers } from '@sineobex/forms';
 import { problemCheckDue } from '@sineobex/presets';
 import type { TeamScope } from '../auth/context.ts';
-import { mayViewProblems, PERMISSION_KEYS, type Permission } from '../auth/permissions.ts';
+import { mayViewProblems, PERMISSION_KEYS } from '../auth/permissions.ts';
 import type { Tx } from '../db/database.ts';
 import {
   hiddenCorrections,
@@ -31,13 +31,21 @@ import { RULES, takesTeamLock } from './entities/index.ts';
 import { actingAuthor, answersOf, noteRules, noteTypeOf } from './entities/note.ts';
 import { lockTeamWrites } from './locks.ts';
 import {
+  alertShown,
   flagChangeShown,
   flagHead,
   flagHidden,
+  orderRead,
+  orderShown,
   readsEntity,
   readsRecord,
+  scopeReader,
   sensitiveHidden,
+  storedAlert,
+  storedOrder,
   teamFlags,
+  type AlertMark,
+  type OrderNames,
   type TeamFlag,
 } from './read-rules.ts';
 import { isSensitiveCode } from './entities/problem.ts';
@@ -137,7 +145,7 @@ export async function listQuarantine(scope: TeamScope, { status, userId, afterId
         order by q.received_at, q.id
         limit ${QUARANTINE_PAGE_SIZE + 1}`;
       for (const r of rows) {
-        if (leftOut(scope.team.permissions, flags, r)) continue;
+        if (await leftOut(tx, scope, flags, r)) continue;
         if (page.length === QUARANTINE_PAGE_SIZE) {
           more = true;
           break;
@@ -150,19 +158,24 @@ export async function listQuarantine(scope: TeamScope, { status, userId, afterId
     // Whom the queue can be filtered to: everyone with items in this status, and whoever it is
     // filtered to already, so the filter still shows them once their last item is decided; each
     // only for an item listed to this reviewer, so the filter names nobody for what it leaves out.
+    // An order's or an alert's item is read whole, since what is left out of it rests on what it
+    // names (heldOrderOf, heldAlertOf); every other kind's once per kind and flag.
     const candidates = await tx<
-      { userId: string; displayName: string; entity: string; flagId: string | null }[]
+      (Pick<QuarantineRow, 'userId' | 'entity' | 'flagId'> & Partial<HeldRow> & { displayName: string })[]
     >`
-      select distinct u.id as user_id, u.display_name, q.entity, nf.flag_id
+      select distinct u.id as user_id, u.display_name, q.entity, nf.flag_id, ho.op, ho.record_id, ho.value
       from sineobex.quarantine_items q
       join sineobex.users u on u.id = q.user_id
       ${heldFlagOf(tx, scope.team.teamId)}
+      left join lateral (
+        select q.op, q.record_id, q.value where q.entity in ('encounter_order', 'patient_alert')) ho on true
       where q.team_id = ${scope.team.teamId}
         and (q.status = ${status} ${userId ? tx`or q.user_id = ${userId}` : tx``})
       order by u.display_name, u.id`;
     const people = new Map<string, { userId: string; displayName: string }>();
     for (const c of candidates) {
-      if (!leftOut(scope.team.permissions, flags, c))
+      if (people.has(c.userId)) continue;
+      if (!(await leftOut(tx, scope, flags, c)))
         people.set(c.userId, { userId: c.userId, displayName: c.displayName });
     }
     // The values are chart content, so looking at the queue is itself logged, item by item with
@@ -207,20 +220,138 @@ export async function listQuarantine(scope: TeamScope, { status, userId, afterId
 /**
  * Whether the review queue leaves a held change out for this reviewer altogether, unlisted,
  * uncounted, naming nobody in its people filter, and neither accepted nor rejected by them (D136;
- * design 6.2): a flag change whose flag, one of the team's, the flag rule hides from them. Listed
- * without its value, it would still tell them its sender set or cleared a sensitive flag, and when.
- * A change naming no flag of the team is hidden from every reviewer (shownChange), so it is listed
- * so, for anyone to reject: left out, it would wait for good and its sender would never be told.
- * What else a reviewer may not read is listed without its value, a mark's reason among them.
+ * phase 5 design 6.2): a flag change whose flag, one of the team's, the flag rule hides from them.
+ * Listed without its value, it would still tell them its sender set or cleared a sensitive flag, and
+ * when. So too a held order or void of an order whose item is sensitive or a treatment, and a held
+ * alert or end of an alert marked sensitive, that the read rule hides from them (phase 6 design 6.1,
+ * 6.2; D145, CO-19): listed, it would tell them who was given a kit, or what a patient told the team.
+ * A change naming no flag of the team, and an order or alert whose marks cannot be read, is hidden
+ * from every reviewer (shownChange), so it is listed so, for anyone to reject: left out, it would
+ * wait for good and its sender would never be told. What else a reviewer may not read is listed
+ * without its value, a mark's reason and a void's among them.
  */
-function leftOut(
-  permissions: ReadonlySet<Permission>,
+async function leftOut(
+  tx: Tx,
+  scope: TeamScope,
   flags: ReadonlyMap<string, TeamFlag>,
-  item: Pick<QuarantineRow, 'entity' | 'flagId'>,
-): boolean {
-  if (item.entity !== 'patient_flag_change' || item.flagId === null) return false;
-  const flag = flags.get(item.flagId);
-  return flag !== undefined && flagHidden(permissions, flag);
+  item: Pick<QuarantineRow, 'entity' | 'flagId' | 'userId'> & Partial<HeldRow>,
+): Promise<boolean> {
+  switch (item.entity) {
+    case 'patient_flag_change': {
+      if (item.flagId === null) return false;
+      const flag = flags.get(item.flagId);
+      return flag !== undefined && flagHidden(scope.team.permissions, flag);
+    }
+    case 'encounter_order': {
+      const held = await heldOrderOf(tx, scope.team.teamId, item);
+      if (!held) return false;
+      const read = await orderRead(tx, scopeReader(scope), scope.team.teamId, held);
+      return !read.visible && read.marks !== null && read.marks.sensitivity !== 'none';
+    }
+    case 'patient_alert': {
+      const held = await heldAlertOf(tx, scope.team.teamId, item);
+      return held !== null && held.sensitive && !alertShown(scopeReader(scope), held);
+    }
+    default:
+      return false;
+  }
+}
+
+/** What the read rule reads of a held order's or alert's item: its op, its record and its value. */
+type HeldRow = Pick<QuarantineRow, 'op' | 'recordId' | 'value'>;
+
+/** A held value's ID, read only when it is a UUID, in the form the database writes. */
+const uuidIn = (x: unknown): string | null =>
+  typeof x === 'string' && UUID.test(x) ? x.toLowerCase() : null;
+
+/** A held value's version, read only when it is a whole number from 1. */
+const versionIn = (x: unknown): number | null =>
+  Number.isSafeInteger(x) && (x as number) >= 1 ? (x as number) : null;
+
+/** A held value as an object, or nothing; values were never schema-checked. */
+const fieldsOf = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+/**
+ * The create held here for [recordId] of [entity], the latest, with who sent it, as heldFlagOf reads
+ * a mark's flag: what a held void or end is read by while its record is not on the chart.
+ */
+async function heldCreateOf(tx: Tx, teamId: string, entity: string, recordId: string) {
+  const [create] = await tx<{ value: unknown; userId: string }[]>`
+    select value, user_id from sineobex.quarantine_items
+    where team_id = ${teamId} and entity = ${entity} and op = 'create' and record_id = ${recordId}
+    order by received_at desc limit 1`;
+  return create ?? null;
+}
+
+/**
+ * What an order's create value names that the read rule reads (read-rules.ts OrderNames), or null
+ * when it cannot be told: an item ID that is no UUID or a version that is no whole number from 1, a
+ * bundle named without its version or a version without its bundle, as the wire refuses both, or a
+ * bundle or a note named by anything but a UUID.
+ */
+function orderNamesIn(value: unknown): OrderNames | null {
+  const v = fieldsOf(value);
+  if (!v) return null;
+  const given = (x: unknown) => x !== null && x !== undefined;
+  const itemId = uuidIn(v.itemId);
+  const itemVersion = versionIn(v.itemVersion);
+  const bundleId = given(v.bundleId) ? uuidIn(v.bundleId) : null;
+  const bundleVersion = given(v.bundleVersion) ? versionIn(v.bundleVersion) : null;
+  const noteId = given(v.noteId) ? uuidIn(v.noteId) : null;
+  if (itemId === null || itemVersion === null) return null;
+  if (given(v.bundleId) !== given(v.bundleVersion)) return null;
+  if (
+    (given(v.bundleId) && (bundleId === null || bundleVersion === null)) ||
+    (given(v.noteId) && noteId === null)
+  )
+    return null;
+  return { itemId, itemVersion, bundleId, bundleVersion, noteId };
+}
+
+/**
+ * A held order, or the order a held void is for, as the read rule reads it (design 6.1): a create's
+ * own value and sender; a void's order as stored, or, while its create is held here too, that
+ * create's, the latest; voided as the void would leave it, so its reason is read as the order's. Null
+ * when what the rule reads cannot be told, which hides it from every reviewer.
+ */
+async function heldOrderOf(
+  tx: Tx,
+  teamId: string,
+  item: Pick<QuarantineRow, 'userId'> & Partial<HeldRow>,
+): Promise<(OrderNames & { authorUserId: string; voided: boolean }) | null> {
+  if (item.op === 'create') {
+    const names = orderNamesIn(item.value);
+    return names && { ...names, authorUserId: item.userId, voided: false };
+  }
+  if (item.op !== 'set' || !item.recordId) return null;
+  const stored = await RULES.encounter_order.load(tx, teamId, item.recordId, false);
+  if (stored) return { ...storedOrder(stored), voided: true };
+  const create = await heldCreateOf(tx, teamId, 'encounter_order', item.recordId);
+  const names = create && orderNamesIn(create.value);
+  return names && { ...names, authorUserId: create!.userId, voided: true };
+}
+
+/**
+ * A held alert, or the alert a held end is for, as the alert rule reads it (design 6.2): a create's
+ * own value and sender; an end's alert as stored, or, while its create is held here too, that
+ * create's, the latest. A held value marks it sensitive unless it says it is not. Null when there is
+ * no alert to read, which hides the end from every reviewer.
+ */
+async function heldAlertOf(
+  tx: Tx,
+  teamId: string,
+  item: Pick<QuarantineRow, 'userId'> & Partial<HeldRow>,
+): Promise<AlertMark | null> {
+  const markedIn = (value: unknown) => fieldsOf(value)?.sensitive !== false;
+  if (item.op === 'create') return { authorUserId: item.userId, sensitive: markedIn(item.value) };
+  if (item.op !== 'set' || !item.recordId) return null;
+  const stored = await RULES.patient_alert.load(tx, teamId, item.recordId, false);
+  if (stored) return storedAlert(stored);
+  const create = await heldCreateOf(tx, teamId, 'patient_alert', item.recordId);
+  return create && { authorUserId: create.userId, sensitive: markedIn(create.value) };
 }
 
 /**
@@ -257,14 +388,21 @@ const heldFlagOf = (tx: Tx, teamId: string) => tx`
  * may see; a sign-off goes without its hash to a reader who does not see every answer of any note. A problem and its notes need the problem list's keys, and a sensitive one,
  * or one whose create is still held, patients.view_sensitive. A flag change needs a flag the flag rule
  * shows them (phase 5 design 6.2, D87): a create's, or for a mark the change's, stored or its create
- * held here (heldFlagOf), read from [flags], the team's. Everything else needs patients.view. Values
- * were never schema-checked, so anything that cannot be read as a change of its kind is hidden.
+ * held here (heldFlagOf), read from [flags], the team's. An order and its void need encounters.chart and
+ * an order the read rule shows them (read-rules.ts orderRead), and a void, whose value is the reason
+ * the order will carry, its reason too; an alert and its end, an alert the alert rule shows them
+ * (alertShown): each as held or as stored (heldOrderOf, heldAlertOf; phase 6 design 6.1, 6.2).
+ * Everything else needs patients.view. Values were never schema-checked, so anything that cannot be
+ * read as a change of its kind is hidden.
  */
 async function shownChange(
   tx: Tx,
   scope: TeamScope,
   flags: ReadonlyMap<string, TeamFlag>,
-  r: Pick<QuarantineRow, 'entity' | 'op' | 'field' | 'value' | 'recordId' | 'flagId' | 'flagAuthorId'>,
+  r: Pick<
+    QuarantineRow,
+    'entity' | 'op' | 'field' | 'value' | 'recordId' | 'flagId' | 'flagAuthorId' | 'userId'
+  >,
 ): Promise<{ field: string | null; value: unknown } | null> {
   // Whether they read a record of this kind at all: the sync read's one copy (read-rules.ts).
   if (!readsEntity(scope.team.permissions, r.entity)) return null;
@@ -297,6 +435,19 @@ async function shownChange(
       // neither is shown nothing of it, and so may not accept it (D87; review finding m-2).
       const seesWhy = r.flagAuthorId === scope.principal.userId || scope.can('team.manage_users');
       return r.op === 'set' && !seesWhy ? null : shown;
+    }
+    case 'encounter_order': {
+      const held = await heldOrderOf(tx, scope.team.teamId, r);
+      const read = held && (await orderRead(tx, scopeReader(scope), scope.team.teamId, held));
+      // A void's value is the reason the order will carry, which the sync read shows only to its
+      // author and Program Admins (PL-35): a reviewer who is neither is shown nothing of it, and so
+      // may not accept it, as a flag change's mark.
+      if (!read?.visible || (r.op === 'set' && !read.voidReasonShown)) return null;
+      return shown;
+    }
+    case 'patient_alert': {
+      const held = await heldAlertOf(tx, scope.team.teamId, r);
+      return held && alertShown(scopeReader(scope), held) ? shown : null;
     }
     default:
       return shown;
@@ -513,6 +664,43 @@ async function flagChangeNotApplied(
   return patient.id;
 }
 
+/**
+ * A held order or alert, or its void or end, that will not reach the chart: rejected (phase 6 design
+ * 6.1, 6.2). Its phone let go of it when it was held, so its sender gets `order_not_applied` or
+ * `patient_alert_not_applied` naming the order or the alert and its patient, as the queue names it
+ * (patient_of_change), so a phone that never held it opens the chart by it; once per record, as
+ * flagChangeNotApplied tells of a flag change, and with no text of it. An order's patient is its
+ * visit's: one at a visit with no patient, or with one not on the chart, names none, and still tells
+ * its sender. An alert's patient on the chart is named, or it tells nobody, as a flag change's: a
+ * patient whose own create was held and rejected is no chart to open, and the notice's key would abort
+ * the reject.
+ */
+async function orderOrAlertNotApplied(
+  tx: Tx,
+  teamId: string,
+  item: Pick<QuarantineRow, 'id' | 'entity' | 'userId' | 'recordId'>,
+): Promise<void> {
+  const kind =
+    item.entity === 'encounter_order'
+      ? 'order_not_applied'
+      : item.entity === 'patient_alert'
+        ? 'patient_alert_not_applied'
+        : null;
+  if (!kind) return;
+  const named = await patientOfItem(tx, teamId, item.id);
+  const [patient] = named
+    ? await tx<{ id: string }[]>`select id from sineobex.patients where id = ${named} and team_id = ${teamId}`
+    : [];
+  if (!patient && item.entity === 'patient_alert') return;
+  await tx`
+    insert into sineobex.user_notices (team_id, user_id, kind, entity, record_id, patient_id)
+    select ${teamId}, ${item.userId}, ${kind}, ${item.entity}, ${item.recordId}, ${patient?.id ?? null}::uuid
+    where not exists (
+      select 1 from sineobex.user_notices
+      where team_id = ${teamId} and user_id = ${item.userId} and kind = ${kind}
+        and entity = ${item.entity} and record_id = ${item.recordId})`;
+}
+
 /** The patient a queue item is about, as the queue names it (migration 0020, patient_of_change). */
 async function patientOfItem(tx: Tx, teamId: string, itemId: string): Promise<string | null> {
   const [row] = await tx<{ patientId: string | null }[]>`
@@ -567,7 +755,7 @@ export async function decideQuarantine(
     if (!item) throw notFound('quarantined record');
     // What the queue leaves out for this reviewer, they decide nothing of, and learn nothing of: not
     // even whether it was decided already.
-    if (leftOut(scope.team.permissions, flags, item)) return 'left_out' as const;
+    if (await leftOut(tx, scope, flags, item)) return 'left_out' as const;
     if (item.status !== 'pending') throw conflict('already_decided', 'This record was already reviewed.');
     // Review means a second person: nobody decides on their own change.
     if (item.userId === scope.principal.userId) return 'own' as const;
@@ -714,12 +902,14 @@ export async function decideQuarantine(
       }
     }
     // A held sign-off rejected tells its sender the note needs completing again (NOT-12), a held
-    // correction that it needs correcting again (VS-6), and a held flag change that it was not made
-    // (design 6.2).
+    // correction that it needs correcting again (VS-6), a held flag change that it was not made
+    // (phase 5 design 6.2), and a held order or alert, or its void or end, the same (phase 6 design
+    // 6.1, 6.2).
     if (decision === 'reject') {
       await signoffNotApplied(tx, scope.team.teamId, item);
       await correctionNotApplied(tx, scope.team.teamId, item);
       await flagChangeNotApplied(tx, scope.team.teamId, item);
+      await orderOrAlertNotApplied(tx, scope.team.teamId, item);
     }
 
     await tx`
@@ -800,7 +990,10 @@ export async function fetchRecords(scope: TeamScope, refs: { entity: AnyRecordEn
      * goes with its notes (medicalHidden), and its status, and whether it holds a finished note, are
      * worked out from the notes the reader may read (statusShown). A flag change is read by the flag
      * rule, and once entered in error without its reasons for whoever neither made it nor is a
-     * Program Admin (read-rules.ts flagChangeShown, phase 5 design 6.2).
+     * Program Admin (read-rules.ts flagChangeShown, phase 5 design 6.2). An order is read by the order
+     * rule, and once voided without its reason for whoever neither placed it nor is a Program Admin
+     * (orderShown); an alert marked sensitive only by its author and the sensitive projection
+     * (alertShown; phase 6 design 5.1, 5.5).
      */
     async function asRead(record: StoredRecord): Promise<StoredRecord | null> {
       switch (record.entity) {
@@ -869,6 +1062,10 @@ export async function fetchRecords(scope: TeamScope, refs: { entity: AnyRecordEn
             record,
             await flagHead(tx, record.teamId, record.attributes.flagId as string),
           );
+        case 'encounter_order':
+          return orderShown(tx, scopeReader(scope), record);
+        case 'patient_alert':
+          return alertShown(scopeReader(scope), storedAlert(record)) ? record : null;
         default:
           return record;
       }
