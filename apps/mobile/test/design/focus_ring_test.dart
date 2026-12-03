@@ -431,6 +431,31 @@ void Function(BuildContext) pageWith(Map<String, void Function(BuildContext page
       ),
     );
 
+/// What a route's button does to move on: replaces that route ([Navigator.pushReplacement]) with a
+/// dialog, or a page, saying 'Demo: the next question', with a button for each of [buttons], as
+/// [dialogWith].
+void _replaceWith(BuildContext route, Map<String, void Function(BuildContext next)> buttons, {required bool dialog}) {
+  List<Widget> actions(BuildContext next) => [
+    for (final MapEntry(key: words, value: press) in buttons.entries)
+      TextButton(onPressed: () => press(next), child: Text(words)),
+  ];
+  unawaited(
+    Navigator.of(route).pushReplacement(
+      dialog
+          ? DialogRoute<void>(
+              context: route,
+              builder: (next) => AlertDialog(title: const Text('Demo: the next question'), actions: actions(next)),
+            )
+          : MaterialPageRoute<void>(
+              builder: (next) => Scaffold(
+                appBar: AppBar(title: const Text('Demo: the next question')),
+                body: Column(children: actions(next)),
+              ),
+            ),
+    ),
+  );
+}
+
 /// Presses Tab until the button that says [words] has the focus, then Enter on it.
 Future<void> pressWithKeys(WidgetTester tester, String words) async {
   await tabTo(tester, find.widgetWithText(TextButton, words));
@@ -2326,6 +2351,53 @@ void main() {
       expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
       expect(o.scroll.offset, tabbed, reason: 'nor once it has, the button no longer whole');
     });
+
+    // The route the button opened, replaced by another as it moves on (Navigator.pushReplacement): the
+    // route the focus is in is the one whose closing is the return, not the one it first left the button
+    // for, which is no longer open (verification of w2fix-r5, F5).
+    testWidgets('the focus put back on the button by code while a dialog that replaced the one it opened is open, as '
+        'lines go in above it, scrolls nothing', (tester) async {
+      final o = _Opener();
+      final tabbed = await o.pump(
+        tester,
+        day,
+        dialogWith({'Demo: another': (dialog) => _replaceWith(dialog, {}, dialog: true)}),
+      );
+      await pressEnter(tester);
+      await pressWithKeys(tester, 'Demo: another');
+      expect(find.text('Demo: the next question'), findsOneWidget);
+      o.row15.requestFocus();
+      o.say();
+      await tester.pumpAndSettle();
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(find.text('Demo: the next question'), findsOneWidget, reason: 'the second dialog is still open');
+      expect(o.scroll.offset, tabbed, reason: 'the focus came back by code, under the second dialog');
+    });
+
+    for (final opens in ['dialog', 'page']) {
+      testWidgets('a $opens that replaced the one the focused button opened, closed saying its answer above the '
+          'button, brings the button back, ringed', (tester) async {
+        final o = _Opener();
+        void answer(BuildContext route) {
+          Navigator.pop(route);
+          o.say();
+        }
+
+        final next = {
+          'Demo: next': (BuildContext route) =>
+              _replaceWith(route, {'Demo: say it': answer}, dialog: opens == 'dialog'),
+        };
+        final tabbed = await o.pump(tester, day, opens == 'dialog' ? dialogWith(next) : pageWith(next));
+        await pressEnter(tester);
+        await pressWithKeys(tester, 'Demo: next');
+        expect(find.text('Demo: the next question'), findsOneWidget);
+        await pressWithKeys(tester, 'Demo: say it');
+        expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+        final line = tester.getSize(find.byKey(const ValueKey('line 0'))).height;
+        expect(o.scroll.offset, closeTo(tabbed + 3 * line, 0.5), reason: 'scrolled on as far as the answer pushed it');
+        expectRinged(tester, 'row 15, back from the $opens that replaced the first');
+      });
+    }
 
     testWidgets('a list that corrects its own offset as a block above what it shows grows scrolls nothing of the '
         'ring’s', (tester) async {

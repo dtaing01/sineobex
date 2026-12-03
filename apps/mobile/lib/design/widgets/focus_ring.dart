@@ -1100,12 +1100,19 @@ class _RenderRing extends RenderBox {
   /// popped or removed, a route is no longer active ([Route.isActive]), and the route below, current
   /// again, gives its scope the focus, which goes to the control that last had it there
   /// ([FocusScopeNode.setFirstFocus]). The focus put back on the control by code while that route is
-  /// still open is no return from it: the last look stands.
+  /// still open is no return from it: the last look stands. That route is the one the focus is in, out of
+  /// the control's own, as it moves on: a dialog that replaces the one the control opened
+  /// ([Navigator.pushReplacement]) is the one whose closing is the return, not the first, closed as it
+  /// was replaced (verification of w2fix-r5, F5).
   _Place? _lastLook(_Place? last, _Place? now, FocusNode? focus) {
     final here = focus == null ? null : _routeOf(focus);
     _parked.removeWhere(
       (p) => !p.place.focused.mounted || (here == p.own && focus is! FocusScopeNode && focus != p.place.node),
     );
+    for (var i = 0; i < _parked.length; i++) {
+      final p = _parked[i];
+      if (here != null && here != p.own && here != p.away) _parked[i] = (place: p.place, own: p.own, away: here);
+    }
     if (last != null && here != null && focus != last.node && last.focused.mounted) {
       if (_routeOf(last.node) case final own? when own != here && own.isActive) {
         _parked.add((place: last, own: own, away: here));
