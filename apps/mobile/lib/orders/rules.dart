@@ -68,13 +68,14 @@ final _number = RegExp(r'^-?[0-9]+(\.[0-9]+)?$');
 /// Whether an order's [value] (its lab result, or null) fits [result], what its item records at the
 /// order's version (5.1): an item that records nothing takes none; a choice takes one of its options
 /// exactly, as written; a number takes digits. An item that records something and is given nothing
-/// is missing its result.
+/// is missing its result, and an empty value is nothing given: it says no more than a blank field.
 OrderProblem? orderProblem(String? value, LabResult? result) {
-  if (result == null) return value == null ? null : OrderProblem.resultInvalid;
-  if (value == null) return OrderProblem.resultMissing;
+  final given = value == '' ? null : value;
+  if (result == null) return given == null ? null : OrderProblem.resultInvalid;
+  if (given == null) return OrderProblem.resultMissing;
   final fits = switch (result) {
-    ChoiceResult(:final options) => options.contains(value),
-    NumberResult() => _number.hasMatch(value),
+    ChoiceResult(:final options) => options.contains(given),
+    NumberResult() => _number.hasMatch(given),
   };
   return fits ? null : OrderProblem.resultInvalid;
 }
