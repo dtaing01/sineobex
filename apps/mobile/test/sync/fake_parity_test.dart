@@ -8106,9 +8106,15 @@ void main() {
         },
       );
 
-      test('tells the sender of a rejected order, naming its patient, and none for a visit with no patient', () async {
+      test('tells the sender of a rejected order or alert, naming its patient, and none for a visit with no '
+          'patient', () async {
         final note = noteOn(visitPlain, type: testSensitive, data: const {'talk.notes': 'Demo: talked about home'});
         final nobody = visitOf(null);
+        Map<String, Object?> alertOn(String patientId, {required bool sensitive}) => change(
+          entityPatientAlert,
+          'create',
+          {'patientId': patientId, 'kind': 'safety', 'text': 'Demo: ask before any exam', 'sensitive': sensitive},
+        );
         server.permissions[dana] = FakeSyncServer.chw;
         final holds = {
           'mapped': order(
@@ -8120,6 +8126,8 @@ void main() {
           ),
           'sensitive': order(valueOf(visitPlain, presets['item.injection_kit']!)),
           'noPatient': order(valueOf(nobody, gauze())),
+          'alertOpen': alertOn(plain, sensitive: false),
+          'alertMarked': alertOn(plain, sensitive: true),
         };
         expect(await send(dana, [...holds.values]), [for (final c in holds.values) heldFor(c)]);
         for (final c in holds.values) {
@@ -8129,6 +8137,9 @@ void main() {
           expect(noticesAbout(idOf(holds[name]!)), [(dana, 'order_not_applied', plain)], reason: name);
         }
         expect(noticesAbout(idOf(holds['noPatient']!)), [(dana, 'order_not_applied', null)]);
+        for (final name in ['alertOpen', 'alertMarked']) {
+          expect(noticesAbout(idOf(holds[name]!)), [(dana, 'patient_alert_not_applied', plain)], reason: name);
+        }
         // Rejected again, or sent again, it tells them nothing more.
         server.rejectHeld(held(holds['mapped']!));
         expect(noticesAbout(idOf(holds['mapped']!)), hasLength(1));
@@ -8143,6 +8154,8 @@ void main() {
             ('order_not_applied', entityOrder, plain),
             ('order_not_applied', entityOrder, plain),
             ('order_not_applied', entityOrder, null),
+            ('patient_alert_not_applied', entityPatientAlert, plain),
+            ('patient_alert_not_applied', entityPatientAlert, plain),
           ]),
         );
         // A held void rejected tells its sender the same, naming the order's patient: the order stands, on
@@ -8151,6 +8164,478 @@ void main() {
         expect(await send(blair, [theirs]), [heldFor(theirs)]);
         server.rejectHeld(held(theirs));
         expect(noticesAbout(made['plain']!), [(blair, 'order_not_applied', plain)]);
+      });
+    });
+  });
+
+  // services/api/test/sync-patient-alerts.test.ts and sync-orders-read.test.ts hold the same cases,
+  // named alike.
+  group('phase 6: patient alerts (design 6.2)', () {
+    const otherTeam = '6b2a1d3f-9c8e-4f7b-8d4c-2e3f4a5b6c7d';
+    const text = 'Demo: ask before any exam';
+    const markedText = 'Demo: talk about the shelter first';
+    const endReason = 'Demo: no longer holds';
+    late String plain;
+    // One person, two records: the twin is merged into the survivor.
+    late String survivor;
+    late String twin;
+
+    setUp(() async {
+      for (final user in [alex, blair, casey, dana, admin]) {
+        await register(user, 'dev-$user');
+      }
+      server.permissions[admin] = {...FakeSyncServer.healthcareStaff, 'team.manage_users'};
+      plain = server.seedPatient(preferredName: 'Demo Ash');
+      survivor = server.seedPatient(preferredName: 'Demo Cedar');
+      twin = server.seedPatient(preferredName: 'Demo Cedar two');
+      server.merge(twin, survivor);
+    });
+
+    Future<List<Map<String, Object?>>> send(String user, List<Map<String, Object?>> changes) async =>
+        results(await push(user, 'dev-$user', changes));
+
+    Map<String, Object?> valueOf(String patientId, [Map<String, Object?> more = const {}]) => {
+      'patientId': patientId,
+      'kind': 'safety',
+      'text': text,
+      'sensitive': false,
+      ...more,
+    };
+
+    Map<String, Object?> alert(
+      Map<String, Object?> value, {
+      String? recordId,
+      DateTime? at,
+      Map<String, Object?> more = const {},
+    }) => change(
+      entityPatientAlert,
+      'create',
+      value,
+      recordId: recordId,
+      more: {'deviceTime': ?at?.toIso8601String(), ...more},
+    );
+
+    Map<String, Object?> ending(String alertId, {String reason = endReason, DateTime? at}) => change(
+      entityPatientAlert,
+      'set',
+      {'reason': reason},
+      recordId: alertId,
+      field: 'ended',
+      more: {'deviceTime': ?at?.toIso8601String()},
+    );
+
+    String idOf(Map<String, Object?> c) => c['recordId']! as String;
+
+    Map<String, Object?> taken(Map<String, Object?> c) => {
+      'changeId': c['changeId'],
+      'status': 'accepted',
+      'serverVersion': 1,
+      'hash': c['valueHash'],
+    };
+
+    Matcher refusedAs(String reason, Map<String, Object?> details) =>
+        allOf(containsPair('status', 'rejected'), containsPair('reason', reason), containsPair('details', details));
+
+    /// Held for a Program Admin (lifecycle 4.2): the phone may let go of it.
+    Map<String, Object?> heldFor(Map<String, Object?> c, [String reason = 'permission']) => {
+      'changeId': c['changeId'],
+      'status': 'rejected',
+      'reason': reason,
+      'message': 'rejected: $reason',
+      'quarantined': true,
+      'hash': c['valueHash'],
+    };
+
+    String held(Map<String, Object?> c) => c['changeId']! as String;
+
+    List<(String, String?)> historyOf(String alertId) => [
+      for (final h in server.history)
+        if (h['recordId'] == alertId) (h['kind']! as String, h['by'] as String?),
+    ];
+
+    test(
+      'is taken from anyone who charts, at its own time, and logged in its transaction with its kind alone',
+      () async {
+        final deviceTime = now.subtract(const Duration(minutes: 30));
+        final correctedTime = deviceTime.add(const Duration(seconds: 4));
+        final made = alert(valueOf(plain), at: deviceTime, more: {'correctedTime': correctedTime.toIso8601String()});
+        final [answer] = await send(alex, [made]);
+        expect(answer, taken(made));
+        final stored = server.records[idOf(made)]!;
+        expect(stored.attributes, {
+          'patientId': plain,
+          'kind': 'safety',
+          'text': text,
+          'sensitive': false,
+          // The corrected time, as an allergy's (D35).
+          'recordedAt': correctedTime.toIso8601String(),
+          'clockVerified': true,
+        });
+        expect([stored.teamId, stored.author, stored.status, stored.patientId], [team, alex, 'active', plain]);
+        expect(stored.storedAt!.isAfter(correctedTime), isTrue);
+        // Its one field is the end: the create writes no history of its own.
+        expect(stored.fields, isEmpty);
+        expect(historyOf(idOf(made)), isEmpty);
+
+        // Sent again, it answers from its receipt and writes nothing more.
+        expect(await send(alex, [made]), [answer]);
+        expect(historyOf(idOf(made)), isEmpty);
+      },
+    );
+
+    test(
+      'a sensitive alert is stored marked and logged as any alert is: its kind, never its text or its mark',
+      () async {
+        final made = alert(valueOf(plain, {'kind': 'clinical', 'text': markedText, 'sensitive': true}));
+        expect(await send(alex, [made]), [taken(made)]);
+        expect(
+          server.records[idOf(made)]!.attributes,
+          allOf(containsPair('kind', 'clinical'), containsPair('text', markedText), containsPair('sensitive', true)),
+        );
+      },
+    );
+
+    test('a late create naming a merged patient is stored as sent, and logged on the record it names (D27)', () async {
+      final made = alert(valueOf(twin, {'kind': 'other'}), more: {'clockVerified': false});
+      expect(await send(blair, [made]), [taken(made)]);
+      // Reads group by canonical_id (D27): the row keeps the record it named.
+      final stored = server.records[idOf(made)]!;
+      expect([stored.patientId, stored.author], [twin, blair]);
+      expect(stored.attributes, allOf(containsPair('patientId', twin), containsPair('clockVerified', false)));
+    });
+
+    test(
+      'is ended once, with a reason, by anyone who charts, logged with its kind; a second end is kept in history',
+      () async {
+        final made = alert(valueOf(plain, {'kind': 'other'}), at: now.subtract(const Duration(minutes: 20)));
+        expect(await send(alex, [made]), [taken(made)]);
+        final endTime = now.subtract(const Duration(minutes: 10));
+        final ended = ending(idOf(made), at: endTime);
+        expect(await send(blair, [ended]), [taken(ended)]);
+        final stored = server.records[idOf(made)]!;
+        expect([stored.status, stored.author, stored.attributes['text']], ['ended', alex, text]);
+        expect(stored.state('ended'), {
+          'value': {'reason': endReason},
+          'version': 1,
+          'changedBy': blair,
+          'changedAt': endTime.toIso8601String(),
+        });
+        expect(historyOf(idOf(made)), [('set', blair)]);
+
+        // Its author ends it too, offline: the first end stands, and the second is history.
+        final again = ending(idOf(made), reason: 'Demo: no longer needed');
+        final [answer] = await send(alex, [again]);
+        expect(
+          answer,
+          allOf(
+            containsPair('changeId', again['changeId']),
+            containsPair('status', 'accepted'),
+            containsPair('serverVersion', 1),
+          ),
+        );
+        expect(server.records[idOf(made)]!.state('ended'), containsPair('value', {'reason': endReason}));
+        expect(server.records[idOf(made)]!.state('ended'), containsPair('changedBy', blair));
+        expect(historyOf(idOf(made)), [('set', blair), ('kept_both', alex)]);
+      },
+    );
+
+    test('a patient the server lacks is a stale reference; one whose create waits for review holds the alert, and its '
+        'end waits behind the alert', () async {
+      final nobody = alert(valueOf(uuid()));
+      expect(await send(alex, [nobody]), [
+        refusedAs('stale_reference', {'problem': 'patient_missing'}),
+      ]);
+      expect(server.records[idOf(nobody)], isNull);
+
+      // Dana registers someone while her role is lowered, then adds an alert and ends it once it is back.
+      server.permissions[dana] = const {'patients.view', 'billing.view_codes'};
+      final intake = change(entityPatient, 'create', consented({'preferredName': 'Demo Mo'}));
+      expect(await send(dana, [intake]), [heldFor(intake)]);
+      server.permissions.remove(dana);
+      final alertTime = now.subtract(const Duration(minutes: 8));
+      final made = alert(valueOf(idOf(intake)), at: alertTime);
+      final endTime = now.subtract(const Duration(minutes: 6));
+      final ended = ending(idOf(made), at: endTime);
+      expect(await send(dana, [made, ended]), [heldFor(made, 'awaiting_review'), heldFor(ended, 'awaiting_review')]);
+      expect(server.records[idOf(made)], isNull);
+
+      // Each is decided after what it waits on: the end after its alert, the alert after its patient.
+      expect(server.acceptHeld(held(ended), by: admin)['status'], isNot('accepted'));
+      expect(server.acceptHeld(held(made), by: admin)['status'], isNot('accepted'));
+      expect(server.acceptHeld(held(intake), by: admin)['status'], 'accepted');
+      final heldAt = server.heldAt[held(made)];
+      expect(server.acceptHeld(held(made), by: admin)['status'], 'accepted');
+      final stored = server.records[idOf(made)]!;
+      expect([stored.patientId, stored.status, stored.author], [idOf(intake), 'active', dana]);
+      expect(stored.attributes['recordedAt'], alertTime.toIso8601String());
+      // When the server first received it: the hold's time, not the accept's.
+      expect(stored.storedAt, heldAt);
+      expect(server.acceptHeld(held(ended), by: admin)['status'], 'accepted');
+      expect(server.records[idOf(made)]!.status, 'ended');
+      expect(server.records[idOf(made)]!.state('ended'), {
+        'value': {'reason': endReason},
+        'version': 1,
+        'changedBy': dana,
+        'changedAt': endTime.toIso8601String(),
+      });
+      expect(historyOf(idOf(made)), [('set', dana)]);
+    });
+
+    test('a member without encounters.chart is held for a Program Admin, an alert or an end, never refused: an accept '
+        'applies it, a reject writes nothing', () async {
+      final alexs = alert(valueOf(plain));
+      expect(await send(alex, [alexs]), [taken(alexs)]);
+      server.permissions[casey] = FakeSyncServer.chw;
+      final made = alert(valueOf(plain, {'kind': 'clinical'}), at: now.subtract(const Duration(minutes: 5)));
+      final ended = ending(idOf(alexs));
+      expect(await send(casey, [made, ended]), [heldFor(made), heldFor(ended)]);
+      expect(server.records[idOf(made)], isNull);
+      expect(server.records[idOf(alexs)]!.status, 'active');
+
+      final heldAt = server.heldAt[held(made)];
+      expect(server.acceptHeld(held(made), by: admin)['status'], 'accepted');
+      final stored = server.records[idOf(made)]!;
+      expect([stored.attributes['kind'], stored.author, stored.storedAt], ['clinical', casey, heldAt]);
+
+      server.rejectHeld(held(ended));
+      expect(server.records[idOf(alexs)]!.status, 'active');
+      expect(server.records[idOf(alexs)]!.fields, isEmpty);
+      expect(historyOf(idOf(alexs)), isEmpty);
+    });
+
+    test('reads IDs sent in capitals as the database writes them', () async {
+      final made = alert(valueOf(plain.toUpperCase()));
+      expect(await send(alex, [made]), [taken(made)]);
+      final stored = server.records[idOf(made)]!;
+      expect([stored.patientId, stored.attributes['patientId']], [plain, plain]);
+      final ended = ending(idOf(made).toUpperCase());
+      expect(await send(alex, [ended]), [taken(ended)]);
+      expect(server.records[idOf(made)]!.status, 'ended');
+    });
+
+    // The API's case finds an alert under their alert's ID refused by the key (server_constraint),
+    // which the test server answers record_exists: not mirrored.
+    test(
+      'finds nothing of another team’s by its ID: their patient or their alert, and leaves theirs as it was',
+      () async {
+        const neighbour = 'e4000000-0000-4000-8000-0000000000e4';
+        server.permissions[neighbour] = FakeSyncServer.healthcareStaff;
+        await server.handle(neighbour, otherTeam, 'POST', '/v1/devices', {
+          'deviceId': 'dev-$neighbour',
+          'platform': 'android',
+          'appVersion': 'test',
+          'publicKey': 'key-dev-$neighbour',
+        });
+        final theirPatient = server.seedPatient(preferredName: 'Demo Wren', team: otherTeam);
+        final theirs = alert(valueOf(theirPatient));
+        expect(
+          results(
+            (await server.handle(neighbour, otherTeam, 'POST', '/v1/sync/push', {
+                  'deviceId': 'dev-$neighbour',
+                  'clock': {'deviceTime': now.toIso8601String()},
+                  'unsynced': {'counts': <String, Object?>{}},
+                  'changes': [theirs],
+                }))!
+                as Map<String, Object?>,
+          ),
+          [taken(theirs)],
+        );
+        final changes = [alert(valueOf(theirPatient)), ending(idOf(theirs))];
+        expect(await send(alex, changes), [
+          refusedAs('stale_reference', {'problem': 'patient_missing'}),
+          refusedAs('stale_reference', {'problem': 'record_missing'}),
+        ]);
+        final stored = server.records[idOf(theirs)]!;
+        expect([stored.teamId, stored.status, stored.fields], [otherTeam, 'active', isEmpty]);
+      },
+    );
+
+    test('another team’s member finds none of the team’s alerts', () async {
+      const neighbour = 'e4000000-0000-4000-8000-0000000000e4';
+      server.permissions[neighbour] = FakeSyncServer.healthcareStaff;
+      final made = alert(valueOf(plain));
+      expect(await send(alex, [made]), [taken(made)]);
+      final ref = {'entity': entityPatientAlert, 'id': idOf(made)};
+      final theirs =
+          (await server.handle(neighbour, otherTeam, 'POST', '/v1/sync/records', {
+                'records': [ref],
+              }))!
+              as Map<String, Object?>;
+      expect(
+        [theirs['records'], theirs['missing']],
+        [
+          isEmpty,
+          [ref],
+        ],
+      );
+    });
+
+    // sync-orders-read.test.ts 'reads a held void’s order, and a rejected alert’s patient, in the team
+    // only': the void's half is the review queue's, which the test server does not keep.
+    test('reads a rejected alert’s patient in the team only: naming another team’s, it tells no one', () async {
+      final theirPatient = server.seedPatient(preferredName: 'Demo Elm', team: otherTeam);
+      server.permissions[dana] = const {'patients.view'};
+      final theirAlert = alert(valueOf(theirPatient));
+      expect(await send(dana, [theirAlert]), [heldFor(theirAlert)]);
+      server.rejectHeld(held(theirAlert));
+      expect(server.notices.where((n) => n.recordId == idOf(theirAlert)), isEmpty);
+    });
+
+    test('tells the sender of a rejected end, naming its alert’s patient, stored or held, and no one for an end of '
+        'no alert', () async {
+      final stored = alert(valueOf(plain));
+      expect(await send(alex, [stored]), [taken(stored)]);
+      server.permissions[dana] = FakeSyncServer.chw;
+      final waiting = alert(valueOf(plain));
+      final ends = {'ofStored': ending(idOf(stored)), 'ofHeld': ending(idOf(waiting)), 'ofNone': ending(uuid())};
+      // Held for want of the key, the end of a held alert too.
+      expect(await send(dana, [waiting, ...ends.values]), [heldFor(waiting), for (final c in ends.values) heldFor(c)]);
+      // Each end rejected while its alert is still held.
+      for (final c in ends.values) {
+        server.rejectHeld(held(c));
+      }
+      List<(String, String, String?)> noticesAbout(String recordId) => [
+        for (final n in server.notices)
+          if (n.recordId == recordId) (n.userId, n.kind, n.patientId),
+      ];
+      final told = (dana, 'patient_alert_not_applied', plain);
+      expect(noticesAbout(idOf(stored)), [told]);
+      // The held alert's patient, as the queue holds it.
+      expect(noticesAbout(idOf(waiting)), [told]);
+      expect(noticesAbout(idOf(ends['ofNone']!)), isEmpty);
+      // Rejected after its end, the alert tells its sender nothing more of the same record.
+      server.rejectHeld(held(waiting));
+      expect(noticesAbout(idOf(waiting)), [told]);
+    });
+
+    group('who reads one (design 5.5)', () {
+      // The CHW preset: views patients and charts nothing.
+      const cy = 'e5000000-0000-4000-8000-0000000000e5';
+      // Billing/Data: views patients and codes, charts nothing.
+      const bo = 'e3000000-0000-4000-8000-0000000000e3';
+      // Views patients with the sensitive key, and reads no problems: no sensitive projection.
+      const vi = 'e6000000-0000-4000-8000-0000000000e6';
+      late String open;
+      late String marked;
+      late String danasOwn;
+
+      Future<Map<String, Object?>> readAs(String user, List<String> alertIds) async =>
+          (await server.handle(user, team, 'POST', '/v1/sync/records', {
+                'records': [
+                  for (final id in alertIds) {'entity': entityPatientAlert, 'id': id},
+                ],
+              }))!
+              as Map<String, Object?>;
+
+      setUp(() async {
+        // Casey is Healthcare Staff with a CHW credential (the API's Cal); Dana charts and views
+        // patients with no sensitive key (Dee).
+        server.credentials[casey] = 'chw';
+        server.permissions
+          ..[dana] = const {'patients.view', 'encounters.chart'}
+          ..[cy] = FakeSyncServer.chw
+          ..[bo] = const {'patients.view', 'billing.view_codes', 'inventory.view'}
+          ..[vi] = const {'patients.view', 'patients.view_sensitive'};
+        final shown = alert(valueOf(plain));
+        final hidden = alert(valueOf(plain, {'text': markedText, 'sensitive': true}));
+        final own = alert(valueOf(plain, {'sensitive': true}));
+        expect(await send(alex, [shown, hidden]), [taken(shown), taken(hidden)]);
+        expect(await send(dana, [own]), [taken(own)]);
+        [open, marked, danasOwn] = [idOf(shown), idOf(hidden), idOf(own)];
+      });
+
+      for (final (who, user, expected) in [
+        ('their author, and the sensitive projection', alex, ['open', 'marked', 'danasOwn']),
+        ('a Program Admin', admin, ['open', 'marked', 'danasOwn']),
+        ('a CHW credential with the sensitive key', casey, ['open', 'marked', 'danasOwn']),
+        // The sensitive projection asks patients.view_sensitive: only their own marked alert.
+        ('a member who charts with no sensitive key', dana, ['open', 'danasOwn']),
+        // The projection asks for the problems too: the sensitive key alone reads no marked alert.
+        ('a member with the sensitive key who reads no problems', vi, ['open']),
+        ('the CHW preset', cy, ['open']),
+        ('the Billing/Data preset', bo, ['open']),
+      ]) {
+        test('gives $who the alerts the rule shows them, and reports the rest missing', () async {
+          final names = {'open': open, 'marked': marked, 'danasOwn': danasOwn};
+          String nameOf(Object? id) => names.entries.firstWhere((e) => e.value == id).key;
+          final read = await readAs(user, names.values.toList());
+          expect(
+            [for (final r in (read['records']! as List<Object?>).cast<Map<String, Object?>>()) nameOf(r['id'])]..sort(),
+            [...expected]..sort(),
+          );
+          expect(
+            [for (final r in (read['missing']! as List<Object?>).cast<Map<String, Object?>>()) nameOf(r['id'])]..sort(),
+            [
+              for (final n in names.keys)
+                if (!expected.contains(n)) n,
+            ]..sort(),
+          );
+          // Each read is logged as a view of the patient.
+          final viewed = [
+            for (final e in server.serverAudit)
+              if (e['action'] == 'patient.viewed' && e['userId'] == user && names.containsValue(e['entityId']))
+                (nameOf(e['entityId']), e['patientId']),
+          ];
+          expect(viewed..sort((a, b) => a.$1.compareTo(b.$1)), [
+            for (final n in [...expected]..sort()) (n, plain),
+          ]);
+        });
+      }
+
+      test('reads an alert at its row’s version, made when the server received it, with its end', () async {
+        final made = alert(valueOf(plain), at: now.subtract(const Duration(minutes: 3)));
+        expect(await send(alex, [made]), [taken(made)]);
+        final madeAt = server.records[idOf(made)]!.storedAt!.toIso8601String();
+        Future<Map<String, Object?>> readBack() async =>
+            ((await readAs(alex, [idOf(made)]))['records']! as List<Object?>).single! as Map<String, Object?>;
+        final fresh = await readBack();
+        expect([fresh['version'], fresh['status'], fresh['createdAt']], [1, 'active', madeAt]);
+        expect(fresh['fields'], {
+          'ended': {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null},
+        });
+        final endTime = now.subtract(const Duration(minutes: 2));
+        final ended = ending(idOf(made), at: endTime);
+        expect(await send(alex, [ended]), [taken(ended)]);
+        final read = await readBack();
+        expect([read['version'], read['status'], read['createdAt']], [2, 'ended', madeAt]);
+        expect(read['fields'], {
+          'ended': {
+            'value': {'reason': endReason},
+            'version': 1,
+            'changedBy': alex,
+            'changedAt': endTime.toIso8601String(),
+          },
+        });
+      });
+
+      test('sends an end kept in history back only as the sender may read the alert', () async {
+        final ended = ending(marked);
+        expect(await send(alex, [ended]), [taken(ended)]);
+        // Anyone who charts may end an alert; a second end is kept in history.
+        final byCasey = ending(marked, reason: 'Demo: Casey looked again');
+        final [caseys] = await send(casey, [byCasey]);
+        expect(
+          caseys,
+          allOf(
+            containsPair('status', 'accepted'),
+            containsPair('details', containsPair('outcome', 'history_only')),
+            containsPair(
+              'server',
+              allOf(
+                containsPair('value', {'reason': endReason}),
+                containsPair('version', 1),
+                containsPair('changedBy', alex),
+              ),
+            ),
+          ),
+        );
+        final byDana = ending(marked, reason: 'Demo: Dana looked again');
+        final [danas] = await send(dana, [byDana]);
+        expect(
+          danas,
+          allOf(containsPair('status', 'accepted'), containsPair('details', containsPair('outcome', 'history_only'))),
+        );
+        expect(danas['server'], {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null});
       });
     });
   });
