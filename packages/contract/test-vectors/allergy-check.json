@@ -1,5 +1,5 @@
 {
-  "note": "Hand-written (phase 6 design 5.4; BM-91, CO-17). The allergy hard stop: which of a patient's allergies an order matches, and what the check finds once an override is counted. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/orders/allergy-check.ts (read by services/api/test/allergy-check.test.ts) and apps/mobile/lib/orders/allergy_check.dart (read by apps/mobile/test/orders/allergy_check_test.dart). Each function is called with a case's input as its one argument. allergyMatches normalizes the item's name, each of its allergy words and each allergy's substance with the pinned name normalization (normalizeName, packages/contract/test-vectors/normalize.json: accents and case dropped, every run of other characters one space) and reads the words of each. An allergy matches when the item's name or one of its words and the substance are equal, or one is a run of whole words, in order, inside the other; a side shorter than 3 characters once normalized matches only when equal, and a side that normalizes to nothing (a script the normalization does not read, design 14.2 of phase 3) matches nothing. An allergy entered in error never matches. The answer is the IDs of the allergies that match, sorted as text. allergyOutcome is clear when nothing matches, whatever the overrides name; overridden when every match is among the overrides; unchecked otherwise. Substances and items are made up for the test; IDs are made up.",
+  "note": "Hand-written (phase 6 design 5.4; BM-91, CO-17). The allergy hard stop: which of a patient's allergies an order matches, and what the check finds once an override is counted. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/orders/allergy-check.ts (read by services/api/test/allergy-check.test.ts) and apps/mobile/lib/orders/allergy_check.dart (read by apps/mobile/test/orders/allergy_check_test.dart). Each function is called with a case's input as its one argument. allergyMatches reads the item's name, each of its allergy words and each allergy's substance two ways. Normalized: with the pinned name normalization (normalizeName, packages/contract/test-vectors/normalize.json: Latin accents and case dropped, every run of other characters one space), which reads Latin letters and digits only, every other script being nothing (design 14.2 of phase 3). As written: each code point that is a letter (Unicode category L) or a decimal digit (Nd) is kept, lower-cased on its own (the one code point its lower case gives, else itself, and final sigma U+03C2 read as sigma U+03C3); each mark (M) is dropped, as the normalization drops a combining accent; every other code point is a space; runs of spaces are one, the ends trimmed, and nothing left is nothing. In either reading two sides match when they are equal, or one is a run of whole words, in order, inside the other; a side shorter than 3 code points (not UTF-16 units) matches only when equal; a side that reads as nothing matches nothing. An allergy matches when either reading of its substance matches the same reading of the item's name or of one of its words: a missed match is a missed stop, and a false one only asks for an override with a reason. So the same words in any script stop an order, case aside, and the normalized reading still folds Latin accents. The check reads words, never meaning (BM-91): the cases named as limits pin what it cannot see. An allergy entered in error never matches. The answer is the IDs of the allergies that match, sorted as text. allergyOutcome is clear when nothing matches, whatever the overrides name; overridden when every match is among the overrides; unchecked otherwise. Substances and items are made up for the test; IDs are made up.",
   "answeredBy": {
     "allergyMatches": ["services/api/src/orders/allergy-check.ts", "apps/mobile/lib/orders/allergy_check.dart"],
     "allergyOutcome": ["services/api/src/orders/allergy-check.ts", "apps/mobile/lib/orders/allergy_check.dart"]
@@ -96,9 +96,89 @@
         "expected": ["00000000-0000-4000-8000-0000000000d2", "00000000-0000-4000-8000-0000000000d3"]
       },
       {
-        "name": "a substance in a script the normalization does not read matches nothing",
+        "name": "katakana written the same matches, read as written",
         "input": {"itemName": "ペニシリン", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "ペニシリン", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a Cyrillic substance is a run of whole words in a longer item name, case aside",
+        "input": {"itemName": "Амоксициллин 500 мг", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "амоксициллин", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a Cyrillic allergy word on a Latin-named item matches",
+        "input": {"itemName": "Amoxicillin 500 mg", "allergenTerms": ["амоксициллин"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "Амоксициллин", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "Greek in capitals matches small letters ending in final sigma, with no accent",
+        "input": {"itemName": "ασπιρινης", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "ΑΣΠΙΡΙΝΗΣ", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "the same Greek word with and without its tonos is two words, a limit the check keeps",
+        "input": {"itemName": "ασπιρινη", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "ασπιρίνη", "status": "active"}]},
         "expected": []
+      },
+      {
+        "name": "Arabic with and without its harakat matches, the marks dropped",
+        "input": {"itemName": "بنسلين", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "بِنِسِلِين", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a Chinese word inside a longer run, written without spaces, is no match",
+        "input": {"itemName": "青霉素钠注射液", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "青霉素", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "the same Chinese word given as an allergy word matches",
+        "input": {"itemName": "青霉素钠注射液", "allergenTerms": ["青霉素"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "青霉素", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a two-letter word in another script matches when equal",
+        "input": {"itemName": "碘伏", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "碘伏", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a two-letter word in another script is no run of another",
+        "input": {"itemName": "碘伏 棉签", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "碘伏", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "astral capitals match their small letters (Deseret U+10400 to U+10402 and U+10428 to U+1042A)",
+        "input": {"itemName": "𐐨𐐩𐐪", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "𐐀𐐁𐐂", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "Cherokee capitals match their small letters (U+13A0 to U+13A2 and U+AB70 to U+AB72), a case pair the two sides' platforms read differently",
+        "input": {"itemName": "ꭰꭱꭲ", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "ᎠᎡᎢ", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a two-letter astral word is no run of a longer astral text: code points are counted, not units",
+        "input": {"itemName": "𐐨𐐩 𐐪𐐫𐐬", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "𐐨𐐩", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "a substance of symbols or emoji only reads as nothing and matches nothing",
+        "input": {"itemName": "💊💊💊", "allergenTerms": ["★★★"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "💊💊💊", "status": "active"}, {"id": "00000000-0000-4000-8000-0000000000d2", "substance": "★★★", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "a name mixing Latin and Cyrillic matches the Cyrillic word in it",
+        "input": {"itemName": "Amoxicillin (Амоксициллин) 500 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "АМОКСИЦИЛЛИН", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "an accent on the allergy alone: the normalized reading still decides, a match",
+        "input": {"itemName": "Penicilline G", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "Pénicilline", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "an accent on the item's name alone: the normalized reading still decides, a match",
+        "input": {"itemName": "Pénicilline G", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "penicilline", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
       },
       {
         "name": "no allergies, no match",

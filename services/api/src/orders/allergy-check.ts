@@ -15,34 +15,221 @@ export interface AllergyOnRecord {
 }
 
 // A side this short is too likely to sit inside a name it does not stand for ("IV" in "IV start
-// kit"), so it matches only a side that is the same.
+// kit"), so it matches only a side that is the same. Counted in code points, as the phone counts
+// them: a letter beyond the first plane is two UTF-16 units here and one rune there.
 const SHORTEST_RUN = 3;
 
-/** Whether `inner`'s words come, whole and in order, inside `outer`'s (both normalized). */
-const runOf = (inner: string, outer: string): boolean => ` ${outer} `.includes(` ${inner} `);
+const KEPT = /^[\p{L}\p{Nd}]$/u;
+const MARK = /^\p{M}$/u;
+const FINAL_SIGMA = '\u03c2';
+const SIGMA = '\u03c3';
 
-const sidesMatch = (a: string, b: string): boolean =>
-  a === b || (a.length >= SHORTEST_RUN && b.length >= SHORTEST_RUN && (runOf(a, b) || runOf(b, a)));
+// Where the two sides' platforms read a code point differently, both read it from this table first,
+// with the server's answer (Unicode 17's): the phone's case mapping and categories are older (no
+// lower case for Cherokee, Georgian or Adlam capitals; none of the letters Unicode 17 added). Each
+// row is [first, last, read as]: the code points from first to last are letters read as the run
+// that starts at "read as" (themselves when it is first), or marks, dropped, when it is null. Made
+// by reading every code point from 0 to 0x10FFFF, between two letters, on both sides and comparing;
+// a new Unicode version on either side is a reason to compare again.
+const PINNED_RUNS: readonly (readonly [number, number, number | null])[] = [
+  [0x0130, 0x0130, 0x0130],
+  [0x037f, 0x037f, 0x03f3],
+  [0x0524, 0x0524, 0x0525],
+  [0x0526, 0x0526, 0x0527],
+  [0x0528, 0x0528, 0x0529],
+  [0x052a, 0x052a, 0x052b],
+  [0x052c, 0x052c, 0x052d],
+  [0x052e, 0x052e, 0x052f],
+  [0x088f, 0x088f, 0x088f],
+  [0x0c5c, 0x0c5c, 0x0c5c],
+  [0x0cdc, 0x0cdc, 0x0cdc],
+  [0x10c7, 0x10c7, 0x2d27],
+  [0x10cd, 0x10cd, 0x2d2d],
+  [0x13a0, 0x13ef, 0xab70],
+  [0x13f0, 0x13f5, 0x13f8],
+  [0x1acf, 0x1add, null],
+  [0x1ae0, 0x1aeb, null],
+  [0x1c89, 0x1c89, 0x1c8a],
+  [0x1c90, 0x1cba, 0x10d0],
+  [0x1cbd, 0x1cbf, 0x10fd],
+  [0x2c2f, 0x2c2f, 0x2c5f],
+  [0x2c70, 0x2c70, 0x0252],
+  [0x2c7e, 0x2c7f, 0x023f],
+  [0x2ceb, 0x2ceb, 0x2cec],
+  [0x2ced, 0x2ced, 0x2cee],
+  [0x2cf2, 0x2cf2, 0x2cf3],
+  [0xa660, 0xa660, 0xa661],
+  [0xa698, 0xa698, 0xa699],
+  [0xa69a, 0xa69a, 0xa69b],
+  [0xa78d, 0xa78d, 0x0265],
+  [0xa790, 0xa790, 0xa791],
+  [0xa792, 0xa792, 0xa793],
+  [0xa796, 0xa796, 0xa797],
+  [0xa798, 0xa798, 0xa799],
+  [0xa79a, 0xa79a, 0xa79b],
+  [0xa79c, 0xa79c, 0xa79d],
+  [0xa79e, 0xa79e, 0xa79f],
+  [0xa7a0, 0xa7a0, 0xa7a1],
+  [0xa7a2, 0xa7a2, 0xa7a3],
+  [0xa7a4, 0xa7a4, 0xa7a5],
+  [0xa7a6, 0xa7a6, 0xa7a7],
+  [0xa7a8, 0xa7a8, 0xa7a9],
+  [0xa7aa, 0xa7aa, 0x0266],
+  [0xa7ab, 0xa7ab, 0x025c],
+  [0xa7ac, 0xa7ac, 0x0261],
+  [0xa7ad, 0xa7ad, 0x026c],
+  [0xa7ae, 0xa7ae, 0x026a],
+  [0xa7b0, 0xa7b0, 0x029e],
+  [0xa7b1, 0xa7b1, 0x0287],
+  [0xa7b2, 0xa7b2, 0x029d],
+  [0xa7b3, 0xa7b3, 0xab53],
+  [0xa7b4, 0xa7b4, 0xa7b5],
+  [0xa7b6, 0xa7b6, 0xa7b7],
+  [0xa7b8, 0xa7b8, 0xa7b9],
+  [0xa7ba, 0xa7ba, 0xa7bb],
+  [0xa7bc, 0xa7bc, 0xa7bd],
+  [0xa7be, 0xa7be, 0xa7bf],
+  [0xa7c0, 0xa7c0, 0xa7c1],
+  [0xa7c2, 0xa7c2, 0xa7c3],
+  [0xa7c4, 0xa7c4, 0xa794],
+  [0xa7c5, 0xa7c5, 0x0282],
+  [0xa7c6, 0xa7c6, 0x1d8e],
+  [0xa7c7, 0xa7c7, 0xa7c8],
+  [0xa7c9, 0xa7c9, 0xa7ca],
+  [0xa7cb, 0xa7cb, 0x0264],
+  [0xa7cc, 0xa7cc, 0xa7cd],
+  [0xa7ce, 0xa7ce, 0xa7cf],
+  [0xa7cf, 0xa7cf, 0xa7cf],
+  [0xa7d0, 0xa7d0, 0xa7d1],
+  [0xa7d2, 0xa7d2, 0xa7d3],
+  [0xa7d4, 0xa7d4, 0xa7d5],
+  [0xa7d6, 0xa7d6, 0xa7d7],
+  [0xa7d8, 0xa7d8, 0xa7d9],
+  [0xa7da, 0xa7da, 0xa7db],
+  [0xa7dc, 0xa7dc, 0x019b],
+  [0xa7f1, 0xa7f1, 0xa7f1],
+  [0xa7f5, 0xa7f5, 0xa7f6],
+  [0x104b0, 0x104d3, 0x104d8],
+  [0x10570, 0x1057a, 0x10597],
+  [0x1057c, 0x1058a, 0x105a3],
+  [0x1058c, 0x10592, 0x105b3],
+  [0x10594, 0x10595, 0x105bb],
+  [0x10940, 0x10959, 0x10940],
+  [0x10c80, 0x10cb2, 0x10cc0],
+  [0x10d50, 0x10d65, 0x10d70],
+  [0x10ec5, 0x10ec7, 0x10ec5],
+  [0x10efa, 0x10efb, null],
+  [0x118a0, 0x118bf, 0x118c0],
+  [0x11b60, 0x11b67, null],
+  [0x11db0, 0x11ddb, 0x11db0],
+  [0x11de0, 0x11de9, 0x11de0],
+  [0x16e40, 0x16e5f, 0x16e60],
+  [0x16ea0, 0x16eb8, 0x16ebb],
+  [0x16ebb, 0x16ed3, 0x16ebb],
+  [0x16ff2, 0x16ff3, 0x16ff2],
+  [0x187f8, 0x187ff, 0x187f8],
+  [0x18d09, 0x18d1e, 0x18d09],
+  [0x18d80, 0x18df2, 0x18d80],
+  [0x1e6c0, 0x1e6de, 0x1e6c0],
+  [0x1e6e0, 0x1e6e2, 0x1e6e0],
+  [0x1e6e3, 0x1e6e3, null],
+  [0x1e6e4, 0x1e6e5, 0x1e6e4],
+  [0x1e6e6, 0x1e6e6, null],
+  [0x1e6e7, 0x1e6ed, 0x1e6e7],
+  [0x1e6ee, 0x1e6ef, null],
+  [0x1e6f0, 0x1e6f4, 0x1e6f0],
+  [0x1e6f5, 0x1e6f5, null],
+  [0x1e6fe, 0x1e6ff, 0x1e6fe],
+  [0x1e900, 0x1e921, 0x1e922],
+  [0x2b73a, 0x2b73f, 0x2b73a],
+  [0x2cea2, 0x2cead, 0x2cea2],
+  [0x323b0, 0x33479, 0x323b0],
+];
+
+const PINNED = new Map<number, number | null>(
+  PINNED_RUNS.flatMap(([first, last, readAs]) =>
+    Array.from(
+      { length: last - first + 1 },
+      (_, k) => [first + k, readAs === null ? null : readAs + k] as const,
+    ),
+  ),
+);
 
 /**
- * Which of a patient's allergies an order of an item matches (5.4): the item's name or one of its
- * allergy words and the allergy's substance, each normalized as names are (D43), are equal, or one
- * is a run of whole words, in order, inside the other. It reads words, not meaning: a plural is
- * another word, and a latex allergy stops latex-free gloves. A side that normalizes to nothing (a
- * script the normalization does not read) matches nothing, and an allergy entered in error never
- * matches. The IDs come back sorted.
+ * One letter in lower case, read on its own: the one code point its lower case gives, else the
+ * letter as it is (a lower case of two code points, as İ's, would put a mark into the word). Final
+ * sigma is sigma, so a word typed in capitals matches it written small.
+ */
+function lowerOne(letter: string): string {
+  const lower = letter.toLowerCase();
+  const one = [...lower].length === 1 ? lower : letter;
+  return one === FINAL_SIGMA ? SIGMA : one;
+}
+
+/**
+ * A side as written (5.4), which reads every script where the name normalization (D43) reads Latin
+ * alone: every letter (Unicode L) and decimal digit (Nd) kept, each lower-cased on its own; a mark
+ * (M) dropped, as the normalization drops a combining accent; every other code point a space; runs
+ * of spaces one, the ends trimmed; null when nothing is left.
+ */
+export function asWritten(text: string): string | null {
+  let out = '';
+  for (const point of text) {
+    const pinned = PINNED.get(point.codePointAt(0)!);
+    if (pinned !== undefined) {
+      if (pinned !== null) out += String.fromCodePoint(pinned);
+    } else if (KEPT.test(point)) out += lowerOne(point);
+    else if (!MARK.test(point)) out += ' ';
+  }
+  const words = out
+    .split(' ')
+    .filter((word) => word !== '')
+    .join(' ');
+  return words === '' ? null : words;
+}
+
+/** Whether `inner`'s words come, whole and in order, inside `outer`'s (both read the same way). */
+const runOf = (inner: string, outer: string): boolean => ` ${outer} `.includes(` ${inner} `);
+
+const pointsIn = (side: string): number => [...side].length;
+
+const sidesMatch = (a: string, b: string): boolean =>
+  a === b || (pointsIn(a) >= SHORTEST_RUN && pointsIn(b) >= SHORTEST_RUN && (runOf(a, b) || runOf(b, a)));
+
+/** The two readings of a side, each compared only with the same reading of another. */
+const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten];
+
+/**
+ * Which of a patient's allergies an order of an item matches (5.4). The item's name, each of its
+ * allergy words and each allergy's substance are read two ways: normalized as names are (D43),
+ * which folds Latin accents and reads no other script, and as written (`asWritten`), which reads
+ * every script, case aside. Two readings match when they are equal, or one is a run of whole words,
+ * in order, inside the other; an allergy matches when either reading of its substance matches the
+ * same reading of the item's name or of one of its words. A missed match is a missed stop, and a
+ * false one only asks for an override with a reason, so the check errs towards matching. A side that
+ * reads as nothing matches nothing, and an allergy entered in error never matches. The IDs come back
+ * sorted.
+ *
+ * PLAN-OPEN (BM-91): the check reads words, never meaning. A plural and an abbreviation are other
+ * words; "latex-free" stops a latex allergy; a word written with and without an accent its script
+ * writes only sometimes (Greek's tonos, Russian's ё for е) is two words; a letter typed as a letter
+ * and a mark is another letter; and in a script written without spaces (Chinese, Japanese, Thai) a
+ * word inside a longer run matches only when it is given on its own, as an allergy word.
  */
 export function allergyMatches(i: {
   itemName: string;
   allergenTerms: readonly string[];
   allergies: readonly AllergyOnRecord[];
 }): string[] {
-  const sides = [i.itemName, ...i.allergenTerms].map(normalizeName).filter((side) => side !== null);
+  const texts = [i.itemName, ...i.allergenTerms];
+  const sides = READINGS.map((read) => texts.map(read).filter((side) => side !== null));
   return i.allergies
     .filter((allergy) => {
       if (allergy.status === 'entered_in_error') return false;
-      const substance = normalizeName(allergy.substance);
-      return substance !== null && sides.some((side) => sidesMatch(side, substance));
+      return READINGS.some((read, k) => {
+        const substance = read(allergy.substance);
+        return substance !== null && sides[k]!.some((side) => sidesMatch(side, substance));
+      });
     })
     .map((allergy) => allergy.id)
     .sort();
