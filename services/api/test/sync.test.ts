@@ -2662,6 +2662,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       'problem_notes',
       'patient_corrections',
       'patient_flag_changes',
+      'patient_alerts',
       'encounter_orders',
       'stock_locations',
       'stock_movements',
@@ -2795,9 +2796,14 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
             allergyOverride: null,
           },
         }),
+        await tess.phone.change({
+          entity: 'patient_alert',
+          op: 'create',
+          value: { patientId: patient.id, kind: 'safety', text: 'Demo: dog in the tent', sensitive: false },
+        }),
       ];
       expect((await tess.send(...made)).map((r) => r.status)).toEqual(made.map(() => 'accepted'));
-      const [addendum, correction, problemNote, referral, link, flagChange, order] = made.map(
+      const [addendum, correction, problemNote, referral, link, flagChange, order, alert] = made.map(
         (c) => c.recordId,
       );
       Object.assign(chart, {
@@ -2816,6 +2822,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         id_link: link!,
         patient_flag_change: flagChange!,
         encounter_order: order!,
+        patient_alert: alert!,
       });
       const [ourStaff] = await h.scratch.owner<{ id: string }[]>`
         select id from sineobex.users where email = 'lakeside-staff@example.com'`;
@@ -2844,7 +2851,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       },
     );
 
-    it('a push changes nothing of another team’s chart: a set of their records, a void of their order and a sign-off of their note are stale references', async () => {
+    it('a push changes nothing of another team’s chart: a set of their records, a void of their order, an end of their alert and a sign-off of their note are stale references', async () => {
       const before = await theirRows();
       const visit = await ours.phone.change({
         entity: 'encounter',
@@ -2882,11 +2889,18 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         field: 'voided',
         value: { reason: 'Demo: not ours to void' },
       });
+      const ended = await ours.phone.change({
+        entity: 'patient_alert',
+        recordId: chart.patient_alert,
+        op: 'set',
+        field: 'ended',
+        value: { reason: 'Demo: not ours to end' },
+      });
       const answer = await pushOnBypass(staff, {
         deviceId: ours.phone.deviceId,
         clock: { deviceTime: h.clock.now.toISOString() },
         unsynced: { counts: {} },
-        changes: [visit, patient, signoff, voided],
+        changes: [visit, patient, signoff, voided, ended],
       });
       expect(
         answer.results.map((r) => [r.status, r.status === 'rejected' && r.reason, r.details?.problem]),
@@ -2894,6 +2908,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         ['rejected', 'stale_reference', 'record_missing'],
         ['rejected', 'stale_reference', 'record_missing'],
         ['rejected', 'stale_reference', 'encounter_note_missing'],
+        ['rejected', 'stale_reference', 'record_missing'],
         ['rejected', 'stale_reference', 'record_missing'],
       ]);
       expect(await theirRows()).toEqual(before);
@@ -3457,6 +3472,47 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         ]);
         expect(await ourNote()).toEqual(ourBefore);
         expect(await theirRows()).toEqual(before);
+      });
+
+      it('an order’s or an alert’s ID another team holds is met by the key, with no stock moved', async () => {
+        const before = await theirRows();
+        const gauze = (await platformIds(h, ours.teamId))['item.gauze']!;
+        const order = await lou.phone.change({
+          entity: 'encounter_order',
+          recordId: chart.encounter_order,
+          op: 'create',
+          value: {
+            encounterId: louNote.encounterId,
+            itemId: gauze,
+            itemVersion: 1,
+            quantity: 1,
+            locationId: null,
+            outingId: null,
+            source: 'manual',
+            bundleId: null,
+            bundleVersion: null,
+            mapId: null,
+            noteId: null,
+            labResult: null,
+            lot: null,
+            expiry: null,
+            allergyOverride: null,
+          },
+        });
+        const alert = await lou.phone.change({
+          entity: 'patient_alert',
+          recordId: chart.patient_alert,
+          op: 'create',
+          value: { patientId: ourPatient, kind: 'other', text: 'Demo: ours to keep', sensitive: false },
+        });
+        expect(await answers(louScope, lou.phone, order, alert)).toEqual([
+          ['rejected', 'validation', 'server_constraint'],
+          ['rejected', 'validation', 'server_constraint'],
+        ]);
+        expect(await theirRows()).toEqual(before);
+        expect(
+          await h.scratch.owner`select 1 from sineobex.stock_movements where change_id = ${order.changeId}`,
+        ).toHaveLength(0);
       });
 
       it('an addendum naming a sign-off our reviewer rejected names none, whatever another team holds under its ID', async () => {
