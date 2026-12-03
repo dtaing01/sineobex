@@ -205,28 +205,45 @@ void main() {
     expect(rows, [for (var i = 10; i < 30; i++) contains('"Demo Person $i ')], reason: '$round');
   });
 
-  testWidgets('the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c)', (
-    tester,
-  ) async {
-    await flagsSheet(tester, runs.first);
-    await tabUntil(tester, 'Choose conditions', max: 20);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    final dialog = find.byType(AlertDialog);
-    await tab(tester);
-    expect(focused(), contains('Demo: Condition 0'));
-    final back = <String>[];
-    for (var i = 0; i < 10; i++) {
-      await tab(tester, back: true);
-      expect(focusWithin(dialog), isTrue, reason: 'Shift+Tab left the chooser for ${focused()}');
-      back.add(focused());
-    }
-    expect(back, [
-      contains('"Done"'),
-      contains('"Cancel"'),
-      for (var i = 7; i >= 0; i--) contains('Demo: Condition $i'),
-    ]);
-  });
+  // At 200% text and at 320 px as well as in Day: its list scrolls further, and each stop comes on
+  // screen, ringed, whichever way the round goes (verification of w2fix-r2, question 2).
+  for (final run in [runs.first, runs[3], runs[4]]) {
+    testWidgets('the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), '
+        'and each round, both ways, meets every condition and both buttons inside it, ringed (${runName(run)})', (
+      tester,
+    ) async {
+      await flagsSheet(tester, run);
+      await tabUntil(tester, 'Choose conditions', max: 20);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      await tab(tester);
+      expect(focused(), contains('Demo: Condition 0'));
+      Future<List<String>> round({required bool back}) async {
+        final key = back ? 'Shift+Tab' : 'Tab';
+        final met = <String>[];
+        for (var i = 1; i <= 10; i++) {
+          await tab(tester, back: back);
+          expect(focusWithin(dialog), isTrue, reason: '$key $i left the chooser for ${focused()}');
+          expectRinged(tester, '$key $i');
+          met.add(focused());
+        }
+        return met;
+      }
+
+      expect(await round(back: true), [
+        contains('"Done"'),
+        contains('"Cancel"'),
+        for (var i = 7; i >= 0; i--) contains('Demo: Condition $i'),
+      ]);
+      expect(await round(back: false), [
+        for (var i = 1; i <= 7; i++) contains('Demo: Condition $i'),
+        contains('"Cancel"'),
+        contains('"Done"'),
+        contains('Demo: Condition 0'),
+      ]);
+    });
+  }
 
   group('a Tab between two stops in no list goes at once; every press is taken, in turn (F2)', () {
     /// The Patients tab, "Demo Person" searched: 20 results, only some of them built.
