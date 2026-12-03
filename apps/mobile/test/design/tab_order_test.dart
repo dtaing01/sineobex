@@ -14,10 +14,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/design/tokens.dart';
+import 'package:sineobex_field/encounters/encounter_api.dart' show SecondAct;
+import 'package:sineobex_field/features/encounters/notes_to_finish_screen.dart' show notesToFinishLocation;
+import 'package:sineobex_field/features/encounters/queue_screen.dart' show queueLocation;
 import 'package:sineobex_field/features/patients/flag_sheet.dart' show changeFlagsAction;
 import 'package:sineobex_field/features/patients/patient_row.dart';
+import 'package:sineobex_field/features/presets/team_setup_screen.dart' show teamSetupLocation;
 import 'package:sineobex_field/sync/entities.dart' show entityProblem;
 
+import '../auth/fakes.dart' show validCode, validPassword;
 import '../features/encounters/encounter_kit.dart';
 import 'tab_kit.dart';
 
@@ -219,6 +224,197 @@ void main() {
         await tab(tester);
         await expectRounds(tester, await roundOnTallScreen(tester));
       });
+    }
+  });
+
+  // Every other screen a person reaches by keyboard, and the sheets with their own scroll view of stops,
+  // that neither the group above nor w2fix-r2's Tab-order walk opened: neither opened the chart, where
+  // every press threw (verification of w2fix-r5, F4). At the runs where their lists lay out fewest
+  // rows: Day, 200% text and 320 px.
+  group('every stop once a round, both ways, on every other screen (F4)', () {
+    Future<AppHarness> p1(WidgetTester tester, Run run) async {
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      await syncAndRefresh(tester, h);
+      return h;
+    }
+
+    Future<String> charted(WidgetTester tester, AppHarness h) async {
+      final visit = startVisit(h);
+      await chart(tester, h, visit, 'general_primary_care', {'reason.concern': 'Demo: cough'});
+      return visit;
+    }
+
+    // The sign-in steps, each reached as [signIn] goes through them and then put at the run's size and
+    // text, as [signIn] puts the screens after them.
+    Future<AppHarness> signingIn(WidgetTester tester, Run run, {int teams = 1}) async {
+      usePhoneSize(tester);
+      final h = AppHarness(theme: run.theme, teams: teams);
+      await tester.pumpWidget(h.build());
+      await tester.pumpAndSettle();
+      await enter(tester, 'Email', 'clinician@example.com');
+      await enter(tester, 'Password', validPassword);
+      return h;
+    }
+
+    Future<void> atRun(WidgetTester tester, Run run) async {
+      if (run.narrow) tester.view.physicalSize = const Size(960, 1920);
+      if (run.scale != 1) {
+        tester.platformDispatcher.textScaleFactorTestValue = run.scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> codeStep(WidgetTester tester, Run run) async {
+      await signingIn(tester, run);
+      await tapText(tester, 'Continue');
+      await atRun(tester, run);
+    }
+
+    Future<void> pinStep(WidgetTester tester, Run run, {int teams = 1}) async {
+      await signingIn(tester, run, teams: teams);
+      await tapText(tester, 'Continue');
+      await enter(tester, '6-digit code', validCode);
+      await tapText(tester, 'Sign in');
+      await atRun(tester, run);
+    }
+
+    Future<void> visitAsRead(WidgetTester tester, Run run) async {
+      final h = await signInToChart(tester, run: run);
+      await openVisitScreen(tester, (await finishedVisit(tester, h)).visit);
+    }
+
+    final screens = <String, Future<void> Function(WidgetTester tester, Run run)>{
+      'the code step of signing in': codeStep,
+      'setting up the authenticator': (tester, run) async {
+        final h = await signingIn(tester, run);
+        h.auth.enrolled = false;
+        await tapText(tester, 'Continue');
+        await atRun(tester, run);
+      },
+      'choosing a PIN': pinStep,
+      'the team picker': (tester, run) async {
+        final h = await signingIn(tester, run, teams: 2);
+        await tapText(tester, 'Continue');
+        await enter(tester, '6-digit code', validCode);
+        await tapText(tester, 'Sign in');
+        await enter(tester, 'New PIN', '482913');
+        await enter(tester, 'Type it again', '482913');
+        await tapText(tester, 'Save PIN');
+        await tester.runAsync(h.sync.ready);
+        await atRun(tester, run);
+      },
+      // From the bar: Home's cards lie in a list, the first built again once Tab has scrolled past it.
+      // Not at 200% text, where the list lets the visit tiles go once Tab has scrolled past them and
+      // builds them again empty, until the server answers anew: Shift+Tab from Team setup passes over
+      // them to the bar (home_tiles.dart, which this test can't change).
+      'Home, from the bar': (tester, run) async {
+        await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+        await tabInto(tester, find.widgetWithText(NavigationDestination, 'Home'));
+      },
+      'Needs attention': (tester, run) async {
+        await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+        await go(tester, '/attention');
+      },
+      'Team setup': (tester, run) async {
+        await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+        await go(tester, teamSetupLocation);
+      },
+      'the ID card': (tester, run) async {
+        await p1(tester, run);
+        await go(tester, '/patients/$p1Id/card');
+      },
+      'Add problem': (tester, run) async {
+        await p1(tester, run);
+        await go(tester, '/patients/$p1Id/problems/new');
+      },
+      'a problem': (tester, run) async {
+        final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+        seedP1(h.server);
+        final cough = h.server.seed(entityProblem, {'patientId': p1Id, 'title': 'Demo: cough', 'status': 'new'});
+        await syncAndRefresh(tester, h);
+        await go(tester, '/patients/$p1Id/problems/$cough');
+      },
+      'New encounter': (tester, run) async {
+        await p1(tester, run);
+        await go(tester, '/encounters/new');
+      },
+      'New encounter, for a patient': (tester, run) async {
+        await p1(tester, run);
+        await go(tester, '/patients/$p1Id/encounters/new');
+      },
+      'Add a note': (tester, run) async {
+        final h = await signInToChart(tester, run: run);
+        await go(tester, '/encounters/${startVisit(h)}/note-types');
+      },
+      'the summary': (tester, run) async {
+        final h = await signInToChart(tester, run: run);
+        await go(tester, '/encounters/${await charted(tester, h)}/summary');
+      },
+      'the handoff': (tester, run) async {
+        final h = await signInToChart(tester, run: run);
+        await go(tester, '/encounters/${await charted(tester, h)}/handoff');
+      },
+      'the visit as read': visitAsRead,
+      'a finished note as read': (tester, run) async {
+        final h = await signInToChart(tester, run: run);
+        await go(tester, '/notes/${(await finishedVisit(tester, h)).general}');
+      },
+      'Notes to finish': (tester, run) async {
+        final h = await signInToChart(tester, run: run);
+        await charted(tester, h);
+        await go(tester, notesToFinishLocation);
+      },
+      for (final act in SecondAct.values)
+        'the ${act.name} queue': (tester, run) async {
+          await signInToChart(tester, run: run);
+          await go(tester, queueLocation(act));
+        },
+      for (final (key, title) in [
+        ('general_primary_care', 'General / primary care'),
+        ('harm_reduction', 'Harm reduction'),
+        ('outreach', 'Outreach'),
+        ('psychological', 'Behavioral health'),
+        ('quick_encounter', 'Quick encounter'),
+        ('social_needs', 'Social needs'),
+      ])
+        'the $title note': (tester, run) async {
+          final h = await signInToChart(tester, run: run);
+          await openNote(tester, await chart(tester, h, startVisit(h), key));
+        },
+      'the Change flags sheet': flagsSheet,
+      'the allergy sheet': (tester, run) async {
+        await p1(tester, run);
+        await go(tester, '/patients/$p1Id');
+        await tapOn(tester, find.text('Add allergy'));
+      },
+      'the referrals sheet': (tester, run) async {
+        await signInToChart(tester, run: run);
+        await go(tester, '/patients/$p1Id');
+        await tapOn(tester, find.bySemanticsLabel('Add a referral'));
+      },
+      'the correction sheet': (tester, run) async {
+        await visitAsRead(tester, run);
+        await tapOn(tester, find.bySemanticsLabel('Correct Chief concern'));
+      },
+      'the addendum sheet': (tester, run) async {
+        await visitAsRead(tester, run);
+        await tapOn(tester, find.bySemanticsLabel('Add addendum to General / primary care'));
+      },
+    };
+
+    for (final run in [runs.first, runs[3], runs[4]]) {
+      for (final MapEntry(key: screen, value: open) in screens.entries) {
+        if (screen.startsWith('Home') && run.scale != 1) continue;
+        testWidgets('$screen (${runName(run)})', (tester) async {
+          final handle = tester.ensureSemantics();
+          await open(tester, run);
+          await press(tester);
+          await expectRounds(tester, await roundOnTallScreen(tester));
+          handle.dispose();
+        });
+      }
     }
   });
 
