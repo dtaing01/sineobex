@@ -1,5 +1,5 @@
 {
-  "note": "Hand-written (phase 6 design 5.1, 5.3, 6.1; BM-63, BM-88, BM-89, PL-30, PL-35, CO-19). What an order needs, what the phone offers, what a result must be and who reads an order. One list of cases per function; `answeredBy` names the files that must give every answer of a function, services/api/src/orders/rules.ts (read by services/api/test/order-rules.test.ts) and apps/mobile/lib/orders/rules.dart (read by apps/mobile/test/orders/rules_test.dart), and each reader checks that it answers exactly the functions `answeredBy` gives its file. Each function is called with a case's input as its one argument, but orderProblem, which is called with its `value` and its `item`. mayOrderItem's flags are in the order needs_medical_credential, needs_ordering_credential; `behaviour` is the item's category's (supply, medication or lab), and an item in a medication or lab category is always Medical (phase 5 4.4). The credentials in the case names are the standard ones: an attending, resident, NP or PA charts Medical and orders; a student charts Medical and does not order; a CHW does neither. itemOffered's `visitKind` is medical or non_medical. orderProblem's `value` is the order's lab_result, text or null, and `item` the item's body at the order's version, with its `result` (null, a choice of options, or a number with a unit); a number is digits with an optional decimal part and an optional leading minus, nothing else. orderVisibleTo's `readsMedical` is mayViewProblems (patients.view with encounters.chart or billing.view_codes), `viewSensitive` the sensitive projection (patients.view_sensitive with the problem list's keys), `chartsMedical` a credential that charts Medical, `isProgramAdmin` team.manage_users; `itemMedical` and `sensitivity` are the strictest of the marks 5.1 reads; `fromNote` is null for a line no mapping suggested, else whether the reader may read its note.",
+  "note": "Hand-written (phase 6 design 5.1, 5.3, 6.1; BM-63, BM-88, BM-89, PL-30, PL-35, CO-19). What an order needs, what the phone offers, what a result must be and who reads an order. One list of cases per function; `answeredBy` names the files that must give every answer of a function, services/api/src/orders/rules.ts (read by services/api/test/order-rules.test.ts) and apps/mobile/lib/orders/rules.dart (read by apps/mobile/test/orders/rules_test.dart), and each reader checks that it answers exactly the functions `answeredBy` gives its file. Each function is called with a case's input as its one argument, but orderProblem, which is called with its `value` and its `item`. mayOrderItem's flags are in the order needs_medical_credential, needs_ordering_credential; `behaviour` is the item's category's (supply, medication or lab), and an item in a medication or lab category is always Medical (phase 5 4.4). The credentials in the case names are the standard ones: an attending, resident, NP or PA charts Medical and orders; a student charts Medical and does not order; a CHW does neither. itemOffered's `visitKind` is medical or non_medical. orderProblem's `value` is the order's lab_result, text or null, and `item` the item's body at the order's version, with its `result` (null, a choice of options, or a number with a unit); a number is digits with an optional decimal part and an optional leading minus, nothing else. orderVisibleTo's `readsMedical` is mayViewProblems (patients.view with encounters.chart or billing.view_codes), `viewSensitive` is patients.view_sensitive, asked with `readsMedical` for any sensitivity above none whatever the item's Medical mark (a sensitive item is read as a sensitive note type, which is Medical: the sensitive projection, PL-23), so the answer is the same whether a caller passes the key or the projection, `chartsMedical` a credential that charts Medical, `isProgramAdmin` team.manage_users; `itemMedical` and `sensitivity` are the strictest of the marks 5.1 reads; `fromNote` is null for a line no mapping suggested, else whether the reader may read its note.",
   "answeredBy": {
     "mayOrderItem": ["services/api/src/orders/rules.ts", "apps/mobile/lib/orders/rules.dart"],
     "itemOffered": ["apps/mobile/lib/orders/rules.dart"],
@@ -256,7 +256,27 @@
       },
       {
         "name": "a sensitive item to a reader with the sensitive projection",
+        "input": {"isAuthor": false, "isProgramAdmin": false, "canViewPatients": true, "readsMedical": true, "viewSensitive": true, "chartsMedical": false, "itemMedical": false, "sensitivity": "sensitive", "fromNote": null, "voided": false},
+        "expected": {"visible": true, "voidReasonShown": false}
+      },
+      {
+        "name": "a sensitive Non-Medical item to a reader with patients.view_sensitive who may not read the problem list",
         "input": {"isAuthor": false, "isProgramAdmin": false, "canViewPatients": true, "readsMedical": false, "viewSensitive": true, "chartsMedical": false, "itemMedical": false, "sensitivity": "sensitive", "fromNote": null, "voided": false},
+        "expected": {"visible": false, "voidReasonShown": false}
+      },
+      {
+        "name": "a treatment Non-Medical item to a clinician with patients.view_sensitive who may not read the problem list",
+        "input": {"isAuthor": false, "isProgramAdmin": false, "canViewPatients": true, "readsMedical": false, "viewSensitive": true, "chartsMedical": true, "itemMedical": false, "sensitivity": "treatment", "fromNote": null, "voided": false},
+        "expected": {"visible": false, "voidReasonShown": false}
+      },
+      {
+        "name": "its author reads a sensitive Non-Medical item without the problem list's keys",
+        "input": {"isAuthor": true, "isProgramAdmin": false, "canViewPatients": true, "readsMedical": false, "viewSensitive": true, "chartsMedical": false, "itemMedical": false, "sensitivity": "sensitive", "fromNote": null, "voided": false},
+        "expected": {"visible": true, "voidReasonShown": false}
+      },
+      {
+        "name": "its author reads a treatment Non-Medical item without the problem list's keys",
+        "input": {"isAuthor": true, "isProgramAdmin": false, "canViewPatients": true, "readsMedical": false, "viewSensitive": true, "chartsMedical": true, "itemMedical": false, "sensitivity": "treatment", "fromNote": null, "voided": false},
         "expected": {"visible": true, "voidReasonShown": false}
       },
       {
