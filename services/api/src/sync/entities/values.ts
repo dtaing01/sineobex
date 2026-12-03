@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { PATIENT_ALERT_KINDS } from '../../alerts/banners.ts';
 import { CREDENTIALS } from '../../auth/permissions.ts';
 import { recognisableCreate } from '../../patients/recognisable.ts';
 import { Uuid } from '../../routes/schemas.ts';
@@ -7,8 +8,8 @@ import { MAX_VERSION, type AnyRecordEntityName, type PatientEntityName } from '.
 
 /**
  * The values patient-side changes carry (phase 3 design 2.1 and 2.8), phase 4's sign-offs,
- * addenda, corrections and referrals (lifecycle 4.6, 4.7), and phase 5's flag changes (design 4.5,
- * 6.2). Not OpenAPI components:
+ * addenda, corrections and referrals (lifecycle 4.6, 4.7), phase 5's flag changes (design 4.5,
+ * 6.2), and phase 6's orders and patient alerts (design 6.1, 6.2). Not OpenAPI components:
  * values travel as `value: unknown`, as EncounterCreate does. The phone mirrors these in
  * lib/sync/entities.dart, and packages/contract/test-vectors/sync-values.json pins both, and the
  * phone's fake server, to each other.
@@ -375,8 +376,81 @@ export const FLAG_REASON_MAX = 500;
 export const flagReasonInvalid = (reason: string): boolean =>
   untrimmed(reason) || reason.length === 0 || [...reason].length > FLAG_REASON_MAX;
 
-/** Alias removal, allergy, problem, referral or flag change entered in error: set once, with a reason. */
+/**
+ * Alias removal, allergy, problem, referral or flag change entered in error, an order voided, an
+ * alert ended: set once, with a reason.
+ */
 export const Retraction = z.object({ reason: SyncReason }).strict();
+
+/** Most allergies one override names (0029's check). */
+export const OVERRIDE_MAX_ALLERGIES = 30;
+
+/**
+ * An item given or a test done at a visit (phase 6 design 4.3, 6.1): the item and the version the
+ * phone held, how many in its unit, the bag (null is team stock) and the outing the phone chose, where
+ * a suggested line came from, and what the person recorded with it. Every key is sent, null where it
+ * says nothing, so its hash reads one way. What needs the team's presets (the item, the bag, the
+ * result, the note) is the entity's rule (order.ts); what the database would refuse whatever the team
+ * holds is refused here, so a valid order never meets a constraint: a bundle with its version and a
+ * map with its note, each both or neither (0029's checks), and an override that names an allergy once.
+ * An allergy named twice is one, whatever the case its ID is written in, as the database reads it.
+ * A lab result left empty is none given (orderProblem), stored as none.
+ */
+export const OrderCreate = z
+  .object({
+    encounterId: Uuid,
+    itemId: Uuid,
+    itemVersion: z.number().int().min(1).max(MAX_VERSION),
+    quantity: z.number().int().min(1).max(999),
+    locationId: Uuid.nullable(),
+    outingId: Uuid.nullable(),
+    source: z.enum(['manual', 'bundle', 'mapping']),
+    bundleId: Uuid.nullable(),
+    bundleVersion: z.number().int().min(1).max(MAX_VERSION).nullable(),
+    mapId: Uuid.nullable(),
+    noteId: Uuid.nullable(),
+    labResult: Trimmed(0, 120).nullable(),
+    lot: Trimmed(1, 40).nullable(),
+    expiry: IsoDate.nullable(),
+    allergyOverride: z
+      .object({
+        allergyIds: z
+          .array(Uuid)
+          .min(1)
+          .max(OVERRIDE_MAX_ALLERGIES)
+          .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, {
+            message: 'allergy_twice',
+          }),
+        reason: SyncReason,
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict()
+  .refine((v) => (v.bundleId === null) === (v.bundleVersion === null), {
+    path: ['bundleVersion'],
+    message: 'bundle_with_version',
+  })
+  .refine((v) => (v.mapId === null) === (v.noteId === null), {
+    path: ['noteId'],
+    message: 'note_with_map',
+  });
+export type OrderCreateValue = z.infer<typeof OrderCreate>;
+
+/**
+ * A patient's alert (phase 6 design 4.4, 6.2): a safety, clinical or other concern, a short line,
+ * and whether it is read as a sensitive note is. Always sent whole: no key has a default, so a phone
+ * that left one out is refused rather than showing the alert to every reader.
+ */
+export const PatientAlertCreate = z
+  .object({
+    patientId: Uuid,
+    kind: z.enum(PATIENT_ALERT_KINDS),
+    text: Text200,
+    sensitive: z.boolean(),
+  })
+  .strict();
+export type PatientAlertCreateValue = z.infer<typeof PatientAlertCreate>;
 
 /** Most patients one offline audit entry may list: Show more displays up to SEARCH_MAX (50). */
 export const AUDIT_MAX_PATIENTS = 50;
@@ -587,7 +661,13 @@ export function valueParents(
       add('encounter', v.encounterId);
       break;
     case 'patient_flag_change':
+    case 'patient_alert':
       add('patient', v.patientId);
+      break;
+    case 'encounter_order':
+      // The note a mapping fired on, so a refused or held note holds the line it suggested (6.1).
+      add('encounter', v.encounterId);
+      add('encounter_note', v.noteId);
       break;
     case 'patient':
       break;

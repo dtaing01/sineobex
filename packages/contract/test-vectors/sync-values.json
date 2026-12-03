@@ -1,5 +1,5 @@
 {
-  "note": "Hand-written from the phase 3 design (2.1, 2.6, 2.8). Valid and invalid values for every patient-side change, read by services/api (Zod, sync-values.test.ts and the entity rules), apps/mobile lib/sync/entities.dart and the phone's fake server. An invalid value fails its schema at `expect.paths` (issue paths, '' for the value itself), or passes it and breaks the named rule `expect.problem` (a validation rejection with details.problem). Every valid change lists the `parents` both registries derive from it: records that must exist in the team, or be held. Rules are checked against `today`, the server date. Strings are never trimmed for you: an untrimmed one is refused. Phase 4 (lifecycle 4.6, 4.7, 4.8) adds the sign-off, the addendum, the correction and the referral, and the two offline audit actions of a visit; a referral is dated no more than a day after `today` (referral_in_future). Phase 5 (design 4.5, 6.2) adds the flag change: a create names its patient and one of the team's flags, sets or clears it, and carries a reason, which the rule reason_invalid refuses when it is not trimmed, is empty, or holds more than 500 code points (an astral character is one, though it is two UTF-16 units); its one field, enteredInError, takes a retraction of 3 to 300 characters, as a referral's. Every length is counted in code points, as Zod 4 counts it, so two astral characters are two and never reach a minimum of 3; and a string with U+0085 (next line) at either end is untrimmed, as Dart’s trim takes it, everywhere a value must be trimmed (review finding MR-1).",
+  "note": "Hand-written from the phase 3 design (2.1, 2.6, 2.8). Valid and invalid values for every patient-side change, read by services/api (Zod, sync-values.test.ts and the entity rules), apps/mobile lib/sync/entities.dart and the phone's fake server. An invalid value fails its schema at `expect.paths` (issue paths, '' for the value itself), or passes it and breaks the named rule `expect.problem` (a validation rejection with details.problem). Every valid change lists the `parents` both registries derive from it: records that must exist in the team, or be held. Rules are checked against `today`, the server date. Strings are never trimmed for you: an untrimmed one is refused. Phase 4 (lifecycle 4.6, 4.7, 4.8) adds the sign-off, the addendum, the correction and the referral, and the two offline audit actions of a visit; a referral is dated no more than a day after `today` (referral_in_future). Phase 5 (design 4.5, 6.2) adds the flag change: a create names its patient and one of the team's flags, sets or clears it, and carries a reason, which the rule reason_invalid refuses when it is not trimmed, is empty, or holds more than 500 code points (an astral character is one, though it is two UTF-16 units); its one field, enteredInError, takes a retraction of 3 to 300 characters, as a referral's. Every length is counted in code points, as Zod 4 counts it, so two astral characters are two and never reach a minimum of 3; and a string with U+0085 (next line) at either end is untrimmed, as Dart’s trim takes it, everywhere a value must be trimmed (review finding MR-1). Phase 6 (design 6.1, 6.2) adds the order and the patient alert. An order names its visit, its item and the version the phone held, a quantity of 1 to 999, the bag (null is team stock) and the outing, where a suggested line came from (a bundle with its version and a map with the note it fired on, each both or neither), its result (an empty one is none given), lot, expiry (a real day) and an override of 1 to 30 allergies, each once whatever its case, with a reason of 3 to 300; every key is sent, null where it says nothing. Its parents are its visit and, for a mapped line, its note. Its one field, voided, and an alert's, ended, take a retraction, as a referral's. An alert names its patient, a kind (safety, clinical or other), a text of 1 to 200 and whether it is sensitive, which is never left out. Which item, bag and result a team holds, and a note of another visit, are the order rule's (unknown_item, unknown_bag, result_invalid, result_missing, note_other_visit), not these schemas'.",
   "today": "2026-10-22",
   "valid": [
     {
@@ -1160,6 +1160,549 @@
       "op": "set",
       "field": "locationText",
       "value": "🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊",
+      "parents": []
+    },
+    {
+      "name": "an item given from a bag on today’s outing",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an item given from team stock with no outing",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": null,
+        "outingId": null,
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "a line a bundle suggested",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "bundle",
+        "bundleId": "b0d1e000-0000-4000-8000-000000000001",
+        "bundleVersion": 3,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "a line a field supply map suggested, with the note it fired on",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "mapping",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": "3a900000-0000-4000-8000-000000000001",
+        "noteId": "a0a00000-0000-4000-8000-000000000001",
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        },
+        {
+          "entity": "encounter_note",
+          "id": "a0a00000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "a test with its result",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 1,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": "Positive",
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "a test whose result was left empty, which is none given",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 1,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": "",
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "a test with a result of 120 astral characters, 240 UTF-16 units",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 1,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": "🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊",
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an item with its lot and expiry",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": "Demo-LOT-7",
+        "expiry": "2027-03-31",
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an item given at the most an order takes",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 999,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an item given past an allergy, with the reason",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001",
+            "a11e0000-0000-4000-8000-000000000002"
+          ],
+          "reason": "Demo: reaction was a rash years ago, patient asked"
+        }
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an override whose reason is three astral characters",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "🧊🧊🧊"
+        }
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an override whose reason has a next-line character (U+0085) inside it",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "Demo: one\u0085two"
+        }
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an override naming 30 allergies",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001",
+            "a11e0000-0000-4000-8000-000000000002",
+            "a11e0000-0000-4000-8000-000000000003",
+            "a11e0000-0000-4000-8000-000000000004",
+            "a11e0000-0000-4000-8000-000000000005",
+            "a11e0000-0000-4000-8000-000000000006",
+            "a11e0000-0000-4000-8000-000000000007",
+            "a11e0000-0000-4000-8000-000000000008",
+            "a11e0000-0000-4000-8000-000000000009",
+            "a11e0000-0000-4000-8000-000000000010",
+            "a11e0000-0000-4000-8000-000000000011",
+            "a11e0000-0000-4000-8000-000000000012",
+            "a11e0000-0000-4000-8000-000000000013",
+            "a11e0000-0000-4000-8000-000000000014",
+            "a11e0000-0000-4000-8000-000000000015",
+            "a11e0000-0000-4000-8000-000000000016",
+            "a11e0000-0000-4000-8000-000000000017",
+            "a11e0000-0000-4000-8000-000000000018",
+            "a11e0000-0000-4000-8000-000000000019",
+            "a11e0000-0000-4000-8000-000000000020",
+            "a11e0000-0000-4000-8000-000000000021",
+            "a11e0000-0000-4000-8000-000000000022",
+            "a11e0000-0000-4000-8000-000000000023",
+            "a11e0000-0000-4000-8000-000000000024",
+            "a11e0000-0000-4000-8000-000000000025",
+            "a11e0000-0000-4000-8000-000000000026",
+            "a11e0000-0000-4000-8000-000000000027",
+            "a11e0000-0000-4000-8000-000000000028",
+            "a11e0000-0000-4000-8000-000000000029",
+            "a11e0000-0000-4000-8000-000000000030"
+          ],
+          "reason": "Demo: asked twice"
+        }
+      },
+      "parents": [
+        {
+          "entity": "encounter",
+          "id": "0e0e0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an order voided",
+      "entity": "encounter_order",
+      "op": "set",
+      "field": "voided",
+      "value": {
+        "reason": "Wrong bag"
+      },
+      "parents": []
+    },
+    {
+      "name": "an order voided with a reason of 300 astral characters",
+      "entity": "encounter_order",
+      "op": "set",
+      "field": "voided",
+      "value": {
+        "reason": "🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊"
+      },
+      "parents": []
+    },
+    {
+      "name": "a safety alert",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "Demo: dog at the camp, approach from the road",
+        "sensitive": false
+      },
+      "parents": [
+        {
+          "entity": "patient",
+          "id": "5eed0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "a sensitive clinical alert",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "clinical",
+        "text": "Demo: on a taper, check before giving anything",
+        "sensitive": true
+      },
+      "parents": [
+        {
+          "entity": "patient",
+          "id": "5eed0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an alert of one character",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "other",
+        "text": "x",
+        "sensitive": false
+      },
+      "parents": [
+        {
+          "entity": "patient",
+          "id": "5eed0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an alert of 200 astral characters, 400 UTF-16 units",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊",
+        "sensitive": false
+      },
+      "parents": [
+        {
+          "entity": "patient",
+          "id": "5eed0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an alert with a next-line character (U+0085) inside it",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "Demo: one\u0085two",
+        "sensitive": false
+      },
+      "parents": [
+        {
+          "entity": "patient",
+          "id": "5eed0000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "name": "an alert ended",
+      "entity": "patient_alert",
+      "op": "set",
+      "field": "ended",
+      "value": {
+        "reason": "Demo: moved indoors"
+      },
+      "parents": []
+    },
+    {
+      "name": "an alert ended with a reason of two letters and an astral character",
+      "entity": "patient_alert",
+      "op": "set",
+      "field": "ended",
+      "value": {
+        "reason": "ab🧊"
+      },
       "parents": []
     }
   ],
@@ -3028,6 +3571,1087 @@
       "expect": {
         "paths": [
           ""
+        ]
+      }
+    },
+    {
+      "name": "an order of none",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 0,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "quantity"
+        ]
+      }
+    },
+    {
+      "name": "an order of a thousand",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 1000,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "quantity"
+        ]
+      }
+    },
+    {
+      "name": "an order of half an item",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 1.5,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "quantity"
+        ]
+      }
+    },
+    {
+      "name": "an order of an item at version 0",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 0,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "itemVersion"
+        ]
+      }
+    },
+    {
+      "name": "an order without its bag key",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "locationId"
+        ]
+      }
+    },
+    {
+      "name": "an order naming no visit",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "V1",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "encounterId"
+        ]
+      }
+    },
+    {
+      "name": "an order from nowhere it can come from",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "suggested",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "source"
+        ]
+      }
+    },
+    {
+      "name": "a bundle line without its version",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "bundle",
+        "bundleId": "b0d1e000-0000-4000-8000-000000000001",
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "bundleVersion"
+        ]
+      }
+    },
+    {
+      "name": "a bundle version with no bundle",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": 2,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "bundleVersion"
+        ]
+      }
+    },
+    {
+      "name": "a mapped line without its note",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "mapping",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": "3a900000-0000-4000-8000-000000000001",
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "noteId"
+        ]
+      }
+    },
+    {
+      "name": "a note with no map",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": "a0a00000-0000-4000-8000-000000000001",
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "noteId"
+        ]
+      }
+    },
+    {
+      "name": "a result with a space after it",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": "Positive ",
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "labResult"
+        ]
+      }
+    },
+    {
+      "name": "a result ending in a next-line character (U+0085)",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": "Positive\u0085",
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "labResult"
+        ]
+      }
+    },
+    {
+      "name": "a result of 121 characters",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "labResult"
+        ]
+      }
+    },
+    {
+      "name": "a result of 121 astral characters",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": "🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊",
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "labResult"
+        ]
+      }
+    },
+    {
+      "name": "an empty lot",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": "",
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "lot"
+        ]
+      }
+    },
+    {
+      "name": "a lot of 41 characters",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+        "expiry": null,
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "lot"
+        ]
+      }
+    },
+    {
+      "name": "an expiry on a day that does not exist",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": "2027-02-30",
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "expiry"
+        ]
+      }
+    },
+    {
+      "name": "an expiry with a time",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": "2027-03-31T00:00:00Z",
+        "allergyOverride": null
+      },
+      "expect": {
+        "paths": [
+          "expiry"
+        ]
+      }
+    },
+    {
+      "name": "an override naming no allergy",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [],
+          "reason": "Demo: asked twice"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride.allergyIds"
+        ]
+      }
+    },
+    {
+      "name": "an override naming 31 allergies",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001",
+            "a11e0000-0000-4000-8000-000000000002",
+            "a11e0000-0000-4000-8000-000000000003",
+            "a11e0000-0000-4000-8000-000000000004",
+            "a11e0000-0000-4000-8000-000000000005",
+            "a11e0000-0000-4000-8000-000000000006",
+            "a11e0000-0000-4000-8000-000000000007",
+            "a11e0000-0000-4000-8000-000000000008",
+            "a11e0000-0000-4000-8000-000000000009",
+            "a11e0000-0000-4000-8000-000000000010",
+            "a11e0000-0000-4000-8000-000000000011",
+            "a11e0000-0000-4000-8000-000000000012",
+            "a11e0000-0000-4000-8000-000000000013",
+            "a11e0000-0000-4000-8000-000000000014",
+            "a11e0000-0000-4000-8000-000000000015",
+            "a11e0000-0000-4000-8000-000000000016",
+            "a11e0000-0000-4000-8000-000000000017",
+            "a11e0000-0000-4000-8000-000000000018",
+            "a11e0000-0000-4000-8000-000000000019",
+            "a11e0000-0000-4000-8000-000000000020",
+            "a11e0000-0000-4000-8000-000000000021",
+            "a11e0000-0000-4000-8000-000000000022",
+            "a11e0000-0000-4000-8000-000000000023",
+            "a11e0000-0000-4000-8000-000000000024",
+            "a11e0000-0000-4000-8000-000000000025",
+            "a11e0000-0000-4000-8000-000000000026",
+            "a11e0000-0000-4000-8000-000000000027",
+            "a11e0000-0000-4000-8000-000000000028",
+            "a11e0000-0000-4000-8000-000000000029",
+            "a11e0000-0000-4000-8000-000000000030",
+            "a11e0000-0000-4000-8000-000000000031"
+          ],
+          "reason": "Demo: asked twice"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride.allergyIds"
+        ]
+      }
+    },
+    {
+      "name": "an override naming one allergy twice",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001",
+            "a11e0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "Demo: asked twice"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride.allergyIds"
+        ]
+      }
+    },
+    {
+      "name": "an override naming one allergy twice in two cases",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001",
+            "A11E0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "Demo: asked twice"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride.allergyIds"
+        ]
+      }
+    },
+    {
+      "name": "an override with a reason too short",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "No"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride.reason"
+        ]
+      }
+    },
+    {
+      "name": "an override whose reason is two astral characters, 4 UTF-16 units",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "🧊🧊"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride.reason"
+        ]
+      }
+    },
+    {
+      "name": "an override whose reason ends in a next-line character (U+0085)",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "Demo: asked twice\u0085"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride.reason"
+        ]
+      }
+    },
+    {
+      "name": "an override with a key it does not know",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": {
+          "allergyIds": [
+            "a11e0000-0000-4000-8000-000000000001"
+          ],
+          "reason": "Demo: asked twice",
+          "by": "nurse"
+        }
+      },
+      "expect": {
+        "paths": [
+          "allergyOverride"
+        ]
+      }
+    },
+    {
+      "name": "an order with a key it does not know",
+      "entity": "encounter_order",
+      "op": "create",
+      "value": {
+        "encounterId": "0e0e0000-0000-4000-8000-000000000001",
+        "itemId": "17e00000-0000-4000-8000-000000000001",
+        "itemVersion": 1,
+        "quantity": 2,
+        "locationId": "ba900000-0000-4000-8000-000000000001",
+        "outingId": "0a700000-0000-4000-8000-000000000001",
+        "source": "manual",
+        "bundleId": null,
+        "bundleVersion": null,
+        "mapId": null,
+        "noteId": null,
+        "labResult": null,
+        "lot": null,
+        "expiry": null,
+        "allergyOverride": null,
+        "price": 3
+      },
+      "expect": {
+        "paths": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "an order voided without a reason",
+      "entity": "encounter_order",
+      "op": "set",
+      "field": "voided",
+      "value": {},
+      "expect": {
+        "paths": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "an order voided with a reason too short",
+      "entity": "encounter_order",
+      "op": "set",
+      "field": "voided",
+      "value": {
+        "reason": "No"
+      },
+      "expect": {
+        "paths": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "an order voided with a reason of 301 astral characters",
+      "entity": "encounter_order",
+      "op": "set",
+      "field": "voided",
+      "value": {
+        "reason": "🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊"
+      },
+      "expect": {
+        "paths": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "an order voided with a reason ending in a next-line character (U+0085)",
+      "entity": "encounter_order",
+      "op": "set",
+      "field": "voided",
+      "value": {
+        "reason": "Wrong bag\u0085"
+      },
+      "expect": {
+        "paths": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "an alert of no kind it can be",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "urgent",
+        "text": "Demo: dog at the camp, approach from the road",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "an alert with no text",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "an alert with a space before it",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": " Demo: dog at the camp",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "an alert ending in a next-line character (U+0085)",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "Demo: dog at the camp\u0085",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "an alert that is only a next-line character (U+0085)",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "\u0085",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "an alert of 201 characters",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "an alert of 201 astral characters",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "an alert that does not say whether it is sensitive",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "Demo: dog at the camp, approach from the road"
+      },
+      "expect": {
+        "paths": [
+          "sensitive"
+        ]
+      }
+    },
+    {
+      "name": "an alert for no patient",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "P1",
+        "kind": "safety",
+        "text": "Demo: dog at the camp, approach from the road",
+        "sensitive": false
+      },
+      "expect": {
+        "paths": [
+          "patientId"
+        ]
+      }
+    },
+    {
+      "name": "an alert with a key it does not know",
+      "entity": "patient_alert",
+      "op": "create",
+      "value": {
+        "patientId": "5eed0000-0000-4000-8000-000000000001",
+        "kind": "safety",
+        "text": "Demo: dog at the camp, approach from the road",
+        "sensitive": false,
+        "colour": "red"
+      },
+      "expect": {
+        "paths": [
+          ""
+        ]
+      }
+    },
+    {
+      "name": "an alert ended without a reason",
+      "entity": "patient_alert",
+      "op": "set",
+      "field": "ended",
+      "value": {},
+      "expect": {
+        "paths": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "an alert ended with a reason of a letter and an astral character",
+      "entity": "patient_alert",
+      "op": "set",
+      "field": "ended",
+      "value": {
+        "reason": "a🧊"
+      },
+      "expect": {
+        "paths": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "name": "an alert ended with a reason of 301 characters",
+      "entity": "patient_alert",
+      "op": "set",
+      "field": "ended",
+      "value": {
+        "reason": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+      },
+      "expect": {
+        "paths": [
+          "reason"
         ]
       }
     }
