@@ -1441,11 +1441,12 @@ void main() {
       await tester.pumpAndSettle();
       expectRinged(tester, 'the button, before it starts moving');
       tester.renderObject<_RenderJumpy>(find.byType(_Jumpy)).restless = true;
-      // Frames drawn for other reasons, as an animation elsewhere on the page draws them: the button is
-      // brought back a few times, and then the ring stops asking for frames of its own.
+      // Each frame asked for is drawn, the first by the button: it is brought back a time or two, and
+      // then the ring stops asking for frames.
       for (var frame = 0; frame < 20; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
+      expect(scroll.offset, isNot(2600), reason: 'brought back while it moved');
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
   });
@@ -1874,14 +1875,20 @@ class _Jumpy extends SingleChildRenderObjectWidget {
 }
 
 class _RenderJumpy extends RenderProxyBox {
-  bool restless = false;
+  var _restless = false;
+  // Its place changes from the next frame on, which it asks for.
+  set restless(bool value) {
+    _restless = value;
+    markNeedsPaint();
+  }
+
   var _asked = 0;
   Duration? _frame;
   var _away = false;
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (!restless) return;
+    if (!_restless) return;
     final frame = SchedulerBinding.instance.currentFrameTimeStamp;
     if (frame != _frame) {
       _frame = frame;
