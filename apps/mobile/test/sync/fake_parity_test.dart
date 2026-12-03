@@ -10,6 +10,7 @@ import 'package:sineobex_field/forms/effective.dart';
 import 'package:sineobex_field/sync/canonical_json.dart';
 import 'package:sineobex_field/sync/entities.dart';
 
+import '../presets/platform_presets.dart';
 import 'fake_server.dart';
 import 'test_note_types.dart';
 
@@ -6889,6 +6890,1267 @@ void main() {
         expect(again, allOf(containsPair('status', 'accepted'), containsPair('details', {'outcome': 'history_only'})));
         expect(again['server'], {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null});
         expect(server.serverAudit.sublist(before), isEmpty);
+      });
+    });
+  });
+
+  // Phase 6's orders (design 6.1, 6.3), as fake_server.dart's header lists what it mirrors, each case
+  // named after the API test that holds the same rule: services/api/test/sync-orders.test.ts, and for
+  // who reads one, sync-orders-read.test.ts. Alex attends, Blair is a student and Casey holds no
+  // credential (the API's Ana, Stu and Kim); Dana's role is lowered while their phone is offline
+  // (Rae). The team holds the platform's presets, as an install leaves them.
+  group('phase 6: orders (design 6.1)', () {
+    const otherTeam = '6b2a1d3f-9c8e-4f7b-8d4c-2e3f4a5b6c7d';
+    const voidReason = 'Demo: given from the wrong bag';
+    const otherVoid = 'Demo: a second look';
+    const overrideReason = 'Demo: took it last month with no reaction';
+    const result = '95.5';
+    late Map<String, String> presets;
+    late String plain;
+    // Allergic to acetaminophen and latex.
+    late String allergic;
+    late String acetAllergy;
+    late String latexAllergy;
+    // One person, two records: the allergy is on the record merged into this one.
+    late String survivor;
+    late String twinAllergy;
+    late String visitPlain;
+    late String visitAllergic;
+    late String visitSurvivor;
+
+    String gauze() => presets['item.gauze']!;
+    String acetaminophen() => presets['item.acetaminophen']!;
+    String visitOf(String? patientId) =>
+        server.seed(entityEncounter, {'kind': 'medical', 'patientId': ?patientId}, by: alex);
+    String noteOn(String encounterId, {TestNoteType type = testNote, Map<String, Object?>? data}) =>
+        server.seed(entityNote, {
+          'encounterId': encounterId,
+          'noteTypeKey': type.key,
+          'noteTypeVersion': type.version,
+          'data': data ?? const {'care.plan': 'Demo: dressing changed'},
+        }, by: alex);
+
+    setUp(() async {
+      for (final user in [alex, blair, casey, dana, admin]) {
+        await register(user, 'dev-$user');
+      }
+      server.credentials
+        ..[blair] = 'student'
+        ..[casey] = 'none'
+        ..[admin] = 'none';
+      server.permissions[admin] = {...FakeSyncServer.healthcareStaff, 'team.manage_users'};
+      presets = givePlatformPresets(server, team);
+      plain = server.seedPatient(preferredName: 'Demo Ash');
+      allergic = server.seedPatient(preferredName: 'Demo Birch');
+      acetAllergy = server.seed(entityAllergy, {'patientId': allergic, 'substance': 'Acetaminophen'});
+      latexAllergy = server.seed(entityAllergy, {'patientId': allergic, 'substance': 'Latex'});
+      survivor = server.seedPatient(preferredName: 'Demo Cedar');
+      final twin = server.seedPatient(preferredName: 'Demo Cedar two');
+      twinAllergy = server.seed(entityAllergy, {'patientId': twin, 'substance': 'Acetaminophen'});
+      server.merge(twin, survivor);
+      visitPlain = visitOf(plain);
+      visitAllergic = visitOf(allergic);
+      visitSurvivor = visitOf(survivor);
+    });
+
+    Future<List<Map<String, Object?>>> send(String user, List<Map<String, Object?>> changes) async =>
+        results(await push(user, 'dev-$user', changes));
+
+    Map<String, Object?> valueOf(String encounterId, String itemId, [Map<String, Object?> more = const {}]) => {
+      'encounterId': encounterId,
+      'itemId': itemId,
+      'itemVersion': 1,
+      'quantity': 1,
+      'locationId': null,
+      'outingId': null,
+      'source': 'manual',
+      'bundleId': null,
+      'bundleVersion': null,
+      'mapId': null,
+      'noteId': null,
+      'labResult': null,
+      'lot': null,
+      'expiry': null,
+      'allergyOverride': null,
+      ...more,
+    };
+
+    Map<String, Object?> order(
+      Map<String, Object?> value, {
+      String? recordId,
+      DateTime? at,
+      Map<String, Object?> more = const {},
+    }) =>
+        change(entityOrder, 'create', value, recordId: recordId, more: {'deviceTime': ?at?.toIso8601String(), ...more});
+
+    Map<String, Object?> voiding(String orderId, {String reason = voidReason, DateTime? at}) => change(
+      entityOrder,
+      'set',
+      {'reason': reason},
+      recordId: orderId,
+      field: 'voided',
+      more: {'deviceTime': ?at?.toIso8601String()},
+    );
+
+    String idOf(Map<String, Object?> c) => c['recordId']! as String;
+
+    /// Taken, its flags in the answer's details when it has any, and nothing of stock.
+    Map<String, Object?> taken(Map<String, Object?> c, [List<String> flags = const []]) => {
+      'changeId': c['changeId'],
+      'status': 'accepted',
+      'serverVersion': 1,
+      'hash': c['valueHash'],
+      if (flags.isNotEmpty) 'details': {'flags': flags},
+    };
+
+    Matcher refusedAs(String reason, Map<String, Object?> details) =>
+        allOf(containsPair('status', 'rejected'), containsPair('reason', reason), containsPair('details', details));
+
+    /// Held for a Program Admin (lifecycle 4.2): the phone may let go of it.
+    Map<String, Object?> heldFor(Map<String, Object?> c, [String reason = 'permission']) => {
+      'changeId': c['changeId'],
+      'status': 'rejected',
+      'reason': reason,
+      'message': 'rejected: $reason',
+      'quarantined': true,
+      'hash': c['valueHash'],
+    };
+
+    String held(Map<String, Object?> c) => c['changeId']! as String;
+
+    /// An order's movements, in the order they were written: its dispense, then its void.
+    List<FakeMovement> movementsOf(String orderId) => [
+      for (final m in server.movements)
+        if (m.orderId == orderId) m,
+    ];
+    List<(String, int)> moves(String orderId) => [for (final m in movementsOf(orderId)) (m.reason, m.quantity)];
+
+    /// What a count already held of an order's movements: the rows that followed them.
+    List<int> absorbedOf(String orderId) => [
+      for (final m in movementsOf(orderId))
+        for (final a in server.movements)
+          if (a.absorbs == m.id) a.quantity,
+    ];
+    int? balanceOf(String bag, String itemId) => server.balanceOf(team, bag, itemId)?.quantity;
+    List<String> openAlerts(String bag, String itemId) => [
+      for (final a in server.stockAlerts)
+        if (a.isOn(team, bag, itemId) && a.closedAt == null) a.kind,
+    ]..sort();
+    List<(String, String, String?)> noticesAbout(String recordId) => [
+      for (final n in server.notices)
+        if (n.recordId == recordId) (n.userId, n.kind, n.patientId),
+    ];
+    String newBag(String name, [List<Map<String, Object?>> minimums = const []]) =>
+        server.addPreset(team, 'bag', {'name': name, 'minimums': minimums});
+    Map<String, Object?> itemBody(String name, [Map<String, Object?> more = const {}]) => {
+      'name': name,
+      'categoryId': presets['order_category.supplies'],
+      'unit': 'each',
+      'medical': false,
+      'captureLot': false,
+      'result': null,
+      ...more,
+    };
+
+    test('takes a valid order at its own time: its row, one dispense and its event in the change’s transaction, and '
+        'nothing of stock in the answer', () async {
+      final bag = newBag('Demo: first bag');
+      final deviceTime = now.subtract(const Duration(minutes: 30));
+      final correctedTime = deviceTime.add(const Duration(seconds: 4));
+      final made = order(
+        valueOf(visitPlain, gauze(), {'quantity': 2, 'locationId': bag}),
+        at: deviceTime,
+        more: {'correctedTime': correctedTime.toIso8601String()},
+      );
+      expect(await send(alex, [made]), [taken(made)]);
+      final stored = server.records[idOf(made)]!;
+      expect(stored.attributes, {
+        'encounterId': visitPlain,
+        'itemId': gauze(),
+        'itemVersion': 1,
+        'quantity': 2,
+        'locationId': bag,
+        'outingId': null,
+        'source': 'manual',
+        'bundleId': null,
+        'bundleVersion': null,
+        'mapId': null,
+        'noteId': null,
+        'labResult': null,
+        'lot': null,
+        'expiry': null,
+        'allergyOverride': null,
+        'flags': <String>[],
+        // The corrected time, earlier than the receipt.
+        'orderedAt': correctedTime.toIso8601String(),
+        'clockVerified': true,
+      });
+      expect([stored.teamId, stored.author, stored.status], [team, alex, 'active']);
+      expect(stored.storedAt!.isAfter(correctedTime), isTrue);
+      final [dispense] = movementsOf(idOf(made));
+      expect(
+        [
+          dispense.reason,
+          dispense.quantity,
+          dispense.bagId,
+          dispense.itemId,
+          dispense.effectiveAt,
+          dispense.receivedAt,
+          dispense.recordedBy,
+          dispense.clockVerified,
+          dispense.deviceId,
+          dispense.changeId,
+        ],
+        ['dispense', -2, bag, gauze(), correctedTime, stored.storedAt, alex, true, 'dev-$alex', made['changeId']],
+      );
+      // Never counted, the bag owes what it gave: alertEffect opened the line's alert with it.
+      expect(balanceOf(bag, gauze()), -2);
+      expect(openAlerts(bag, gauze()), ['negative']);
+      expect(noticesAbout(idOf(made)), isEmpty);
+    });
+
+    test('flags, never refuses, an item the credential may not give: the flags in its row and its answer, a notice '
+        'to its author, and an event in its transaction', () async {
+      final bag = newBag('Demo: credential bag');
+      for (final (by, itemId, labResult, flags) in [
+        (blair, acetaminophen(), null, ['needs_ordering_credential']),
+        (casey, acetaminophen(), null, ['needs_medical_credential', 'needs_ordering_credential']),
+        (casey, presets['item.pregnancy_test']!, 'Positive', ['needs_medical_credential']),
+        (casey, gauze(), null, <String>[]),
+        // A test is no medication: a student may give it.
+        (blair, presets['item.glucose_test']!, result, <String>[]),
+        (alex, acetaminophen(), null, <String>[]),
+      ]) {
+        final made = order(valueOf(visitPlain, itemId, {'locationId': bag, 'labResult': labResult}));
+        expect(await send(by, [made]), [taken(made, flags)], reason: '$by orders $itemId');
+        expect(server.records[idOf(made)]!.attributes['flags'], flags);
+        expect(noticesAbout(idOf(made)), [if (flags.isNotEmpty) (by, 'order_flagged', null)]);
+        // The item has left the bag, flagged or not.
+        expect(moves(idOf(made)), [('dispense', -1)]);
+      }
+    });
+
+    test('re-checks allergies over the patient’s merged group: a match the override leaves out flags the order, and '
+        'an override is logged whatever the check finds, without its reason', () async {
+      final bag = newBag('Demo: allergy bag');
+      Map<String, Object?> override(List<String> allergyIds) => {'allergyIds': allergyIds, 'reason': overrideReason};
+      for (final (visit, itemId, allergyOverride, flags, logged) in [
+        // No stop on the phone, an allergy on the server: unchecked.
+        (visitAllergic, acetaminophen(), null, ['allergy_unchecked'], null),
+        // Overridden, the IDs in capitals as a phone may send them.
+        (visitAllergic, acetaminophen(), override([acetAllergy.toUpperCase()]), <String>[], [acetAllergy]),
+        // An override naming another of the patient's allergies leaves the match unchecked.
+        (visitAllergic, acetaminophen(), override([latexAllergy]), ['allergy_unchecked'], [latexAllergy]),
+        // Clear: nothing matches now, and the override is kept all the same.
+        (visitAllergic, gauze(), override([acetAllergy]), <String>[], [acetAllergy]),
+        // The allergy is on the record merged into this one.
+        (visitSurvivor, acetaminophen(), null, ['allergy_unchecked'], null),
+        (visitSurvivor, acetaminophen(), override([twinAllergy]), <String>[], [twinAllergy]),
+      ]) {
+        final made = order(valueOf(visit, itemId, {'locationId': bag, 'allergyOverride': allergyOverride}));
+        expect(await send(alex, [made]), [taken(made, flags)], reason: '$allergyOverride');
+        expect(
+          server.records[idOf(made)]!.attributes,
+          allOf(
+            containsPair('flags', flags),
+            containsPair('allergyOverride', logged == null ? null : {'allergyIds': logged, 'reason': overrideReason}),
+          ),
+        );
+      }
+    });
+
+    test(
+      'passes over an allergy entered in error, and reads a word added to the item since the phone’s copy',
+      () async {
+        final bag = newBag('Demo: words bag');
+        final dale = server.seedPatient(preferredName: 'Demo Dale');
+        final daleAllergy = server.seed(entityAllergy, {'patientId': dale, 'substance': 'Acetaminophen'});
+        final mark = change(
+          entityAllergy,
+          'set',
+          {'reason': 'Demo: recorded on the wrong patient'},
+          recordId: daleAllergy,
+          field: 'enteredInError',
+        );
+        expect(
+          [
+            for (final r in await send(admin, [mark])) r['status'],
+          ],
+          ['accepted'],
+        );
+        final erred = order(valueOf(visitOf(dale), acetaminophen(), {'locationId': bag}));
+        expect(await send(alex, [erred]), [taken(erred)]);
+
+        final body = itemBody('Demo: fever tablets', {
+          'categoryId': presets['order_category.otc'],
+          'unit': 'tablet',
+          'medical': true,
+        });
+        final fever = server.addPreset(team, 'item', body);
+        final elm = server.seedPatient(preferredName: 'Demo Elm');
+        server.seed(entityAllergy, {'patientId': elm, 'substance': 'Paracetamol'});
+        final visit = visitOf(elm);
+        final first = order(valueOf(visit, fever, {'locationId': bag}));
+        expect(await send(alex, [first]), [taken(first)]);
+        // The team adds the allergy word; a phone still holding version 1 found no match and sent no override.
+        server.editPreset(team, fever, {
+          ...body,
+          'allergenTerms': ['Paracetamol'],
+        });
+        final later = order(valueOf(visit, fever, {'locationId': bag}));
+        expect(await send(alex, [later]), [
+          taken(later, ['allergy_unchecked']),
+        ]);
+        expect(
+          server.records[idOf(later)]!.attributes,
+          allOf(containsPair('itemVersion', 1), containsPair('flags', ['allergy_unchecked'])),
+        );
+      },
+    );
+
+    test('takes an archived item, bundle, map or bag, an older version and a finished visit, and stores a bundle, map '
+        'or outing the team does not hold as none', () async {
+      final v1 = itemBody('Demo: wound wash');
+      final wash = server.addPreset(team, 'item', v1);
+      server.editPreset(team, wash, {...v1, 'unit': 'bottle'});
+      server.archivePreset(team, wash);
+      final kit = server.addPreset(team, 'bundle', {
+        'name': 'Demo: wash kit',
+        'medical': false,
+        'prompt': '',
+        'lines': [
+          {'itemId': wash, 'qty': 1, 'core': true},
+        ],
+      });
+      server.archivePreset(team, kit);
+      final map = presets['field_supply_map.wound_care_dressing_applied']!;
+      final retired = newBag('Demo: retired bag');
+      server.archivePreset(team, retired);
+      // A visit finished before its orders reached the server.
+      final done = visitOf(plain);
+      final note = noteOn(done);
+      server.finishNote(note);
+
+      final archived = order(
+        valueOf(done, wash, {
+          'locationId': retired,
+          'source': 'bundle',
+          'bundleId': kit,
+          'bundleVersion': 1,
+          'lot': 'DEMO-LOT-7',
+          'expiry': '2027-05-31',
+        }),
+      );
+      final mapped = order(
+        valueOf(done, gauze(), {'locationId': retired, 'source': 'mapping', 'mapId': map, 'noteId': note}),
+      );
+      final unknown = order(
+        valueOf(done, gauze(), {
+          'locationId': retired,
+          'source': 'bundle',
+          'bundleId': uuid(),
+          'bundleVersion': 1,
+          'outingId': uuid(),
+        }),
+      );
+      // A version of the bundle the team never held, a map that is no map, and one it never held.
+      final notHeld = order(
+        valueOf(done, gauze(), {
+          'locationId': retired,
+          'source': 'bundle',
+          'bundleId': presets['bundle.basic_wound_care'],
+          'bundleVersion': 99,
+        }),
+      );
+      final noMap = order(
+        valueOf(done, gauze(), {'locationId': retired, 'source': 'mapping', 'mapId': kit, 'noteId': note}),
+      );
+      final unknownMap = order(
+        valueOf(done, gauze(), {'locationId': retired, 'source': 'mapping', 'mapId': uuid(), 'noteId': note}),
+      );
+      final all = [archived, mapped, unknown, notHeld, noMap, unknownMap];
+      expect(await send(alex, all), [for (final c in all) taken(c)]);
+      expect(
+        server.records[idOf(archived)]!.attributes,
+        allOf([
+          containsPair('itemId', wash),
+          containsPair('itemVersion', 1),
+          containsPair('locationId', retired),
+          containsPair('bundleId', kit),
+          containsPair('bundleVersion', 1),
+          containsPair('lot', 'DEMO-LOT-7'),
+          containsPair('expiry', '2027-05-31'),
+        ]),
+      );
+      expect(
+        server.records[idOf(mapped)]!.attributes,
+        allOf(containsPair('source', 'mapping'), containsPair('mapId', map), containsPair('noteId', note)),
+      );
+      expect(
+        server.records[idOf(unknown)]!.attributes,
+        allOf([
+          containsPair('source', 'bundle'),
+          containsPair('bundleId', null),
+          containsPair('bundleVersion', null),
+          containsPair('outingId', null),
+        ]),
+      );
+      expect(
+        server.records[idOf(notHeld)]!.attributes,
+        allOf(containsPair('bundleId', null), containsPair('bundleVersion', null)),
+      );
+      // The note outlives a map that is none: the line stays the note's.
+      for (final c in [noMap, unknownMap]) {
+        expect(
+          server.records[idOf(c)]!.attributes,
+          allOf(containsPair('source', 'mapping'), containsPair('mapId', null), containsPair('noteId', note)),
+        );
+      }
+      for (final c in all) {
+        expect(moves(idOf(c)), [('dispense', -1)]);
+      }
+    });
+
+    test('refuses an item or a bag the team does not hold, a result the item does not take and a note of another '
+        'visit, writing nothing, and the same record chosen again settles each', () async {
+      final bag = newBag('Demo: refusal bag');
+      final glucose = presets['item.glucose_test']!;
+      final pregnancy = presets['item.pregnancy_test']!;
+      final other = noteOn(visitPlain, data: const {'care.plan': 'Demo: socks given'});
+      final map = presets['field_supply_map.wound_care_dressing_applied']!;
+      final refused = [
+        (order(valueOf(visitAllergic, uuid(), {'locationId': bag})), 'unknown_item'),
+        // A preset of another kind is no item.
+        (order(valueOf(visitAllergic, bag, {'locationId': bag})), 'unknown_item'),
+        (order(valueOf(visitAllergic, presets['order_category.otc']!, {'locationId': bag})), 'unknown_item'),
+        (order(valueOf(visitAllergic, gauze(), {'locationId': uuid()})), 'unknown_bag'),
+        (order(valueOf(visitAllergic, gauze(), {'locationId': gauze()})), 'unknown_bag'),
+        (order(valueOf(visitAllergic, glucose, {'locationId': bag, 'labResult': 'high'})), 'result_invalid'),
+        (order(valueOf(visitAllergic, glucose, {'locationId': bag, 'labResult': '1e3'})), 'result_invalid'),
+        // A choice as written: another case is another answer.
+        (order(valueOf(visitAllergic, pregnancy, {'locationId': bag, 'labResult': 'positive'})), 'result_invalid'),
+        (order(valueOf(visitAllergic, gauze(), {'locationId': bag, 'labResult': 'Positive'})), 'result_invalid'),
+        (order(valueOf(visitAllergic, glucose, {'locationId': bag})), 'result_missing'),
+        (order(valueOf(visitAllergic, glucose, {'locationId': bag, 'labResult': ''})), 'result_missing'),
+        (
+          order(
+            valueOf(visitAllergic, gauze(), {'locationId': bag, 'source': 'mapping', 'mapId': map, 'noteId': other}),
+          ),
+          'note_other_visit',
+        ),
+      ];
+      final answers = await send(alex, [for (final (c, _) in refused) c]);
+      for (final (i, (c, problem)) in refused.indexed) {
+        expect(answers[i], refusedAs('validation', {'problem': problem}), reason: '${c['value']}');
+        expect(server.records[idOf(c)], isNull);
+        expect(movementsOf(idOf(c)), isEmpty);
+      }
+
+      // Choose the item again, Choose the bag again, Enter the result, Send without the note: the same
+      // record, sent again with what was chosen, settles the refusal.
+      final fixes = <Map<String, Object?>>[
+        {'itemId': gauze()},
+        {'itemId': gauze()},
+        {'itemId': gauze()},
+        {'itemId': gauze(), 'locationId': bag},
+        {'itemId': gauze(), 'locationId': bag},
+        {'itemId': glucose, 'labResult': result},
+        {'itemId': glucose, 'labResult': '187'},
+        {'itemId': pregnancy, 'labResult': 'Positive'},
+        {'itemId': gauze(), 'labResult': null},
+        {'itemId': glucose, 'labResult': result},
+        {'itemId': glucose, 'labResult': result},
+        {'itemId': gauze(), 'source': 'manual', 'mapId': null, 'noteId': null},
+      ];
+      final fixed = [
+        for (final (i, (c, _)) in refused.indexed)
+          order(
+            {...c['value']! as Map<String, Object?>, ...fixes[i]},
+            recordId: idOf(c),
+            more: {'supersedes': c['changeId']},
+          ),
+      ];
+      expect(await send(alex, fixed), [for (final c in fixed) taken(c)]);
+      for (final (c, _) in refused) {
+        expect(server.receipts[c['changeId']]!.resolved, isTrue);
+      }
+      expect(
+        server.records[idOf(fixed[5])]!.attributes,
+        allOf(containsPair('itemId', glucose), containsPair('labResult', result)),
+      );
+      expect(
+        server.records[idOf(fixed[11])]!.attributes,
+        allOf(containsPair('source', 'manual'), containsPair('mapId', null), containsPair('noteId', null)),
+      );
+    });
+
+    test('a visit or a note the server lacks is a stale reference, and one whose create waits for review holds the '
+        'order with it until it is decided', () async {
+      final bag = newBag('Demo: parents bag');
+      final map = presets['field_supply_map.wound_care_dressing_applied']!;
+      final noVisit = order(valueOf(uuid(), gauze(), {'locationId': bag}));
+      final noNote = order(
+        valueOf(visitPlain, gauze(), {'locationId': bag, 'source': 'mapping', 'mapId': map, 'noteId': uuid()}),
+      );
+      final [noVisitAnswer, noNoteAnswer] = await send(alex, [noVisit, noNote]);
+      expect(noVisitAnswer, refusedAs('stale_reference', {'problem': 'encounter_missing'}));
+      expect(noNoteAnswer, refusedAs('stale_reference', {'problem': 'encounter_note_missing'}));
+
+      // Dana's role was lowered while their phone was offline: the visit waits for a Program Admin, and
+      // the order made at it, sent once the role is back, waits with it.
+      server.permissions[dana] = FakeSyncServer.chw;
+      final visit = change(entityEncounter, 'create', {'kind': 'medical', 'patientId': plain});
+      expect(await send(dana, [visit]), [heldFor(visit)]);
+      server.permissions.remove(dana);
+      final deviceTime = now.subtract(const Duration(minutes: 20));
+      final waiting = order(valueOf(idOf(visit), gauze(), {'locationId': bag}), at: deviceTime);
+      expect(await send(dana, [waiting]), [heldFor(waiting, 'awaiting_review')]);
+      expect(movementsOf(idOf(waiting)), isEmpty);
+      // Decided after its visit: before it, it waits.
+      expect(
+        server.acceptHeld(held(waiting), by: admin),
+        refusedAs('stale_reference', {'problem': 'encounter_missing'}),
+      );
+      expect(server.acceptHeld(held(visit), by: admin)['status'], 'accepted');
+      expect(server.acceptHeld(held(waiting), by: admin)['status'], 'accepted');
+      // Applied as a push applies it, dated by its own time and received when it was held.
+      final heldAt = server.heldAt[held(waiting)]!;
+      final stored = server.records[idOf(waiting)]!;
+      expect(
+        [stored.author, stored.attributes['orderedAt'], stored.storedAt],
+        [dana, deviceTime.toIso8601String(), heldAt],
+      );
+      final [dispense] = movementsOf(idOf(waiting));
+      expect(
+        [
+          dispense.reason,
+          dispense.quantity,
+          dispense.effectiveAt,
+          dispense.receivedAt,
+          dispense.recordedBy,
+          dispense.changeId,
+        ],
+        ['dispense', -1, deviceTime, heldAt, dana, waiting['changeId']],
+      );
+    });
+
+    test('a version the team does not hold, a body that does not parse or a category it does not hold is a '
+        'definition error, written nowhere, and the queue goes on', () async {
+      final bag = newBag('Demo: definitions bag');
+      final odd = server.addPreset(
+        team,
+        'item',
+        itemBody('Demo: odd item', {
+          'result': {'type': 'scale'},
+        }),
+      );
+      final orphan = server.addPreset(team, 'item', itemBody('Demo: orphan item', {'categoryId': uuid()}));
+      final potion = server.addPreset(team, 'order_category', {
+        'name': 'Demo: potions',
+        'behaviour': 'potion',
+        'sort': 0,
+      });
+      final brewed = server.addPreset(team, 'item', itemBody('Demo: brewed item', {'categoryId': potion}));
+      final stuck = [
+        order(valueOf(visitPlain, gauze(), {'locationId': bag, 'itemVersion': 99})),
+        order(valueOf(visitPlain, odd, {'locationId': bag})),
+        order(valueOf(visitPlain, orphan, {'locationId': bag})),
+        order(valueOf(visitPlain, brewed, {'locationId': bag})),
+      ];
+      final after = order(valueOf(visitPlain, gauze(), {'locationId': bag}));
+      final answers = await send(alex, [...stuck, after]);
+      expect(answers, [
+        for (final _ in stuck) refusedAs('validation', {'problem': 'definition_error'}),
+        taken(after),
+      ]);
+      for (final c in stuck) {
+        expect(server.records[idOf(c)], isNull);
+        expect(movementsOf(idOf(c)), isEmpty);
+      }
+      expect(balanceOf(bag, gauze()), -1);
+    });
+
+    test('holds an order from a role lowered while offline, with no movement until a Program Admin accepts it; a '
+        'rejected one moves nothing', () async {
+      final bag = newBag('Demo: held bag');
+      server.permissions[dana] = FakeSyncServer.chw;
+      final deviceTime = now.subtract(const Duration(minutes: 15));
+      final accepted = order(valueOf(visitPlain, gauze(), {'locationId': bag, 'quantity': 2}), at: deviceTime);
+      final rejected = order(valueOf(visitPlain, gauze(), {'locationId': bag}));
+      expect(await send(dana, [accepted, rejected]), [heldFor(accepted), heldFor(rejected)]);
+      server.permissions.remove(dana);
+      for (final c in [accepted, rejected]) {
+        expect(server.records[idOf(c)], isNull);
+        expect(movementsOf(idOf(c)), isEmpty);
+      }
+      expect(server.balanceOf(team, bag, gauze()), isNull);
+      expect(server.acceptHeld(held(accepted), by: admin)['status'], 'accepted');
+      final stored = server.records[idOf(accepted)]!;
+      expect(
+        [stored.attributes['orderedAt'], stored.storedAt],
+        [deviceTime.toIso8601String(), server.heldAt[held(accepted)]],
+      );
+      expect(moves(idOf(accepted)), [('dispense', -2)]);
+      server.rejectHeld(held(rejected));
+      expect(server.records[idOf(rejected)], isNull);
+      expect(movementsOf(idOf(rejected)), isEmpty);
+      expect(balanceOf(bag, gauze()), -2);
+    });
+
+    test('a void by its author gives the stock back once, logged with what its create named; a second void is kept '
+        'in history', () async {
+      final bag = newBag('Demo: void bag');
+      final made = order(
+        valueOf(visitPlain, gauze(), {'locationId': bag, 'quantity': 3}),
+        at: now.subtract(const Duration(minutes: 40)),
+      );
+      expect(await send(alex, [made]), [taken(made)]);
+      final voidTime = now.subtract(const Duration(minutes: 35));
+      final voided = voiding(idOf(made), at: voidTime);
+      expect(await send(alex, [voided]), [taken(voided)]);
+      final stored = server.records[idOf(made)]!;
+      expect(stored.status, 'voided');
+      expect(stored.state('voided'), {
+        'value': {'reason': voidReason},
+        'version': 1,
+        'changedBy': alex,
+        'changedAt': voidTime.toIso8601String(),
+      });
+      expect(moves(idOf(made)), [('dispense', -3), ('void', 3)]);
+      final back = movementsOf(idOf(made)).last;
+      expect(
+        [
+          back.reason,
+          back.quantity,
+          back.bagId,
+          back.itemId,
+          back.effectiveAt,
+          back.recordedBy,
+          back.clockVerified,
+          back.deviceId,
+          back.changeId,
+        ],
+        ['void', 3, bag, gauze(), voidTime, alex, true, 'dev-$alex', voided['changeId']],
+      );
+      expect(balanceOf(bag, gauze()), 0);
+      expect(openAlerts(bag, gauze()), isEmpty);
+
+      final again = voiding(idOf(made), reason: 'Demo: a second thought');
+      final [answer] = await send(alex, [again]);
+      expect(
+        answer,
+        allOf(
+          containsPair('changeId', again['changeId']),
+          containsPair('status', 'accepted'),
+          containsPair('serverVersion', 1),
+        ),
+      );
+      expect(moves(idOf(made)), [('dispense', -3), ('void', 3)]);
+      expect(server.records[idOf(made)]!.fields['voided']!.value, {'reason': voidReason});
+    });
+
+    test('a void by anyone else waits for a Program Admin, with no movement until it is accepted', () async {
+      final bag = newBag('Demo: someone else’s bag');
+      final made = order(valueOf(visitPlain, gauze(), {'locationId': bag}));
+      expect(await send(alex, [made]), [taken(made)]);
+      final theirs = voiding(idOf(made), at: now.subtract(const Duration(minutes: 5)));
+      expect(await send(casey, [theirs]), [heldFor(theirs)]);
+      expect(moves(idOf(made)), [('dispense', -1)]);
+      expect(server.records[idOf(made)]!.status, 'active');
+      expect(server.acceptHeld(held(theirs), by: admin)['status'], 'accepted');
+      expect(
+        server.records[idOf(made)]!.state('voided'),
+        allOf(containsPair('value', {'reason': voidReason}), containsPair('changedBy', casey)),
+      );
+      final [_, back] = movementsOf(idOf(made));
+      expect(
+        [back.reason, back.quantity, back.recordedBy, back.receivedAt],
+        ['void', 1, casey, server.heldAt[held(theirs)]],
+      );
+      expect(balanceOf(bag, gauze()), 0);
+    });
+
+    test('the same change again is answered from its receipt and moves nothing twice', () async {
+      final bag = newBag('Demo: replay bag');
+      final made = order(valueOf(visitPlain, acetaminophen(), {'locationId': bag}));
+      final first = await send(blair, [made]);
+      expect(first, [
+        taken(made, ['needs_ordering_credential']),
+      ]);
+      expect(await send(blair, [made]), first);
+      final voided = voiding(idOf(made));
+      final voidAnswer = await send(blair, [voided]);
+      expect(await send(blair, [voided]), voidAnswer);
+      expect(moves(idOf(made)), [('dispense', -1), ('void', 1)]);
+      expect(noticesAbout(idOf(made)), hasLength(1));
+    });
+
+    test('two phones’ orders of one line leave the same balance and one reminder, in either order', () async {
+      server.editPreset(team, presets['settings.team']!, {
+        'name': 'Team settings',
+        'bagMinimumsOn': true,
+        'newBagMinimums': <Object?>[],
+        'problemCheckDays': 90,
+      });
+      for (final (name, first, second) in [('Demo: east bag', alex, blair), ('Demo: west bag', blair, alex)]) {
+        final bag = newBag(name, [
+          {'itemId': gauze(), 'min': 4},
+        ]);
+        server.countLine(team, bag, gauze(), 5, at: now.subtract(const Duration(hours: 1)));
+        final a = order(
+          valueOf(visitPlain, gauze(), {'locationId': bag}),
+          at: now.subtract(const Duration(minutes: 10)),
+        );
+        final b = order(
+          valueOf(visitPlain, gauze(), {'locationId': bag}),
+          at: now.subtract(const Duration(minutes: 12)),
+        );
+        expect(await send(first, [a]), [taken(a)]);
+        expect(await send(second, [b]), [taken(b)]);
+        expect(balanceOf(bag, gauze()), 3);
+        expect(openAlerts(bag, gauze()), ['below_minimum']);
+      }
+    });
+
+    // services/api/test/inventory-movements.test.ts holds the same case for the movement writer.
+    test('reads an item the bag never held as not carried, and opens only its negative alert', () async {
+      server.editPreset(team, presets['settings.team']!, {
+        'name': 'Team settings',
+        'bagMinimumsOn': true,
+        'newBagMinimums': <Object?>[],
+        'problemCheckDays': 90,
+      });
+      // The bag's minimums name the item, but it was never restocked or counted into the bag: given
+      // from it, it is an item that isn't recorded in the bag (PRD main 126), and no minimum counts.
+      final bag = newBag('Demo: unlisted bag', [
+        {'itemId': gauze(), 'min': 4},
+      ]);
+      final made = order(valueOf(visitPlain, gauze(), {'quantity': 2, 'locationId': bag}));
+      expect(await send(alex, [made]), [taken(made)]);
+      expect(server.balanceOf(team, bag, gauze()), (quantity: -2, carried: false));
+      expect(openAlerts(bag, gauze()), ['negative']);
+    });
+
+    // services/api/test/inventory-movements.test.ts holds the same case for the movement writer.
+    test('opens the restock reminder only while the team’s minimums are on, and closes it when they go off', () async {
+      void minimumsOn(bool on) => server.editPreset(team, presets['settings.team']!, {
+        'name': 'Team settings',
+        'bagMinimumsOn': on,
+        'newBagMinimums': <Object?>[],
+        'problemCheckDays': 90,
+      });
+      Future<void> give(String bag, int quantity) async {
+        final made = order(valueOf(visitPlain, gauze(), {'quantity': quantity, 'locationId': bag}));
+        expect(await send(alex, [made]), [taken(made)]);
+      }
+
+      minimumsOn(true);
+      final bag = newBag('Demo: socks bag', [
+        {'itemId': gauze(), 'min': 3},
+      ]);
+      server.countLine(team, bag, gauze(), 5, at: now.subtract(const Duration(hours: 1)));
+      await give(bag, 3);
+      expect(openAlerts(bag, gauze()), ['below_minimum']);
+      minimumsOn(false);
+      await give(bag, 1);
+      expect(openAlerts(bag, gauze()), isEmpty);
+      minimumsOn(true);
+      await give(bag, 1);
+      expect(openAlerts(bag, gauze()), ['below_minimum']);
+      // The first reminder stays as history; the second is its own row.
+      expect(
+        [
+          for (final a in server.stockAlerts)
+            if (a.isOn(team, bag, gauze())) (a.kind, a.closedAt != null),
+        ],
+        [('below_minimum', true), ('below_minimum', false)],
+      );
+    });
+
+    test('a void sent behind its refused create is applied with the create’s fix: one dispense, one void', () async {
+      final bag = newBag('Demo: fix bag');
+      final made = order(valueOf(visitPlain, gauze(), {'locationId': uuid()}));
+      expect(await send(alex, [made]), [
+        refusedAs('validation', {'problem': 'unknown_bag'}),
+      ]);
+      // The phone held the void behind the refused create, and sends both once the bag is chosen again.
+      final fix = order(
+        {...made['value']! as Map<String, Object?>, 'locationId': bag},
+        recordId: idOf(made),
+        more: {'supersedes': made['changeId']},
+      );
+      final voided = voiding(idOf(made));
+      expect(await send(alex, [fix, voided]), [taken(fix), taken(voided)]);
+      expect(moves(idOf(made)), [('dispense', -1), ('void', 1)]);
+      expect(balanceOf(bag, gauze()), 0);
+    });
+
+    test('a void held behind its held order is decided after it, and each moves stock when it is accepted', () async {
+      final bag = newBag('Demo: follows bag');
+      server.permissions[dana] = FakeSyncServer.chw;
+      final made = order(
+        valueOf(visitPlain, gauze(), {'locationId': bag}),
+        at: now.subtract(const Duration(minutes: 25)),
+      );
+      expect(await send(dana, [made]), [heldFor(made)]);
+      server.permissions.remove(dana);
+      final voidTime = now.subtract(const Duration(minutes: 24));
+      final voided = voiding(idOf(made), at: voidTime);
+      expect(await send(dana, [voided]), [heldFor(voided, 'awaiting_review')]);
+      expect(server.acceptHeld(held(voided), by: admin)['status'], isNot('accepted'));
+      expect(server.acceptHeld(held(made), by: admin)['status'], 'accepted');
+      expect(moves(idOf(made)), [('dispense', -1)]);
+      expect(server.acceptHeld(held(voided), by: admin)['status'], 'accepted');
+      expect(moves(idOf(made)), [('dispense', -1), ('void', 1)]);
+      expect(
+        server.records[idOf(made)]!.state('voided'),
+        allOf(containsPair('changedBy', dana), containsPair('changedAt', voidTime.toIso8601String())),
+      );
+      expect(movementsOf(idOf(made)).last.effectiveAt, voidTime);
+    });
+
+    test('dates an order by its own time, never after its receipt, and its dispense with it', () async {
+      final bag = newBag('Demo: order time bag');
+      // A phone whose clock is ahead of the server's.
+      final ahead = order(valueOf(visitPlain, gauze(), {'locationId': bag}), at: now.add(const Duration(hours: 1)));
+      expect(await send(alex, [ahead]), [taken(ahead)]);
+      final stored = server.records[idOf(ahead)]!;
+      expect(stored.attributes['orderedAt'], stored.storedAt!.toIso8601String());
+      expect(movementsOf(idOf(ahead)).single.effectiveAt, stored.storedAt);
+    });
+
+    test('dates a void by its own time, never before its order’s nor after its receipt', () async {
+      final bag = newBag('Demo: void time bag');
+      final orderedAt = now.subtract(const Duration(minutes: 10));
+      final behind = order(valueOf(visitPlain, gauze(), {'locationId': bag}), at: orderedAt);
+      final ahead = order(valueOf(visitPlain, gauze(), {'locationId': bag}), at: orderedAt);
+      expect(await send(alex, [behind, ahead]), [taken(behind), taken(ahead)]);
+      // A phone whose clock is behind the one that placed it, and one that is ahead of the server.
+      final early = voiding(idOf(behind), at: now.subtract(const Duration(minutes: 20)));
+      final late = voiding(idOf(ahead), at: now.add(const Duration(minutes: 60)));
+      expect(await send(alex, [early, late]), [taken(early), taken(late)]);
+      expect(movementsOf(idOf(behind)).last.effectiveAt, orderedAt);
+      final lateBack = movementsOf(idOf(ahead)).last;
+      expect([lateBack.reason, lateBack.effectiveAt], ['void', lateBack.receivedAt]);
+    });
+
+    test('a held order a count came after is absorbed when it is accepted: the balance stays the count', () async {
+      final bag = newBag('Demo: absorbed bag');
+      server.permissions[dana] = FakeSyncServer.chw;
+      final made = order(
+        valueOf(visitPlain, gauze(), {'locationId': bag, 'quantity': 2}),
+        at: now.subtract(const Duration(minutes: 50)),
+      );
+      expect(await send(dana, [made]), [heldFor(made)]);
+      server.permissions.remove(dana);
+      // The bag counted while the order waited: the count already holds what it gave.
+      server.countLine(team, bag, gauze(), 6, at: now.subtract(const Duration(minutes: 40)));
+      expect(server.acceptHeld(held(made), by: admin)['status'], 'accepted');
+      expect(moves(idOf(made)), [('dispense', -2)]);
+      expect(absorbedOf(idOf(made)), [2]);
+      expect(balanceOf(bag, gauze()), 6);
+    });
+
+    test('PL-30: reads the credential held at the order’s time when that time is believed, and the credential now '
+        'when it is not', () async {
+      final bag = newBag('Demo: credential time bag');
+      final received = now.subtract(const Duration(hours: 1));
+      server.now = () => received;
+      final visit = visitOf(plain);
+      server.now = () => now;
+      // After the server knew the visit, and before the credential was lowered.
+      final orderedAt = received.add(const Duration(milliseconds: 1));
+      server.changeCredential(alex, 'student', at: now.subtract(const Duration(minutes: 30)));
+      final believed = order(valueOf(visit, acetaminophen(), {'locationId': bag}), at: orderedAt);
+      final unverified = order(
+        valueOf(visit, acetaminophen(), {'locationId': bag}),
+        at: orderedAt,
+        more: {'clockVerified': false},
+      );
+      final beforeVisit = order(
+        valueOf(visit, acetaminophen(), {'locationId': bag}),
+        at: received.subtract(const Duration(minutes: 1)),
+      );
+      expect(await send(alex, [believed, unverified, beforeVisit]), [
+        taken(believed),
+        taken(unverified, ['needs_ordering_credential']),
+        taken(beforeVisit, ['needs_ordering_credential']),
+      ]);
+    });
+
+    test('reads IDs sent in capitals as the database writes them', () async {
+      final bag = newBag('Demo: capitals bag');
+      final note = noteOn(visitAllergic);
+      final map = presets['field_supply_map.wound_care_dressing_applied']!;
+      final recordId = uuid();
+      final made = order(
+        valueOf(visitAllergic.toUpperCase(), gauze().toUpperCase(), {
+          'locationId': bag.toUpperCase(),
+          'source': 'mapping',
+          'mapId': map.toUpperCase(),
+          'noteId': note.toUpperCase(),
+          'allergyOverride': {
+            'allergyIds': [acetAllergy.toUpperCase()],
+            'reason': overrideReason,
+          },
+        }),
+        recordId: recordId.toUpperCase(),
+      );
+      expect(await send(alex, [made]), [taken(made)]);
+      expect(
+        server.records[recordId]!.attributes,
+        allOf([
+          containsPair('encounterId', visitAllergic),
+          containsPair('itemId', gauze()),
+          containsPair('locationId', bag),
+          containsPair('mapId', map),
+          containsPair('noteId', note),
+          containsPair('allergyOverride', {
+            'allergyIds': [acetAllergy],
+            'reason': overrideReason,
+          }),
+        ]),
+      );
+      expect([for (final m in movementsOf(recordId)) (m.itemId, m.bagId)], [(gauze(), bag)]);
+      final voided = voiding(recordId.toUpperCase());
+      expect(await send(alex, [voided]), [taken(voided)]);
+      expect(moves(recordId), [('dispense', -1), ('void', 1)]);
+    });
+
+    // The fake's own: each change of a push its own receipt instant (review finding VS6), as the API
+    // receives each in its own step.
+    test('receives each order of a push at its own instant, its dispense with it', () async {
+      final bag = newBag('Demo: instants bag');
+      final first = order(valueOf(visitPlain, gauze(), {'locationId': bag}));
+      final second = order(valueOf(visitPlain, gauze(), {'locationId': bag}));
+      expect(await send(alex, [first, second]), [taken(first), taken(second)]);
+      final at = [
+        for (final c in [first, second]) server.records[idOf(c)]!.storedAt!,
+      ];
+      expect(at.last.isAfter(at.first), isTrue);
+      expect([
+        for (final c in [first, second]) movementsOf(idOf(c)).single.receivedAt,
+      ], at);
+    });
+
+    // services/api/test/inventory-rules.test.ts reads the same cases, which the movement writer's
+    // alerts and absorbed rows follow.
+    test('opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds', () {
+      final cases = vectors('stock-rules')['cases']! as Map<String, Object?>;
+      for (final k in (cases['alertEffect']! as List<Object?>).cast<Map<String, Object?>>()) {
+        final i = k['input']! as Map<String, Object?>;
+        final effect = FakeSyncServer.alertEffect(
+          openKinds: (i['openKinds']! as List<Object?>).cast<String>(),
+          after: i['after']! as int,
+          minimum: i['minimum'] as int?,
+        );
+        expect({'open': effect.open, 'close': effect.close}, k['expected'], reason: k['name'] as String?);
+      }
+      for (final k in (cases['absorbs']! as List<Object?>).cast<Map<String, Object?>>()) {
+        final i = k['input']! as Map<String, Object?>;
+        expect(
+          FakeSyncServer.absorbs(
+            movementAt: DateTime.parse(i['movementAt']! as String),
+            countsAt: [for (final t in i['countsAt']! as List<Object?>) DateTime.parse(t! as String)],
+          ),
+          k['expected'],
+          reason: k['name'] as String?,
+        );
+      }
+    });
+
+    // services/api/test/sync-orders-read.test.ts, 'each read names its team'.
+    test('another team’s member finds none of the team’s orders', () async {
+      const neighbour = 'e4000000-0000-4000-8000-0000000000e4';
+      server.permissions[neighbour] = FakeSyncServer.healthcareStaff;
+      final made = order(valueOf(visitPlain, gauze()));
+      expect(await send(alex, [made]), [taken(made)]);
+      final ref = {'entity': entityOrder, 'id': idOf(made)};
+      final theirs =
+          (await server.handle(neighbour, otherTeam, 'POST', '/v1/sync/records', {
+                'records': [ref],
+              }))!
+              as Map<String, Object?>;
+      expect(
+        [theirs['records'], theirs['missing']],
+        [
+          isEmpty,
+          [ref],
+        ],
+      );
+    });
+
+    group('who reads one (design 5.1, D99)', () {
+      // Charts, attending, and sees no patient.
+      const eli = 'e1000000-0000-4000-8000-0000000000e1';
+      // Manages the team's people (PL-19), charts and views patients; no sensitive key.
+      const mgr = 'e2000000-0000-4000-8000-0000000000e2';
+      // Billing/Data: views patients and codes, charts nothing.
+      const bo = 'e3000000-0000-4000-8000-0000000000e3';
+      late Map<String, String> made;
+
+      Future<Map<String, Object?>> readAs(String user, List<String> orderIds) async =>
+          (await server.handle(user, team, 'POST', '/v1/sync/records', {
+                'records': [
+                  for (final id in orderIds) {'entity': entityOrder, 'id': id},
+                ],
+              }))!
+              as Map<String, Object?>;
+
+      setUp(() async {
+        for (final d in restrictedNoteTypes) {
+          server.noteTypes[(d['key']! as String, d['version']! as int)] = d;
+        }
+        // Blair attends with every key (the API's Ty); Casey is Healthcare Staff with a CHW
+        // credential (Cal); Dana charts and views patients with no sensitive key (Dee).
+        server.credentials
+          ..[blair] = 'attending'
+          ..[casey] = 'chw';
+        server.permissions
+          ..[dana] = const {'patients.view', 'encounters.chart'}
+          ..[eli] = const {'encounters.chart'}
+          ..[mgr] = const {'team.manage_users', 'patients.view', 'encounters.chart'}
+          ..[bo] = const {'patients.view', 'billing.view_codes', 'inventory.view'};
+        final treatment = server.addPreset(
+          team,
+          'item',
+          itemBody('Demo: treatment item', {'medical': true, 'sensitivity': 'treatment'}),
+        );
+        // A team's own bundle that lists an unmarked item beside a sensitive one.
+        final mixedKit = server.addPreset(team, 'bundle', {
+          'name': 'Demo: mixed kit',
+          'medical': false,
+          'prompt': '',
+          'lines': [
+            {'itemId': gauze(), 'qty': 1, 'core': true},
+            {'itemId': presets['item.injection_kit'], 'qty': 1, 'core': true},
+          ],
+        });
+        final raised = server.addPreset(team, 'item', itemBody('Demo: raised item'));
+        final lowered = server.addPreset(team, 'item', itemBody('Demo: lowered item', {'sensitivity': 'sensitive'}));
+        final broken = server.addPreset(team, 'item', itemBody('Demo: broken item'));
+        final note = noteOn(visitPlain, type: testSensitive, data: const {'talk.notes': 'Demo: talked about home'});
+        final changes = {
+          'plain': order(valueOf(visitPlain, gauze())),
+          'medical': order(valueOf(visitPlain, acetaminophen())),
+          'sensitive': order(valueOf(visitPlain, presets['item.injection_kit']!)),
+          'treatment': order(valueOf(visitPlain, treatment)),
+          'bundled': order(
+            valueOf(visitPlain, gauze(), {'source': 'bundle', 'bundleId': mixedKit, 'bundleVersion': 1}),
+          ),
+          'mapped': order(
+            valueOf(visitPlain, gauze(), {
+              'source': 'mapping',
+              'mapId': presets['field_supply_map.wound_care_dressing_applied'],
+              'noteId': note,
+            }),
+          ),
+          'raised': order(valueOf(visitPlain, raised)),
+          'lowered': order(valueOf(visitPlain, lowered)),
+          'broken': order(valueOf(visitPlain, broken)),
+        };
+        expect(await send(alex, [...changes.values]), [for (final c in changes.values) taken(c)]);
+        made = {for (final MapEntry(:key, value: c) in changes.entries) key: idOf(c)};
+        // Raised to sensitive after its order; lowered to none after its order, and ordered again at the
+        // lowered version.
+        server.editPreset(team, raised, itemBody('Demo: raised item', {'sensitivity': 'sensitive'}));
+        server.editPreset(team, lowered, itemBody('Demo: lowered item'));
+        // A version whose body does not parse: what it marks cannot be told.
+        server.editPreset(team, broken, {'name': 'Demo: broken item'});
+        final again = order(valueOf(visitPlain, lowered, {'itemVersion': 2}));
+        expect(await send(alex, [again]), [taken(again)]);
+        made['loweredSince'] = idOf(again);
+      });
+
+      const all = [
+        'plain',
+        'medical',
+        'sensitive',
+        'treatment',
+        'bundled',
+        'mapped',
+        'raised',
+        'lowered',
+        'loweredSince',
+      ];
+      List<String> without(String hidden) => [
+        for (final n in all)
+          if (n != hidden) n,
+      ];
+      for (final (who, user, expected) in [
+        // Its author reads their own order whatever its marks, even marks that cannot be read.
+        ('its author', alex, [...all, 'broken']),
+        ('an attending with the sensitive key', blair, all),
+        // A CHW credential charts no Medical, which a treatment item's order asks (CO-1, CO-19).
+        ('a CHW credential with the sensitive key', casey, without('treatment')),
+        // A Program Admin with no credential is read as one.
+        ('a Program Admin with no credential', admin, without('treatment')),
+        // No sensitive key: not the sensitive item's, the treatment item's, the line its bundle's sensitive
+        // item gives away, the line of a note they may not read, nor either marked version.
+        ('a member who charts with no sensitive key', dana, ['plain', 'medical', 'loweredSince']),
+        // No patients.view: no order at all, though the read itself is theirs.
+        ('a member who charts and sees no patient', eli, <String>[]),
+      ]) {
+        test('gives $who the orders the rule shows them, and reports the rest missing', () async {
+          final names = [...made.keys];
+          String nameOf(Object? id) => names.firstWhere((n) => made[n] == id);
+          final before = server.serverAudit.length;
+          final read = await readAs(user, [for (final n in names) made[n]!]);
+          expect(
+            [for (final r in read['records']! as List<Object?>) nameOf((r! as Map)['id'])]..sort(),
+            [...expected]..sort(),
+          );
+          expect(
+            [for (final r in read['missing']! as List<Object?>) nameOf((r! as Map)['id'])]..sort(),
+            [
+              for (final n in names)
+                if (!expected.contains(n)) n,
+            ]..sort(),
+          );
+          // Each order shown is logged as a view of its patient; one reported missing is not.
+          final viewed = server.serverAudit.sublist(before);
+          expect([for (final e in viewed) nameOf(e['entityId'])]..sort(), [...expected]..sort());
+          for (final e in viewed) {
+            expect([e['action'], e['patientId']], ['patient.viewed', plain]);
+          }
+        });
+      }
+
+      test('refuses the order read to the CHW and Billing/Data presets, which chart nothing (readNeed)', () async {
+        server.permissions[casey] = FakeSyncServer.chw;
+        for (final user in [casey, bo]) {
+          await expectLater(
+            readAs(user, [made['plain']!]),
+            throwsA(
+              isA<ApiException>().having((e) => e.status, 'status', 403).having((e) => e.code, 'code', 'forbidden'),
+            ),
+            reason: user,
+          );
+        }
+      });
+
+      test('carries its reason only to its author and to holders of team.manage_users; anyone else reads it voided, '
+          'the key left out', () async {
+        final voided = voiding(made['plain']!);
+        expect(await send(alex, [voided]), [taken(voided)]);
+        Future<Object?> voidedFor(String user) async {
+          final [record] = (await readAs(user, [made['plain']!]))['records']! as List<Object?>;
+          return ((record! as Map)['fields']! as Map)['voided'];
+        }
+
+        for (final user in [alex, admin, mgr]) {
+          expect(
+            await voidedFor(user),
+            allOf(
+              containsPair('value', {'reason': voidReason}),
+              containsPair('version', 1),
+              containsPair('changedBy', alex),
+            ),
+            reason: user,
+          );
+        }
+        for (final user in [blair, casey, dana]) {
+          expect(await voidedFor(user), {
+            'value': <String, Object?>{},
+            'version': 1,
+            'changedBy': alex,
+            'changedAt': isA<String>(),
+          }, reason: user);
+        }
+      });
+
+      test(
+        'sends a void kept in history back with the reason only as the sender may read the order, as they are now',
+        () async {
+          final shown = made['plain']!;
+          final hidden = made['sensitive']!;
+          for (final id in [shown, hidden]) {
+            final voided = voiding(id);
+            expect(await send(alex, [voided]), [taken(voided)]);
+          }
+          // Its author's own second void is kept in history, answered with the void that stands.
+          final [own] = await send(alex, [voiding(shown, reason: otherVoid)]);
+          expect(
+            own,
+            allOf([
+              containsPair('status', 'accepted'),
+              containsPair('details', {'outcome': 'history_only'}),
+              containsPair(
+                'server',
+                allOf(
+                  containsPair('value', {'reason': voidReason}),
+                  containsPair('version', 1),
+                  containsPair('changedBy', alex),
+                ),
+              ),
+            ]),
+          );
+          // Anyone else's void is held, a Program Admin accepts it into history, and the same change sent
+          // again tells its sender what their read shows: voided, and nothing of why; nothing at all of an
+          // order hidden from them.
+          for (final (who, orderId, sentBack) in [
+            (blair, shown, {'value': <String, Object?>{}, 'version': 1, 'changedBy': alex, 'changedAt': isA<String>()}),
+            (dana, hidden, {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null}),
+          ]) {
+            final theirs = voiding(orderId, reason: otherVoid);
+            expect(await send(who, [theirs]), [heldFor(theirs)]);
+            expect(server.acceptHeld(held(theirs), by: admin)['status'], 'accepted');
+            final [retry] = await send(who, [theirs]);
+            expect(
+              retry,
+              allOf(containsPair('status', 'accepted'), containsPair('details', {'outcome': 'history_only'})),
+            );
+            expect(retry['server'], sentBack, reason: who);
+            expect(jsonEncode(retry), isNot(contains(voidReason)));
+          }
+        },
+      );
+
+      test('tells the sender of a rejected order, naming its patient, and none for a visit with no patient', () async {
+        final note = noteOn(visitPlain, type: testSensitive, data: const {'talk.notes': 'Demo: talked about home'});
+        final nobody = visitOf(null);
+        server.permissions[dana] = FakeSyncServer.chw;
+        final holds = {
+          'mapped': order(
+            valueOf(visitPlain, gauze(), {
+              'source': 'mapping',
+              'mapId': presets['field_supply_map.wound_care_dressing_applied'],
+              'noteId': note,
+            }),
+          ),
+          'sensitive': order(valueOf(visitPlain, presets['item.injection_kit']!)),
+          'noPatient': order(valueOf(nobody, gauze())),
+        };
+        expect(await send(dana, [...holds.values]), [for (final c in holds.values) heldFor(c)]);
+        for (final c in holds.values) {
+          server.rejectHeld(held(c));
+        }
+        for (final name in ['mapped', 'sensitive']) {
+          expect(noticesAbout(idOf(holds[name]!)), [(dana, 'order_not_applied', plain)], reason: name);
+        }
+        expect(noticesAbout(idOf(holds['noPatient']!)), [(dana, 'order_not_applied', null)]);
+        // Rejected again, or sent again, it tells them nothing more.
+        server.rejectHeld(held(holds['mapped']!));
+        expect(noticesAbout(idOf(holds['mapped']!)), hasLength(1));
+        // The notice holds no text of what was held, and Dana's own list names it so.
+        final listed = await as(dana).listNotices();
+        expect(
+          [
+            for (final n in listed)
+              if (holds.values.any((c) => idOf(c) == n.recordId)) (n.kind, n.entity, n.patientId),
+          ],
+          unorderedEquals([
+            ('order_not_applied', entityOrder, plain),
+            ('order_not_applied', entityOrder, plain),
+            ('order_not_applied', entityOrder, null),
+          ]),
+        );
+        // A held void rejected tells its sender the same, naming the order's patient: the order stands, on
+        // the chart, and their phone let go of the void when it was held.
+        final theirs = voiding(made['plain']!, reason: otherVoid);
+        expect(await send(blair, [theirs]), [heldFor(theirs)]);
+        server.rejectHeld(held(theirs));
+        expect(noticesAbout(made['plain']!), [(blair, 'order_not_applied', plain)]);
       });
     });
   });
