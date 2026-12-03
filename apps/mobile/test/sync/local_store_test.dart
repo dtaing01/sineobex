@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/sync/canonical_json.dart';
+import 'package:sineobex_field/sync/entities.dart';
 import 'package:sineobex_field/sync/local_db.dart';
 import 'package:sineobex_field/sync/local_store.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -760,6 +761,179 @@ void main() {
         store.clearServerData();
         expect([presetRows(), presetKeys(), indexRows()], [0, 0, 0], reason: part);
       }
+    });
+  });
+
+  // ---- phase 6: orders, patient alerts and the field bundle (design 6.4) ----
+
+  group('orders, patient alerts and the field bundle on a phone', () {
+    const patient = '5eed0000-0000-4000-8000-000000000001';
+    const other = '5eed0000-0000-4000-8000-000000000002';
+    const item = '17e50000-0000-4000-8000-000000000001';
+    const theirAlert = 'a1e70000-0000-4000-8000-000000000002';
+    int count(String sql) => db.db.select(sql).first.values.first! as int;
+    int bundleRows() => count('SELECT count(*) FROM inventory_bundle');
+    Set<String> kvKeys() => {for (final r in db.db.select('SELECT key FROM kv')) r['key']! as String};
+
+    /// The bundle as a pull leaves it: its one row.
+    void holdBundle() =>
+        db.db.execute('INSERT OR REPLACE INTO inventory_bundle (id, body_json, downloaded_at) VALUES (1, ?, ?)', [
+          jsonEncode({'outings': <Object?>[], 'bags': <Object?>[]}),
+          now.millisecondsSinceEpoch,
+        ]);
+    Map<String, Object?> orderAt(String visit) => {
+      'encounterId': visit,
+      'itemId': item,
+      'itemVersion': 1,
+      'quantity': 2,
+      'locationId': null,
+      'outingId': null,
+      'source': 'manual',
+      'bundleId': null,
+      'bundleVersion': null,
+      'mapId': null,
+      'noteId': null,
+      'labResult': null,
+      'lot': null,
+      'expiry': null,
+      'allergyOverride': null,
+    };
+    Map<String, Object?> alertOn(String patientId) => {
+      'patientId': patientId,
+      'kind': 'safety',
+      'text': 'Demo: dog at the camp entrance',
+      'sensitive': false,
+    };
+
+    /// The server's copy of an order made at [visit], as a read brings it.
+    ServerRecord serverOrder(String id, String visit, List<String> flags) => ServerRecord(
+      entity: entityOrder,
+      id: id,
+      status: 'active',
+      authorUserId: userId,
+      attributes: {...orderAt(visit), 'flags': flags, 'orderedAt': '2026-10-20T15:00:00.000Z', 'clockVerified': true},
+      fields: const {'voided': ServerField(value: null, version: 0)},
+    );
+
+    /// Confirms everything waiting, [details] on the order [orderId]'s create.
+    void confirmAll(String orderId, Map<String, Object?>? details) {
+      for (final e in store.outbox()) {
+        store.confirm(
+          e,
+          serverVersion: e.op == 'create' ? 1 : 2,
+          details: e.recordId == orderId && e.op == 'create' ? details : null,
+        );
+      }
+    }
+
+    test(
+      'a sign-out that keeps work keeps an unsynced order, its visit and an unsynced alert, and takes the bundle',
+      () {
+        holdBundle();
+        final visit = store.createEncounter(kind: 'medical', patientId: patient);
+        final ordered = store.createRecord(entityOrder, orderAt(visit));
+        final alerted = store.createRecord(entityPatientAlert, alertOn(patient));
+        // An alert on another patient's chart, which no work here is about: a server copy.
+        store.importServerRecord(
+          ServerRecord(
+            entity: entityPatientAlert,
+            id: theirAlert,
+            status: 'active',
+            authorUserId: '7d1c1b9e-5f6a-4c1e-9d3a-2b4c6d8e0f13',
+            attributes: {...alertOn(other), 'recordedAt': '2026-10-20T14:00:00.000Z', 'clockVerified': true},
+            fields: const {'ended': ServerField(value: null, version: 0)},
+          ),
+          open: false,
+        );
+        final waiting = store.outbox().map((e) => e.changeId).toList();
+        expect(waiting, hasLength(3));
+        // What "Log out anyway" runs on each of the person's team files (SyncController.clearServerCopies).
+        store.clearServerData();
+        expect(bundleRows(), 0);
+        expect(store.outbox().map((e) => e.changeId), waiting);
+        // The visit names its patient in a field; the order and the alert are filed under that patient.
+        expect(
+          [
+            store.record(visit)?.fields['patientId']?.value,
+            for (final id in [ordered, alerted]) store.record(id)?.patientId,
+          ],
+          [patient, patient, patient],
+        );
+        expect(store.record(theirAlert), isNull);
+      },
+    );
+
+    test('the bundle goes in clearServerData’s one transaction: when it can’t, nothing goes', () {
+      holdBundle();
+      db.db
+        ..execute(
+          "INSERT INTO team_index (patient_id, entry_json) VALUES ('c0000000-0000-4000-8000-00000000000d', '{}')",
+        )
+        ..execute(
+          "CREATE TRIGGER fail_clear BEFORE DELETE ON inventory_bundle BEGIN SELECT RAISE(ABORT, 'demo: no'); END",
+        );
+      expect(() => store.clearServerData(), throwsA(isA<SqliteException>()));
+      expect([bundleRows(), count('SELECT count(*) FROM team_index')], [1, 1]);
+      db.db.execute('DROP TRIGGER fail_clear');
+      store.clearServerData();
+      expect([bundleRows(), count('SELECT count(*) FROM team_index')], [0, 0]);
+    });
+
+    test('an order’s receipt keeps its flags, with the order, until the server’s record brings them', () {
+      final visit = store.createEncounter(kind: 'medical', patientId: patient);
+      final ordered = store.createRecord(entityOrder, orderAt(visit));
+      expect(store.orderFlags(ordered), isEmpty);
+      confirmAll(ordered, const {
+        'flags': ['allergy_unchecked', 'needs_ordering_credential'],
+      });
+      expect(store.orderFlags(ordered), ['allergy_unchecked', 'needs_ordering_credential']);
+      expect(store.receiptKept(ordered, keptOrderFlags), '["allergy_unchecked","needs_ordering_credential"]');
+      // Once a read brings the order's record, the row says what the server holds.
+      store.importServerRecord(serverOrder(ordered, visit, const ['allergy_unchecked']), open: false);
+      expect(store.orderFlags(ordered), ['allergy_unchecked']);
+      // The kept flags go with the order.
+      db.db.execute('DELETE FROM records WHERE id = ?', [ordered]);
+      expect(store.receiptKept(ordered, keptOrderFlags), isNull);
+    });
+
+    test('a receipt that names no flags keeps nothing, and the server’s record says none', () {
+      final visit = store.createEncounter(kind: 'medical', patientId: patient);
+      final first = store.createRecord(entityOrder, orderAt(visit));
+      final second = store.createRecord(entityOrder, orderAt(visit));
+      for (final e in store.outbox()) {
+        store.confirm(e, serverVersion: 1, details: e.recordId == second ? const {'flags': <String>[]} : null);
+      }
+      for (final id in [first, second]) {
+        expect([store.orderFlags(id), store.receiptKept(id, keptOrderFlags)], [isEmpty, isNull], reason: id);
+      }
+      store.importServerRecord(serverOrder(first, visit, const []), open: false);
+      expect(store.orderFlags(first), isEmpty);
+    });
+
+    test('nothing of an order or an alert is written to kv or the team index; what a receipt keeps is codes', () {
+      final visit = store.createEncounter(kind: 'medical', patientId: patient);
+      final keys = kvKeys();
+      final ordered = store.createRecord(entityOrder, orderAt(visit));
+      final alerted = store.createRecord(entityPatientAlert, alertOn(patient));
+      confirmAll(ordered, const {
+        'flags': ['allergy_unchecked'],
+      });
+      store
+        ..setField(ordered, 'voided', {'reason': 'Demo: charted on the wrong person'})
+        ..setField(alerted, 'ended', {'reason': 'Demo: no longer a concern'});
+      confirmAll(ordered, null);
+      expect(store.outbox(), isEmpty);
+      expect(kvKeys(), keys);
+      expect(count('SELECT count(*) FROM team_index'), 0);
+      expect(
+        [
+          for (final r in db.db.select('SELECT record_id, kind, value FROM receipt_kept'))
+            [r['record_id'], r['kind'], r['value']],
+        ],
+        [
+          [ordered, keptOrderFlags, '["allergy_unchecked"]'],
+        ],
+      );
     });
   });
 }

@@ -18,7 +18,7 @@ class LocalDatabase {
   final Database db;
   final String path;
 
-  static const schemaVersion = 5;
+  static const schemaVersion = 6;
 
   /// The oldest SQLite whose FTS5 has the `secure-delete` option (3.42). Without it a deleted
   /// name's trigrams stay in the search table's segments on disk (D29), so v2 refuses to run.
@@ -119,6 +119,7 @@ class LocalDatabase {
     if (version < 3 && target >= 3) _step(db, _v3, 3);
     if (version < 4 && target >= 4) _step(db, _v4, 4);
     if (version < 5 && target >= 5) _step(db, _v5, 5);
+    if (version < 6 && target >= 6) _step(db, _v6, 6);
   }
 
   static void _step(Database db, String sql, int version) {
@@ -366,4 +367,21 @@ const _v5 = '''
 ALTER TABLE outbox ADD COLUMN stuck INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE outbox ADD COLUMN stuck_on TEXT CHECK (stuck_on IN ('otherHash', 'hashRefused'));
 ALTER TABLE outbox ADD COLUMN retry_at INTEGER;
+''';
+
+/// Phase 6 (design 6.4, D164), additive: a file of the phase's first waves keeps every row. An order's
+/// review flags, which its receipt carries, need no step: they are kept in `receipt_kept` (kind
+/// `orderFlags`, LocalStore.confirm), codes only, and go with the order.
+const _v6 = '''
+-- The team's field bundle as the server last sent it (GET /v1/inventory/field-bundle): the outings of
+-- the server's date and a day either side, each with its lead, members and bags; the bags the person
+-- owns; per bag the items it lists, each in stock or not, never a number. Server data that names no
+-- patient, stored whole in its one row, which each pull replaces; it goes with the team's other server
+-- copies (LocalStore.clearServerData), so at every sign-out, Log out anyway included. Nothing of it is
+-- in kv: downloaded_at is when it came, in epoch milliseconds on this phone's clock.
+CREATE TABLE inventory_bundle (
+  id            INTEGER PRIMARY KEY CHECK (id = 1),
+  body_json     TEXT NOT NULL,
+  downloaded_at INTEGER NOT NULL
+);
 ''';
