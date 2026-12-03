@@ -553,7 +553,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await settle(tester);
       expect(focusWithin(button('Complete')), isTrue, reason: focused());
-      // Ringed where it stands: the line said above it moves it down, here partly below the screen.
+      // Ringed: the line said above it moves it down the list, which is scrolled on to show it whole again.
       final ring = drawnRing(tester);
       expect(ring?.outerRect.contains(tester.getCenter(button('Complete'))), isTrue, reason: 'Complete is ringed');
       await expectShown(tester, find.text('This note changed. Read it again.'));
