@@ -1215,9 +1215,17 @@ void main() {
         ),
       ),
     );
-    // tabTo settles after each Tab: it would time out if the ring asked for frame after frame.
-    await tabTo(tester, find.byType(OutlinedButton));
-    expect(tester.binding.hasScheduledFrame, isFalse);
+    // One Tab onto it, then frames for as long as one is asked for, a second's worth at most: settling
+    // would never end if the ring asked for frame after frame, and the check below would not be reached.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    var frames = 0;
+    while (frames < 60 && tester.binding.hasScheduledFrame) {
+      await tester.pump(const Duration(milliseconds: 16));
+      frames++;
+    }
+    expect(focusWithin(find.byType(OutlinedButton)), isTrue, reason: focused());
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'a frame still asked for after $frames');
   });
 
   // A line said above the control the keyboard is on (a refusal said above the button pressed) moves
