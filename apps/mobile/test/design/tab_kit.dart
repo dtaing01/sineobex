@@ -100,16 +100,17 @@ Future<List<String>> walk(WidgetTester tester, {bool back = false, int max = 150
 
 Rect _global(RenderBox box) => MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
 
-/// What of [box] can show: the screen, less what every list round it scrolls out of view, and less
-/// what a list holds under a header pinned at its top (the Patients tab's search box) unless [box] is
-/// in that header.
+/// What of [box] can show: the screen, less what every scroll view round it scrolls out of view (a
+/// list's, or a dialog's own, `AlertDialog(scrollable: true)`'s), and less what a list holds under a
+/// header pinned at its top (the Patients tab's search box) unless [box] is in that header.
 Rect _visibleAround(WidgetTester tester, RenderObject box) {
   var visible = Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
   var child = box;
   for (var at = box.parent; at != null; child = at, at = at.parent) {
-    if (at is! RenderViewportBase) continue;
-    visible = visible.intersect(_global(at));
-    if (at.axis != Axis.vertical) continue;
+    if (at is! RenderAbstractViewport) continue;
+    visible = visible.intersect(_global(at as RenderBox));
+    // Only a list of slivers pins a header.
+    if (at is! RenderViewportBase || at.axis != Axis.vertical) continue;
     for (var sliver = at.firstChild; sliver != null && sliver != child; sliver = at.childAfter(sliver)) {
       final geometry = sliver.geometry;
       if (geometry == null || geometry.maxScrollObstructionExtent <= 0) continue;

@@ -578,6 +578,40 @@ void main() {
     });
   });
 
+  // The same checks count what a dialog's own scroll view cuts off as not shown, as they do a list's:
+  // AlertDialog(scrollable: true) scrolls its content in one that is not a list of slivers, and a
+  // check that looked only at lists passed a condition left under the chooser's title (verification
+  // of w2fix-r3, K1). In Day the chooser can't scroll a condition that far.
+  group('a stop a dialog’s own scroll view cuts off does not pass as shown (K1)', () {
+    for (final run in [runs[3], runs[4]]) {
+      testWidgets('a condition 20 px under the conditions chooser’s title, on the screen (${runName(run)})', (
+        tester,
+      ) async {
+        await flagsSheet(tester, run);
+        await tabUntil(tester, 'Choose conditions', max: 20);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        final scroll = find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable)).first;
+        final position = tester.state<ScrollableState>(scroll).position;
+        final view = tester.getRect(scroll);
+        final words = find.textContaining('Demo: Condition 3', findRichText: true, skipOffstage: false);
+        final row = Focus.of(tester.element(words));
+        // The chooser's list scrolled by hand, the condition's top 20 px above what it shows; then the
+        // focus put on the condition by code, which scrolls nothing.
+        position.jumpTo(position.pixels + row.rect.top - view.top + 20);
+        await tester.pumpAndSettle();
+        row.requestFocus();
+        await tester.pumpAndSettle();
+        expect(row.hasPrimaryFocus, isTrue);
+        expect(row.rect.top, closeTo(view.top - 20, 0.5), reason: 'its top lies above what the chooser shows');
+        final screen = Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
+        expect(screen.contains(row.rect.topLeft), isTrue, reason: 'but on the screen: only the dialog cuts it off');
+        expect(drawnRing(tester), isNotNull, reason: 'the condition is ringed where it shows');
+        expect(() => expectRinged(tester, 'the condition'), throwsA(isA<TestFailure>()));
+      });
+    }
+  });
+
   group('a page’s last button, once a round, after every control above it (question 5)', () {
     for (final run in runs) {
       testWidgets('Create patient (${runName(run)})', (tester) async {
