@@ -119,9 +119,11 @@ end $$;
 create trigger stock_movements_balance after insert on sineobex.stock_movements
   for each row execute function sineobex.apply_stock_movement();
 
--- A balance is written by its movements' trigger and by nothing else, so it is always their sum: a
--- write straight to a balance, from the API or the owner, is refused when it is made, rather than
--- found later as a count nobody can explain. Only a statement a trigger runs has a depth above 1.
+-- A balance is written by its movements' trigger, so it is always their sum: a write straight to a
+-- balance, from the API or the owner, is refused when it is made, rather than found later as a count
+-- nobody can explain. Only a statement a trigger runs has a depth above 1, so this refuses a write
+-- made outside a trigger. A trigger of someone else's making could still write one; the test that
+-- every balance is its movements' sum catches that (4.2).
 create function sineobex.guard_stock_balance() returns trigger
 language plpgsql as $$
 begin
