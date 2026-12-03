@@ -1,12 +1,12 @@
 /**
  * What each act on a preset does and refuses (phase 5 design 5.1, 5.3), and what is fixed at
- * creation (4.4, D132). The admin routes refuse by presetWriteEffect and reorderRanks (P1); the
- * preset installer and the platform data's check read changedFixedFields.
- * packages/contract/test-vectors/preset-rules.json pins them.
+ * creation (4.4, D132), or may only rise (phase 6 design 4.3). The admin routes refuse by
+ * presetWriteEffect and reorderRanks (P1); the preset installer and the platform data's check read
+ * changedFixedFields. packages/contract/test-vectors/preset-rules.json pins them.
  *
- * Pure, and in the API's edge bundle: it imports nothing but this package's types.
+ * Pure, and in the API's edge bundle: it imports nothing but this package's schemas.
  */
-import type { PresetBody, PresetKind } from './schemas.ts';
+import { ITEM_SENSITIVITIES, type PresetBody, type PresetKind } from './schemas.ts';
 
 export type PresetAct =
   | 'create'
@@ -209,9 +209,37 @@ export const FIXED_FIELDS: { readonly [K in PresetKind]: readonly string[] } = {
   settings: [],
 };
 
-/** The fields fixed at creation that `after` changes from `before`. */
+// PLAN-OPEN (CO-19): may an item's sensitivity change after it is made? Raised, never lowered:
+// lowering would show past orders to readers they were hidden from (D132's reason), while raising
+// only hides them, and is how the platform's marks reach a team that installed its items earlier.
+/**
+ * Each kind's fields that may be raised after creation but never lowered, with their levels from the
+ * lowest up. changedFixedFields reports one, after the kind's fixed fields, when `after` holds a
+ * lower level than `before`, so an edit that lowers it is refused and a platform version that lowers
+ * it only offered, as for a fixed field; one that raises it is any other change (D133). A body
+ * written before the field joined its kind holds none of it, and reads as its default, the lowest.
+ */
+export const RISING_FIELDS: { readonly [K in PresetKind]?: Readonly<Record<string, readonly string[]>> } = {
+  item: { sensitivity: ITEM_SENSITIVITIES },
+};
+
+/**
+ * The fields fixed at creation that `after` changes from `before`, then the rising fields it lowers.
+ * A level the field does not know reads below the lowest, so a new body holding one is a lowering,
+ * never a raise.
+ */
 export function changedFixedFields(kind: PresetKind, before: PresetBody, after: PresetBody): string[] {
-  return FIXED_FIELDS[kind].filter((field) => valueAt(before, field) !== valueAt(after, field));
+  const levelOf = (levels: readonly string[], value: unknown) =>
+    value === null ? 0 : levels.indexOf(value as string);
+  const lowered = Object.entries(RISING_FIELDS[kind] ?? {})
+    .filter(
+      ([field, levels]) => levelOf(levels, valueAt(after, field)) < levelOf(levels, valueAt(before, field)),
+    )
+    .map(([field]) => field);
+  return [
+    ...FIXED_FIELDS[kind].filter((field) => valueAt(before, field) !== valueAt(after, field)),
+    ...lowered,
+  ];
 }
 
 /** A dotted field of a body, null where the body has none. Every fixed field holds a text or a tick. */

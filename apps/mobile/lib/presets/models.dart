@@ -3,10 +3,12 @@
 /// packages/contract/test-vectors/preset-bodies.json pins both sides.
 ///
 /// [parsePreset] reads a body the server sent: every field this phone knows, with a default filled
-/// in where the body leaves out a field that has one (a bundle's prompt, a flag's criteria). A
-/// field it does not know is ignored, so an older phone reads a body a later phase grew; a kind it
-/// does not know is skipped. A body the server's schema would refuse is refused, by where it is at
-/// fault and never by what it holds: an admin can type anything into a name (12.1, risk 7).
+/// in where the body leaves out a field that has one (a bundle's prompt, a flag's criteria). A field
+/// a later phase added (an item's allergy words and sensitivity, the settings' recount window) reads
+/// as its default when left out, and is written back left out, as the server stores it. A field it
+/// does not know is ignored, so an older phone reads a body a later phase grew; a kind it does not
+/// know is skipped. A body the server's schema would refuse is refused, by where it is at fault and
+/// never by what it holds: an admin can type anything into a name (12.1, risk 7).
 library;
 
 import '../sync/entities.dart' show icd10cmCode, isUuid;
@@ -74,6 +76,11 @@ enum CategoryBehaviour { supply, medication, lab }
 /// values.
 enum FlagTier { primary, secondary }
 
+/// How an item's orders are read, from the lowest level up (phase 6 design 4.3, 5.1): as any order,
+/// as a sensitive note is, or as a treatment record section is. Raised, never lowered. The names are
+/// the wire values.
+enum ItemSensitivity { none, sensitive, treatment }
+
 /// Moved on by hand when [parsePreset] comes to read a body it refused before in a way
 /// [presetsReader]'s codes do not show: a bound widened, a `when` test or a result type added, a
 /// field read as another type. models_test.dart pins the preset-bodies.json it was last looked at
@@ -81,10 +88,10 @@ enum FlagTier { primary, secondary }
 const presetsReaderRevision = 1;
 
 /// This version of [parsePreset], as a copy of the presets records it (`presets.reader`): its
-/// revision, then every code its enums know, so a kind, a state, a colour, a behaviour or a tier
-/// learnt moves it by itself. A copy another version wrote may lack the presets that version
-/// skipped or refused, which no pull since its revision sends again: it is pulled whole again
-/// (PresetsRefresher).
+/// revision, then every code its enums know, so a kind, a state, a colour, a behaviour, a tier or an
+/// item's sensitivity learnt moves it by itself. A copy another version wrote may lack the presets
+/// that version skipped or refused, which no pull since its revision sends again: it is pulled whole
+/// again (PresetsRefresher).
 final presetsReader = [
   '$presetsReaderRevision',
   for (final codes in [
@@ -93,6 +100,7 @@ final presetsReader = [
     [for (final c in FlagColor.values) c.code],
     [for (final b in CategoryBehaviour.values) b.name],
     [for (final t in FlagTier.values) t.name],
+    [for (final s in ItemSensitivity.values) s.name],
   ])
     codes.join(','),
 ].join(';');
@@ -149,6 +157,8 @@ final class ItemBody extends PresetBody {
     required this.medical,
     required this.captureLot,
     required this.result,
+    this._allergenTerms,
+    this._sensitivity,
   });
 
   @override
@@ -165,7 +175,19 @@ final class ItemBody extends PresetBody {
   /// What a lab test records; null for every item that records none.
   final LabResult? result;
 
-  // `result` is never left out: null says the item records none.
+  // Null where the body leaves the field out, as every body written before phase 6 does.
+  final List<String>? _allergenTerms;
+  final ItemSensitivity? _sensitivity;
+
+  /// What the allergy check matches besides the item's name, each a word or a run of words, as
+  /// typed: 0 to 20; none when the body leaves them out.
+  List<String> get allergenTerms => _allergenTerms ?? const [];
+
+  /// How its orders are read; [ItemSensitivity.none], the lowest, when the body leaves it out.
+  ItemSensitivity get sensitivity => _sensitivity ?? ItemSensitivity.none;
+
+  // `result` is never left out: null says the item records none. The fields phase 6 added are
+  // written back only when the body holds them, as the server stores it.
   @override
   Map<String, Object?> toJson() => {
     'name': name,
@@ -174,6 +196,8 @@ final class ItemBody extends PresetBody {
     'medical': medical,
     'captureLot': captureLot,
     'result': result?.toJson(),
+    if (_allergenTerms case final terms?) 'allergenTerms': [...terms],
+    'sensitivity': ?_sensitivity?.name,
   };
 }
 
@@ -439,6 +463,8 @@ final class SettingsBody extends PresetBody {
     required this.bagMinimumsOn,
     required this.newBagMinimums,
     required this.problemCheckDays,
+    this.recountDays,
+    this.holdsRecountDays = false,
   });
 
   /// Always `Team settings`.
@@ -452,12 +478,21 @@ final class SettingsBody extends PresetBody {
   /// When a New or Ongoing problem is due a status check: 7 to 365 days.
   final int problemCheckDays;
 
+  /// How many days a location may go uncounted before it is due a recount: 7 to 365, or null for
+  /// none, whether the body says null or leaves it out.
+  final int? recountDays;
+
+  /// Whether the body holds `recountDays`, null included: a body written before phase 6 does not,
+  /// and is written back without it, as the server stores it.
+  final bool holdsRecountDays;
+
   @override
   Map<String, Object?> toJson() => {
     'name': name,
     'bagMinimumsOn': bagMinimumsOn,
     'newBagMinimums': [for (final m in newBagMinimums) m.toJson()],
     'problemCheckDays': problemCheckDays,
+    if (holdsRecountDays) 'recountDays': recountDays,
   };
 }
 
@@ -482,6 +517,13 @@ PresetBody? parsePreset(String kind, Object? json) {
       medical: body.boolean('medical'),
       captureLot: body.boolean('captureLot'),
       result: _labResult(body, 'result'),
+      allergenTerms: body.has('allergenTerms')
+          ? List.unmodifiable([
+              for (final (i, term) in body.list('allergenTerms', 0, 20).indexed)
+                _text(term, '${body.at('allergenTerms')}.$i', 2, 60),
+            ])
+          : null,
+      sensitivity: body.has('sensitivity') ? body.oneOf('sensitivity', ItemSensitivity.values) : null,
     ),
     PresetKind.bundle => BundleBody(
       name: body.name(),
@@ -528,6 +570,11 @@ PresetBody? parsePreset(String kind, Object? json) {
       newBagMinimums: _minimums(body, 'newBagMinimums'),
       // 7 to 365 days: row BM-76 of docs/decisions-for-review.md.
       problemCheckDays: body.whole('problemCheckDays', 7, 365),
+      // Off is null or left out, never 0, which is refused as a window too short.
+      recountDays: body.has('recountDays') && body.value('recountDays') != null
+          ? body.whole('recountDays', 7, 365)
+          : null,
+      holdsRecountDays: body.has('recountDays'),
     ),
   };
 }
