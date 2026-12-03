@@ -40,6 +40,7 @@ cat "$SUITES/db" "$SUITES/api"
 [ "$DB_STATUS" -eq 0 ] || { echo "The database tests failed."; exit 1; }
 [ "$API_STATUS" -eq 0 ] || { echo "The API tests failed."; exit 1; }
 step "Edge bundle under Deno";   pnpm -s --filter @sineobex/api build >/dev/null; DATABASE_URL="$SCRATCH" services/api/scripts/smoke-edge.sh
+step "Allergy readings under Deno"; deno run --allow-read services/api/scripts/allergy-readings.ts
 step "Contract drift"
 pnpm -s contract:generate >/dev/null
 git diff --exit-code -- packages/contract/openapi.json packages/contract/src/generated apps/mobile/lib/api/generated
