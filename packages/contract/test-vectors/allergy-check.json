@@ -1,5 +1,5 @@
 {
-  "note": "Hand-written (phase 6 design 5.4; BM-91, CO-17). The allergy hard stop: which of a patient's allergies an order matches, and what the check finds once an override is counted. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/orders/allergy-check.ts (read by services/api/test/allergy-check.test.ts) and apps/mobile/lib/orders/allergy_check.dart (read by apps/mobile/test/orders/allergy_check_test.dart). Each function is called with a case's input as its one argument. allergyMatches reads the item's name, each of its allergy words and each allergy's substance two ways. Normalized: with the pinned name normalization (normalizeName, packages/contract/test-vectors/normalize.json: Latin accents and case dropped, every run of other characters one space), which reads Latin letters and digits only, every other script being nothing (design 14.2 of phase 3). As written: each code point that is a letter (Unicode category L) or a decimal digit (Nd) is kept, lower-cased on its own (the one code point its lower case gives, else itself, and final sigma U+03C2 read as sigma U+03C3); each mark (M) is dropped, as the normalization drops a combining accent; every other code point is a space; runs of spaces are one, the ends trimmed, and nothing left is nothing. In either reading two sides match when they are equal, or one is a run of whole words, in order, inside the other; a side shorter than 3 code points (not UTF-16 units) matches only when equal; a side that reads as nothing matches nothing. An allergy matches when either reading of its substance matches the same reading of the item's name or of one of its words: a missed match is a missed stop, and a false one only asks for an override with a reason. So the same words in any script stop an order, case aside, and the normalized reading still folds Latin accents. The check reads words, never meaning (BM-91): the cases named as limits pin what it cannot see. An allergy entered in error never matches. The answer is the IDs of the allergies that match, sorted as text. allergyOutcome is clear when nothing matches, whatever the overrides name; overridden when every match is among the overrides; unchecked otherwise. Substances and items are made up for the test; IDs are made up.",
+  "note": "Hand-written (phase 6 design 5.4; BM-91, CO-17). The allergy hard stop: which of a patient's allergies an order matches, and what the check finds once an override is counted. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/orders/allergy-check.ts (read by services/api/test/allergy-check.test.ts) and apps/mobile/lib/orders/allergy_check.dart (read by apps/mobile/test/orders/allergy_check_test.dart). Each function is called with a case's input as its one argument. allergyMatches reads the item's name, each of its allergy words and each allergy's substance three ways. Normalized: with the pinned name normalization (normalizeName, packages/contract/test-vectors/normalize.json: Latin accents and case dropped, every run of other characters one space), which reads Latin letters and digits only, every other script being nothing (design 14.2 of phase 3). As written: each code point that is a letter (Unicode category L) or a decimal digit (Nd) is kept, lower-cased on its own (the one code point its lower case gives, else itself, and final sigma U+03C2 read as sigma U+03C3); each mark (M) is dropped, as the normalization drops a combining accent; every other code point is a space; runs of spaces are one, the ends trimmed, and nothing left is nothing. As written and joined: the same, but a format character (one of the 170 code points of the list both sides hold, Unicode 17's category Cf: a soft hyphen, a zero width space, a joiner, a direction mark) is dropped too, so one inside a word both parts it and joins it. In each reading two sides match when they are equal, or one is a run of whole words, in order, inside the other; a side shorter than 3 code points (not UTF-16 units) matches only when equal; a side that reads as nothing matches nothing. An allergy matches when any reading of its substance matches the same reading of the item's name or of one of its words: a missed match is a missed stop, and a false one only asks for an override with a reason. So the same words in any script stop an order, case aside, and the normalized reading still folds Latin accents. The check reads words, never meaning (BM-91): the cases named as limits pin what it cannot see. An allergy entered in error never matches. The answer is the IDs of the allergies that match, sorted as text. allergyOutcome is clear when nothing matches, whatever the overrides name; overridden when every match is among the overrides; unchecked otherwise. Substances and items are made up for the test; IDs are made up.",
   "answeredBy": {
     "allergyMatches": ["services/api/src/orders/allergy-check.ts", "apps/mobile/lib/orders/allergy_check.dart"],
     "allergyOutcome": ["services/api/src/orders/allergy-check.ts", "apps/mobile/lib/orders/allergy_check.dart"]
@@ -188,6 +188,36 @@
       {
         "name": "an accent on the item's name alone: the normalized reading still decides, a match",
         "input": {"itemName": "Pénicilline G", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "penicilline", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a soft hyphen inside a word, as in a name pasted from a page: read as nothing too, so the word still stops",
+        "input": {"itemName": "Peni\u00adcillin V 500 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "Penicillin", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a zero width space inside a word: read as nothing too, a match",
+        "input": {"itemName": "Amoxi\u200bcillin", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "amoxicillin", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a word joiner inside the allergy's word: read as nothing too, a match",
+        "input": {"itemName": "Penicillin G", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "Peni\u2060cillin", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a zero width space between two words still parts them as written, so the run of words matches",
+        "input": {"itemName": "Пенициллин\u200bG", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "пенициллин", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a Persian word written with a zero width non-joiner meets its spelling with a space",
+        "input": {"itemName": "پنی\u200cسیلین", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "پنی سیلین", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a Persian word written with a zero width non-joiner meets its spelling written joined",
+        "input": {"itemName": "پنی\u200cسیلین", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "پنیسیلین", "status": "active"}]},
         "expected": ["00000000-0000-4000-8000-0000000000d1"]
       },
       {
