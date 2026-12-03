@@ -517,6 +517,11 @@
         "expected": ["sensitivity"]
       },
       {
+        "name": "an item at none whose new body leaves its sensitivity out, as the platform's first versions do: nothing fixed",
+        "input": {"kind": "item", "before": {"name": "Demo: Gauze", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null, "allergenTerms": [], "sensitivity": "none"}, "after": {"name": "Demo: Gauze", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "each", "medical": false, "captureLot": false, "result": null}},
+        "expected": []
+      },
+      {
         "name": "an item whose unit changes and whose mark is lowered: the unit, then the sensitivity",
         "input": {"kind": "item", "before": {"name": "Demo: Pregnancy test", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "tablet", "medical": true, "captureLot": false, "result": null, "allergenTerms": [], "sensitivity": "treatment"}, "after": {"name": "Demo: Pregnancy test", "categoryId": "00000000-0000-4000-8000-00000000c001", "unit": "strip", "medical": true, "captureLot": false, "result": null, "allergenTerms": [], "sensitivity": "sensitive"}},
         "expected": ["unit", "sensitivity"]
