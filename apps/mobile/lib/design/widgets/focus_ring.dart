@@ -40,8 +40,12 @@ class FocusRing extends StatefulWidget {
 class _FocusRingState extends State<FocusRing> {
   final _moved = _Moved();
 
-  /// Tab's order is Flutter's own, a page's reading order; only how far it scrolls is the app's.
-  final _traversal = ReadingOrderTraversalPolicy(requestFocusCallback: _reveal);
+  /// Tab's order is Flutter's own, a page's reading order; how far it scrolls, and where it goes at a
+  /// page's end, are the app's.
+  late final _traversal = _Traversal(() => _group);
+
+  /// The node of the ring's own traversal group, round every route.
+  FocusNode? _group;
 
   /// The keys that move the focus move it through [_traversal] wherever the focus is. Inside a group
   /// with an order of its own (a radio group's, which skips the radios not chosen) they would move
@@ -98,7 +102,11 @@ class _FocusRingState extends State<FocusRing> {
           // it too.
           Actions(
             actions: _keys,
-            child: FocusTraversalGroup(policy: _traversal, child: widget.child),
+            child: FocusTraversalGroup(
+              policy: _traversal,
+              onFocusNodeCreated: (node) => _group = node,
+              child: widget.child,
+            ),
           ),
           Positioned.fill(
             child: _Ring(key: FocusRing.ringKey, moved: _moved, colors: c, screen: screen),
@@ -135,6 +143,87 @@ class _InDirection extends DirectionalFocusAction {
 
   @override
   void invoke(DirectionalFocusIntent intent) => policy.inDirection(primaryFocus!, intent.direction);
+}
+
+/// The order Tab and Shift+Tab move the focus in: Flutter's own step within a page, a sheet or a
+/// dialog, through [_reveal]; at its end, where the app says.
+class _Traversal extends ReadingOrderTraversalPolicy {
+  _Traversal(this._ring) : super(requestFocusCallback: _reveal);
+
+  /// The node of the ring's own traversal group. A scope above it is outside the app's routes.
+  final FocusNode? Function() _ring;
+
+  @override
+  bool next(FocusNode currentNode) => _move(currentNode, forward: true);
+
+  @override
+  bool previous(FocusNode currentNode) => _move(currentNode, forward: false);
+
+  bool _move(FocusNode current, {required bool forward}) {
+    final scope = current.nearestScope;
+    final child = scope?.focusedChild;
+    // Nothing in the scope has had the focus yet: its first (last) stop, Flutter's own way.
+    if (scope == null || child == null) return forward ? super.next(current) : super.previous(current);
+    // Flutter's own step, told to stop at the scope's end, so the app can say where that goes.
+    final edge = scope.traversalEdgeBehavior;
+    scope.traversalEdgeBehavior = TraversalEdgeBehavior.stop;
+    final bool moved;
+    try {
+      moved = forward ? super.next(current) : super.previous(current);
+    } finally {
+      scope.traversalEdgeBehavior = edge;
+    }
+    if (moved) return true;
+    switch (_keepsFocus(scope) ? TraversalEdgeBehavior.closedLoop : edge) {
+      case TraversalEdgeBehavior.closedLoop:
+        return _wrap(scope, forward: forward);
+      case TraversalEdgeBehavior.parentScope:
+        final parent = scope.enclosingScope;
+        if (parent == null || parent == FocusManager.instance.rootScope) return _wrap(scope, forward: forward);
+        // As Flutter does: on to the scope round it, whose own next stop (through this policy, which
+        // every route inside the ring takes) follows this scope's place in it.
+        child.unfocus();
+        if (forward) {
+          parent.nextFocus();
+        } else {
+          parent.previousFocus();
+        }
+        return child.enclosingScope?.focusedChild != child;
+      case TraversalEdgeBehavior.stop:
+        return false;
+      case TraversalEdgeBehavior.leaveFlutterView:
+        child.unfocus();
+        return false;
+    }
+  }
+
+  /// Whether Tab comes round inside [scope] at its end rather than going on to the scope round it: a
+  /// route of the root navigator does. The scope round it is above the ring, where Flutter's own
+  /// policy would pick the stop among every route's controls and scroll its own way, often leaving it
+  /// off screen with no ring (review V-R1). A page on the tab shell's navigator goes on, to the
+  /// bottom bar: the shell's scope round it is inside the ring.
+  bool _keepsFocus(FocusScopeNode scope) {
+    final parent = scope.enclosingScope;
+    final ring = _ring();
+    return parent != null && ring != null && ring.ancestors.contains(parent);
+  }
+
+  /// Round to [scope]'s first stop (its last, back), in its own order, and into a page it holds (the
+  /// tab shell's): that page's first (last) stop, not the one it last had.
+  bool _wrap(FocusScopeNode scope, {required bool forward}) {
+    FocusNode? stop = scope;
+    while (stop is FocusScopeNode) {
+      final inner = forward
+          ? findFirstFocus(stop, ignoreCurrentFocus: true)
+          : findLastFocus(stop, ignoreCurrentFocus: true);
+      if (inner == null || inner == stop) break;
+      stop = inner;
+    }
+    if (stop == null || stop == scope) return false;
+    final had = stop.hasPrimaryFocus;
+    requestFocusCallback(stop);
+    return !had;
+  }
 }
 
 /// Focuses [node] for Tab, Shift+Tab or an arrow key, then scrolls only as far as brings the control
