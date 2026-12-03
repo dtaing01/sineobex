@@ -33,9 +33,15 @@ create table sineobex.stock_movements (
   received_at          timestamptz not null default now(),   -- server receipt
   created_at           timestamptz not null default now(),
   constraint stock_movements_team_id_key unique (team_id, id),
+  -- A movement with the line it moved: what a count absorbs and what opens or closes an alert name a
+  -- movement by it, so none of them can name a movement of another bag or item (5.2).
+  constraint stock_movements_team_id_id_location_id_item_id_key unique (team_id, id, location_id, item_id),
   foreign key (team_id, location_id) references sineobex.stock_locations (team_id, id),
   foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),
-  foreign key (team_id, absorbs_movement_id) references sineobex.stock_movements (team_id, id),
+  -- What a count absorbs moved this row's own line. That it is a dispense or a void and this row its
+  -- opposite is 0029's guard's to hold, since a check can't read another row.
+  constraint stock_movements_absorbs_its_line foreign key (team_id, absorbs_movement_id, location_id, item_id)
+    references sineobex.stock_movements (team_id, id, location_id, item_id),
   foreign key (team_id, outing_id) references sineobex.bag_outings (team_id, id),
   foreign key (team_id, device_id) references sineobex.devices (team_id, id),
   -- A replay of an order or its void moves nothing twice.
@@ -49,6 +55,11 @@ create table sineobex.stock_movements (
   -- held none of. Nothing else moves 0.
   constraint stock_movements_zero_only_counted check (
     quantity <> 0 or reason in ('setup_count', 'recount', 'not_carried')),
+  -- Each reason moves its own way (5.2): a dispense and a restock out take away; a void, a restock in
+  -- and a receipt add; a count and an absorbing row go either way. A 0 is the check above's to refuse.
+  constraint stock_movements_sign_by_reason check (
+    (reason not in ('dispense', 'restock_out') or quantity <= 0)
+    and (reason not in ('void', 'restock_in', 'received') or quantity >= 0)),
   constraint stock_movements_order_with_reason check ((order_id is not null) = (reason in ('dispense', 'void'))),
   constraint stock_movements_absorbs_with_reason check ((absorbs_movement_id is not null) = (reason = 'count_absorbed')),
   constraint stock_movements_counted_with_reason check (
@@ -143,8 +154,11 @@ create table sineobex.stock_alerts (
   constraint stock_alerts_team_id_key unique (team_id, id),
   foreign key (team_id, location_id) references sineobex.stock_locations (team_id, id),
   foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),
-  foreign key (team_id, opened_by_movement_id) references sineobex.stock_movements (team_id, id),
-  foreign key (team_id, closed_by_movement_id) references sineobex.stock_movements (team_id, id),
+  -- The movements that open and close an alert moved its own line.
+  constraint stock_alerts_opener_of_its_line foreign key (team_id, opened_by_movement_id, location_id, item_id)
+    references sineobex.stock_movements (team_id, id, location_id, item_id),
+  constraint stock_alerts_closer_of_its_line foreign key (team_id, closed_by_movement_id, location_id, item_id)
+    references sineobex.stock_movements (team_id, id, location_id, item_id),
   foreign key (team_id, outing_id) references sineobex.bag_outings (team_id, id),
   constraint stock_alerts_closed_with_movement check (num_nulls(closed_at, closed_by_movement_id) in (0, 2))
 );
@@ -152,6 +166,27 @@ create table sineobex.stock_alerts (
 -- team lock and opens only one that is not open, so no movement meets this.
 create unique index stock_alerts_one_open on sineobex.stock_alerts (team_id, location_id, item_id, kind)
   where closed_at is null;
+
+-- An alert is on the outing of the movement that opened it, or on none when that movement was on
+-- none (5.2), so the lead it goes to is the one whose run moved the stock. The read names the team
+-- (D146): an opener of another team is found nowhere, as the owner too, and its key refuses it.
+-- Class 23, as the close's guard below, naming its own constraint.
+create function sineobex.guard_alert_open() returns trigger
+language plpgsql as $$
+declare
+  v_outing uuid;
+begin
+  select m.outing_id into v_outing from sineobex.stock_movements m
+  where m.team_id = new.team_id and m.id = new.opened_by_movement_id;
+  if found and new.outing_id is distinct from v_outing then
+    raise exception 'a stock alert is on the outing of the movement that opened it'
+      using errcode = 'check_violation', constraint = 'stock_alerts_outing_of_opener';
+  end if;
+  return new;
+end $$;
+
+create trigger stock_alerts_opener_outing before insert on sineobex.stock_alerts
+  for each row execute function sineobex.guard_alert_open();
 
 -- An alert closes once, and nothing else about it ever changes. Class 23, as 0024's guard, each
 -- refusal naming its own constraint; it holds for the owner too.

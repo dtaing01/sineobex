@@ -93,22 +93,51 @@ describe('0028 stock movements, balances and alerts', () => {
   let item: string;
   let otherBag: string;
   let otherItem: string;
+  let otherTeamStock: string;
   const visits: Record<string, string> = {};
 
   const as = <T>(teamId: string, run: (tx: TransactionSql) => Promise<T>) =>
     asApp(db.appUrl, { teamId, userId: worker }, run);
   const inTeam = <T>(run: (tx: TransactionSql) => Promise<T>) => as(team, run);
 
-  /** The order a dispense or a void names: one of the team's own, given on a visit of the team (0029). */
-  const orderFor = async (teamId = team): Promise<string> => {
+  /**
+   * The order a dispense or a void names: one of the team's own, given on a visit of the team (0029),
+   * of the item, bag and quantity its movement moves (a bag of null is team stock). A void's order is
+   * voided already, as the sync write voids it before it moves stock.
+   */
+  const orderFor = async ({
+    teamId = team,
+    itemId,
+    location = null,
+    quantity = 1,
+    voided = false,
+  }: {
+    teamId?: string;
+    itemId?: string;
+    location?: string | null;
+    quantity?: number;
+    voided?: boolean;
+  } = {}) => {
     const id = randomUUID();
     await db.owner`
       insert into sineobex.encounter_orders
-        (id, team_id, encounter_id, item_id, item_version, quantity, source, ordered_at, author_user_id, clock_verified)
-      values (${id}, ${teamId}, ${visits[teamId]!}, ${teamId === team ? item : otherItem}, 1, 1, 'manual', ${at(0)},
-              ${worker}, true)`;
+        (id, team_id, encounter_id, item_id, item_version, quantity, location_id, source, ordered_at, author_user_id,
+         clock_verified, void_reason, voided_by, voided_at)
+      values (${id}, ${teamId}, ${visits[teamId]!}, ${itemId ?? (teamId === team ? item : otherItem)}, 1, ${quantity},
+              ${location}, 'manual', ${at(0)}, ${worker}, true, ${voided ? 'Demo: wrong bag' : null},
+              ${voided ? worker : null}, ${voided ? at(30) : null})`;
     return id;
   };
+  /** An order's void as the sync write makes it, with its bookkeeping, before the void's movement. */
+  const voidOrder = (orderId: string, voidedAt: Date) =>
+    inTeam(
+      (tx) => tx`
+        update sineobex.encounter_orders
+        set void_reason = 'Demo: wrong bag', voided_by = ${worker}, voided_at = ${voidedAt}, version = version + 1,
+            field_versions = field_versions || ${tx.json({ voided: 1 })},
+            field_meta = field_meta || ${tx.json({ voided: { by: worker, at: voidedAt.toISOString(), changeId: null } })}
+        where id = ${orderId}`,
+    );
 
   /** A whole movement, as the server writes a restock's: received at team stock... at the bag. */
   const movement = (over: Row = {}): Row => ({
@@ -136,9 +165,22 @@ describe('0028 stock movements, balances and alerts', () => {
     expect(await put('stock_movements', row)).toBeNull();
     return row.id as string;
   };
-  /** A dispense of `quantity` at a location, for an order of its own. */
-  const dispense = async (over: Row = {}) =>
-    made({ reason: 'dispense', quantity: -1, order_id: await orderFor(), ...over });
+  /**
+   * A dispense as the writer makes one: its order's quantity taken away at its order's bag, for an
+   * order of its own made to match; at team stock unless a location is given.
+   */
+  const dispense = async (over: Row = {}) => {
+    const line = { location_id: teamStock, item_id: item, quantity: -1, ...over };
+    return made({
+      ...line,
+      reason: 'dispense',
+      order_id: await orderFor({
+        itemId: line.item_id as string,
+        location: line.location_id === teamStock ? null : (line.location_id as string),
+        quantity: -(line.quantity as number),
+      }),
+    });
+  };
   const balanceOf = async (location: string, itemId = item) =>
     (
       await db.owner<{ quantity: number; carried: boolean }[]>`
@@ -168,6 +210,8 @@ describe('0028 stock movements, balances and alerts', () => {
     item = await insertPreset(db.owner, team, 'item');
     otherBag = await insertBag(db.owner, otherTeam);
     otherItem = await insertPreset(db.owner, otherTeam, 'item');
+    otherTeamStock = randomUUID();
+    await db.owner`insert into sineobex.stock_locations (id, team_id, kind) values (${otherTeamStock}, ${otherTeam}, 'team_stock')`;
     for (const teamId of [team, otherTeam]) {
       visits[teamId] = randomUUID();
       await db.owner`insert into sineobex.encounters (id, team_id, kind, author_user_id, started_at)
@@ -223,21 +267,29 @@ describe('0028 stock movements, balances and alerts', () => {
     it('moves between −9999 and 9999, and 0 only for a count or an item no longer carried', async () => {
       const range = { code: CHECK, constraint: 'stock_movements_quantity_check' };
       expect(await refused({ quantity: 10_000 })).toEqual(range);
-      expect(await refused({ reason: 'dispense', order_id: await orderFor(), quantity: -10_000 })).toEqual(
-        range,
-      );
+      // An order's quantity is 1 to 999 (0029), so the far end of the range is a restock's.
+      const out = { reason: 'restock_out', location_id: teamStock };
+      expect(await refused({ ...out, quantity: -10_000 })).toEqual(range);
       expect(await refused({ quantity: 9999 })).toBeNull();
-      expect(await refused({ reason: 'dispense', order_id: await orderFor(), quantity: -9999 })).toBeNull();
+      expect(await refused({ ...out, quantity: -9999 })).toBeNull();
       const zero = { code: CHECK, constraint: 'stock_movements_zero_only_counted' };
       for (const reason of ['received', 'restock_in', 'restock_out']) {
         expect(await refused({ reason, quantity: 0 }), reason).toEqual(zero);
       }
-      expect(await refused({ reason: 'dispense', order_id: await orderFor(), quantity: 0 })).toEqual(zero);
-      expect(await refused({ reason: 'void', order_id: await orderFor(), quantity: 0 })).toEqual(zero);
+      // A dispense or a void moves its order's quantity, never 0, and an absorbing row the opposite of
+      // the one it absorbs: 0029's guard refuses each before any check runs.
+      const ordered = { code: CHECK, constraint: 'stock_movements_order_quantity' };
+      const fromStock = { location_id: teamStock, quantity: 0 };
+      expect(await refused({ ...fromStock, reason: 'dispense', order_id: await orderFor() })).toEqual(
+        ordered,
+      );
+      expect(
+        await refused({ ...fromStock, reason: 'void', order_id: await orderFor({ voided: true }) }),
+      ).toEqual(ordered);
       const dispensed = await dispense();
       expect(
-        await refused({ reason: 'count_absorbed', absorbs_movement_id: dispensed, quantity: 0 }),
-      ).toEqual(zero);
+        await refused({ ...fromStock, reason: 'count_absorbed', absorbs_movement_id: dispensed }),
+      ).toEqual({ code: CHECK, constraint: 'stock_movements_absorbs_opposite' });
       // A count's line that matches the balance is a row of 0, and so is an item no longer carried
       // that the bag held none of (design 4.2; review finding DP5).
       expect(await refused({ reason: 'setup_count', quantity: 0, counted: 4 })).toBeNull();
@@ -254,7 +306,7 @@ describe('0028 stock movements, balances and alerts', () => {
       expect(await refused({ reason: 'dispense', quantity: -1 })).toEqual(TIED);
       expect(await refused({ reason: 'void', quantity: 1 })).toEqual(TIED);
       expect(await refused({ reason: 'received', order_id: await orderFor() })).toEqual(TIED);
-      const order = await orderFor();
+      const order = await orderFor({ location: bag, quantity: 2 });
       expect(await refused({ reason: 'dispense', quantity: -2, order_id: order })).toBeNull();
       // A replay writes nothing twice; the order's void is a reason of its own.
       for (const owner of [false, true]) {
@@ -263,6 +315,7 @@ describe('0028 stock movements, balances and alerts', () => {
           constraint: 'stock_movements_one_per_order',
         });
       }
+      await voidOrder(order, at(30));
       expect(await refused({ reason: 'void', quantity: 2, order_id: order })).toBeNull();
       expect(await refused({ reason: 'void', quantity: 2, order_id: order })).toEqual({
         code: UNIQUE,
@@ -272,7 +325,7 @@ describe('0028 stock movements, balances and alerts', () => {
 
     it('names the movement it absorbs exactly when it is absorbed, and absorbs a movement once', async () => {
       const TIED = { code: CHECK, constraint: 'stock_movements_absorbs_with_reason' };
-      const dispensed = await dispense({ quantity: -3 });
+      const dispensed = await dispense({ location_id: bag, quantity: -3 });
       expect(await refused({ reason: 'count_absorbed', quantity: 3 })).toEqual(TIED);
       expect(await refused({ reason: 'received', quantity: 3, absorbs_movement_id: dispensed })).toEqual(
         TIED,
@@ -281,7 +334,7 @@ describe('0028 stock movements, balances and alerts', () => {
         await refused({ reason: 'count_absorbed', quantity: 3, absorbs_movement_id: randomUUID() }),
       ).toEqual({
         code: FOREIGN_KEY,
-        constraint: 'stock_movements_team_id_absorbs_movement_id_fkey',
+        constraint: 'stock_movements_absorbs_its_line',
       });
       expect(
         await refused({ reason: 'count_absorbed', quantity: 3, absorbs_movement_id: dispensed }),
@@ -382,6 +435,183 @@ describe('0028 stock movements, balances and alerts', () => {
       expect(await refused({ reason: 'restock_in', quantity: 4 })).toBeNull();
     });
 
+    it('moves each reason its own way: a dispense and a restock out take away, a void, a restock in and a receipt add', async () => {
+      const WAY = { code: CHECK, constraint: 'stock_movements_sign_by_reason' };
+      expect(await refused({ reason: 'restock_out', quantity: 4, location_id: teamStock })).toEqual(WAY);
+      expect(await refused({ reason: 'restock_in', quantity: -4 })).toEqual(WAY);
+      expect(await refused({ reason: 'received', quantity: -4, location_id: teamStock })).toEqual(WAY);
+      // An order the guard finds is held to its own quantity first; the check holds the way alone.
+      expect(await refused({ reason: 'dispense', quantity: 1, order_id: randomUUID() })).toEqual(WAY);
+      expect(await refused({ reason: 'void', quantity: -1, order_id: randomUUID() })).toEqual(WAY);
+    });
+
+    it('absorbs only a dispense or a void of its own line, by its opposite', async () => {
+      // Review A's C2 and C3: a count's absorbing row named a receipt at another bag and item, with any
+      // quantity, and another absorbing row.
+      const dispensed = await dispense({ location_id: bag, quantity: -3 });
+      const absorbing = { reason: 'count_absorbed' };
+      const ORDERED = { code: CHECK, constraint: 'stock_movements_absorbs_order_movement' };
+      const received = await made({ quantity: 5 });
+      expect(await refused({ ...absorbing, quantity: -5, absorbs_movement_id: received })).toEqual(ORDERED);
+      const voided = await orderFor({ location: bag, quantity: 2, voided: true });
+      const gaveBack = await made({ reason: 'void', quantity: 2, order_id: voided });
+      const absorbed = await made({ ...absorbing, quantity: -2, absorbs_movement_id: gaveBack });
+      expect(await refused({ ...absorbing, quantity: 2, absorbs_movement_id: absorbed })).toEqual(ORDERED);
+      const OPPOSITE = { code: CHECK, constraint: 'stock_movements_absorbs_opposite' };
+      for (const quantity of [37, -3, 2]) {
+        expect(
+          await refused({ ...absorbing, quantity, absorbs_movement_id: dispensed }),
+          `${quantity}`,
+        ).toEqual(OPPOSITE);
+      }
+      const LINE = { code: FOREIGN_KEY, constraint: 'stock_movements_absorbs_its_line' };
+      const absorbs = { ...absorbing, quantity: 3, absorbs_movement_id: dispensed };
+      expect(await refused({ ...absorbs, location_id: await insertBag(db.owner, team) })).toEqual(LINE);
+      expect(await refused({ ...absorbs, item_id: await insertPreset(db.owner, team, 'item') })).toEqual(
+        LINE,
+      );
+      expect(await refused(absorbs)).toBeNull();
+    });
+
+    it('moves a dispense or a void of its order’s item, at its order’s bag, by its order’s quantity', async () => {
+      // Review A's C4: a dispense of −7 at a second bag and item, for an order of one of the first.
+      const order = await orderFor({ location: bag, quantity: 3 });
+      const given = { reason: 'dispense', order_id: order };
+      expect(
+        await refused({ ...given, quantity: -3, item_id: await insertPreset(db.owner, team, 'item') }),
+      ).toEqual({ code: FOREIGN_KEY, constraint: 'stock_movements_team_id_order_id_item_id_fkey' });
+      const AT = { code: CHECK, constraint: 'stock_movements_order_location' };
+      const elsewhere = await insertBag(db.owner, team);
+      expect(await refused({ ...given, quantity: -3, location_id: elsewhere })).toEqual(AT);
+      expect(await refused({ ...given, quantity: -3, location_id: teamStock })).toEqual(AT);
+      const OF = { code: CHECK, constraint: 'stock_movements_order_quantity' };
+      for (const quantity of [-7, -1, -4]) {
+        expect(await refused({ ...given, quantity }), `${quantity}`).toEqual(OF);
+      }
+      expect(await refused({ ...given, quantity: -3 })).toBeNull();
+      // An order with no bag is given from team stock, and from nowhere else (design 5.2).
+      const fromStock = await orderFor({ quantity: 2 });
+      expect(await refused({ reason: 'dispense', order_id: fromStock, quantity: -2 })).toEqual(AT);
+      expect(
+        await refused({ reason: 'dispense', order_id: fromStock, quantity: -2, location_id: teamStock }),
+      ).toBeNull();
+      // Its void gives the same back at the same bag.
+      await voidOrder(order, at(30));
+      const back = { reason: 'void', order_id: order, effective_at: at(30) };
+      expect(await refused({ ...back, quantity: 3, location_id: elsewhere })).toEqual(AT);
+      for (const quantity of [1, 4]) expect(await refused({ ...back, quantity }), `${quantity}`).toEqual(OF);
+      expect(await refused({ ...back, quantity: 3 })).toBeNull();
+    });
+
+    it('gives stock back only for an order that is voided', async () => {
+      // Review A's C4: a void for an order nobody voided.
+      const order = await orderFor({ location: bag, quantity: 3 });
+      expect(await refused({ reason: 'dispense', order_id: order, quantity: -3 })).toBeNull();
+      const VOIDED = { code: CHECK, constraint: 'stock_movements_void_of_voided_order' };
+      expect(await refused({ reason: 'void', order_id: order, quantity: 3 })).toEqual(VOIDED);
+      await voidOrder(order, at(30));
+      expect(
+        await refused({ reason: 'void', order_id: order, quantity: 3, effective_at: at(30) }),
+      ).toBeNull();
+    });
+
+    it('reads its order, its team stock and what it absorbs in its own team, as the owner too', async () => {
+      // Every read the guard makes names the movement's team (D146): as the owner, whom no policy
+      // stops, another team's order is not read, and its key refuses it.
+      const theirOrder = await orderFor({ teamId: otherTeam, location: otherBag });
+      for (const owner of [false, true]) {
+        const who = owner ? 'as the owner' : 'as the app role';
+        expect(
+          await refused({ reason: 'dispense', quantity: -1, order_id: theirOrder }, { owner }),
+          who,
+        ).toEqual({
+          code: FOREIGN_KEY,
+          constraint: 'stock_movements_team_id_order_id_item_id_fkey',
+        });
+        // Another team's stock is no place to give a team-stock order from.
+        expect(
+          await refused(
+            { reason: 'dispense', quantity: -1, order_id: await orderFor(), location_id: otherTeamStock },
+            { owner },
+          ),
+          who,
+        ).toEqual({ code: CHECK, constraint: 'stock_movements_order_location' });
+      }
+    });
+
+    it('takes the writer’s own sequences', async () => {
+      const line = async () => ({
+        location_id: await insertBag(db.owner, team),
+        item_id: await insertPreset(db.owner, team, 'item'),
+      });
+      const balanceAt = (l: { location_id: string; item_id: string }) => balanceOf(l.location_id, l.item_id);
+      {
+        // A late order absorbed after a count: the count at 09:10 already held what the dispense of
+        // 09:05 took, so the dispense is stored as sent and followed by its opposite (design 5.2).
+        const counted = await line();
+        await made({ ...counted, reason: 'setup_count', quantity: 6, counted: 6, effective_at: at(10) });
+        const late = await dispense({ ...counted, quantity: -2, effective_at: at(5) });
+        expect(
+          await refused({ ...counted, reason: 'count_absorbed', quantity: 2, absorbs_movement_id: late }),
+        ).toBeNull();
+        expect(await balanceAt(counted), 'a late order').toEqual({ quantity: 6, carried: true });
+      }
+      {
+        // A void after a recount: the order is voided first, then its movement is written, dated by
+        // the void, and absorbed, since the recount already held it.
+        const recounted = await line();
+        const order = await orderFor({
+          itemId: recounted.item_id,
+          location: recounted.location_id,
+          quantity: 2,
+        });
+        await made({ ...recounted, reason: 'restock_in', quantity: 5 });
+        await made({ ...recounted, reason: 'dispense', quantity: -2, order_id: order, effective_at: at(5) });
+        await made({
+          ...recounted,
+          reason: 'recount',
+          quantity: 1,
+          counted: 4,
+          note: 'Demo: counted again',
+          effective_at: at(10),
+        });
+        await voidOrder(order, at(8));
+        const back = await made({
+          ...recounted,
+          reason: 'void',
+          quantity: 2,
+          order_id: order,
+          effective_at: at(8),
+        });
+        expect(
+          await refused({ ...recounted, reason: 'count_absorbed', quantity: -2, absorbs_movement_id: back }),
+        ).toBeNull();
+        expect(await balanceAt(recounted), 'a void after a recount').toEqual({ quantity: 4, carried: true });
+      }
+      {
+        // An order from team stock, given and voided there.
+        const order = await orderFor({ quantity: 3 });
+        const fromStock = { order_id: order, location_id: teamStock };
+        expect(await refused({ ...fromStock, reason: 'dispense', quantity: -3 })).toBeNull();
+        await voidOrder(order, at(30));
+        expect(await refused({ ...fromStock, reason: 'void', quantity: 3, effective_at: at(30) })).toBeNull();
+      }
+      {
+        // A held order accepted later: its movement is written at the acceptance and dated by the
+        // order's own time, well before its receipt.
+        const order = await orderFor({ location: bag, quantity: 1 });
+        expect(
+          await refused({
+            reason: 'dispense',
+            quantity: -1,
+            order_id: order,
+            effective_at: at(0),
+            received_at: at(55),
+          }),
+        ).toBeNull();
+      }
+    });
+
     it('is never dated after the server received it', async () => {
       const receivedAt = at(30);
       const tied = { code: CHECK, constraint: 'stock_movements_not_after_receipt' };
@@ -408,12 +638,14 @@ describe('0028 stock movements, balances and alerts', () => {
         ...movement({ id: theirs, team_id: otherTeam, location_id: otherBag, item_id: otherItem }),
         reason: 'dispense',
         quantity: -1,
-        order_id: await orderFor(otherTeam),
+        order_id: await orderFor({ teamId: otherTeam, location: otherBag }),
       })}`;
+      // Not its opposite either: the guard that reads it names the team in its own SQL, so as the
+      // owner too it finds nothing of another team and leaves the refusal to the key.
       cases.push([
         'absorbed movement',
-        { reason: 'count_absorbed', quantity: 1, absorbs_movement_id: theirs },
-        'stock_movements_team_id_absorbs_movement_id_fkey',
+        { reason: 'count_absorbed', quantity: 2, absorbs_movement_id: theirs },
+        'stock_movements_absorbs_its_line',
       ]);
       for (const [what, over, constraint] of cases) {
         expect(await refused(over), what).toEqual({ code: FOREIGN_KEY, constraint });
@@ -472,7 +704,7 @@ describe('0028 stock movements, balances and alerts', () => {
           item_id: itemId,
           reason,
           quantity: reason === 'void' ? 2 : -2,
-          order_id: await orderFor(),
+          order_id: await orderFor({ itemId, location, quantity: 2, voided: reason === 'void' }),
         });
         expect(await balanceOf(location, itemId), reason).toEqual({
           quantity: reason === 'void' ? 2 : -2,
@@ -480,10 +712,10 @@ describe('0028 stock movements, balances and alerts', () => {
         });
       }
       {
-        // The writer absorbs a movement of the same line, which made the row already; the rule
-        // holds for a row an absorbed movement makes all the same.
+        // An absorbed movement is of its own line (its key), whose row its dispense or void made
+        // already, and it lists nothing.
         const [location, itemId] = await fresh();
-        const dispensed = await dispense({ quantity: -2 });
+        const dispensed = await dispense({ location_id: location, item_id: itemId, quantity: -2 });
         await made({
           location_id: location,
           item_id: itemId,
@@ -491,7 +723,7 @@ describe('0028 stock movements, balances and alerts', () => {
           quantity: 2,
           absorbs_movement_id: dispensed,
         });
-        expect(await balanceOf(location, itemId), 'count_absorbed').toEqual({ quantity: 2, carried: false });
+        expect(await balanceOf(location, itemId), 'count_absorbed').toEqual({ quantity: 0, carried: false });
       }
       const others: Row[] = [
         { reason: 'received', quantity: 3 },
@@ -533,7 +765,7 @@ describe('0028 stock movements, balances and alerts', () => {
           { quantity: 4, carried: true },
         ],
         [
-          { reason: 'dispense', quantity: -1, order_id: await orderFor() },
+          { reason: 'dispense', quantity: -1, order_id: await orderFor({ itemId, location }) },
           { quantity: 3, carried: true },
         ],
         [
@@ -541,7 +773,7 @@ describe('0028 stock movements, balances and alerts', () => {
           { quantity: 0, carried: false },
         ],
         [
-          { reason: 'void', quantity: 1, order_id: await orderFor() },
+          { reason: 'void', quantity: 1, order_id: await orderFor({ itemId, location, voided: true }) },
           { quantity: 1, carried: false },
         ],
         [
@@ -605,8 +837,9 @@ describe('0028 stock movements, balances and alerts', () => {
           reason,
           effective_at: at(step % 60),
         });
-        if (reason === 'dispense') Object.assign(row, { quantity: -some, order_id: await orderFor() });
-        else if (reason === 'void') Object.assign(row, { quantity: some, order_id: await orderFor() });
+        const ordered = { itemId, location, quantity: some, voided: reason === 'void' };
+        if (reason === 'dispense') Object.assign(row, { quantity: -some, order_id: await orderFor(ordered) });
+        else if (reason === 'void') Object.assign(row, { quantity: some, order_id: await orderFor(ordered) });
         else if (reason === 'count_absorbed') {
           const open = absorbable.get(k) ?? [];
           const absorbed = open.shift();
@@ -791,8 +1024,47 @@ describe('0028 stock movements, balances and alerts', () => {
       expect(await updateAlert(row.id as string, { closed_at: at(20) })).toEqual(TIED);
     });
 
+    it('is opened and closed by movements of its own line, on its opener’s outing', async () => {
+      // Review A's C5: an alert at one bag and item named a movement of another as its opener, on an
+      // outing that was not the opener's (design 5.2: an alert's outing is its opener's).
+      const location = await fresh();
+      const outing = randomUUID();
+      await db.owner`insert into sineobex.bag_outings (id, team_id, service_date, lead_user_id)
+                     values (${outing}, ${team}, '2025-01-06', ${worker})`;
+      const onOuting = await dispense({ location_id: location, quantity: -1, outing_id: outing });
+      const OUTING = { code: CHECK, constraint: 'stock_alerts_outing_of_opener' };
+      expect(await put('stock_alerts', opened({ location_id: location, outing_id: outing }))).toEqual(OUTING);
+      expect(
+        await put('stock_alerts', opened({ location_id: location, opened_by_movement_id: onOuting })),
+      ).toEqual(OUTING);
+      const LINE = { code: FOREIGN_KEY, constraint: 'stock_alerts_opener_of_its_line' };
+      const elsewhere = await insertBag(db.owner, team);
+      expect(await put('stock_alerts', opened({ location_id: elsewhere }))).toEqual(LINE);
+      expect(
+        await put(
+          'stock_alerts',
+          opened({ location_id: location, item_id: await insertPreset(db.owner, team, 'item') }),
+        ),
+      ).toEqual(LINE);
+      const row = opened({ location_id: location, opened_by_movement_id: onOuting, outing_id: outing });
+      expect(await put('stock_alerts', row)).toBeNull();
+      expect(await put('stock_alerts', opened({ location_id: location, kind: 'below_minimum' }))).toBeNull();
+      const restocked = await made({ location_id: elsewhere, quantity: 2, reason: 'restock_in' });
+      expect(
+        await updateAlert(row.id as string, { closed_at: at(20), closed_by_movement_id: restocked }),
+      ).toEqual({ code: FOREIGN_KEY, constraint: 'stock_alerts_closer_of_its_line' });
+      expect(
+        await updateAlert(row.id as string, { closed_at: at(20), closed_by_movement_id: closer }),
+      ).toBeNull();
+    });
+
     it('names a location, an item, movements and an outing of its own team', async () => {
       const location = await fresh();
+      const otherOuting = randomUUID();
+      await db.owner`insert into sineobex.bag_outings (id, team_id, service_date, lead_user_id)
+                     values (${otherOuting}, ${otherTeam}, '2025-01-06', ${worker})`;
+      // On an outing of its own team: the guard that reads an opener's outing names the team in its
+      // own SQL, so as the owner too it finds nothing of another team and leaves the refusal to the key.
       const theirs = await as(otherTeam, async (tx) => {
         const id = randomUUID();
         await tx`insert into sineobex.stock_movements ${tx({
@@ -802,25 +1074,18 @@ describe('0028 stock movements, balances and alerts', () => {
           item_id: otherItem,
           quantity: 2,
           reason: 'received',
+          outing_id: otherOuting,
           effective_at: at(0),
           recorded_by: worker,
           clock_verified: true,
         })}`;
         return id;
       });
-      const otherOuting = randomUUID();
-      await db.owner`insert into sineobex.bag_outings (id, team_id, service_date, lead_user_id)
-                     values (${otherOuting}, ${otherTeam}, '2025-01-06', ${worker})`;
       const cases: [string, Row, string][] = [
         ['location', { location_id: otherBag }, 'stock_alerts_team_id_location_id_fkey'],
         ['item', { item_id: otherItem }, 'stock_alerts_team_id_item_id_fkey'],
-        ['opener', { opened_by_movement_id: theirs }, 'stock_alerts_team_id_opened_by_movement_id_fkey'],
-        [
-          'closer',
-          { closed_at: at(20), closed_by_movement_id: theirs },
-          'stock_alerts_team_id_closed_by_movement_id_fkey',
-        ],
-        ['outing', { outing_id: otherOuting }, 'stock_alerts_team_id_outing_id_fkey'],
+        ['opener', { opened_by_movement_id: theirs }, 'stock_alerts_opener_of_its_line'],
+        ['closer', { closed_at: at(20), closed_by_movement_id: theirs }, 'stock_alerts_closer_of_its_line'],
       ];
       for (const [what, over, constraint] of cases) {
         expect(
@@ -831,6 +1096,11 @@ describe('0028 stock movements, balances and alerts', () => {
           constraint,
         });
       }
+      // An outing of another team is never its opener's, whose outing is of its own team: the guard
+      // refuses it before the key would.
+      expect(
+        await put('stock_alerts', opened({ location_id: location, outing_id: otherOuting }), { owner: true }),
+      ).toEqual({ code: CHECK, constraint: 'stock_alerts_outing_of_opener' });
     });
 
     describe('the close (the guard)', () => {
@@ -1024,11 +1294,16 @@ describe('0028 stock movements, balances and alerts', () => {
         definition: 'btree (team_id, order_id, reason)',
       },
       { table: 'stock_movements', name: 'stock_movements_pkey', definition: 'btree (id)' },
+      {
+        table: 'stock_movements',
+        name: 'stock_movements_team_id_id_location_id_item_id_key',
+        definition: 'btree (team_id, id, location_id, item_id)',
+      },
       { table: 'stock_movements', name: 'stock_movements_team_id_key', definition: 'btree (team_id, id)' },
     ]);
   });
 
-  it('has its triggers: the ledger written once, its balances, and the close’s guard', async () => {
+  it('has its triggers: the ledger written once and tied to its orders, its balances, and the alerts’ guards', async () => {
     const triggers = await db.owner<{ table: string; name: string; fn: string }[]>`
       select c.relname as table, t.tgname as name, p.proname as fn
       from pg_trigger t join pg_proc p on p.oid = t.tgfoid join pg_class c on c.oid = t.tgrelid
@@ -1038,9 +1313,11 @@ describe('0028 stock movements, balances and alerts', () => {
       order by c.relname collate "C", t.tgname collate "C"`;
     expect(triggers).toEqual([
       { table: 'stock_alerts', name: 'stock_alerts_one_close', fn: 'guard_alert_close' },
+      { table: 'stock_alerts', name: 'stock_alerts_opener_outing', fn: 'guard_alert_open' },
       { table: 'stock_balances', name: 'stock_balances_by_movements', fn: 'guard_stock_balance' },
       { table: 'stock_movements', name: 'stock_movements_append_only', fn: 'forbid_mutation' },
       { table: 'stock_movements', name: 'stock_movements_balance', fn: 'apply_stock_movement' },
+      { table: 'stock_movements', name: 'stock_movements_tied', fn: 'guard_stock_movement' },
     ]);
   });
 });
