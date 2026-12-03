@@ -221,6 +221,26 @@
         "expected": ["00000000-0000-4000-8000-0000000000d1"]
       },
       {
+        "name": "a symbol glued to a word is a space as written, so the word still stops",
+        "input": {"itemName": "Amoxicillin℞ 500 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "amoxicillin", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "the same drug at another dose written as a fraction: the fractions are spaces as written, a match",
+        "input": {"itemName": "Aspirin ½", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "Aspirin ¼", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a number the normalization reads as letters is a space as written: Factor Ⅷ is stopped by a Factor Ⅸ allergy, a limit the check keeps (BM-91)",
+        "input": {"itemName": "Factor Ⅷ concentrate", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "Factor Ⅸ", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "words that differ only in their vowel signs are one word, the marks dropped: a limit the check keeps (BM-91)",
+        "input": {"itemName": "पेनिसिलिन", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "पनसलन", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
         "name": "no allergies, no match",
         "input": {"itemName": "Penicillin", "allergenTerms": ["penicillin"], "allergies": []},
         "expected": []
