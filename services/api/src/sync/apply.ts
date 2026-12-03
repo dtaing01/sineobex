@@ -7,7 +7,15 @@ import { medicalHidden } from '../encounters/read.ts';
 import { fieldForSender, NOTHING_SHOWN } from './entities/note.ts';
 import { missingParent, missingProblem, rulesFor } from './entities/index.ts';
 import { flagChangeTimes } from './entities/patient-flag-change.ts';
-import { flagChangeShown, flagHead, readsRecord } from './read-rules.ts';
+import {
+  alertShown,
+  flagChangeShown,
+  flagHead,
+  orderShown,
+  readsRecord,
+  senderReader,
+  storedAlert,
+} from './read-rules.ts';
 import { AuditAppend, type ParentRef } from './entities/values.ts';
 import {
   DefinitionError,
@@ -213,6 +221,8 @@ const summaryWithheld = (sender: Pick<ApplyActor, 'permissions'>, record: Stored
  * that holds nothing. A flag change's mark goes as flagChangeShown shows it: an entered-in-error
  * change's reason only to its author and Program Admins, as they are when the answer is made, so a
  * retry of a mark kept in history tells nobody else why (phase 5 design 6.2; review finding MJ-1).
+ * An order goes as orderShown shows it, a void's reason too, by the sender's keys and credential now,
+ * and an alert as alertShown does (phase 6 design 6.1, 6.2): one hidden from them holds nothing.
  */
 async function fieldForAnswer(
   tx: Tx,
@@ -227,6 +237,14 @@ async function fieldForAnswer(
     const flag = await flagHead(tx, record.teamId, record.attributes.flagId as string);
     const shown = flagChangeShown(sender.permissions, sender.authorId, record, flag);
     return shown ? fieldState(shown, field) : NOTHING_SHOWN;
+  }
+  if (record.entity === 'encounter_order') {
+    const shown = await orderShown(tx, await senderReader(tx, sender), record);
+    return shown ? fieldState(shown, field) : NOTHING_SHOWN;
+  }
+  if (record.entity === 'patient_alert') {
+    const reader = { userId: sender.authorId, permissions: sender.permissions };
+    return alertShown(reader, storedAlert(record)) ? fieldState(record, field) : NOTHING_SHOWN;
   }
   return fieldState(record, field);
 }
