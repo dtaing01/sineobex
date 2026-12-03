@@ -36,8 +36,17 @@ const newResultHours = 7 * 24;
 /// A patient alert as the strip reads it: [active] is false once it is ended.
 typedef BannerAlert = ({String id, PatientAlertKind kind, bool active, DateTime recordedAt});
 
+/// [time] floored to its millisecond. The server reads an instant with `Date.parse`, which keeps three
+/// digits of a second, so both sides compare to the millisecond and an instant the database kept to
+/// the microsecond gets one answer: two alerts recorded within one millisecond tie.
+DateTime _toMillisecond(DateTime time) {
+  final us = time.microsecondsSinceEpoch;
+  // `%` never goes below 0, so an instant before 1970 is floored too, as Date.parse reads it.
+  return DateTime.fromMicrosecondsSinceEpoch(us - us % 1000, isUtc: true);
+}
+
 int _recordedLastFirst(BannerAlert a, BannerAlert b) {
-  final byTime = b.recordedAt.compareTo(a.recordedAt);
+  final byTime = _toMillisecond(b.recordedAt).compareTo(_toMillisecond(a.recordedAt));
   return byTime != 0 ? byTime : a.id.compareTo(b.id);
 }
 
@@ -56,8 +65,8 @@ List<ChartBanner> chartBanners({
     for (final alert in active)
       if (alert.kind == kind) (key: key, alertId: alert.id),
   ];
-  final since = now.subtract(const Duration(hours: newResultHours));
-  final newResult = labOrders.any((order) => !order.voided && order.orderedAt.isAfter(since));
+  final since = _toMillisecond(now).subtract(const Duration(hours: newResultHours));
+  final newResult = labOrders.any((order) => !order.voided && _toMillisecond(order.orderedAt).isAfter(since));
   return [
     ...of(PatientAlertKind.safety, BannerKey.safety),
     ...of(PatientAlertKind.clinical, BannerKey.clinical),

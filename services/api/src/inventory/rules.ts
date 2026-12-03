@@ -15,6 +15,8 @@ export const OUTING_WINDOW_HOURS = 36;
 /** An instant as a phone sends it or the database reads it: ISO 8601 text, or a Date. */
 export type Instant = string | Date;
 
+// An instant to the millisecond: Date.parse keeps three digits of a second, and the phone floors to
+// the same, so an instant the database kept to the microsecond gets one answer on both sides.
 const msOf = (t: Instant): number => {
   const ms = typeof t === 'string' ? Date.parse(t) : t.getTime();
   // A time read wrong would hold an outing open, or close it, for good: refused, never guessed at.
@@ -24,8 +26,12 @@ const msOf = (t: Instant): number => {
 
 /** A service date's UTC midnight: teams have no time zone yet (TM-37). */
 const midnightOf = (serviceDate: string): number => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(serviceDate)) throw new RangeError('not a service date');
-  return msOf(`${serviceDate}T00:00:00Z`);
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(serviceDate) ? Date.parse(`${serviceDate}T00:00:00Z`) : Number.NaN;
+  // A date read wrong would hold an outing open, or close it, for good: refused, never guessed at.
+  // Date.parse takes some days that are no day as others (30 February as 2 March), so it must read back.
+  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== serviceDate)
+    throw new RangeError('not a service date');
+  return ms;
 };
 
 export interface AlertEffect {
@@ -84,9 +90,11 @@ export interface OutingWindow {
  * the movement is on.
  */
 export function outingOver(i: OutingWindow & { at: Instant }): boolean {
+  // Read first, so a date that is no day is refused even for an outing that has ended.
+  const closes = midnightOf(i.serviceDate) + OUTING_WINDOW_HOURS * 3_600_000;
   const at = msOf(i.at);
   if (i.endedAt !== null && msOf(i.endedAt) <= at) return true;
-  return at >= midnightOf(i.serviceDate) + OUTING_WINDOW_HOURS * 3_600_000;
+  return at >= closes;
 }
 
 /**
