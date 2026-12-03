@@ -1459,5 +1459,92 @@
       "newBagMinimums": [],
       "problemCheckDays": 90
     }
+  },
+  {
+    "originKey": "item.pregnancy_test",
+    "platformVersion": 2,
+    "kind": "item",
+    "body": {
+      "name": "Pregnancy test",
+      "categoryId": "order_category.labs",
+      "unit": "test",
+      "medical": true,
+      "captureLot": false,
+      "result": {
+        "type": "choice",
+        "options": ["Positive", "Negative"]
+      },
+      "sensitivity": "sensitive"
+    }
+  },
+  {
+    "originKey": "item.sexual_health_kit",
+    "platformVersion": 2,
+    "kind": "item",
+    "body": {
+      "name": "Sexual health kit",
+      "categoryId": "order_category.supplies",
+      "unit": "kit",
+      "medical": true,
+      "captureLot": false,
+      "result": null,
+      "sensitivity": "sensitive"
+    }
+  },
+  {
+    "originKey": "item.safe_smoking_kit",
+    "platformVersion": 2,
+    "kind": "item",
+    "body": {
+      "name": "Safe smoking kit",
+      "categoryId": "order_category.supplies",
+      "unit": "kit",
+      "medical": false,
+      "captureLot": false,
+      "result": null,
+      "sensitivity": "sensitive"
+    }
+  },
+  {
+    "originKey": "item.safer_crack_use_kit",
+    "platformVersion": 2,
+    "kind": "item",
+    "body": {
+      "name": "Safer crack use kit",
+      "categoryId": "order_category.supplies",
+      "unit": "kit",
+      "medical": false,
+      "captureLot": false,
+      "result": null,
+      "sensitivity": "sensitive"
+    }
+  },
+  {
+    "originKey": "item.injection_kit",
+    "platformVersion": 2,
+    "kind": "item",
+    "body": {
+      "name": "Injection kit",
+      "categoryId": "order_category.supplies",
+      "unit": "kit",
+      "medical": false,
+      "captureLot": false,
+      "result": null,
+      "sensitivity": "sensitive"
+    }
+  },
+  {
+    "originKey": "item.naloxone_kit",
+    "platformVersion": 2,
+    "kind": "item",
+    "body": {
+      "name": "Naloxone kit",
+      "categoryId": "order_category.otc",
+      "unit": "kit",
+      "medical": true,
+      "captureLot": false,
+      "result": null,
+      "sensitivity": "sensitive"
+    }
   }
 ]

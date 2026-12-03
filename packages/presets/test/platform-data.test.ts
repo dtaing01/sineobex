@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   BODY_SCHEMAS,
   changedFixedFields,
+  planTeamPresets,
   PRESET_KINDS,
   suggestSupplies,
   validatePreset,
 } from '../src/index.ts';
-import type { FieldSupplyMapBody, PresetBody, PresetKind, PresetRef } from '../src/index.ts';
+import type { FieldSupplyMapBody, HeldPreset, PresetBody, PresetKind, PresetRef } from '../src/index.ts';
 
 // The platform's presets (phase 5 design 4.6, 5.2; D140), packages/presets/data/platform.json,
 // which every team is given and which P0-data-catalog and P0-data-maps write from the PRD's own
@@ -45,6 +46,13 @@ import type { FieldSupplyMapBody, PresetBody, PresetKind, PresetRef } from '../s
 // Cold/flu, one each in plain words.
 // PLAN-OPEN (BM-80): which fields drive the default mappings? Fields that record something given:
 // a vaccine given, a dressing applied and its type, food, hygiene, socks and handwarmers given.
+// PLAN-OPEN (CO-19): which platform items are sensitive? The six of phase 6 design 4.3, whose
+// orders tell what a visit was for: the Pregnancy test, the Sexual health kit, the three safer-use
+// kits and the Naloxone kit, each at its next version; not the Menstrual care kit, which PRD main
+// 447 lists among the Non-Medical bundles.
+// PLAN-OPEN (BM-103): which allergy words does each platform item carry? None: an item's name
+// already matches, and which drug classes a word stands for is a clinical choice the platform does
+// not invent (D140).
 
 type Entry = { originKey: string; platformVersion: number; kind: PresetKind; body: Record<string, unknown> };
 
@@ -576,6 +584,75 @@ describe('the platform data', () => {
           'visit.parts': ['social_needs'],
         }),
       ).toEqual(['Food kit x1', 'Socks x1']);
+    });
+  });
+
+  describe('as phase 6 design 4.3 marks it', () => {
+    const SENSITIVE = [
+      'Injection kit',
+      'Naloxone kit',
+      'Pregnancy test',
+      'Safe smoking kit',
+      'Safer crack use kit',
+      'Sexual health kit',
+    ];
+    const marked = () => ofKind('item').filter((e) => (e.body.sensitivity ?? 'none') !== 'none');
+
+    it('marks the six items sensitive, each at its next version, and changes nothing else of theirs', () => {
+      expect(
+        marked()
+          .map((e) => String(e.body.name))
+          .sort(),
+      ).toEqual(SENSITIVE);
+      for (const e of marked()) {
+        expect(e.platformVersion, e.originKey).toBe(2);
+        const released = entries.find((p) => p.originKey === e.originKey && p.platformVersion === 1);
+        expect(e.body, e.originKey).toEqual({ ...released?.body, sensitivity: 'sensitive' });
+      }
+    });
+
+    it('gives the marks in place to a team’s untouched copies, and offers them to its edited ones (D133)', () => {
+      // A team that installed the platform before this phase: a copy of each entry's first version.
+      const heldBefore = (edited: (originKey: string) => boolean): HeldPreset[] =>
+        entries
+          .filter((e) => e.platformVersion === 1)
+          .map((e) => ({
+            id: idOf.get(e.originKey)!,
+            kind: e.kind,
+            name: String(e.body.name),
+            state: 'active',
+            originKey: e.originKey,
+            originVersion: 1,
+            platformLatest: 1,
+            customized: edited(e.originKey),
+            currentVersion: 1,
+            body: BODY_SCHEMAS[e.kind].parse(withIds(e.body)) as PresetBody,
+          }));
+      const plan = (edited: (originKey: string) => boolean) =>
+        planTeamPresets({
+          held: heldBefore(edited),
+          platform: entries,
+          definitions,
+          newId: () => '00000000-0000-4000-8000-00000000ffff',
+          fold: (name) => name.toLowerCase(),
+        });
+      const keys = marked().map((e) => e.originKey);
+
+      // Raising a mark changes no field fixed at creation (RISING_FIELDS), so an untouched copy takes
+      // it in place, and the team holds what a team installing now is given.
+      const untouched = plan(() => false);
+      expect(untouched.map((s) => [s.originKey, s.effect])).toEqual(keys.map((k) => [k, 'update']));
+      for (const step of untouched)
+        expect(step.effect === 'update' && step.body, step.originKey).toMatchObject({
+          sensitivity: 'sensitive',
+        });
+      // An edited copy is offered it, as any update to what the team made its own (PRD main 387).
+      expect(plan(() => true).map((s) => [s.originKey, s.effect])).toEqual(keys.map((k) => [k, 'offer']));
+    });
+
+    it('gives no item allergy words: each matches by its name alone (5.4)', () => {
+      for (const e of entries.filter((x) => x.kind === 'item'))
+        expect(Object.keys(e.body), `${e.originKey} v${e.platformVersion}`).not.toContain('allergenTerms');
     });
   });
 });
