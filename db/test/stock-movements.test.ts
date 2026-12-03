@@ -93,13 +93,22 @@ describe('0028 stock movements, balances and alerts', () => {
   let item: string;
   let otherBag: string;
   let otherItem: string;
+  const visits: Record<string, string> = {};
 
   const as = <T>(teamId: string, run: (tx: TransactionSql) => Promise<T>) =>
     asApp(db.appUrl, { teamId, userId: worker }, run);
   const inTeam = <T>(run: (tx: TransactionSql) => Promise<T>) => as(team, run);
 
-  /** The order a dispense or a void names. */
-  const orderFor = async (): Promise<string> => randomUUID();
+  /** The order a dispense or a void names: one of the team's own, given on a visit of the team (0029). */
+  const orderFor = async (teamId = team): Promise<string> => {
+    const id = randomUUID();
+    await db.owner`
+      insert into sineobex.encounter_orders
+        (id, team_id, encounter_id, item_id, item_version, quantity, source, ordered_at, author_user_id, clock_verified)
+      values (${id}, ${teamId}, ${visits[teamId]!}, ${teamId === team ? item : otherItem}, 1, 1, 'manual', ${at(0)},
+              ${worker}, true)`;
+    return id;
+  };
 
   /** A whole movement, as the server writes a restock's: received at team stock... at the bag. */
   const movement = (over: Row = {}): Row => ({
@@ -159,6 +168,11 @@ describe('0028 stock movements, balances and alerts', () => {
     item = await insertPreset(db.owner, team, 'item');
     otherBag = await insertBag(db.owner, otherTeam);
     otherItem = await insertPreset(db.owner, otherTeam, 'item');
+    for (const teamId of [team, otherTeam]) {
+      visits[teamId] = randomUUID();
+      await db.owner`insert into sineobex.encounters (id, team_id, kind, author_user_id, started_at)
+                     values (${visits[teamId]}, ${teamId}, 'medical', ${worker}, ${at(0)})`;
+    }
   });
   afterAll(() => db.drop());
 
@@ -353,7 +367,7 @@ describe('0028 stock movements, balances and alerts', () => {
         ...movement({ id: theirs, team_id: otherTeam, location_id: otherBag, item_id: otherItem }),
         reason: 'dispense',
         quantity: -1,
-        order_id: await orderFor(),
+        order_id: await orderFor(otherTeam),
       })}`;
       cases.push([
         'absorbed movement',

@@ -178,6 +178,44 @@ function probesOf(c: Chart): [Probe, string][] {
   ];
 }
 
+/**
+ * This phase's orders on [c]'s chart (0029): an order on the visit and an order create held on the
+ * held visit, with the probes naming their patients. An order's patient is its visit's; a void's
+ * value is a reason, read through the order or its held create.
+ */
+async function orderProbesOf(o: Sql, c: Chart): Promise<{ order: string; probes: [Probe, string][] }> {
+  const item = randomUUID();
+  await o.begin(async (tx) => {
+    const revision = await takeRevision(tx, c.team);
+    await tx`insert into sineobex.team_presets (id, team_id, kind, name, state, current_version, revision)
+             values (${item}, ${c.team}, 'item', 'Demo: gauze', 'active', 1, ${revision})`;
+  });
+  const order = randomUUID();
+  const orderedAt = new Date(Date.UTC(2025, 0, 6, 9));
+  await o`insert into sineobex.encounter_orders (id, team_id, encounter_id, item_id, item_version, quantity, source,
+            ordered_at, author_user_id, clock_verified, created_device_id, change_id)
+          values (${order}, ${c.team}, ${c.visit}, ${item}, 1, 1, 'manual', ${orderedAt}, ${c.by.user}, true,
+            ${c.by.device}, ${randomUUID()})`;
+  const heldOrder = randomUUID();
+  await hold(o, c.by, 'encounter_order', heldOrder, {
+    encounterId: c.heldVisit,
+    itemId: item,
+    itemVersion: 1,
+    quantity: 1,
+    source: 'manual',
+  });
+  const voided = { reason: 'Demo: wrong bag' };
+  return {
+    order,
+    probes: [
+      [['encounter_order', order, voided], c.patient],
+      [['encounter_order', randomUUID(), { encounterId: c.visit }], c.patient],
+      [['encounter_order', randomUUID(), { encounterId: c.heldVisit }], c.other],
+      [['encounter_order', heldOrder, voided], c.other],
+    ],
+  };
+}
+
 describe('0026 the patient of a held change names the team', () => {
   let db: ScratchDatabase;
   let dir: string;
@@ -188,9 +226,12 @@ describe('0026 the patient of a held change names the team', () => {
   /**
    * Three of ours that cross into their chart, one for each read whose team the reads after it would
    * otherwise hide: their problem note's ID with our problem in the value; a note of theirs under
-   * whose ID we hold a note create of ours; and a note create they hold, naming our visit.
+   * whose ID we hold a note create of ours; and a note create they hold, naming our visit. A later
+   * entity's reads add theirs in the last case.
    */
   let crossed: Probe[];
+  /** The patient each crossed probe names in our team. */
+  let crossedNamed: (string | null)[];
   let before: (string | null)[][];
 
   const ask = async (tx: Sql | TransactionSql, asked: Probe[]) => {
@@ -222,12 +263,7 @@ describe('0026 the patient of a held change names the team', () => {
       answer(ours.team, crossed),
     ]);
   /** The answers under the policies, before 0026 and after. */
-  const expected = () => [
-    named(ourProbes),
-    none(theirProbes),
-    named(theirProbes),
-    [ours.patient, ours.patient, null],
-  ];
+  const expected = () => [named(ourProbes), none(theirProbes), named(theirProbes), crossedNamed];
   /** On a connection no policy binds: none of theirs from ours, and each team's own named as it was. */
   const expectOnlyTheTeams = async () => {
     const [ourAnswers, theirsFromOurs, theirsInTheirs, crossedAnswers] = await everything(unbound);
@@ -235,7 +271,7 @@ describe('0026 the patient of a held change names the team', () => {
     expect(probes(theirProbes).map((p, i) => [p[0], theirsFromOurs![i]])).toEqual(
       probes(theirProbes).map((p) => [p[0], null]),
     );
-    expect(crossedAnswers).toEqual([ours.patient, ours.patient, null]);
+    expect(crossedAnswers).toEqual(crossedNamed);
     // The team, not the connection, leaves them out: each team's own are named as they were.
     expect(ourAnswers).toEqual(named(ourProbes));
     expect(theirsInTheirs).toEqual(named(theirProbes));
@@ -266,6 +302,7 @@ describe('0026 the patient of a held change names the team', () => {
       ['note_signoff', randomUUID(), { noteId: theirSecondNote }],
       ['note_signoff', randomUUID(), { noteId: theirNoteOfOurVisit }],
     ];
+    crossedNamed = [ours.patient, ours.patient, null];
     before = await everything(asApi);
     // 0026 alone: what a later migration changes is that one's to test.
     await copyFile(
@@ -303,6 +340,19 @@ describe('0026 the patient of a held change names the team', () => {
   // Last, as it migrates the database on; a later entity's probes go here, its tables being newer.
   it('keeps both in the newest body, whichever migration replaced it last', async () => {
     await migrate(db.owner);
+    // Orders (0029): each chart's, and two crossed ones, one for each read the order's branch adds:
+    // their order's ID with our visit in the value, and an order create they hold naming our visit.
+    const ourOrders = await orderProbesOf(db.owner, ours);
+    const theirOrders = await orderProbesOf(db.owner, theirs);
+    ourProbes.push(...ourOrders.probes);
+    theirProbes.push(...theirOrders.probes);
+    const theirOrderOfOurVisit = randomUUID();
+    await hold(db.owner, theirs.by, 'encounter_order', theirOrderOfOurVisit, { encounterId: ours.visit });
+    crossed.push(
+      ['encounter_order', theirOrders.order, { encounterId: ours.visit }],
+      ['encounter_order', theirOrderOfOurVisit, { reason: 'Demo: wrong bag' }],
+    );
+    crossedNamed.push(ours.patient, null);
     expect(await everything(asApi)).toEqual(expected());
     await expectOnlyTheTeams();
   });
