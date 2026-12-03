@@ -264,6 +264,60 @@ void main() {
       },
     );
 
+    // Where Tab goes past a page with nothing to focus, or on from one, can't be seen before the
+    // lists are built (verification of w2fix-r2, F2): the list below, scrolled down, holds its first
+    // row unbuilt.
+    testWidgets(
+      'a page with nothing to focus above a long list scrolled down: Tab past it, or on from it, comes to the '
+      'list’s first row, on screen',
+      (tester) async {
+        await routerPage(
+          tester,
+          Scaffold(
+            body: Column(
+              children: [
+                OutlinedButton(onPressed: () {}, child: const Text('Demo: above')),
+                SizedBox(
+                  height: 48,
+                  child: Navigator(
+                    onGenerateRoute: (_) =>
+                        MaterialPageRoute<void>(builder: (_) => const Text('Demo: nothing to press')),
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (var i = 0; i < 30; i++)
+                        Padding(
+                          padding: const EdgeInsets.all(FieldSpace.s2),
+                          child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        final inner = FocusManager.instance.primaryFocus;
+        expect(inner, isA<FocusScopeNode>(), reason: 'the inner page’s scope has the focus as it opens');
+        final list = tester.state<ScrollableState>(find.byType(Scrollable)).position;
+        for (final from in ['the button above', 'the inner page']) {
+          list.jumpTo(list.maxScrollExtent / 2);
+          if (from == 'the button above') {
+            Focus.of(tester.element(find.text('Demo: above'))).requestFocus();
+          } else {
+            inner!.requestFocus();
+          }
+          await tester.pumpAndSettle();
+          expect(find.text('Demo: row 0', skipOffstage: false), findsNothing, reason: 'the first row isn’t built');
+          await tab(tester);
+          expect(focused(), contains('Demo: row 0'), reason: 'Tab from $from');
+          expectRinged(tester, 'the first row, from $from');
+        }
+      },
+    );
+
     testWidgets('a dialog with nothing to focus: Tab and Shift+Tab keep the focus in it, untaken', (tester) async {
       await routerPage(
         tester,

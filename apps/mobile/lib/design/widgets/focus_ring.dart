@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -162,7 +163,8 @@ class _Traversal extends OrderedTraversalPolicy {
   final FocusNode? Function() _ring;
 
   /// Whether a move is under way (Flutter's own step on to the scope round a page runs this policy
-  /// again, and that step must not wait), and whether one waits for a list to build ([_buildLists]).
+  /// again, and that step must not wait), whether one waits for its lists to build ([_buildLists]),
+  /// and the presses that came while it waited.
   final _moves = _Moves();
 
   @override
@@ -173,14 +175,37 @@ class _Traversal extends OrderedTraversalPolicy {
 
   bool _move(FocusNode current, {required bool forward}) {
     if (_moves.inside) return _step(current, forward: forward);
-    // A key pressed again before the frame the last one waits for: that move goes first.
-    if (_moves.waiting || _buildLists(current, forward: forward)) return true;
+    // A key pressed again before the frame the last one waits for: taken after that move, in turn
+    // ([_takeWaiting]).
+    if (_moves.waiting) {
+      _moves.pressed.add(forward);
+      return true;
+    }
+    if (_buildLists(current, forward: forward)) return true;
     _moves.inside = true;
     try {
       return _step(current, forward: forward);
     } finally {
       _moves.inside = false;
     }
+  }
+
+  /// The presses that came while a move waited for its frame, one after another in the order they
+  /// came, each from where the one before it sent the focus: the focus goes there in a microtask, so
+  /// each goes in one of its own, after it. One that waits for a build of its own holds the rest until
+  /// its frame.
+  void _takeWaiting() {
+    if (_moves.pressed.isEmpty) return;
+    scheduleMicrotask(() {
+      if (_moves.waiting || _moves.pressed.isEmpty) return;
+      final forward = _moves.pressed.removeAt(0);
+      try {
+        final at = FocusManager.instance.primaryFocus;
+        if (at != null) _move(at, forward: forward);
+      } finally {
+        _takeWaiting();
+      }
+    });
   }
 
   bool _step(FocusNode current, {required bool forward}) {
@@ -295,30 +320,45 @@ class _Traversal extends OrderedTraversalPolicy {
 
   /// A list builds its children as they come near the screen and lets them go as they leave it, so
   /// the stops of a long one (a form at 200% text, the Patients tab's results) are only partly there.
-  /// Before a move that goes into or out of a list, every list in the scope Tab goes round that has
-  /// children it hasn't built is given room to build them all, for one frame, and the move waits
-  /// for that frame: Tab then meets each of a list's stops in its turn wherever the list stands,
-  /// and the wrap reaches a page's own first (last) stop. A move from one stop of a list to the next
-  /// of the same list doesn't wait: what a list has built is always one run of its children.
-  /// Returns whether the move waits.
+  /// Before a move into or out of a list, or one whose end can't be seen, every list in the scope Tab
+  /// goes round that has children it hasn't built is given room to build them all, for one frame, and
+  /// the move waits for that frame: Tab then meets each of a list's stops in its turn wherever the
+  /// list stands, and the wrap reaches a page's own first (last) stop. Into or out of a list: the stop
+  /// it leaves, or the one Flutter's own step goes to as the lists stand, is in a list the other is
+  /// not in. Can't be seen: that step finds no stop (the scope's end, the wrap) or a page with nothing
+  /// to focus, which it goes on past. Any other move goes at once, in its key's own event: one from a
+  /// stop of a list to the next of the same list (what a list has built is always one run of its
+  /// children), and one between two stops in no list (the bottom bar's), unless a list with none of
+  /// its stops built could hold some between them. Returns whether the move waits.
   bool _buildLists(FocusNode current, {required bool forward}) {
-    final list = _listOf(current);
-    if (list != null && list == _listOf(_peek(current, forward: forward))) return false;
-    final root = _reach(current)?.context?.findRenderObject();
-    if (root == null) return false;
-    final widened = <(RenderViewportBase, ScrollCacheExtent)>[];
+    final next = _peek(current, forward: forward);
+    final seen = next != null && next is! FocusScopeNode;
+    final list = _listOf(current), into = _listOf(next);
+    if (seen && list != null && list == into) return false;
+    final reach = _reach(current);
+    final root = reach?.context?.findRenderObject();
+    if (reach == null || root == null) return false;
+    final unbuilt = <RenderSliverMultiBoxAdaptor>[];
     void visit(RenderObject child) {
-      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child)) {
-        final viewport = RenderAbstractViewport.maybeOf(child);
-        if (viewport is RenderViewportBase && !widened.any((w) => w.$1 == viewport)) {
-          widened.add((viewport, viewport.scrollCacheExtent));
-          viewport.scrollCacheExtent = _whole;
-        }
-      }
+      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child)) unbuilt.add(child);
       child.visitChildren(visit);
     }
 
     visit(root);
+    if (seen && list == null && into == null) {
+      // A list with a stop built is one unit in the order (its scroll view's group, [_ScrollStops]):
+      // a step between two stops in no list that lay across it would have met that stop.
+      final holding = {for (final node in reach.traversalDescendants) _listOf(node)};
+      if (unbuilt.every(holding.contains)) return false;
+    }
+    final widened = <(RenderViewportBase, ScrollCacheExtent)>[];
+    for (final child in unbuilt) {
+      final viewport = RenderAbstractViewport.maybeOf(child);
+      if (viewport is RenderViewportBase && !widened.any((w) => w.$1 == viewport)) {
+        widened.add((viewport, viewport.scrollCacheExtent));
+        viewport.scrollCacheExtent = _whole;
+      }
+    }
     if (widened.isEmpty) return false;
     final from = FocusManager.instance.primaryFocus;
     _moves.waiting = true;
@@ -336,6 +376,7 @@ class _Traversal extends OrderedTraversalPolicy {
       for (final (viewport, was) in widened) {
         if (viewport.attached && viewport.scrollCacheExtent == _whole) viewport.scrollCacheExtent = was;
       }
+      _takeWaiting();
     }, debugLabel: 'FocusRing.buildLists');
     SchedulerBinding.instance.ensureVisualUpdate();
     return true;
@@ -367,7 +408,7 @@ class _Traversal extends OrderedTraversalPolicy {
   }
 
   /// Where Flutter's own step from [current] goes within its scope, without going there: null at
-  /// the scope's end.
+  /// the scope's end, and a page with nothing to focus where it goes to one (or from one).
   FocusNode? _peek(FocusNode current, {required bool forward}) {
     final scope = current.nearestScope;
     if (scope == null) return null;
@@ -400,6 +441,9 @@ class _Traversal extends OrderedTraversalPolicy {
 class _Moves {
   bool inside = false;
   bool waiting = false;
+
+  /// The presses that came while a move waited, in order: true for Tab, false for Shift+Tab.
+  final pressed = <bool>[];
 }
 
 /// The app's scroll behaviour, [inner], with each scroll view's controls one unit in Tab's order: a
