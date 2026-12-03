@@ -677,8 +677,15 @@ describe('phase 6 sync: who reads an order or an alert', () => {
         ].sort(),
       );
       expect(JSON.stringify(notices.body)).not.toContain('Demo: ask before any exam');
-      // A rejected void tells nobody: the order it was for stands, on the chart.
+      // A held void rejected tells its sender the same, naming the order's patient: the order stands,
+      // on the chart, and their phone let go of the void when it was held.
       expect((await decide(t.adminToken, (await itemOf(held.plain!)).id, 'accept')).status).toBe(200);
+      const theirs = await voiding(ty, held.plain!.recordId, OTHER_VOID);
+      expect((await ty.send(theirs)).map((r) => [r.reason, r.quarantined])).toEqual([['permission', true]]);
+      expect((await decide(t.adminToken, (await itemOf(theirs)).id, 'reject')).status).toBe(200);
+      expect(await noticesAbout(held.plain!.recordId)).toEqual([
+        { userId: ty.id, kind: 'order_not_applied', entity: 'encounter_order', patientId: plain },
+      ]);
     });
   });
 
