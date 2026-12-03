@@ -775,6 +775,10 @@ class _RenderRing extends RenderBox {
   /// Which way the bring-backs of a run go ([_Place.way]): 0 for no run.
   double _way = 0;
 
+  /// Where each control the focus left for another route lay at the last look, with the route it is in
+  /// and the route the focus went to ([_lastLook]).
+  final _parked = <({_Place place, Route<Object?> own, Route<Object?> away})>[];
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -828,8 +832,11 @@ class _RenderRing extends RenderBox {
   /// rather than draw frames forever.
   void _watch() {
     // The keyboard put down, what moves the control is the person's own doing, or happens unseen: no
-    // place is kept to bring it back to.
-    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) _place = null;
+    // place is kept to bring it back to, nor one the focus left for a route above.
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      _place = null;
+      _parked.clear();
+    }
     if (_watching || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
     _watching = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -852,9 +859,10 @@ class _RenderRing extends RenderBox {
   /// w2fix-r3, R1). The rule:
   ///
   /// A control the keyboard is on is brought back in sight, as Tab shows one ([_show]), when all of
-  /// these hold between the last look that found it whole and this one: it kept the focus; it is in
-  /// the same scroll view, and that view has not scrolled (same pixels), is not scrolling (no drag,
-  /// held or moving; no fling; no animation) (verification of w2fix-r4, V4-2), is the same width;
+  /// these hold between the last look that found it whole and this one: it kept the focus, or got it
+  /// back when a route above closed (verification of w2fix-r4, question 1: [_lastLook]); it is in the
+  /// same scroll view, and that view has not scrolled (same pixels), is not scrolling (no drag, held
+  /// or moving; no fling; no animation) (verification of w2fix-r4, V4-2), is the same width;
   /// the control is the same size; its own place in the view's content moved (verification of
   /// w2fix-r4, V4-1). The bring-back happens at the start of the next frame, after this frame's other
   /// callbacks ([_bringBack]). There it is dropped if the keyboard was put down, the control lost the
@@ -871,14 +879,18 @@ class _RenderRing extends RenderBox {
   /// ends either. At the next frame's start: a scroll the app starts in this frame's callbacks (the
   /// note form glides a section's header into view as it opens) comes first. Run after run: a section
   /// above can grow in over several frames, and each frame's push is brought back; a place that never
-  /// settles is chased one way at most. Nothing else is undone: a scroll (a person's, or a view's own
-  /// correction of its place), a new focus (Tab shows its own; a touch, autofocus or the app moving it
-  /// scroll to nothing), a view moving or changing height whole (a page's transition, the keyboard
-  /// opening), the content laid out afresh at a new width (the phone turning), a control that grew or
-  /// shrank itself (a text field keeps its caret in sight itself).
+  /// settles is chased one way at most. Back from a route above: a dialog or a page says its answer
+  /// above the button that opened it as it closes, in the frame its navigator gives the focus back.
+  /// Nothing else is undone: a scroll (a person's, or a view's own correction of its place), a new
+  /// focus (Tab shows its own; a touch, autofocus or the app moving it scroll to nothing), a view
+  /// moving or changing height whole (a page's transition, the keyboard opening), the content laid out
+  /// afresh at a new width (the phone turning), a control that grew or shrank itself (a text field
+  /// keeps its caret in sight itself).
   void _keep() {
-    final before = _place;
-    final now = _place = _placeOf(FocusManager.instance.primaryFocus);
+    final focus = FocusManager.instance.primaryFocus;
+    final last = _place;
+    final now = _place = _placeOf(focus);
+    final before = _lastLook(last, now, focus);
     // A run goes on only through a look that brings the control back again.
     final way = _way;
     _way = 0;
@@ -891,6 +903,31 @@ class _RenderRing extends RenderBox {
     // Pushed back the other way after a bring-back: not chased.
     if (way != 0 && now.way != way) return;
     SchedulerBinding.instance.scheduleFrameCallback((_) => _bringBack(now));
+  }
+
+  /// The look [_keep] compares [now] with: the last one ([last]), or, for a control the focus has come
+  /// back to as the route it left it for closed, where it lay as the focus left it (verification of
+  /// w2fix-r4, question 1). The focus leaving a control for another route, its own still open, parks
+  /// its place; the control leaving the tree, or another control of its own route taking the focus,
+  /// forgets it, as does the keyboard put down ([_watch]). The route closed is Flutter's to tell:
+  /// popped or removed, a route is no longer active ([Route.isActive]), and the route below, current
+  /// again, gives its scope the focus, which goes to the control that last had it there
+  /// ([FocusScopeNode.setFirstFocus]). The focus put back on the control by code while that route is
+  /// still open is no return from it: the last look stands.
+  _Place? _lastLook(_Place? last, _Place? now, FocusNode? focus) {
+    final here = focus == null ? null : _routeOf(focus);
+    _parked.removeWhere(
+      (p) => !p.place.focused.mounted || (here == p.own && focus is! FocusScopeNode && focus != p.place.node),
+    );
+    if (last != null && here != null && focus != last.node && last.focused.mounted) {
+      if (_routeOf(last.node) case final own? when own != here && own.isActive) {
+        _parked.add((place: last, own: own, away: here));
+      }
+    }
+    final back = now == null ? -1 : _parked.indexWhere((p) => p.place.node == now.node);
+    if (back < 0) return last;
+    final parked = _parked.removeAt(back);
+    return parked.away.isActive ? last : parked.place;
   }
 
   /// [_keep]'s bring-back of [place]'s control, at the start of the frame after the look that asked
@@ -1155,6 +1192,13 @@ RRect _moveRRect(RRect r, Matrix4 transform) {
 const _slack = 0.5;
 
 bool _at(double a, double b) => (a - b).abs() < _slack;
+
+/// The route [node] is in (a page, a dialog, a sheet, a menu), asked of the scope round it, or of
+/// itself for a scope, as [_keepsFocus] asks.
+Route<Object?>? _routeOf(FocusNode node) {
+  final context = (node is FocusScopeNode ? node : node.enclosingScope)?.context;
+  return context != null && context.mounted ? ModalRoute.of(context) : null;
+}
 
 /// Whether [position] is still at [pixels], with nothing scrolling it: no drag, held or moving, no
 /// fling, no animation. A pointer pressed without moving holds the list (a [HoldScrollActivity]) and

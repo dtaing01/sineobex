@@ -208,6 +208,118 @@ Widget linesAbove(ValueListenable<int> lines, {int at = 15, ScrollController? sc
   ),
 );
 
+/// [linesAbove]'s list, row 15 opening a route over it: a screen's button that opens a dialog or a
+/// page, and says the answer above that button as it closes (verification of w2fix-r4, question 1).
+/// Rows 14 and 15 take [row14] and [row15] for their focus; while [gone] holds true, row 15 is out
+/// of the list.
+class _Opener {
+  _Opener() {
+    addTearDown(lines.dispose);
+    addTearDown(gone.dispose);
+    addTearDown(scroll.dispose);
+    addTearDown(row14.dispose);
+    addTearDown(row15.dispose);
+  }
+
+  final lines = ValueNotifier(0);
+  final gone = ValueNotifier(false);
+  final scroll = ScrollController();
+  final row14 = FocusNode(debugLabel: 'demo row 14');
+  final row15 = FocusNode(debugLabel: 'demo row 15');
+  final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+
+  /// The answer, said: three lines above row 15.
+  void say() => lines.value = 3;
+
+  /// The page, with Tab on row 15, which opens what [open] pushes; the list's offset there.
+  Future<double> pump(WidgetTester tester, Run run, void Function(BuildContext context) open) async {
+    await pumpPage(
+      tester,
+      run,
+      Scaffold(
+        body: ListenableBuilder(
+          listenable: Listenable.merge([lines, gone]),
+          builder: (context, _) => ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: [
+              for (var i = 0; i < 30; i++) ...[
+                if (i == 15)
+                  for (var k = 0; k < lines.value; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+                if (i != 15 || !gone.value)
+                  Padding(
+                    key: ValueKey('row $i'),
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+                    child: Builder(
+                      builder: (context) => OutlinedButton(
+                        focusNode: switch (i) {
+                          14 => row14,
+                          15 => row15,
+                          _ => null,
+                        },
+                        onPressed: i == 15 ? () => open(context) : () {},
+                        child: Text('Demo: row $i'),
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    await tabTo(tester, row);
+    return scroll.offset;
+  }
+}
+
+/// What a button opens: a dialog with a button for each of [buttons], its words and what pressing it
+/// does, given the dialog's own context to close it with.
+void Function(BuildContext) dialogWith(Map<String, void Function(BuildContext dialog)> buttons) =>
+    (context) => unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Demo: a question'),
+          actions: [
+            for (final MapEntry(key: words, value: press) in buttons.entries)
+              TextButton(onPressed: () => press(dialog), child: Text(words)),
+          ],
+        ),
+      ),
+    );
+
+/// What a button opens: a page with a button for each of [buttons], as [dialogWith].
+void Function(BuildContext) pageWith(Map<String, void Function(BuildContext page)> buttons) =>
+    (context) => unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (page) => Scaffold(
+            appBar: AppBar(title: const Text('Demo: another page')),
+            body: Column(
+              children: [
+                for (final MapEntry(key: words, value: press) in buttons.entries)
+                  TextButton(onPressed: () => press(page), child: Text(words)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+/// Presses Tab until the button that says [words] has the focus, then Enter on it.
+Future<void> pressWithKeys(WidgetTester tester, String words) async {
+  await tabTo(tester, find.widgetWithText(TextButton, words));
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await tester.pumpAndSettle();
+}
+
+/// Presses Enter on the focused control.
+Future<void> pressEnter(WidgetTester tester) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await tester.pumpAndSettle();
+}
+
 /// patient_kit's signIn, the app in the repaint boundary [colorAt] reads.
 Future<AppHarness> signInShot(WidgetTester tester) async {
   usePhoneSize(tester);
@@ -1706,6 +1818,192 @@ void main() {
       expect(scroll.offset, tabbed);
       expect(tester.getRect(row), at);
       expectRinged(tester, 'row 15, back from the page pushed over it');
+    });
+
+    // The focus leaves the button for a route above, and the route gives it back as it closes: where the
+    // button lay as the focus left it stands as the last look, so what the route's answer says above
+    // it brings it back (verification of w2fix-r4, question 1).
+    for (final opens in ['dialog', 'page']) {
+      testWidgets('a $opens opened from the focused button, closed saying its answer above the button, brings the '
+          'button back, ringed', (tester) async {
+        final o = _Opener();
+        void answer(BuildContext route) {
+          Navigator.pop(route);
+          o.say();
+        }
+
+        final tabbed = await o.pump(
+          tester,
+          day,
+          opens == 'dialog' ? dialogWith({'Demo: say it': answer}) : pageWith({'Demo: say it': answer}),
+        );
+        await pressEnter(tester);
+        expect(focusWithin(o.row), isFalse, reason: 'the focus went to the $opens');
+        await pressWithKeys(tester, 'Demo: say it');
+        expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+        final line = tester.getSize(find.byKey(const ValueKey('line 0'))).height;
+        expect(o.scroll.offset, closeTo(tabbed + 3 * line, 0.5), reason: 'scrolled on as far as the answer pushed it');
+        expectRinged(tester, 'row 15, back from the $opens');
+      });
+    }
+
+    testWidgets('a dialog opened from the focused button and closed with nothing said scrolls nothing', (tester) async {
+      final o = _Opener();
+      final tabbed = await o.pump(tester, day, dialogWith({'Demo: close': Navigator.pop}));
+      final at = tester.getRect(o.row);
+      await pressEnter(tester);
+      await pressWithKeys(tester, 'Demo: close');
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(o.scroll.offset, tabbed);
+      expect(tester.getRect(o.row), at);
+      expectRinged(tester, 'row 15, back from the dialog');
+    });
+
+    testWidgets('once Tab has moved on from the button a dialog closed onto, lines going in above it scroll nothing', (
+      tester,
+    ) async {
+      final o = _Opener();
+      final tabbed = await o.pump(tester, day, dialogWith({'Demo: close': Navigator.pop}));
+      await pressEnter(tester);
+      await pressWithKeys(tester, 'Demo: close');
+      await shiftTab(tester);
+      expect(o.row14.hasPrimaryFocus, isTrue, reason: focused());
+      o.say();
+      await tester.pumpAndSettle();
+      expect(o.scroll.offset, tabbed, reason: 'row 14, above the lines, stays where it was');
+      // Nor when the app puts the focus back on row 15 by code.
+      o.row15.requestFocus();
+      await tester.pumpAndSettle();
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(o.scroll.offset, tabbed);
+    });
+
+    testWidgets('two dialogs, one opened from the other, the second saying its answer above the button, closed one '
+        'by one, bring the button back as the first closes', (tester) async {
+      final o = _Opener();
+      final tabbed = await o.pump(
+        tester,
+        day,
+        dialogWith({
+          'Demo: more': dialogWith({
+            'Demo: say it': (dialog) {
+              Navigator.pop(dialog);
+              o.say();
+            },
+          }),
+          'Demo: close': Navigator.pop,
+        }),
+      );
+      await pressEnter(tester);
+      await pressWithKeys(tester, 'Demo: more');
+      await pressWithKeys(tester, 'Demo: say it');
+      expect(focusWithin(find.widgetWithText(TextButton, 'Demo: more')), isTrue, reason: focused());
+      expect(o.scroll.offset, tabbed, reason: 'the first dialog still holds the focus');
+      await pressWithKeys(tester, 'Demo: close');
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      final line = tester.getSize(find.byKey(const ValueKey('line 0'))).height;
+      expect(o.scroll.offset, closeTo(tabbed + 3 * line, 0.5), reason: 'scrolled on as far as the answer pushed it');
+      expectRinged(tester, 'row 15, back from both dialogs');
+    });
+
+    testWidgets('a dialog closed by a touch, saying its answer above the button, scrolls nothing, nor does a key '
+        'pressed after', (tester) async {
+      final o = _Opener();
+      final tabbed = await o.pump(
+        tester,
+        day,
+        dialogWith({
+          'Demo: say it': (dialog) {
+            Navigator.pop(dialog);
+            o.say();
+          },
+        }),
+      );
+      await pressEnter(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Demo: say it'));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(o.scroll.offset, tabbed);
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      expect(o.scroll.offset, tabbed, reason: 'the keyboard put down, where the button lay is forgotten');
+    });
+
+    testWidgets('a dialog that closes putting the focus on another row by code forgets the button it opened from', (
+      tester,
+    ) async {
+      final o = _Opener();
+      final tabbed = await o.pump(
+        tester,
+        day,
+        dialogWith({
+          'Demo: elsewhere': (dialog) {
+            Navigator.pop(dialog);
+            o.row14.requestFocus();
+          },
+        }),
+      );
+      await pressEnter(tester);
+      await pressWithKeys(tester, 'Demo: elsewhere');
+      expect(o.row14.hasPrimaryFocus, isTrue, reason: focused());
+      o.say();
+      await tester.pumpAndSettle();
+      o.row15.requestFocus();
+      await tester.pumpAndSettle();
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(o.scroll.offset, tabbed, reason: 'the focus put on it by code, long after the dialog closed');
+    });
+
+    testWidgets('a button that leaves the list while the dialog it opened is open is forgotten, even back with its '
+        'focus node', (tester) async {
+      final o = _Opener();
+      final tabbed = await o.pump(
+        tester,
+        day,
+        dialogWith({
+          'Demo: back to the row': (dialog) {
+            Navigator.pop(dialog);
+            o.row15.requestFocus();
+          },
+        }),
+      );
+      await pressEnter(tester);
+      o.gone.value = true;
+      await tester.pumpAndSettle();
+      expect(o.row, findsNothing);
+      o
+        ..gone.value = false
+        ..say();
+      await tester.pumpAndSettle();
+      await pressWithKeys(tester, 'Demo: back to the row');
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(o.scroll.offset, tabbed, reason: 'a new button, where the old one lay forgotten');
+    });
+
+    testWidgets('the focus put back on the button by code while the dialog it opened is still open, as lines go in '
+        'above it, scrolls nothing', (tester) async {
+      final o = _Opener();
+      final tabbed = await o.pump(
+        tester,
+        day,
+        dialogWith({
+          'Demo: to the row': (dialog) {
+            o.row15.requestFocus();
+            o.say();
+          },
+        }),
+      );
+      await pressEnter(tester);
+      await pressWithKeys(tester, 'Demo: to the row');
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'the dialog is still open');
+      expect(o.scroll.offset, tabbed, reason: 'the dialog has not closed: the focus came back by code');
+      Navigator.pop(tester.element(find.byType(AlertDialog)));
+      await tester.pumpAndSettle();
+      expect(o.row15.hasPrimaryFocus, isTrue, reason: focused());
+      expect(o.scroll.offset, tabbed, reason: 'nor once it has, the button no longer whole');
     });
 
     testWidgets('a list that corrects its own offset as a block above what it shows grows scrolls nothing of the '
