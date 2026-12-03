@@ -7,8 +7,8 @@ import 'package:sineobex_field/inventory/rules.dart';
 /// The server's services/api/src/inventory/rules.ts answers the same vectors: the phone reads who is
 /// on a run and who is shown a stock alert as the server does, and picks the bag an order comes
 /// from. This reader holds no answer of its own: it calls each rule with a case's input and writes
-/// the answer back in the vector's own shape. The functions only the server runs are left to its
-/// reader, by the file's `answeredBy`.
+/// the answer back in the vector's own shape, or checks that it refuses a case that expects a
+/// throw. The functions only the server runs are left to its reader, by the file's `answeredBy`.
 void main() {
   const implementation = 'apps/mobile/lib/inventory/rules.dart';
   final vectors = jsonDecode(
@@ -89,6 +89,14 @@ void main() {
       final list = cases[rule]!;
       expect(list, hasLength(greaterThan(4)));
       for (final c in list) {
+        if (c['expected'] case {'throws': final String message}) {
+          expect(
+            () => call(c['input']),
+            throwsA(isA<ArgumentError>().having((e) => e.message, 'message', message)),
+            reason: '$rule: ${c['name']}',
+          );
+          continue;
+        }
         expect(call(c['input']), c['expected'], reason: '$rule: ${c['name']}');
       }
     });

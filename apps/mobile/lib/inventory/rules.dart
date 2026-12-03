@@ -31,23 +31,40 @@ final _serviceDate = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 
 /// A service date's UTC midnight, whatever zone the phone is in: teams have no time zone yet (TM-37).
 DateTime _midnightOf(String serviceDate) {
-  final parts = _serviceDate.firstMatch(serviceDate);
+  if (_serviceDate.firstMatch(serviceDate) case final parts?) {
+    final (year, month, day) = (int.parse(parts[1]!), int.parse(parts[2]!), int.parse(parts[3]!));
+    final midnight = DateTime.utc(year, month, day);
+    // DateTime.utc rolls a day that is no day over (30 February into March), so it must read back.
+    if (midnight.year == year && midnight.month == month && midnight.day == day) return midnight;
+  }
   // A date read wrong would hold a run open, or close it, for good: refused, never guessed at.
-  if (parts == null) throw ArgumentError.value(serviceDate, 'serviceDate', 'not a service date');
-  return DateTime.utc(int.parse(parts[1]!), int.parse(parts[2]!), int.parse(parts[3]!));
+  throw ArgumentError.value(serviceDate, 'serviceDate', 'not a service date');
+}
+
+/// [time] floored to its millisecond. The server reads an instant with `Date.parse`, which keeps three
+/// digits of a second, so both sides compare to the millisecond and an instant the database kept to
+/// the microsecond gets one answer.
+DateTime _toMillisecond(DateTime time) {
+  final us = time.microsecondsSinceEpoch;
+  // `%` never goes below 0, so an instant before 1970 is floored too, as Date.parse reads it.
+  return DateTime.fromMicrosecondsSinceEpoch(us - us % 1000, isUtc: true);
 }
 
 /// Whether an outing is over at [at]: ended then or before, or 36 hours past its service date's UTC
 /// midnight. Read with now for who is on a run.
 bool outingOver({required String serviceDate, required DateTime? endedAt, required DateTime at}) {
-  if (endedAt != null && !endedAt.isAfter(at)) return true;
-  return !at.isBefore(_midnightOf(serviceDate).add(const Duration(hours: outingWindowHours)));
+  // Read first, so a date that is no day is refused even for an outing that has ended.
+  final closes = _midnightOf(serviceDate).add(const Duration(hours: outingWindowHours));
+  final now = _toMillisecond(at);
+  if (endedAt != null && !_toMillisecond(endedAt).isAfter(now)) return true;
+  return !now.isBefore(closes);
 }
 
 /// Whether an outing is under way at [at]: its window has begun and it is not over. In US zones a
 /// run's evening is already inside the next day's window, so two can be under way at once.
 bool outingUnderway({required String serviceDate, required DateTime? endedAt, required DateTime at}) =>
-    !at.isBefore(_midnightOf(serviceDate)) && !outingOver(serviceDate: serviceDate, endedAt: endedAt, at: at);
+    !_toMillisecond(at).isBefore(_midnightOf(serviceDate)) &&
+    !outingOver(serviceDate: serviceDate, endedAt: endedAt, at: at);
 
 /// Who is shown a stock alert, and when (5.6): "the field user sees no alert during the run" (PRD
 /// main 126). A below-minimum alert whose minimum no longer holds ([minimumHolds] false: minimums

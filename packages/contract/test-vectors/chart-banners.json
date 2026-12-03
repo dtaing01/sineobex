@@ -1,5 +1,5 @@
 {
-  "note": "Hand-written (phase 6 design 5.5; BM-95, CO-18). The banners at the top of a chart, and who reads a patient alert. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/alerts/banners.ts (read by services/api/test/chart-banners.test.ts) and apps/mobile/lib/alerts/banners.dart (read by apps/mobile/test/alerts/banners_test.dart). Each function is called with a case's input as its one argument. chartBanners reads alerts and lab orders the reader may already see: each alert {id, kind, status, recordedAt}, each lab order {orderedAt, voided}, and `now`, an instant (ISO 8601, UTC). It answers, in this order: each active safety alert, each active clinical alert, one New test result banner when a lab order not voided was recorded less than 7 days (168 hours) before now, or after it, and each active other alert; within a kind the alert recorded last comes first, and of two recorded at the same instant the lower ID. A banner is {key, tone}, and an alert's also its alertId: key safety with tone danger, clinical with warning, new_test_result with info, other with neutral. The words of an alert's banner are its own text, which the screens read by alertId; New test result's are fixed. patientAlertShown: an alert not marked sensitive is shown to whoever reads the chart (patients.view, checked before it); one marked sensitive only to its author or to a reader with the sensitive projection (patients.view_sensitive with the problem list's keys, PL-23). IDs are made up.",
+  "note": "Hand-written (phase 6 design 5.5; BM-95, CO-18). The banners at the top of a chart, and who reads a patient alert. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/alerts/banners.ts (read by services/api/test/chart-banners.test.ts) and apps/mobile/lib/alerts/banners.dart (read by apps/mobile/test/alerts/banners_test.dart). Each function is called with a case's input as its one argument. chartBanners reads alerts and lab orders the reader may already see: each alert {id, kind, status, recordedAt}, each lab order {orderedAt, voided}, and `now`. Instants are ISO 8601, UTC, and read to the millisecond (a fraction of a second keeps its first three digits), so two instants within one millisecond are the same instant. It answers, in this order: each active safety alert, each active clinical alert, one New test result banner when a lab order not voided was recorded less than 7 days (168 hours) before now, or after it, and each active other alert; within a kind the alert recorded last comes first, and of two recorded at the same instant the lower ID. A banner is {key, tone}, and an alert's also its alertId: key safety with tone danger, clinical with warning, new_test_result with info, other with neutral. The words of an alert's banner are its own text, which the screens read by alertId; New test result's are fixed. patientAlertShown: an alert not marked sensitive is shown to whoever reads the chart (patients.view, checked before it); one marked sensitive only to its author or to a reader with the sensitive projection (patients.view_sensitive with the problem list's keys, PL-23). IDs are made up.",
   "answeredBy": {
     "chartBanners": ["services/api/src/alerts/banners.ts", "apps/mobile/lib/alerts/banners.dart"],
     "patientAlertShown": ["services/api/src/alerts/banners.ts", "apps/mobile/lib/alerts/banners.dart"]
@@ -137,6 +137,26 @@
           {"key": "new_test_result", "tone": "info"},
           {"key": "other", "tone": "neutral", "alertId": "00000000-0000-4000-8000-0000000001a1"},
           {"key": "other", "tone": "neutral", "alertId": "00000000-0000-4000-8000-0000000001a2"}
+        ]
+      },
+      {
+        "name": "a result recorded 922 microseconds less than 7 days ago, in the same millisecond as 7 days, is no longer new: instants are read to the millisecond",
+        "input": {"alerts": [], "labOrders": [{"orderedAt": "2025-01-03T12:00:01.000922Z", "voided": false}], "now": "2025-01-10T12:00:01Z"},
+        "expected": []
+      },
+      {
+        "name": "two alerts recorded 57 microseconds apart, in the same millisecond, were recorded at the same instant: the lower ID comes first",
+        "input": {
+          "alerts": [
+            {"id": "00000000-0000-4000-8000-0000000001a1", "kind": "clinical", "status": "active", "recordedAt": "2025-01-09T19:00:04.000241Z"},
+            {"id": "00000000-0000-4000-8000-0000000001a2", "kind": "clinical", "status": "active", "recordedAt": "2025-01-09T19:00:04.000298Z"}
+          ],
+          "labOrders": [],
+          "now": "2025-01-10T12:00:00Z"
+        },
+        "expected": [
+          {"key": "clinical", "tone": "warning", "alertId": "00000000-0000-4000-8000-0000000001a1"},
+          {"key": "clinical", "tone": "warning", "alertId": "00000000-0000-4000-8000-0000000001a2"}
         ]
       }
     ],

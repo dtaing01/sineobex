@@ -30,6 +30,8 @@ const TONES: Record<BannerKey, BannerTone> = {
   other: 'neutral',
 };
 
+// An instant to the millisecond: Date.parse keeps three digits of a second, and the phone floors to
+// the same, so an instant the database kept to the microsecond gets one answer on both sides.
 const msOf = (t: string | Date): number => {
   const ms = typeof t === 'string' ? Date.parse(t) : t.getTime();
   // A time read wrong would bury an alert under others or keep a result new for good: refused.

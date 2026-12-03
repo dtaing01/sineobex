@@ -37,6 +37,12 @@ const vectors = JSON.parse(
   readFileSync(new URL('../../../packages/contract/test-vectors/stock-rules.json', import.meta.url), 'utf8'),
 ) as { answeredBy: Record<string, string[]>; cases: Record<string, Case[]> };
 
+// What a refused case expects: the message its rule throws, as a RangeError.
+const refusal = (c: Case): string | undefined =>
+  typeof c.expected === 'object' && c.expected !== null && 'throws' in c.expected
+    ? (c.expected as { throws: string }).throws
+    : undefined;
+
 // Each function takes a case's input as its one argument.
 const RULES: Record<string, (input: never) => unknown> = {
   alertEffect,
@@ -77,7 +83,9 @@ describe('stock rules', () => {
     describe(rule, () => {
       for (const c of vectors.cases[rule] ?? []) {
         it(c.name, () => {
-          expect(call(c.input as never)).toEqual(c.expected);
+          const message = refusal(c);
+          if (message === undefined) expect(call(c.input as never)).toEqual(c.expected);
+          else expect(() => call(c.input as never)).toThrow(new RangeError(message));
         });
       }
     });
