@@ -120,7 +120,7 @@ describe('0029 encounter orders', () => {
     refusal(db.owner`insert into sineobex.encounter_orders ${values(db.owner, order(over))}`);
   const made = async (over: Row = {}) => {
     const { id, done } = insert(over);
-    await done;
+    expect(await refusal(done)).toBeNull();
     return id;
   };
   /** One update of one order, as the app role in the team or as the owner, whom no policy stops. */

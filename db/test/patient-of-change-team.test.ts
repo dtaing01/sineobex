@@ -216,6 +216,32 @@ async function orderProbesOf(o: Sql, c: Chart): Promise<{ order: string; probes:
   };
 }
 
+/**
+ * This phase's alerts on [c]'s chart (0030): an alert on the patient and an alert create held for the
+ * other, with the probes naming their patients. An end's value is a reason, read through the alert
+ * or its held create.
+ */
+async function alertProbesOf(o: Sql, c: Chart): Promise<[Probe, string][]> {
+  const alert = randomUUID();
+  const recordedAt = new Date(Date.UTC(2025, 0, 6, 9));
+  await o`insert into sineobex.patient_alerts (id, team_id, patient_id, kind, text, sensitive, author_user_id,
+            recorded_at, clock_verified, created_device_id, change_id)
+          values (${alert}, ${c.team}, ${c.patient}, 'safety', 'Demo: dog at camp', false, ${c.by.user},
+            ${recordedAt}, true, ${c.by.device}, ${randomUUID()})`;
+  const heldAlert = randomUUID();
+  await hold(o, c.by, 'patient_alert', heldAlert, {
+    patientId: c.other,
+    kind: 'clinical',
+    text: 'Demo: check feet',
+    sensitive: false,
+  });
+  const ended = { reason: 'Demo: moved indoors' };
+  return [
+    [['patient_alert', alert, ended], c.patient],
+    [['patient_alert', heldAlert, ended], c.other],
+  ];
+}
+
 describe('0026 the patient of a held change names the team', () => {
   let db: ScratchDatabase;
   let dir: string;
@@ -353,6 +379,9 @@ describe('0026 the patient of a held change names the team', () => {
       ['encounter_order', theirOrderOfOurVisit, { reason: 'Demo: wrong bag' }],
     );
     crossedNamed.push(ours.patient, null);
+    // Alerts (0030): each chart's. Theirs asked in our team decide both of the branch's reads.
+    ourProbes.push(...(await alertProbesOf(db.owner, ours)));
+    theirProbes.push(...(await alertProbesOf(db.owner, theirs)));
     expect(await everything(asApi)).toEqual(expected());
     await expectOnlyTheTeams();
   });
