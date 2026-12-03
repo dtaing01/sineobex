@@ -70,12 +70,16 @@ export interface OrderShown {
 /**
  * Who reads an order (5.1; D156): its author always; anyone else only with patients.view, the item
  * read as a note of its marks is read, and a line a mapping suggested only by a reader of its note.
- * A Medical item asks what a Medical note does (`readsMedical`: mayViewProblems); a sensitive one
- * the sensitive projection too, as a sensitive note type; a treatment one also a credential that
- * charts Medical, as a treatment record section (CO-1, CO-19). `itemMedical` and `sensitivity` are
- * the strictest marks the caller read (the item's at the order's version and now, and for a bundled
- * line those of its bundle's items). A voided order's reason goes to its author and a Program Admin
- * only (PL-35); an order not voided has none to show.
+ * A Medical item asks what a Medical note does (`readsMedical`: mayViewProblems). A sensitive one,
+ * whatever its Medical mark, is read as a sensitive note type, which is Medical: it asks
+ * patients.view_sensitive (`viewSensitive`) and `readsMedical` both, the sensitive projection
+ * (PL-23), so the answer is the same whether a caller passes the key or the projection; else a
+ * custom role holding patients.view and patients.view_sensitive alone would read who was given a
+ * Non-Medical sensitive kit. A treatment one asks besides a credential that charts Medical, as a
+ * treatment record section (CO-1, CO-19). `itemMedical` and `sensitivity` are the strictest marks
+ * the caller read (the item's at the order's version and now, and for a bundled line those of its
+ * bundle's items). A voided order's reason goes to its author and a Program Admin only (PL-35); an
+ * order not voided has none to show.
  */
 export function orderVisibleTo(i: {
   isAuthor: boolean;
@@ -95,7 +99,7 @@ export function orderVisibleTo(i: {
     (i.canViewPatients &&
       (i.fromNote === null || i.fromNote.readable) &&
       (!i.itemMedical || i.readsMedical) &&
-      (i.sensitivity === 'none' || i.viewSensitive) &&
+      (i.sensitivity === 'none' || (i.viewSensitive && i.readsMedical)) &&
       (i.sensitivity !== 'treatment' || i.chartsMedical));
   return { visible, voidReasonShown: visible && i.voided && (i.isAuthor || i.isProgramAdmin) };
 }

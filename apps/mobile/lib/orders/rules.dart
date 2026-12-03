@@ -82,9 +82,12 @@ OrderProblem? orderProblem(String? value, LabResult? result) {
 /// Who reads an order (5.1; D156): its author always; anyone else only with patients.view, the item
 /// read as a note of its marks is read, and a line a mapping suggested only by a reader of its note
 /// ([fromNote] null for a line no mapping suggested). A Medical item asks what a Medical note does
-/// ([readsMedical]); a sensitive one the sensitive projection too; a treatment one also a credential
-/// that charts Medical (CO-1, CO-19). [itemMedical] and [sensitivity] are the strictest marks the
-/// caller read. A voided order's reason goes to its author and a Program Admin only (PL-35).
+/// ([readsMedical]). A sensitive one, whatever its Medical mark, is read as a sensitive note type,
+/// which is Medical: it asks patients.view_sensitive ([viewSensitive]) and [readsMedical] both, the
+/// sensitive projection (PL-23), so the answer is the same whether a caller passes the key or the
+/// projection. A treatment one asks besides a credential that charts Medical (CO-1, CO-19).
+/// [itemMedical] and [sensitivity] are the strictest marks the caller read. A voided order's reason
+/// goes to its author and a Program Admin only (PL-35).
 ({bool visible, bool voidReasonShown}) orderVisibleTo({
   required bool isAuthor,
   required bool isProgramAdmin,
@@ -102,7 +105,7 @@ OrderProblem? orderProblem(String? value, LabResult? result) {
       (canViewPatients &&
           (fromNote == null || fromNote.readable) &&
           (!itemMedical || readsMedical) &&
-          (sensitivity == ItemSensitivity.none || viewSensitive) &&
+          (sensitivity == ItemSensitivity.none || (viewSensitive && readsMedical)) &&
           (sensitivity != ItemSensitivity.treatment || chartsMedical));
   return (visible: visible, voidReasonShown: visible && voided && (isAuthor || isProgramAdmin));
 }
