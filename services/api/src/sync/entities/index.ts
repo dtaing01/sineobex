@@ -10,6 +10,7 @@ import { noteAddendumRules } from './note-addendum.ts';
 import { noteCorrectionRules } from './note-correction.ts';
 import { noteSignoffRules } from './note-signoff.ts';
 import { noteRules } from './note.ts';
+import { orderRules } from './order.ts';
 import { flagChangeRules } from './patient-flag-change.ts';
 import { patientRules } from './patient.ts';
 import { problemNoteRules } from './problem-note.ts';
@@ -21,22 +22,58 @@ import type { ParentRef } from './values.ts';
  * The entity registry (phase 3 design 2.2): one module per kind of synced record, each with its
  * permission, parents, create, field classes, storage and redirect. The phone mirrors it in
  * lib/sync/entities.dart, and its fake server in test/sync/fake_server.dart.
+ *
+ * Each entry is read when it is asked for, not when this module loads: a module that imports the
+ * registry can be imported by one of its own entities (sync/entities/patient.ts reaches it through
+ * patients/charts.ts), and imported first, that entity's module would still be loading when this one
+ * read it, leaving its entry undefined (the first wave's review B, question 3).
  */
 export const RULES: Readonly<Record<AnyRecordEntityName, EntityRules>> = {
-  encounter: encounterRules as EntityRules,
-  encounter_note: noteRules as EntityRules,
-  patient: patientRules as EntityRules,
-  patient_alias: aliasRules as EntityRules,
-  patient_allergy: allergyRules as EntityRules,
-  patient_consent: consentRules as EntityRules,
-  problem: problemRules as EntityRules,
-  problem_note: problemNoteRules as EntityRules,
-  id_link: idLinkRules as EntityRules,
-  note_signoff: noteSignoffRules as EntityRules,
-  note_addendum: noteAddendumRules as EntityRules,
-  note_correction: noteCorrectionRules as EntityRules,
-  referral: referralRules as EntityRules,
-  patient_flag_change: flagChangeRules as EntityRules,
+  get encounter() {
+    return encounterRules as EntityRules;
+  },
+  get encounter_note() {
+    return noteRules as EntityRules;
+  },
+  get patient() {
+    return patientRules as EntityRules;
+  },
+  get patient_alias() {
+    return aliasRules as EntityRules;
+  },
+  get patient_allergy() {
+    return allergyRules as EntityRules;
+  },
+  get patient_consent() {
+    return consentRules as EntityRules;
+  },
+  get problem() {
+    return problemRules as EntityRules;
+  },
+  get problem_note() {
+    return problemNoteRules as EntityRules;
+  },
+  get id_link() {
+    return idLinkRules as EntityRules;
+  },
+  get note_signoff() {
+    return noteSignoffRules as EntityRules;
+  },
+  get note_addendum() {
+    return noteAddendumRules as EntityRules;
+  },
+  get note_correction() {
+    return noteCorrectionRules as EntityRules;
+  },
+  get referral() {
+    return referralRules as EntityRules;
+  },
+  get patient_flag_change() {
+    return flagChangeRules as EntityRules;
+  },
+  get encounter_order() {
+    return orderRules as EntityRules;
+  },
 };
 
 /** The rules of a change's entity; null for an activity log entry, which is no record. */

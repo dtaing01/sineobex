@@ -2662,6 +2662,11 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       'problem_notes',
       'patient_corrections',
       'patient_flag_changes',
+      'encounter_orders',
+      'stock_locations',
+      'stock_movements',
+      'stock_balances',
+      'stock_alerts',
       'referrals',
       'field_history',
       'field_reviews',
@@ -2710,7 +2715,8 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       theirNote = await noteOn(tess, visit, TEST_NOTE_TYPES[0]!, { 'care.plan': 'Demo: water and socks' });
       const signoff = await finishNote(tess, theirNote, 'complete', 'completed');
       const problem = await createProblem(h, theirs.teamId, patient.id, tess.id);
-      const flagId = (await platformIds(h, theirs.teamId))['flag.high']!;
+      const theirPresets = await platformIds(h, theirs.teamId);
+      const flagId = theirPresets['flag.high']!;
       const made = [
         await tess.phone.change({
           entity: 'note_addendum',
@@ -2767,9 +2773,33 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
           op: 'create',
           value: { patientId: patient.id, flagId, action: 'set', reason: 'Demo: missed two follow-ups' },
         }),
+        // From their team's stock, which a movement makes on first use.
+        await tess.phone.change({
+          entity: 'encounter_order',
+          op: 'create',
+          value: {
+            encounterId: visit.encounterId,
+            itemId: theirPresets['item.gauze']!,
+            itemVersion: 1,
+            quantity: 1,
+            locationId: null,
+            outingId: null,
+            source: 'manual',
+            bundleId: null,
+            bundleVersion: null,
+            mapId: null,
+            noteId: null,
+            labResult: null,
+            lot: null,
+            expiry: null,
+            allergyOverride: null,
+          },
+        }),
       ];
       expect((await tess.send(...made)).map((r) => r.status)).toEqual(made.map(() => 'accepted'));
-      const [addendum, correction, problemNote, referral, link, flagChange] = made.map((c) => c.recordId);
+      const [addendum, correction, problemNote, referral, link, flagChange, order] = made.map(
+        (c) => c.recordId,
+      );
       Object.assign(chart, {
         patient: patient.id,
         patient_alias: patient.aliasIds[0]!,
@@ -2785,6 +2815,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         referral: referral!,
         id_link: link!,
         patient_flag_change: flagChange!,
+        encounter_order: order!,
       });
       const [ourStaff] = await h.scratch.owner<{ id: string }[]>`
         select id from sineobex.users where email = 'lakeside-staff@example.com'`;
@@ -2813,7 +2844,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       },
     );
 
-    it('a push changes nothing of another team’s chart: a set of their records, and a sign-off of their note, are stale references', async () => {
+    it('a push changes nothing of another team’s chart: a set of their records, a void of their order and a sign-off of their note are stale references', async () => {
       const before = await theirRows();
       const visit = await ours.phone.change({
         entity: 'encounter',
@@ -2843,11 +2874,19 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
           statementVersion: 'complete-2026-11',
         },
       });
+      // A void of their order: it would give their stock back.
+      const voided = await ours.phone.change({
+        entity: 'encounter_order',
+        recordId: chart.encounter_order,
+        op: 'set',
+        field: 'voided',
+        value: { reason: 'Demo: not ours to void' },
+      });
       const answer = await pushOnBypass(staff, {
         deviceId: ours.phone.deviceId,
         clock: { deviceTime: h.clock.now.toISOString() },
         unsynced: { counts: {} },
-        changes: [visit, patient, signoff],
+        changes: [visit, patient, signoff, voided],
       });
       expect(
         answer.results.map((r) => [r.status, r.status === 'rejected' && r.reason, r.details?.problem]),
@@ -2855,6 +2894,7 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         ['rejected', 'stale_reference', 'record_missing'],
         ['rejected', 'stale_reference', 'record_missing'],
         ['rejected', 'stale_reference', 'encounter_note_missing'],
+        ['rejected', 'stale_reference', 'record_missing'],
       ]);
       expect(await theirRows()).toEqual(before);
     });
