@@ -4431,8 +4431,8 @@ class FakeSyncServer {
     final mapId = lower(v['mapId']);
     final keepsMap = _presetOf(team, mapId, 'field_supply_map') != null;
 
-    // PLAN-OPEN (PL-30), as the API reads it: the credential held at the order's time, when that time
-    // is believed, else the credential now.
+    // The credential held at the order's time, when that time is believed, else the credential now, as
+    // order.ts reads it (PL-30).
     final under = _signedUnderFor(actor, c, notBefore: visit.storedAt ?? visit.createdAt);
     final category = _presetOf(team, ordered.categoryId, 'order_category');
     if (category == null) throw _DefinitionError();
