@@ -185,9 +185,17 @@ class _Traversal extends OrderedTraversalPolicy {
 
   bool _step(FocusNode current, {required bool forward}) {
     final scope = current.nearestScope;
-    final child = scope?.focusedChild;
-    // Nothing in the scope has had the focus yet: its first (last) stop, Flutter's own way.
-    if (scope == null || child == null) return forward ? super.next(current) : super.previous(current);
+    if (scope == null) return forward ? super.next(current) : super.previous(current);
+    final child = scope.focusedChild;
+    if (child == null) {
+      // The scope itself has the focus. With nothing in it to focus (a page that shows only a
+      // notice) it is at its end, and its edge says where Tab goes: the focus never rests on it
+      // unseen (verification of w2fix-r2, F3).
+      if (!_holdsStop(scope)) return _atEnd(scope, forward: forward);
+      // Nothing in it has had the focus yet: its first (last) stop, Flutter's own way.
+      final moved = forward ? super.next(current) : super.previous(current);
+      return moved && _passOver(scope, forward: forward);
+    }
     // Flutter's own step, told to stop at the scope's end, so the app can say where that goes.
     final edge = scope.traversalEdgeBehavior;
     scope.traversalEdgeBehavior = TraversalEdgeBehavior.stop;
@@ -197,8 +205,15 @@ class _Traversal extends OrderedTraversalPolicy {
     } finally {
       scope.traversalEdgeBehavior = edge;
     }
-    if (moved) return true;
-    switch (_keepsFocus(scope) ? TraversalEdgeBehavior.closedLoop : edge) {
+    if (moved) return _passOver(scope, forward: forward);
+    return _atEnd(scope, child: child, forward: forward);
+  }
+
+  /// At [scope]'s end, from [child] (or from the scope itself, with nothing in it to focus): round
+  /// inside it, on to the scope round it, or nowhere, as the app says. Nowhere is false: the key is
+  /// left to the system, as Flutter leaves it.
+  bool _atEnd(FocusScopeNode scope, {FocusNode? child, required bool forward}) {
+    switch (_keepsFocus(scope) ? TraversalEdgeBehavior.closedLoop : scope.traversalEdgeBehavior) {
       case TraversalEdgeBehavior.closedLoop:
         return _wrap(scope, forward: forward);
       case TraversalEdgeBehavior.parentScope:
@@ -206,6 +221,7 @@ class _Traversal extends OrderedTraversalPolicy {
         if (parent == null || parent == FocusManager.instance.rootScope) return _wrap(scope, forward: forward);
         // As Flutter does: on to the scope round it, whose own next stop (through this policy, which
         // every route inside the ring takes) follows this scope's place in it.
+        if (child == null) return forward ? parent.nextFocus() : parent.previousFocus();
         child.unfocus();
         if (forward) {
           parent.nextFocus();
@@ -216,10 +232,26 @@ class _Traversal extends OrderedTraversalPolicy {
       case TraversalEdgeBehavior.stop:
         return false;
       case TraversalEdgeBehavior.leaveFlutterView:
-        child.unfocus();
+        child?.unfocus();
         return false;
     }
   }
+
+  /// After a step in [scope]: where it went to a scope inside with nothing in it to focus (a page that
+  /// shows only a notice), on past that scope to the next stop in order, as if it weren't there.
+  bool _passOver(FocusScopeNode scope, {required bool forward}) {
+    // Where the focus is going: a scope's focused child is set as the focus is asked for.
+    FocusNode at = scope;
+    while (at is FocusScopeNode && at.focusedChild != null) {
+      at = at.focusedChild!;
+    }
+    final outer = at.enclosingScope;
+    if (at == scope || at is! FocusScopeNode || _holdsStop(at) || outer == null) return true;
+    return _step(outer, forward: forward);
+  }
+
+  /// Whether [scope] holds anything Tab can stop at, not only scopes.
+  static bool _holdsStop(FocusScopeNode scope) => scope.traversalDescendants.any((node) => node is! FocusScopeNode);
 
   /// Whether Tab comes round inside [scope] at its end rather than going on to the scope round it. A
   /// route of the root navigator does: the scope round it is above the ring, where Flutter's own
@@ -242,8 +274,10 @@ class _Traversal extends OrderedTraversalPolicy {
   }
 
   /// Round to [scope]'s first stop (its last, back), in its own order, and into a page it holds (the
-  /// tab shell's): that page's first (last) stop, not the one it last had.
+  /// tab shell's): that page's first (last) stop, not the one it last had. A page in it with nothing
+  /// to focus is passed over; with nothing in [scope] at all, the focus stays where it is.
   bool _wrap(FocusScopeNode scope, {required bool forward}) {
+    if (!_holdsStop(scope)) return false;
     FocusNode? stop = scope;
     while (stop is FocusScopeNode) {
       final inner = forward
@@ -255,6 +289,7 @@ class _Traversal extends OrderedTraversalPolicy {
     if (stop == null || stop == scope) return false;
     final had = stop.hasPrimaryFocus;
     requestFocusCallback(stop);
+    if (stop is FocusScopeNode) return _passOver(scope, forward: forward);
     return !had;
   }
 

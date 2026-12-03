@@ -1,39 +1,25 @@
 // Tab's round of a page (verification of w2fix-r, V-R1; its question 2): Tab from a page's last stop
 // comes round to its first (Shift+Tab from its first to its last), on screen and ringed, through the
-// ring's own policy; a sheet or a dialog keeps the focus wherever its navigator is.
+// ring's own policy; a sheet or a dialog keeps the focus wherever its navigator is; a page with
+// nothing to focus never holds it (verification of w2fix-r2, F3).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sineobex_field/design/theme.dart';
 import 'package:sineobex_field/design/tokens.dart';
 import 'package:sineobex_field/design/widgets/focus_ring.dart';
+import 'package:sineobex_field/features/encounters/encounter_labels.dart' show noPatientRecords;
 
 import '../features/encounters/encounter_kit.dart';
 import 'tab_kit.dart';
 
-/// A page of its own on the root navigator of a router, as a top-level screen of the app is (the
-/// scope round it is above the ring), with no app bar: 30 buttons down a list with room round them,
-/// so the page's first and last stops are its list's ends.
-Future<void> listPage(WidgetTester tester) async {
+/// [page], a page of its own on the root navigator of a router, as a top-level screen of the app is
+/// (the scope round it is above the ring).
+Future<void> routerPage(WidgetTester tester, Widget page) async {
   usePhoneSize(tester);
   final router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (_, _) => Scaffold(
-          body: ListView(
-            padding: const EdgeInsets.all(FieldSpace.s4),
-            children: [
-              for (var i = 0; i < 30; i++)
-                Padding(
-                  padding: const EdgeInsets.only(top: FieldSpace.s2),
-                  child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
-                ),
-            ],
-          ),
-        ),
-      ),
-    ],
+    routes: [GoRoute(path: '/', builder: (_, _) => page)],
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
@@ -44,6 +30,50 @@ Future<void> listPage(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// A top-level page with no app bar: 30 buttons down a list with room round them, so the page's
+/// first and last stops are its list's ends.
+Future<void> listPage(WidgetTester tester) => routerPage(
+  tester,
+  Scaffold(
+    body: ListView(
+      padding: const EdgeInsets.all(FieldSpace.s4),
+      children: [
+        for (var i = 0; i < 30; i++)
+          Padding(
+            padding: const EdgeInsets.only(top: FieldSpace.s2),
+            child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+          ),
+      ],
+    ),
+  ),
+);
+
+/// Presses Tab (Shift+Tab when [back]) and says whether the app took the key.
+Future<bool> tabTaken(WidgetTester tester, {bool back = false}) async {
+  if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  final taken = await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+  if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.pumpAndSettle();
+  return taken;
+}
+
+/// Presses Tab (Shift+Tab when [back]) seven times from where the focus is. Each press moves the
+/// focus on, to a tab of the bottom bar, ringed: the tabs it meets, in order.
+Future<List<String>> roundTheBar(WidgetTester tester, {bool back = false}) async {
+  final met = <String>[];
+  var at = FocusManager.instance.primaryFocus;
+  for (var i = 1; i <= 7; i++) {
+    await tab(tester, back: back);
+    final now = FocusManager.instance.primaryFocus;
+    expect(now, isNot(at), reason: 'press $i left the focus where it was, on ${focused()}');
+    expect(focusWithin(find.byType(NavigationBar)), isTrue, reason: 'press $i rests on ${focused()}');
+    expectRinged(tester, 'press $i');
+    met.add(['Home', 'Patients', 'Start'].firstWhere((t) => focused().contains('/ $t'), orElse: focused));
+    at = now;
+  }
+  return met;
 }
 
 void main() {
@@ -130,6 +160,138 @@ void main() {
       expectRinged(tester, 'Tab from New patient');
       await tab(tester, back: true);
       expect(focused(), contains('New patient"'));
+    });
+  });
+
+  // A role without patient records sees the Patients tab as a notice only: the page has nothing to
+  // focus, so its stops are the bottom bar's. The wrap went to the page's own scope, and Tab and
+  // Shift+Tab never moved again from there, with no ring and nothing shown focused (F3).
+  group('a page with nothing to focus never holds Tab (F3)', () {
+    Future<void> noticeOnly(WidgetTester tester) async {
+      await signIn(tester, permissions: ['encounters.chart']);
+      await openPatientsTab(tester);
+      expect(find.text(noPatientRecords), findsOneWidget);
+    }
+
+    testWidgets('the Patients tab as a notice, opened by touch: Tab moves round the bottom bar at every press', (
+      tester,
+    ) async {
+      await noticeOnly(tester);
+      // Opened by touch, the tab leaves the focus on the page's own scope.
+      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+      expect(await roundTheBar(tester), ['Home', 'Patients', 'Start', 'Home', 'Patients', 'Start', 'Home']);
+    });
+
+    testWidgets('the Patients tab as a notice, opened by touch: Shift+Tab moves round the bottom bar at every press', (
+      tester,
+    ) async {
+      await noticeOnly(tester);
+      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+      expect(await roundTheBar(tester, back: true), [
+        'Start',
+        'Patients',
+        'Home',
+        'Start',
+        'Patients',
+        'Home',
+        'Start',
+      ]);
+    });
+
+    testWidgets('the Patients tab as a notice: Tab from Home moves round the bottom bar at every press', (
+      tester,
+    ) async {
+      await noticeOnly(tester);
+      Focus.of(tester.element(find.descendant(of: find.byType(NavigationBar), matching: find.text('Home'))))
+          .requestFocus();
+      await tester.pumpAndSettle();
+      expect(await roundTheBar(tester), ['Patients', 'Start', 'Home', 'Patients', 'Start', 'Home', 'Patients']);
+    });
+
+    testWidgets('the Patients tab as a notice: Shift+Tab from Start moves round the bottom bar at every press', (
+      tester,
+    ) async {
+      await noticeOnly(tester);
+      Focus.of(tester.element(find.descendant(of: find.byType(NavigationBar), matching: find.text('Start'))))
+          .requestFocus();
+      await tester.pumpAndSettle();
+      expect(await roundTheBar(tester, back: true), [
+        'Patients',
+        'Home',
+        'Start',
+        'Patients',
+        'Home',
+        'Start',
+        'Patients',
+      ]);
+    });
+
+    // There is nowhere else to go: the key is left to the system, as Flutter leaves it at the end.
+    testWidgets('a top-level page with nothing to focus: Tab and Shift+Tab leave the focus where it is, untaken', (
+      tester,
+    ) async {
+      await routerPage(tester, const Scaffold(body: Center(child: Text('Demo: nothing to press'))));
+      final at = FocusManager.instance.primaryFocus;
+      expect(at, isA<FocusScopeNode>());
+      for (final back in [false, true]) {
+        expect(await tabTaken(tester, back: back), isFalse);
+        expect(FocusManager.instance.primaryFocus, at);
+      }
+    });
+
+    // A page that holds a page of its own with nothing in it, as the tab shell would with no bar: the
+    // wrap passes over the inner page and finds nothing else.
+    testWidgets(
+      'a top-level page holding only a page with nothing to focus: Tab and Shift+Tab leave the focus where it is',
+      (tester) async {
+        await routerPage(
+          tester,
+          Scaffold(
+            body: Navigator(
+              onGenerateRoute: (_) =>
+                  MaterialPageRoute<void>(builder: (_) => const Center(child: Text('Demo: nothing to press'))),
+            ),
+          ),
+        );
+        final inner = FocusManager.instance.primaryFocus;
+        expect(inner, isA<FocusScopeNode>());
+        expect(inner?.enclosingScope?.enclosingScope, isNot(FocusManager.instance.rootScope));
+        for (final back in [false, true]) {
+          expect(await tabTaken(tester, back: back), isFalse);
+          expect(tester.takeException(), isNull);
+          expect(FocusManager.instance.primaryFocus, inner);
+        }
+      },
+    );
+
+    testWidgets('a dialog with nothing to focus: Tab and Shift+Tab keep the focus in it, untaken', (tester) async {
+      await routerPage(
+        tester,
+        Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => OutlinedButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const AlertDialog(content: Text('Demo: nothing to press')),
+                ),
+                child: const Text('Demo: open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final page = FocusManager.instance.primaryFocus;
+      await tester.tap(find.text('Demo: open'));
+      await tester.pumpAndSettle();
+      // The dialog's own scope.
+      final at = FocusManager.instance.primaryFocus;
+      expect(at, isA<FocusScopeNode>());
+      expect(at, isNot(page));
+      for (final back in [false, true]) {
+        expect(await tabTaken(tester, back: back), isFalse);
+        expect(FocusManager.instance.primaryFocus, at);
+      }
     });
   });
 
