@@ -526,7 +526,9 @@
           "note_addendum",
           "note_correction",
           "referral",
-          "patient_flag_change"
+          "patient_flag_change",
+          "encounter_order",
+          "patient_alert"
         ],
         "type": "string"
       },
@@ -4149,7 +4151,7 @@
             ]
           },
           "patientId": {
-            "description": "The patient a `flag_change_not_applied` notice is about: its record is the flag change a held create or Entered in error mark was for, which the phone let go of when it was held, so a phone opens the chart by this. Null for every other notice",
+            "description": "The patient a `flag_change_not_applied`, `order_not_applied` or `patient_alert_not_applied` notice is about: its record is the flag change, order or patient alert a held create or mark (Entered in error, a void, an end) was for, which the phone let go of when it was held, so a phone opens the chart by this. An order’s patient is its visit’s, so the notice of an order at a visit with no patient names none. Null for every other notice",
             "format": "uuid",
             "type": [
               "string",
@@ -5745,7 +5747,9 @@
           "note_addendum",
           "note_correction",
           "referral",
-          "patient_flag_change"
+          "patient_flag_change",
+          "encounter_order",
+          "patient_alert"
         ],
         "type": "string"
       },
@@ -6636,7 +6640,7 @@
           },
           "details": {
             "additionalProperties": {},
-            "description": "What the server did beyond storing the value. A sign-off’s (lifecycle 4.6): effect, status, attestation, hashMatches, and for effect none its reason: already_finished, not_author or empty (an empty draft, which does not count). A patient flag change’s create (phase 5 design 6.1): receivedAt, when the server received it (a held one’s hold time), and once on the chart effectiveAt, the time it is ordered by. A flag change’s create taken onto the chart, and its Entered in error mark taken, also carry indexVersion: the team index’s counter just after the change (the number before the dot of the index’s version), so an index whose counter is below it was worked out without the change. All as stored, so a retry answers the same",
+            "description": "What the server did beyond storing the value. A sign-off’s (lifecycle 4.6): effect, status, attestation, hashMatches, and for effect none its reason: already_finished, not_author or empty (an empty draft, which does not count). A patient flag change’s create (phase 5 design 6.1): receivedAt, when the server received it (a held one’s hold time), and once on the chart effectiveAt, the time it is ordered by. A flag change’s create taken onto the chart, and its Entered in error mark taken, also carry indexVersion: the team index’s counter just after the change (the number before the dot of the index’s version), so an index whose counter is below it was worked out without the change. An order’s create (phase 6 design 6.1): flags, the review flags it was stored with (allergy_unchecked, needs_medical_credential, needs_ordering_credential), when it has any; never anything of stock. All as stored, so a retry answers the same",
             "type": "object"
           },
           "hash": {
@@ -12096,7 +12100,7 @@
     },
     "/v1/sync/records": {
       "post": {
-        "description": "Each kind of record needs its read permission: encounters, notes and what hangs off a note (sign-offs, addenda, corrections) encounters.chart; patient records, referrals and flag changes patients.view; problems and their notes patients.view with encounters.chart or billing.view_codes. What the reader may not see is reported missing, like a record the team doesn’t have: a sensitive problem the role can’t see, a note they may not read with its sign-offs, addenda and corrections, a correction to an answer hidden from them, and a change of a flag the role can’t see. A note they may read lists only the answers they may see, each with its version; a hidden one leaves no key. A flag change marked entered in error carries its reasons only to its author and to holders of team.manage_users.",
+        "description": "Each kind of record needs its read permission: encounters, notes and what hangs off a note (sign-offs, addenda, corrections) and orders encounters.chart; patient records, referrals, flag changes and patient alerts patients.view; problems and their notes patients.view with encounters.chart or billing.view_codes. What the reader may not see is reported missing, like a record the team doesn’t have: a sensitive problem the role can’t see, a note they may not read with its sign-offs, addenda and corrections, a correction to an answer hidden from them, a change of a flag the role can’t see, an order whose item, bundle or note they may not read, and a sensitive patient alert not their own. A note they may read lists only the answers they may see, each with its version; a hidden one leaves no key. A flag change marked entered in error carries its reasons only to its author and to holders of team.manage_users, and a voided order its reason the same way.",
         "operationId": "fetchRecords",
         "requestBody": {
           "content": {

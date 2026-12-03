@@ -937,7 +937,7 @@ describe('phase 6 sync: orders', () => {
     });
   });
 
-  it('an order held behind its note’s held create, the note then rejected, cannot be applied and is rejected with nothing written', async () => {
+  it('an order held behind its note’s held create, the note then rejected, cannot be accepted and is rejected with nothing written', async () => {
     const bag = await newBag('Demo: note bag');
     const map = presetId('field_supply_map.wound_care_dressing_applied');
     await setRole(h, t, rae.membershipId, 'community_health_worker');
@@ -959,8 +959,10 @@ describe('phase 6 sync: orders', () => {
     );
     expect(await rae.send(line)).toEqual([heldFor(line, 'awaiting_review')]);
     expect((await decide((await itemOf(note)).id, 'reject')).status).toBe(200);
+    // A mapped line is read by its note (design 5.1), and a note never on the chart is read by
+    // nobody: the line is hidden from every reviewer, so no accept tries it, and anyone may reject it.
     const refusal = await decide((await itemOf(line)).id, 'accept');
-    expect([refusal.status, refusal.body.error?.code]).toEqual([409, 'cannot_apply']);
+    expect([refusal.status, refusal.body.error?.code]).toEqual([403, 'change_hidden']);
     expect((await decide((await itemOf(line)).id, 'reject')).status).toBe(200);
     expect(await row(line.recordId)).toBeUndefined();
     expect(await movementsOf(line.recordId)).toEqual([]);
