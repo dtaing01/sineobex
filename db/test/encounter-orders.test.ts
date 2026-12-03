@@ -342,9 +342,11 @@ describe('0029 encounter orders', () => {
         constraint: 'encounter_orders_source_check',
       });
     }
-    const TIED = { code: CHECK, constraint: 'encounter_orders_note_with_map' };
-    expect(await refused({ source: 'mapping', map_id: map })).toEqual(TIED);
-    expect(await refused({ note_id: note })).toEqual(TIED);
+    // A map names the note it fired on. A note outlives a map the server doesn't know, which is stored
+    // null with the line kept (6.1), so the line is still read as its note is (5.1).
+    const NOTED = { code: CHECK, constraint: 'encounter_orders_note_with_map' };
+    expect(await refused({ source: 'mapping', map_id: map })).toEqual(NOTED);
+    expect(await refused({ source: 'mapping', note_id: note })).toBeNull();
     expect(await refused({ source: 'mapping', map_id: map, note_id: note })).toBeNull();
     // Where a line came from is kept when the server knows it, and stored null when it does not: an
     // unknown bundle with its version (6.1).
