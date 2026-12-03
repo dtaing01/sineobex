@@ -46,6 +46,8 @@ export const CHART_TABLES: Readonly<Record<string, 'group' | 'not_chart'>> = {
   referrals: 'group',
   // A merged chart shows both records' flags (phase 5 design 4.5).
   patient_flag_changes: 'group',
+  // A merged chart shows both records' alerts (phase 6 design 4.4).
+  patient_alerts: 'group',
   // Phase 4 lists a group's recent encounters; phase 2 rows may name patients that never existed.
   encounters: 'group',
   // Search keys: retrieval groups them by canonical_id (patient_candidates), never a chart.
