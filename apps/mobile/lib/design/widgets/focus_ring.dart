@@ -538,10 +538,11 @@ class _ScrollStops extends ScrollBehavior {
 /// on screen with its ring's room round it, whichever way it lies off its list. Flutter's own scroll
 /// leaves it flush with the list's end, where the list cuts the ring off, and Shift+Tab's never
 /// scrolls on to a control below the list's end, which is then focused out of sight (review B, SB-1
-/// and SB-3). A control taller than its list shows, less what a pinned header covers, shows its top
-/// part whichever way the key went: Flutter's own scroll lines it up by its bottom when it lies above,
-/// which leaves its top and first line under the header (a Patients row at 200% text, under the
-/// search box; verification of w2fix-r2, question 1).
+/// and SB-3). A control taller than its scroll view shows, less what a pinned header covers, shows its
+/// top part whichever way the key went: Flutter's own scroll lines it up by its bottom when it lies
+/// above, which leaves its top and first line under the header (a Patients row at 200% text, under
+/// the search box; verification of w2fix-r2, question 1) or above a dialog's title (verification of
+/// w2fix-r3, question 2).
 void _reveal(
   FocusNode node, {
   ScrollPositionAlignmentPolicy? alignmentPolicy,
@@ -567,7 +568,7 @@ void _reveal(
   if (_fieldOf(focused)?.box case final field?) box = field;
   if (box is! RenderBox || !box.attached || !box.hasSize) return;
   var room = (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width);
-  if (_listAround(box) case final list?) {
+  if (_listAround(focused) case (final list, _)) {
     // Flutter's place for it by its top less its place by its bottom is what the list shows, less a
     // pinned header, less its height: below none, it is taller than that, and only its top part, as
     // tall as what shows, is shown.
@@ -577,12 +578,28 @@ void _reveal(
   box.showOnScreen(rect: room, duration: duration ?? Duration.zero, curve: curve ?? Curves.ease);
 }
 
-/// The nearest list down the screen that [box] scrolls in.
-RenderViewportBase? _listAround(RenderObject box) {
-  for (var at = box.parent; at != null; at = at.parent) {
-    if (at is RenderViewportBase && at.axis == Axis.vertical) return at;
-  }
-  return null;
+/// The nearest scroll view down the screen round [focused], with its place: a list, or a dialog's own
+/// (AlertDialog(scrollable: true) scrolls its content in a SingleChildScrollView, which is not a list
+/// of slivers). Never one across the screen, a row of cards a control sits in, whose room is across.
+(RenderAbstractViewport, ScrollPosition)? _listAround(Element focused) {
+  (RenderAbstractViewport, ScrollPosition)? found;
+  // A scroll view that is not a list says its axis and its place only through the Scrollable round it.
+  RenderAbstractViewport? other;
+  focused.visitAncestorElements((e) {
+    final object = e is RenderObjectElement ? e.renderObject : null;
+    if (object is RenderViewportBase) {
+      final offset = object.offset;
+      if (object.axis == Axis.vertical && offset is ScrollPosition) found = (object, offset);
+    } else if (object is RenderAbstractViewport) {
+      other = object;
+    } else if (e.widget is Scrollable && other != null) {
+      final scrollable = (e as StatefulElement).state as ScrollableState;
+      if (axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical) found = (other!, scrollable.position);
+      other = null;
+    }
+    return found == null;
+  });
+  return found;
 }
 
 /// The screen's size, and what covers its edges (the keyboard, the system's bars).

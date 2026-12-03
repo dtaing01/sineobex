@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/design/tokens.dart';
 import 'package:sineobex_field/features/patients/patient_row.dart';
 
 import '../features/encounters/encounter_kit.dart';
@@ -608,6 +609,123 @@ void main() {
         expect(screen.contains(row.rect.topLeft), isTrue, reason: 'but on the screen: only the dialog cuts it off');
         expect(drawnRing(tester), isNotNull, reason: 'the condition is ringed where it shows');
         expect(() => expectRinged(tester, 'the condition'), throwsA(isA<TestFailure>()));
+      });
+    }
+  });
+
+  // What a stop taller than what shows is measured against is the nearest scroll view down the
+  // screen of any kind: a dialog's own (AlertDialog(scrollable: true)'s, not a list of slivers) as
+  // well as a list, and never a list across the screen (verification of w2fix-r3, question 2; w2fix-r3's
+  // question 4).
+  group('a stop taller than what its scroll view shows shows its top, both ways (question 2)', () {
+    testWidgets('a dialog’s own scroll view: Tab onto its tall stop from the button above, and Shift+Tab from the '
+        'button below, each show its top', (tester) async {
+      await routerPage(
+        tester,
+        Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => OutlinedButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    scrollable: true,
+                    title: const Text('Demo: a long dialog'),
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        OutlinedButton(onPressed: () {}, child: const Text('Demo: above')),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          onPressed: () {},
+                          child: const Column(
+                            children: [Text('Demo: the tall stop’s first line'), SizedBox(height: 1200)],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton(onPressed: () {}, child: const Text('Demo: below')),
+                      ],
+                    ),
+                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Demo: close'))],
+                  ),
+                ),
+                child: const Text('Demo: open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tabInto(tester, find.widgetWithText(OutlinedButton, 'Demo: open'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final line = find.text('Demo: the tall stop’s first line');
+      final tall = find.widgetWithText(OutlinedButton, 'Demo: the tall stop’s first line');
+      await tabInto(tester, find.widgetWithText(OutlinedButton, 'Demo: above'), max: 10);
+      await tab(tester);
+      expect(focusWithin(tall), isTrue, reason: focused());
+      expectTopRinged(tester, 'Tab onto it from the button above', line);
+      await tab(tester);
+      expect(focusWithin(find.widgetWithText(OutlinedButton, 'Demo: below')), isTrue, reason: focused());
+      await tab(tester, back: true);
+      expect(focusWithin(tall), isTrue, reason: focused());
+      expectTopRinged(tester, 'Shift+Tab onto it from the button below', line);
+    });
+
+    // Measured against the scroll view across the screen, the card fits (it is narrower than that), so
+    // it would be revealed whole and, coming from below, line up by its bottom. A list says its axis
+    // itself; a SingleChildScrollView says it through the Scrollable round it.
+    for (final kind in ['a list', 'a SingleChildScrollView']) {
+      testWidgets('$kind across the screen: Shift+Tab onto a card taller than the list down the screen round it '
+          'shows its top', (tester) async {
+        final cards = [
+          for (var i = 0; i < 2; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: FieldSpace.s2),
+              child: SizedBox(
+                width: 150,
+                child: OutlinedButton(
+                  onPressed: () {},
+                  child: Column(children: [Text('Demo: card $i'), const Spacer()]),
+                ),
+              ),
+            ),
+        ];
+        await routerPage(
+          tester,
+          Scaffold(
+            appBar: AppBar(title: const Text('Demo: cards')),
+            body: ListView(
+              children: [
+                OutlinedButton(onPressed: () {}, child: const Text('Demo: above')),
+                SizedBox(
+                  height: 1200,
+                  child: kind == 'a list'
+                      ? ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.all(FieldSpace.s2),
+                          children: cards,
+                        )
+                      : SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.all(FieldSpace.s2),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards),
+                        ),
+                ),
+                OutlinedButton(onPressed: () {}, child: const Text('Demo: below')),
+              ],
+            ),
+          ),
+        );
+        final list = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+        list.jumpTo(list.maxScrollExtent);
+        await tester.pumpAndSettle();
+        Focus.of(tester.element(find.text('Demo: below'))).requestFocus();
+        // A key, for the ring, that moves nothing.
+        await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        await tab(tester, back: true);
+        expect(focusWithin(find.widgetWithText(OutlinedButton, 'Demo: card 1')), isTrue, reason: focused());
+        expectTopRinged(tester, 'Shift+Tab onto the card', find.text('Demo: card 1'));
       });
     }
   });
