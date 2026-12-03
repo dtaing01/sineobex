@@ -54,7 +54,11 @@ create table sineobex.stock_movements (
   constraint stock_movements_counted_with_reason check (
     (counted is not null) = (reason in ('setup_count', 'recount', 'not_carried'))),
   constraint stock_movements_not_carried_counts_none check (reason <> 'not_carried' or counted = 0),
-  constraint stock_movements_note_with_reason check (note is not null or reason not in ('recount', 'not_carried')),
+  -- Only a correction and an item no longer carried say why, and both must: a note beside a dispense
+  -- would sit by a patient's order in a log read by people who may not read that order (design 7, 9).
+  constraint stock_movements_note_with_reason check ((note is not null) = (reason in ('recount', 'not_carried'))),
+  -- A restock's two rows share a pair; one from outside the team is a restock_in alone (5.2).
+  constraint stock_movements_pair_with_reason check (pair_id is null or reason in ('restock_out', 'restock_in')),
   -- A phone whose clock runs ahead never dates a movement after its receipt, as 0024's flags.
   constraint stock_movements_not_after_receipt check (effective_at <= received_at)
 );

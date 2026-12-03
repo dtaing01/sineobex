@@ -5,6 +5,16 @@
 
 set search_path = sineobex, public, extensions;
 
+-- A list of one dimension (none when empty), with no null and nothing twice. A check can't hold a
+-- subquery, so an order's lists are held through this. It answers for an array of any shape and
+-- raises nothing, so a list of another shape is a check's refusal (class 23), never an error that
+-- would stop a phone's queue.
+create function sineobex.is_distinct_list(p_values anyarray) returns boolean
+language sql immutable parallel safe as $$
+  select (cardinality(p_values) = 0 or array_ndims(p_values) = 1)
+     and (select count(distinct v) = count(*) from unnest(p_values) as u(v))
+$$;
+
 -- The shape of a flag change (0024): created once, changed only by one mark, never deleted.
 create table sineobex.encounter_orders (
   id                    uuid primary key,             -- made on the phone
@@ -28,13 +38,16 @@ create table sineobex.encounter_orders (
   lab_result            text check (lab_result is null or length(btrim(lab_result)) between 1 and 120),
   lot                   text check (lot is null or length(btrim(lot)) between 1 and 40),
   expiry                date,
-  override_allergy_ids  uuid[] check (override_allergy_ids is null or cardinality(override_allergy_ids) between 1 and 30),
+  override_allergy_ids  uuid[] check (override_allergy_ids is null or (
+                          cardinality(override_allergy_ids) between 1 and 30
+                          and sineobex.is_distinct_list(override_allergy_ids))),
   override_reason       text check (override_reason is null or length(btrim(override_reason)) between 3 and 300),
   -- Worked out by the server before the insert and written with it, never changed (the guard): a
   -- flag set later would be refused, and every flagged order stored as a server fault.
   review_flags          text[] not null default '{}' check (
-                          review_flags <@ array['allergy_unchecked', 'needs_medical_credential',
-                                                'needs_ordering_credential']),
+                          sineobex.is_distinct_list(review_flags)
+                          and review_flags <@ array['allergy_unchecked', 'needs_medical_credential',
+                                                    'needs_ordering_credential']),
   void_reason           text check (void_reason is null or length(btrim(void_reason)) between 3 and 300),
   voided_by             uuid references sineobex.users (id),
   voided_at             timestamptz,
@@ -65,6 +78,8 @@ create table sineobex.encounter_orders (
   -- A mapped line's note is one of its own visit (0018's key), which the sync rule checks first.
   foreign key (team_id, encounter_id, note_id) references sineobex.encounter_notes (team_id, encounter_id, id),
   foreign key (team_id, created_device_id) references sineobex.devices (team_id, id),
+  -- A bundle the server doesn't know is stored null with its version (6.1).
+  constraint encounter_orders_bundle_with_version check ((bundle_id is null) = (bundle_version is null)),
   constraint encounter_orders_note_with_map check ((note_id is null) = (map_id is null)),
   constraint encounter_orders_override_with_reason check ((override_allergy_ids is null) = (override_reason is null)),
   -- Why, who and when go with the void, all three or none.
