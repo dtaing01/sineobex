@@ -86,6 +86,8 @@ describe('phase 6 sync: who reads an order or an alert', () => {
   let mgr: Sender;
   /** Billing/Data: views patients and codes, charts nothing. */
   let bo: Clinician;
+  /** Views patients with the sensitive key, and reads no problems: no sensitive projection. */
+  let vic: Sender;
   /** Reviews the queue, charts and views patients; no sensitive key. */
   let rev: Sender;
   /** Reviews the queue with every key a treatment item's order asks. */
@@ -222,6 +224,7 @@ describe('phase 6 sync: who reads an order or an alert', () => {
     cal = await clinician(h, t, 'cal@example.com', 'Cal (demo)', 'chw');
     bo = await clinician(h, t, 'bo@example.com', 'Bo (demo)', 'none', 'billing_data');
     dee = await sender(['patients.view', 'encounters.chart'], 'dee@example.com');
+    vic = await sender(['patients.view', 'patients.view_sensitive'], 'vic@example.com');
     eli = await sender(['encounters.chart'], 'eli@example.com');
     mgr = await sender(['team.manage_users', 'patients.view', 'encounters.chart'], 'mgr@example.com');
     rev = await sender(['quarantine.review', 'patients.view', 'encounters.chart'], 'rev@example.com');
@@ -472,6 +475,8 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       ['a CHW credential with the sensitive key', () => cal.token, ['open', 'marked', 'deesOwn']],
       // The sensitive projection asks patients.view_sensitive: only their own marked alert.
       ['a member who charts with no sensitive key', () => dee.token, ['open', 'deesOwn']],
+      // The projection asks for the problems too: the sensitive key alone reads no marked alert.
+      ['a member with the sensitive key who reads no problems', () => vic.token, ['open']],
       ['the CHW preset', () => t.chwToken, ['open']],
       ['the Billing/Data preset', () => bo.token, ['open']],
     ])(
@@ -488,6 +493,30 @@ describe('phase 6 sync: who reads an order or an alert', () => {
         );
       },
     );
+
+    it('reads an alert at its row’s version, made when the server received it, with its end', async () => {
+      const made = await alert(ana, false);
+      await taken(ana, made);
+      const [alertRow] = await h.scratch.owner<{ receivedAt: Date }[]>`
+        select received_at as "receivedAt" from sineobex.patient_alerts where id = ${made.recordId}`;
+      const madeAt = alertRow!.receivedAt.toISOString();
+      const [fresh] = (await readAs(ana.token, 'patient_alert', [made.recordId])).records;
+      expect(fresh).toMatchObject({ version: 1, status: 'active', createdAt: madeAt });
+      expect(fresh!.fields).toEqual({
+        ended: { value: null, version: 0, changedBy: null, changedAt: null },
+      });
+      await taken(ana, await ending(ana, made.recordId));
+      const [read] = (await readAs(ana.token, 'patient_alert', [made.recordId])).records;
+      expect(read).toMatchObject({ version: 2, status: 'ended', createdAt: madeAt });
+      expect(read!.fields).toEqual({
+        ended: {
+          value: { reason: END_REASON },
+          version: 1,
+          changedBy: ana.id,
+          changedAt: expect.any(String),
+        },
+      });
+    });
 
     it('sends an end kept in history back only as the sender may read the alert', async () => {
       const ended = await ending(ana, marked);
@@ -686,6 +715,38 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       expect(await noticesAbout(held.plain!.recordId)).toEqual([
         { userId: ty.id, kind: 'order_not_applied', entity: 'encounter_order', patientId: plain },
       ]);
+    });
+
+    it('tells the sender of a rejected end, naming its alert’s patient, stored or held, and no one for an end of no alert', async () => {
+      const stored = await alert(ana, false);
+      await taken(ana, stored);
+      const waiting = await alert(kai, false);
+      const ends = {
+        ofStored: await ending(kai, stored.recordId),
+        ofHeld: await ending(kai, waiting.recordId),
+        ofNone: await ending(kai, randomUUID()),
+      };
+      const answers = await kai.send(waiting, ends.ofStored, ends.ofHeld, ends.ofNone);
+      // Held for want of the key, the end of a held alert too.
+      expect(answers.map((r) => [r.reason, r.quarantined])).toEqual(answers.map(() => ['permission', true]));
+      // Each end rejected while its alert is still held.
+      for (const [name, c] of Object.entries(ends)) {
+        const r = await decide(t.adminToken, (await itemOf(c)).id, 'reject');
+        expect(r.status, `${name}: ${JSON.stringify(r.body)}`).toBe(200);
+      }
+      const told = {
+        userId: kai.id,
+        kind: 'patient_alert_not_applied',
+        entity: 'patient_alert',
+        patientId: plain,
+      };
+      expect(await noticesAbout(stored.recordId)).toEqual([told]);
+      // The held alert's patient, as the queue holds it.
+      expect(await noticesAbout(waiting.recordId)).toEqual([told]);
+      expect(await noticesAbout(ends.ofNone.recordId)).toEqual([]);
+      // Rejected after its end, the alert tells its sender nothing more of the same record.
+      expect((await decide(t.adminToken, (await itemOf(waiting)).id, 'reject')).status).toBe(200);
+      expect(await noticesAbout(waiting.recordId)).toEqual([told]);
     });
   });
 
