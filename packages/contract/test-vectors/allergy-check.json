@@ -1,0 +1,152 @@
+{
+  "note": "Hand-written (phase 6 design 5.4; BM-91, CO-17). The allergy hard stop: which of a patient's allergies an order matches, and what the check finds once an override is counted. One list of cases per function; `answeredBy` names the files that must give every answer, services/api/src/orders/allergy-check.ts (read by services/api/test/allergy-check.test.ts) and apps/mobile/lib/orders/allergy_check.dart (read by apps/mobile/test/orders/allergy_check_test.dart). Each function is called with a case's input as its one argument. allergyMatches normalizes the item's name, each of its allergy words and each allergy's substance with the pinned name normalization (normalizeName, packages/contract/test-vectors/normalize.json: accents and case dropped, every run of other characters one space) and reads the words of each. An allergy matches when the item's name or one of its words and the substance are equal, or one is a run of whole words, in order, inside the other; a side shorter than 3 characters once normalized matches only when equal, and a side that normalizes to nothing (a script the normalization does not read, design 14.2 of phase 3) matches nothing. An allergy entered in error never matches. The answer is the IDs of the allergies that match, sorted as text. allergyOutcome is clear when nothing matches, whatever the overrides name; overridden when every match is among the overrides; unchecked otherwise. Substances and items are made up for the test; IDs are made up.",
+  "answeredBy": {
+    "allergyMatches": ["services/api/src/orders/allergy-check.ts", "apps/mobile/lib/orders/allergy_check.dart"],
+    "allergyOutcome": ["services/api/src/orders/allergy-check.ts", "apps/mobile/lib/orders/allergy_check.dart"]
+  },
+  "cases": {
+    "allergyMatches": [
+      {
+        "name": "an item named as the allergy",
+        "input": {"itemName": "Penicillin", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "penicillin", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "the allergy is a run of whole words in the item's name",
+        "input": {"itemName": "Amoxicillin-clavulanate 875 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "Amoxicillin", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "the item's name is a run of whole words in the allergy",
+        "input": {"itemName": "Codeine", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "codeine and morphine", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "part of a word is no match",
+        "input": {"itemName": "Sulfamethoxazole-trimethoprim", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "sulfa", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "an allergy word on the item matches what its name does not",
+        "input": {"itemName": "Sulfamethoxazole-trimethoprim", "allergenTerms": ["sulfa"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "sulfa", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "an allergy word that is a run of words in the allergy",
+        "input": {"itemName": "Ibuprofen 200 mg", "allergenTerms": ["NSAID"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "NSAID pain relievers", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a plural is another word",
+        "input": {"itemName": "Penicillin V 500 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "penicillins", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "accents, case and punctuation are dropped",
+        "input": {"itemName": "Co trimoxazole 480 mg", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "CO-TRIMOXAZOLÉ", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "words must come in order",
+        "input": {"itemName": "Amoxicillin-clavulanate", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "clavulanate amoxicillin", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "words with another between them are no run",
+        "input": {"itemName": "Adhesive-free foam tape", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "adhesive tape", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "the check reads words, not meaning: a latex allergy stops latex-free gloves",
+        "input": {"itemName": "Latex-free gloves", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "latex", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "a side shorter than 3 characters is no run of another",
+        "input": {"itemName": "IV start kit", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "IV", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "an allergy word shorter than 3 characters is no run of the allergy",
+        "input": {"itemName": "Contrast kit", "allergenTerms": ["iv"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "IV contrast", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "a side shorter than 3 characters matches when equal",
+        "input": {"itemName": "Ferrous sulfate 325 mg", "allergenTerms": ["Fe"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "FE", "status": "active"}]},
+        "expected": ["00000000-0000-4000-8000-0000000000d1"]
+      },
+      {
+        "name": "an allergy entered in error never matches",
+        "input": {"itemName": "Penicillin", "allergenTerms": ["penicillin"], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "penicillin", "status": "entered_in_error"}]},
+        "expected": []
+      },
+      {
+        "name": "the matching allergies of several, sorted",
+        "input": {
+          "itemName": "Amoxicillin 500 mg",
+          "allergenTerms": ["penicillin"],
+          "allergies": [
+            {"id": "00000000-0000-4000-8000-0000000000d3", "substance": "Penicillin", "status": "active"},
+            {"id": "00000000-0000-4000-8000-0000000000d1", "substance": "shellfish", "status": "active"},
+            {"id": "00000000-0000-4000-8000-0000000000d4", "substance": "amoxicillin", "status": "entered_in_error"},
+            {"id": "00000000-0000-4000-8000-0000000000d2", "substance": "amoxicillin", "status": "active"}
+          ]
+        },
+        "expected": ["00000000-0000-4000-8000-0000000000d2", "00000000-0000-4000-8000-0000000000d3"]
+      },
+      {
+        "name": "a substance in a script the normalization does not read matches nothing",
+        "input": {"itemName": "ペニシリン", "allergenTerms": [], "allergies": [{"id": "00000000-0000-4000-8000-0000000000d1", "substance": "ペニシリン", "status": "active"}]},
+        "expected": []
+      },
+      {
+        "name": "no allergies, no match",
+        "input": {"itemName": "Penicillin", "allergenTerms": ["penicillin"], "allergies": []},
+        "expected": []
+      }
+    ],
+    "allergyOutcome": [
+      {
+        "name": "no match, no override: clear",
+        "input": {"matches": [], "overrideIds": []},
+        "expected": "clear"
+      },
+      {
+        "name": "an override with no match left, the allergy entered in error since: clear",
+        "input": {"matches": [], "overrideIds": ["00000000-0000-4000-8000-0000000000d1"]},
+        "expected": "clear"
+      },
+      {
+        "name": "a match the override names: overridden",
+        "input": {"matches": ["00000000-0000-4000-8000-0000000000d1"], "overrideIds": ["00000000-0000-4000-8000-0000000000d1"]},
+        "expected": "overridden"
+      },
+      {
+        "name": "two matches, both overridden: overridden",
+        "input": {"matches": ["00000000-0000-4000-8000-0000000000d1", "00000000-0000-4000-8000-0000000000d2"], "overrideIds": ["00000000-0000-4000-8000-0000000000d2", "00000000-0000-4000-8000-0000000000d1"]},
+        "expected": "overridden"
+      },
+      {
+        "name": "two matches, one overridden, as when the phone did not hold the other: unchecked",
+        "input": {"matches": ["00000000-0000-4000-8000-0000000000d1", "00000000-0000-4000-8000-0000000000d2"], "overrideIds": ["00000000-0000-4000-8000-0000000000d1"]},
+        "expected": "unchecked"
+      },
+      {
+        "name": "a match and no override: unchecked",
+        "input": {"matches": ["00000000-0000-4000-8000-0000000000d1"], "overrideIds": []},
+        "expected": "unchecked"
+      },
+      {
+        "name": "a match and an override naming another allergy: unchecked",
+        "input": {"matches": ["00000000-0000-4000-8000-0000000000d1"], "overrideIds": ["00000000-0000-4000-8000-0000000000d2"]},
+        "expected": "unchecked"
+      },
+      {
+        "name": "an override naming more than the matches: overridden",
+        "input": {"matches": ["00000000-0000-4000-8000-0000000000d1"], "overrideIds": ["00000000-0000-4000-8000-0000000000d1", "00000000-0000-4000-8000-0000000000d2"]},
+        "expected": "overridden"
+      }
+    ]
+  }
+}
