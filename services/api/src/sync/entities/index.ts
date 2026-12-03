@@ -11,6 +11,7 @@ import { noteCorrectionRules } from './note-correction.ts';
 import { noteSignoffRules } from './note-signoff.ts';
 import { noteRules } from './note.ts';
 import { orderRules } from './order.ts';
+import { patientAlertRules } from './patient-alert.ts';
 import { flagChangeRules } from './patient-flag-change.ts';
 import { patientRules } from './patient.ts';
 import { problemNoteRules } from './problem-note.ts';
@@ -73,6 +74,9 @@ export const RULES: Readonly<Record<AnyRecordEntityName, EntityRules>> = {
   },
   get encounter_order() {
     return orderRules as EntityRules;
+  },
+  get patient_alert() {
+    return patientAlertRules as EntityRules;
   },
 };
 
