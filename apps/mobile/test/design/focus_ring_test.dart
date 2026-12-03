@@ -1219,6 +1219,29 @@ void main() {
       expect(tester.getRect(row).bottom, lessThan(tester.getRect(find.byType(Viewport)).top));
     });
 
+    // The lines and the person's scroll in one frame: the scroll is theirs, and stands.
+    testWidgets('a wheel turned as lines go in above the focused button leaves the list where the wheel put it', (
+      tester,
+    ) async {
+      final lines = ValueNotifier(0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(tester, day, Scaffold(body: linesAbove(lines, scroll: scroll)));
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final tabbed = scroll.offset;
+      final wheel = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(wheel.hover(tester.getCenter(find.byType(Viewport))));
+      lines.value = 3;
+      await tester.sendEventToBinding(wheel.scroll(const Offset(0, -40)));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.traditional);
+      expect(focusWithin(row), isTrue, reason: focused());
+      expect(scroll.offset, tabbed - 40);
+      expect(tester.getRect(row).top, greaterThan(tester.getRect(find.byType(Viewport)).bottom));
+    });
+
     testWidgets('a drag that takes the focused button out of sight, then lines going in above it, scroll nothing', (
       tester,
     ) async {
