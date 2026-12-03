@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
+import 'package:sineobex_field/alerts/banners.dart' show patientAlertShown;
 import 'package:sineobex_field/api/transport.dart';
 import 'package:sineobex_field/encounters/content_hash.dart';
 import 'package:sineobex_field/encounters/rules.dart';
@@ -151,6 +152,21 @@ import 'test_note_types.dart';
 /// none; a stock location's own row, a movement naming its bag or none for the team's stock; the review
 /// queue and the orders to review; the visit read, with its orders among `records`, which tests script
 /// (`scripted_api.dart`); and `queuePush` and the drain.
+///
+/// Phase 6's patient alerts (design 6.2), as services/api/src/sync/entities/patient-alert.ts,
+/// sync/read-rules.ts and sync/review.ts build them, each rule with its case in fake_parity_test.dart:
+/// the value through the phone's registry, its patient its one parent, held behind a held create as
+/// any parent is; a late create naming a merged patient stored as sent; recorded at the change's own
+/// time, as an allergy is (D35), and the team's ([_create]); `ended` set once, with a reason, by
+/// anyone who charts, a second kept in history; the read rule ([_alertShown]) in the sync read and a
+/// value sent back, a marked alert only to its author and the sensitive projection; a held alert or
+/// end a Program Admin rejects telling its sender `patient_alert_not_applied`, naming its patient,
+/// and nothing when the patient is not on the team's chart ([_orderOrAlertNotApplied]). Another
+/// team's alert, and its patient, are missing, as another team's record and parent are for every
+/// entity ([_set], [_exists]). Not mirrored: the team lock, the audit events (`patient_alert.created`
+/// and `patient_alert.ended`), the chart's alerts and the review queue; and an alert under the ID of
+/// another team's, which the fake answers `record_exists` where the API's key refuses it
+/// (`server_constraint`).
 class FakeSyncServer {
   FakeSyncServer({required this.now});
 
@@ -644,8 +660,8 @@ class FakeSyncServer {
 
   /// A Program Admin rejects a change held for review (review.ts decideQuarantine): it stays held,
   /// decided, and a retry says so. A held sign-off rejected tells its sender the note needs
-  /// completing again, a held correction that it needs correcting again, and a held flag change, and a
-  /// held order or its void, that it was not made.
+  /// completing again, a held correction that it needs correcting again, and a held flag change, a
+  /// held order or its void, and a held patient alert or its end, that it was not made.
   void rejectHeld(String changeId) {
     final c = quarantine[changeId]!;
     rejectedHeld.add(changeId);
@@ -1167,7 +1183,13 @@ class FakeSyncServer {
 
   static String _when(Map<String, Object?> c) => c['correctedTime'] as String? ?? c['deviceTime']! as String;
 
-  bool _exists(ParentRef p) => p.entity == entityIdLink ? idLinks.containsKey(p.id) : records[p.id]?.entity == p.entity;
+  /// Whether [p] is a record [teamId] holds: another team's is one it lacks, as the API reads every
+  /// parent in the transaction's team (D146).
+  bool _exists(ParentRef p, String? teamId) {
+    if (p.entity == entityIdLink) return idLinks.containsKey(p.id);
+    final r = records[p.id];
+    return r?.entity == p.entity && (teamId == null || _inTeam(r!, teamId));
+  }
 
   // ---- creates (design 2.2 step 3, 2.3) ----
 
@@ -1192,7 +1214,7 @@ class FakeSyncServer {
     final problem = rules.valueProblem('create', null, v, _today);
     if (problem != null) return _invalid(problem);
     for (final p in rules.parentsOfCreate(v)) {
-      if (!_exists(p)) return _rejected('stale_reference', {'problem': '${p.entity}_missing'});
+      if (!_exists(p, actor.teamId)) return _rejected('stale_reference', {'problem': '${p.entity}_missing'});
     }
     final recordId = c['recordId']! as String;
     final at = _when(c);
@@ -1401,6 +1423,20 @@ class FakeSyncServer {
           changeId: changeId,
         );
         if (order.flags.isNotEmpty) details = {'flags': order.flags};
+      // As its row holds it (patient-alert.ts alertRecord): the team's, recorded at the change's own
+      // time, as an allergy is (D35). Its one field is the end, so the create writes no history.
+      case entityPatientAlert:
+        record.teamId = (actor.teamId ?? homeTeam)!.toLowerCase();
+        record.attributes
+          ..clear()
+          ..addAll({
+            'patientId': v['patientId'],
+            'kind': v['kind'],
+            'text': v['text'],
+            'sensitive': v['sensitive'],
+            'recordedAt': _isoMs(DateTime.parse(at)),
+            'clockVerified': c['clockVerified'] == true,
+          });
       case entityEncounter:
         // What the server keeps with a visit and no set changes (encounter.ts load).
         record.attributes.addAll({
@@ -1579,12 +1615,13 @@ class FakeSyncServer {
     final value = c['value'];
     final problem = rules.valueProblem('set', field, value, _today);
     if (problem != null) return _invalid(problem);
+    // Another team's record is one this team lacks, as row-level security keeps it (D146).
     final named = records[c['recordId']];
-    if (named == null || named.entity != rules.entity) {
+    if (named == null || named.entity != rules.entity || (actor.teamId != null && !_inTeam(named, actor.teamId!))) {
       return _rejected('stale_reference', {'problem': 'record_missing'});
     }
     for (final p in rules.parentsOfSet(field, value)) {
-      if (!_exists(p)) return _rejected('stale_reference', {'problem': '${p.entity}_missing'});
+      if (!_exists(p, actor.teamId)) return _rejected('stale_reference', {'problem': '${p.entity}_missing'});
     }
     // Entered in error: the problem's author, or someone who may reverse a resolution (design 9.5).
     if (rules.entity == entityProblem &&
@@ -1747,6 +1784,8 @@ class FakeSyncServer {
         rec.status = 'entered_in_error';
       case (entityOrder, 'voided'):
         rec.status = 'voided';
+      case (entityPatientAlert, 'ended'):
+        rec.status = 'ended';
       case (entityProblem, 'enteredInError'):
         rec.retracted = true;
       case (entityProblem, 'status'):
@@ -2047,7 +2086,8 @@ class FakeSyncServer {
   /// all of ([_fieldForSender]) and a Medical visit's summary withheld from them ([_summaryWithheld])
   /// are a field that holds nothing. A flag change's mark goes as [_flagChangeShown] shows it: an
   /// entered-in-error change's reason only to its author and Program Admins, as they are when the
-  /// answer is made (review finding MJ-1), and an order's void as [_orderShown] shows it.
+  /// answer is made (review finding MJ-1), an order's void as [_orderShown] shows it, and a patient
+  /// alert's end only as [_alertShown] lets them read the alert.
   Map<String, Object?> _fieldForAnswer(String userId, FakeRecord rec, String field) {
     final perms = permissionsOf(userId);
     if (!_readsRecord(perms, rec)) return _nothingShown;
@@ -2063,6 +2103,7 @@ class FakeSyncServer {
       if (shown == null) return _nothingShown;
       return ((shown['fields']! as Map<String, Object?>)[field] as Map<String, Object?>?) ?? rec.state(field);
     }
+    if (rec.entity == entityPatientAlert && !_alertShown(userId, perms, rec)) return _nothingShown;
     return rec.state(field);
   }
 
@@ -4544,6 +4585,16 @@ class FakeSyncServer {
     );
   }
 
+  /// Who reads a patient alert (read-rules.ts alertShown, alerts/banners.ts [patientAlertShown], design
+  /// 5.5): one not marked sensitive, whoever reads the patient; one marked, its author and a reader with
+  /// the sensitive projection (`mayViewProblems` with patients.view_sensitive, projection.ts
+  /// Projection.sensitive). The mark is read as the API reads its column: anything but false is marked.
+  bool _alertShown(String userId, Set<String> perms, FakeRecord alert) => patientAlertShown(
+    isAuthor: alert.author == userId,
+    sensitiveProjection: mayViewProblems(perms) && perms.contains('patients.view_sensitive'),
+    sensitive: alert.attributes['sensitive'] != false,
+  );
+
   /// A stored order as [userId] may see it (read-rules.ts orderShown): null when it is hidden from them
   /// ([_orderRead]), and voided with its reason left out when that is not theirs to read: the field's
   /// value `{}`, voided and nothing of why.
@@ -4560,58 +4611,85 @@ class FakeSyncServer {
     };
   }
 
+  /// The UUID [key] names in [value], in lowercase, as as_uuid reads one: none for anything else, since
+  /// a held value was never checked.
+  static String? _uuidIn(Object? value, String key) {
+    final id = value is Map<String, Object?> ? value[key] : null;
+    return id is String && _anyUuid.hasMatch(id) ? id.toLowerCase() : null;
+  }
+
+  /// The value of the latest held create of [entity]'s record [id] in [teamId], as patient_of_change
+  /// reads the queue: by when it was held.
+  Object? _latestHeldCreate(String? teamId, String entity, String id) {
+    final creates = [
+      for (final MapEntry(key: changeId, value: q) in quarantine.entries)
+        if (heldInTeam[changeId]?.toLowerCase() == teamId?.toLowerCase() &&
+            q['entity'] == entity &&
+            q['op'] == 'create' &&
+            (q['recordId']! as String).toLowerCase() == id)
+          changeId,
+    ]..sort((a, b) => heldAt[a]!.compareTo(heldAt[b]!));
+    return creates.isEmpty ? null : quarantine[creates.last]!['value'];
+  }
+
   /// The patient a held order or its void is about, as 0029's patient_of_change names it: its visit's
   /// patient as stored, else the one the latest held create of the visit names, the visit being the
   /// stored order's, else the one the change's value names, else the one the latest held create of
-  /// the order names; each in [teamId], and named only by a UUID, as as_uuid reads one, since a held
-  /// value was never checked.
+  /// the order names; each in [teamId], and named only by a UUID ([_uuidIn]).
   String? _patientOfHeldOrder(String? teamId, String recordId, Object? value) {
-    String? uuidIn(Object? v, String key) {
-      final id = v is Map<String, Object?> ? v[key] : null;
-      return id is String && _anyUuid.hasMatch(id) ? id.toLowerCase() : null;
-    }
-
-    Object? latestHeldCreate(String entity, String id) {
-      final creates = [
-        for (final MapEntry(key: changeId, value: q) in quarantine.entries)
-          if (heldInTeam[changeId]?.toLowerCase() == teamId?.toLowerCase() &&
-              q['entity'] == entity &&
-              q['op'] == 'create' &&
-              (q['recordId']! as String).toLowerCase() == id)
-            changeId,
-      ]..sort((a, b) => heldAt[a]!.compareTo(heldAt[b]!));
-      return creates.isEmpty ? null : quarantine[creates.last]!['value'];
-    }
-
     final stored = records[recordId];
     final ours = stored?.entity == entityOrder && (teamId == null || _inTeam(stored!, teamId));
     final encounterId =
         (ours ? stored!.attributes['encounterId'] as String? : null) ??
-        uuidIn(value, 'encounterId') ??
-        uuidIn(latestHeldCreate(entityOrder, recordId), 'encounterId');
+        _uuidIn(value, 'encounterId') ??
+        _uuidIn(_latestHeldCreate(teamId, entityOrder, recordId), 'encounterId');
     if (encounterId == null) return null;
     final visit = records[encounterId];
     return (visit?.entity == entityEncounter ? visit!.fields['patientId']?.value as String? : null) ??
-        uuidIn(latestHeldCreate(entityEncounter, encounterId), 'patientId');
+        _uuidIn(_latestHeldCreate(teamId, entityEncounter, encounterId), 'patientId');
   }
 
-  /// A held order or its void that a Program Admin rejected (review.ts orderOrAlertNotApplied, design
-  /// 6.1): its phone let go of it when it was held, so its sender gets `order_not_applied` naming the
-  /// order and its patient ([_patientOfHeldOrder]) when the patient is the team's, and none for a
-  /// visit with no patient. Once per sender and order; the notice holds no text of it.
+  /// The patient a held alert or its end is about, as 0029's patient_of_change names it: the stored
+  /// alert's in [teamId]; else, for an end, whose value names none, the one the latest held create of
+  /// the alert names; else the one the change's value names.
+  String? _patientOfHeldAlert(String? teamId, String recordId, Object? value) {
+    final stored = records[recordId];
+    final ours = stored?.entity == entityPatientAlert && (teamId == null || _inTeam(stored!, teamId));
+    final named = ours ? stored!.patientId : null;
+    if (named == null && _uuidIn(value, 'patientId') == null) {
+      return _uuidIn(_latestHeldCreate(teamId, entityPatientAlert, recordId), 'patientId');
+    }
+    return named ?? _uuidIn(value, 'patientId');
+  }
+
+  /// A held order or its void, or a held patient alert or its end, that a Program Admin rejected
+  /// (review.ts orderOrAlertNotApplied, design 6.1, 6.2): its phone let go of it when it was held, so
+  /// its sender gets `order_not_applied` or `patient_alert_not_applied` naming the record and its
+  /// patient ([_patientOfHeldOrder], [_patientOfHeldAlert]) when the patient is the team's. An order
+  /// on a visit with no patient is told of with none; an alert whose patient is not on the team's
+  /// chart is told of to no one. Once per sender and record; the notice holds no text of it.
   void _orderOrAlertNotApplied(String changeId) {
     final c = quarantine[changeId]!;
-    if (c['entity'] != entityOrder) return;
+    final entity = c['entity'];
+    final kind = switch (entity) {
+      entityOrder => 'order_not_applied',
+      entityPatientAlert => 'patient_alert_not_applied',
+      _ => null,
+    };
+    if (kind == null) return;
     final userId = held[changeId]!.userId;
     final teamId = heldInTeam[changeId];
     final recordId = (c['recordId']! as String).toLowerCase();
-    final named = _patientOfHeldOrder(teamId, recordId, c['value']);
+    final named = entity == entityOrder
+        ? _patientOfHeldOrder(teamId, recordId, c['value'])
+        : _patientOfHeldAlert(teamId, recordId, c['value']);
     final patient = records[named];
     final patientId = patient?.entity == entityPatient && (teamId == null || _inTeam(patient!, teamId)) ? named : null;
+    if (patientId == null && entity == entityPatientAlert) return;
     final told = notices.any(
-      (n) => n.userId == userId && n.kind == 'order_not_applied' && n.entity == entityOrder && n.recordId == recordId,
+      (n) => n.userId == userId && n.kind == kind && n.entity == entity && n.recordId == recordId,
     );
-    if (!told) _notify(userId, 'order_not_applied', entityOrder, recordId, patientId: patientId);
+    if (!told) _notify(userId, kind, entity! as String, recordId, patientId: patientId);
   }
 
   // ---- reads ----
@@ -4832,6 +4910,16 @@ class FakeSyncServer {
       // manages the team's people (read-rules.ts orderShown).
       case entityOrder:
         return _orderShown(userId, perms, r);
+      // A marked alert only to its author and the sensitive projection (read-rules.ts alertShown),
+      // absent to anyone else, never blanked; made when the server first received it, a held alert's
+      // hold time, and at the row's version.
+      case entityPatientAlert:
+        if (!_alertShown(userId, perms, r)) return null;
+        return {
+          ..._readSnapshot(r),
+          'version': 1 + (r.fields['ended']?.version ?? 0),
+          'createdAt': _isoMs(r.storedAt ?? r.createdAt),
+        };
       // Who recorded it, by their name now: a referral keeps no name of its own (referral.ts load).
       case entityReferral:
         final read = _readSnapshot(r);
@@ -4997,7 +5085,8 @@ class FakeSyncServer {
   };
 
   /// A record as the sync read sends it: a visit shows each of its fields, at version 0 until one is
-  /// written (encounter.ts load), a referral and a flag change their mark, and an order its void.
+  /// written (encounter.ts load), a referral and a flag change their mark, an order its void, and a
+  /// patient alert its end.
   Map<String, Object?> _readSnapshot(FakeRecord r, {List<String>? fields}) {
     final at = now().toUtc().toIso8601String();
     return {
@@ -5016,6 +5105,7 @@ class FakeSyncServer {
                   entityEncounter => _encounterFields,
                   entityReferral || entityFlagChange => const ['enteredInError'],
                   entityOrder => const ['voided'],
+                  entityPatientAlert => const ['ended'],
                   _ => r.fields.keys,
                 })
           name: r.state(name),
