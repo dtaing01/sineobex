@@ -98,9 +98,71 @@ describe('the review of an update', () => {
     const rows = reviewRows('settings', body, { ...body, problemCheckDays: 60 }, names);
     expect(rows.map((r) => [r.label, r.now, r.update])).toEqual([
       ['Bag minimums', 'Off', 'Off'],
+      ['Ask for a recount every', 'Off', 'Off'],
       ['Template for new bags', [], []],
       ['Check problems not updated in', '90 days', '60 days'],
     ]);
+  });
+
+  // The fields phase 6 adds (its design 8), in the words of the form that edits each: an item's
+  // allergy words and sensitivity, and the settings' recount. A body from before phase 6 leaves them
+  // out, as a team's copy of a platform item installed then does beside the version that marks it
+  // sensitive: no key or code of a field shows.
+  it('says an item’s allergy words and sensitivity as its form does, and a body that leaves them out', () => {
+    const now = {
+      name: 'Demo: Swab kit',
+      categoryId: SUPPLIES,
+      unit: 'kit',
+      medical: true,
+      captureLot: false,
+      result: null,
+    };
+    const update = { ...now, allergenTerms: ['latex', 'iodine'], sensitivity: 'sensitive' };
+    const rows = reviewRows('item', now, update, names);
+    expect(rows.map((r) => r.label)).toEqual([
+      'Name',
+      'Category',
+      'Counted in',
+      'Medical',
+      'Capture lot and expiry',
+      'Result',
+      'Allergy words',
+      'Sensitivity',
+    ]);
+    expect(rows.filter((r) => r.changes)).toEqual([
+      {
+        field: 'allergenTerms',
+        label: 'Allergy words',
+        now: 'None',
+        update: ['latex', 'iodine'],
+        changes: true,
+      },
+      {
+        field: 'sensitivity',
+        label: 'Sensitivity',
+        now: 'Not sensitive',
+        update: 'Sensitive: only staff who see sensitive details see who was given it',
+        changes: true,
+      },
+    ]);
+  });
+
+  it('says the recount as the Bag minimums page does, off where the settings leave it out or turn it off', () => {
+    const body = { name: 'Team settings', bagMinimumsOn: true, newBagMinimums: [], problemCheckDays: 90 };
+    const recount = (now: object, update: object) =>
+      reviewRows('settings', now, update, names).find((r) => r.field === 'recountDays');
+    expect(recount(body, { ...body, recountDays: 30 })).toEqual({
+      field: 'recountDays',
+      label: 'Ask for a recount every',
+      now: 'Off',
+      update: '30 days',
+      changes: true,
+    });
+    expect(recount({ ...body, recountDays: 30 }, { ...body, recountDays: null })).toMatchObject({
+      now: '30 days',
+      update: 'Off',
+      changes: true,
+    });
   });
 });
 
@@ -132,5 +194,15 @@ describe('a field in words', () => {
       'Demo: Socks: at least 10',
     ]);
     expect(describeField('settings', 'bagMinimumsOn', true, names)).toBe('On');
+    expect(describeField('item', 'allergenTerms', ['penicillin'], names)).toEqual(['penicillin']);
+    expect(describeField('item', 'allergenTerms', undefined, names)).toBe('None');
+    expect(describeField('item', 'sensitivity', 'none', names)).toBe('Not sensitive');
+    expect(describeField('item', 'sensitivity', undefined, names)).toBe('Not sensitive');
+    expect(describeField('item', 'sensitivity', 'treatment', names)).toBe(
+      'Treatment record: only clinicians who see sensitive details see who was given it',
+    );
+    expect(describeField('settings', 'recountDays', 14, names)).toBe('14 days');
+    expect(describeField('settings', 'recountDays', null, names)).toBe('Off');
+    expect(describeField('settings', 'recountDays', undefined, names)).toBe('Off');
   });
 });

@@ -3793,14 +3793,15 @@ const API_DATABASE_URL =
   'postgres://sineobex_api_e2e:e2e-local-only@localhost:5432/sineobex_e2e';
 
 /**
- * The installer's offer (design 5.2), for a copy of a platform preset: the platform ships version 1
- * of every entry, so no team is ever offered one in this database. The copy is marked as taken from
- * no platform version, so the version 1 it was installed from is on offer above it, and the list
- * answers its body, as taking it would write it, for review. Written as the API's role in the team's
- * scope, under the team lock, at a revision taken as takeRevision takes one, as 0023 asks of every
- * head written; with no event, as an offer writes none. A take gives the copy platform version 1
- * again, so nothing is left on offer, as the other cases of this file and every later spec expect;
- * a case that stops short has its offer taken back after it (noOfferLeft).
+ * The installer's offer (design 5.2), for a copy of a platform preset: the seed installs every entry
+ * at its latest platform version (version 1, or 2 for the six items phase 6 marks sensitive), so no
+ * team is ever offered one in this database. The copy is marked as taken from no platform version,
+ * so the version it was installed from is on offer above it, and the list answers its body, as
+ * taking it would write it, for review. Written as the API's role in the team's scope, under the team
+ * lock, at a revision taken as takeRevision takes one, as 0023 asks of every head written; with no
+ * event, as an offer writes none. A take gives the copy that platform version again, so nothing is
+ * left on offer, as the other cases of this file and every later spec expect; a case that stops short
+ * has its offer taken back after it (noOfferLeft).
  */
 function offerPlatformVersion(kind: string, id: string) {
   const sql = `
@@ -3885,7 +3886,16 @@ test.describe('Sineobex’s update, on an item’s page', () => {
   test.describe.configure({ mode: 'default' });
   test.afterEach(noOfferLeft);
   const LIST = '/team/presets/items';
-  const ITEM_FIELDS = ['Name', 'Category', 'Counted in', 'Medical', 'Capture lot and expiry', 'Result'];
+  const ITEM_FIELDS = [
+    'Name',
+    'Category',
+    'Counted in',
+    'Medical',
+    'Capture lot and expiry',
+    'Result',
+    'Allergy words',
+    'Sensitivity',
+  ];
 
   test('an update on offer is badged on the hub and the list, reviewed field by field on its page, and taken with a reason once a stale take has shown what is on offer now', async ({
     page,
@@ -3946,8 +3956,8 @@ test.describe('Sineobex’s update, on an item’s page', () => {
     const values = (name: string, lot: string): [string, string, string][] =>
       ITEM_FIELDS.map((field, i) => [
         field,
-        [name, 'Supplies', 'each', 'No', lot, 'None'][i]!,
-        ['Mepilex', 'Supplies', 'each', 'No', 'No', 'None'][i]!,
+        [name, 'Supplies', 'each', 'No', lot, 'None', 'None', 'Not sensitive'][i]!,
+        ['Mepilex', 'Supplies', 'each', 'No', 'No', 'None', 'None', 'Not sensitive'][i]!,
       ]);
     await expectReview(review('Demo: Mepilex border'), values('Demo: Mepilex border', 'Yes'));
     await expectAccessible(page, 'An update on offer, reviewed', { inPlace: true });
@@ -4078,13 +4088,35 @@ test.describe('Sineobex’s update, on an item’s page', () => {
   test('a take sent after another admin removed the item comes back to its page, which says so, and takes nothing', async ({
     page,
   }) => {
-    // Review A's F2: the offer open, its reason typed, and the item removed meanwhile.
+    // Review A's F2: the offer open, its reason typed, and the item removed meanwhile. The Pregnancy
+    // test is one of the six items the platform marks sensitive at version 2 (phase 6 design 4.3), so
+    // that is the version installed and on offer, and the review says the mark in the item form's words.
     const kit = await named<ItemBody>('item', 'Pregnancy test');
+    expect(kit.body).toMatchObject({ sensitivity: 'sensitive' });
     offerPlatformVersion('item', kit.id);
+    expect(await offeredOf<ItemBody>('item', kit.id)).toMatchObject({
+      update: { platformVersion: 2, body: kit.body, changesFixed: [] },
+    });
     await signIn(page, 'admin@example.com');
     const traffic = watchTraffic(page);
     const here = `${LIST}/${kit.id}`;
     await page.goto(here);
+    const offer = page.getByRole('region', { name: 'Update available for Pregnancy test' });
+    await offer.locator('summary').click();
+    const shown = [
+      'Pregnancy test',
+      'Labs',
+      'test',
+      'Yes',
+      'No',
+      'A choice: Positive, Negative',
+      'None',
+      'Sensitive: only staff who see sensitive details see who was given it',
+    ];
+    await expectReview(
+      offer.getByRole('table', { name: 'What taking the update changes in Pregnancy test' }),
+      ITEM_FIELDS.map((field, i): [string, string, string] => [field, shown[i]!, shown[i]!]),
+    );
     const take = page.getByRole('form', { name: 'Take Sineobex’s update to Pregnancy test' });
     await take.getByLabel('Reason').fill('Demo: Sineobex’s test again');
     await actedMeanwhile('item', kit.id, 'archive');
@@ -4398,6 +4430,7 @@ test.describe('Sineobex’s update, to the team’s settings', () => {
       offer.getByRole('table', { name: `What taking the update changes in ${offered.name}` }),
       [
         ['Bag minimums', onOff(offered.body.bagMinimumsOn), onOff(update.bagMinimumsOn)],
+        ['Ask for a recount every', 'Off', 'Off'],
         ['Template for new bags', 'None', 'None'],
         ['Check problems not updated in', '60 days', `${update.problemCheckDays} days`],
       ],
