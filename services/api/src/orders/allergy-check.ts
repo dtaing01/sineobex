@@ -259,8 +259,11 @@ const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, a
  * PLAN-OPEN (BM-91): the check reads words, never meaning. A plural and an abbreviation are other
  * words; "latex-free" stops a latex allergy; a word written with and without an accent its script
  * writes only sometimes (Greek's tonos, Russian's ё for е) is two words; a letter typed as a letter
- * and a mark is another letter; and in a script written without spaces (Chinese, Japanese, Thai) a
- * word inside a longer run matches only when it is given on its own, as an allergy word.
+ * and a mark is another letter; words that differ only in their vowel signs (Devanagari and the
+ * other scripts that write vowels as marks) are one word; a number or symbol the normalization reads
+ * as letters (Ⅷ, ½, ℞) is a space as written, so "Factor Ⅷ" stops a "Factor Ⅸ" allergy; and in a
+ * script written without spaces (Chinese, Japanese, Thai) a word inside a longer run matches only
+ * when it is given on its own, as an allergy word.
  */
 export function allergyMatches(i: {
   itemName: string;
