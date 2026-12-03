@@ -153,6 +153,8 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/scratch
         run: services/api/scripts/smoke-edge.sh
+      - name: The allergy check reads every code point alike under Deno
+        run: deno run --allow-read services/api/scripts/allergy-readings.ts
 
   contract:
     name: Contract drift
