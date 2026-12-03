@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sineobex_field/design/theme.dart';
 import 'package:sineobex_field/design/widgets/focus_ring.dart';
 import 'package:sineobex_field/features/patients/flag_sheet.dart' show changeFlagsAction;
 import 'package:sineobex_field/patients/consent_script.dart';
@@ -147,6 +149,24 @@ bool focusWithin(Finder finder) {
   var within = targets.contains(context);
   context.visitAncestorElements((e) => !(within = within || targets.contains(e)));
   return within;
+}
+
+/// [page], a page of its own on the root navigator of a router, as a top-level screen of the app is
+/// (the scope round it is above the ring).
+Future<void> routerPage(WidgetTester tester, Widget page) async {
+  usePhoneSize(tester);
+  final router = GoRouter(
+    routes: [GoRoute(path: '/', builder: (_, _) => page)],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    MaterialApp.router(
+      theme: buildFieldTheme(runs.first.theme),
+      routerConfig: router,
+      builder: (context, child) => FocusRing(child: child!),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 /// The Patients tab, its search for "Demo Person" run: 30 demo patients found, a long list.

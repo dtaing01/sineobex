@@ -5,32 +5,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:sineobex_field/design/theme.dart';
 import 'package:sineobex_field/design/tokens.dart';
-import 'package:sineobex_field/design/widgets/focus_ring.dart';
 import 'package:sineobex_field/features/encounters/encounter_labels.dart' show noPatientRecords;
 
 import '../features/encounters/encounter_kit.dart';
 import 'tab_kit.dart';
-
-/// [page], a page of its own on the root navigator of a router, as a top-level screen of the app is
-/// (the scope round it is above the ring).
-Future<void> routerPage(WidgetTester tester, Widget page) async {
-  usePhoneSize(tester);
-  final router = GoRouter(
-    routes: [GoRoute(path: '/', builder: (_, _) => page)],
-  );
-  addTearDown(router.dispose);
-  await tester.pumpWidget(
-    MaterialApp.router(
-      theme: buildFieldTheme(runs.first.theme),
-      routerConfig: router,
-      builder: (context, child) => FocusRing(child: child!),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
 
 /// A top-level page with no app bar: 30 buttons down a list with room round them, so the page's
 /// first and last stops are its list's ends.

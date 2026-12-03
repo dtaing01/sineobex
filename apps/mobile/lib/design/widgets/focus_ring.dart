@@ -221,6 +221,10 @@ class _Traversal extends OrderedTraversalPolicy {
       final moved = forward ? super.next(current) : super.previous(current);
       return moved && _passOver(scope, forward: forward);
     }
+    if (_intoGrid(current, forward: forward) case final stop?) {
+      requestFocusCallback(stop);
+      return true;
+    }
     // Flutter's own step, told to stop at the scope's end, so the app can say where that goes.
     final edge = scope.traversalEdgeBehavior;
     scope.traversalEdgeBehavior = TraversalEdgeBehavior.stop;
@@ -273,6 +277,38 @@ class _Traversal extends OrderedTraversalPolicy {
     final outer = at.enclosingScope;
     if (at == scope || at is! FocusScopeNode || _holdsStop(at) || outer == null) return true;
     return _step(outer, forward: forward);
+  }
+
+  /// Where a step from [current] into a grid goes instead of Flutter's: the first (last) stop the grid
+  /// shows, in the grid's own order. A grid is left as it stands ([_unbuilt]), and it builds stops past
+  /// what it shows: the date picker's years, opened at the chosen year, have rows built above them,
+  /// and Flutter's step goes to the first of those, rows away from what the person was looking at
+  /// (verification of w2fix-r2, F1). Null where the step stays in a grid or goes to none, and where the
+  /// grid shows no stop.
+  FocusNode? _intoGrid(FocusNode current, {required bool forward}) {
+    final grid = _listOf(_peek(current, forward: forward));
+    if (grid is! RenderSliverGrid || grid == _listOf(current)) return null;
+    final RenderObject? viewport = RenderAbstractViewport.maybeOf(grid);
+    final scope = current.nearestScope;
+    if (viewport is! RenderBox || !viewport.hasSize || scope == null) return null;
+    final shown = MatrixUtils.transformRect(viewport.getTransformTo(null), Offset.zero & viewport.size);
+    // A grid's children run in its reading order, whichever way its rows run.
+    int indexIn(FocusNode node) {
+      var at = node.context?.findRenderObject();
+      while (at != null && at.parent != grid) {
+        at = at.parent;
+      }
+      return at is RenderBox ? grid.indexOf(at) : -1;
+    }
+
+    FocusNode? stop;
+    var stopAt = 0;
+    for (final node in scope.traversalDescendants) {
+      if (_listOf(node) != grid || !node.rect.overlaps(shown)) continue;
+      final at = indexIn(node);
+      if (stop == null || (forward ? at < stopAt : at > stopAt)) (stop, stopAt) = (node, at);
+    }
+    return stop;
   }
 
   /// Whether [scope] holds anything Tab can stop at, not only scopes.
@@ -386,9 +422,11 @@ class _Traversal extends OrderedTraversalPolicy {
   static const _whole = ScrollCacheExtent.pixels(1e6);
 
   /// Whether [list] holds fewer than all its children now. Only a list down the page, of a known
-  /// length that [_whole] holds, is built whole: a list that never ends, or a date picker's months
-  /// side by side, are left to themselves.
+  /// length that [_whole] holds, is built whole: a list that never ends, a date picker's months side
+  /// by side, or a grid (the date picker's years, opened at the chosen year, where Tab goes in among
+  /// the years it shows, [_intoGrid], not a century before them) are left as they stand.
   static bool _unbuilt(RenderSliverMultiBoxAdaptor list) {
+    if (list is RenderSliverGrid) return false;
     final length = list.geometry?.scrollExtent;
     if (length == null || !length.isFinite || length > _whole.value) return false;
     if (list.constraints.axis != Axis.vertical) return false;

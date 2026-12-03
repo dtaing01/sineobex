@@ -4,6 +4,8 @@
 // Patients tab's search box before its results, a page's last button after every control above it.
 // A Tab between two stops in no list goes at once and builds no list, and every press is taken, in
 // turn, however fast they come (verification of w2fix-r2, F2).
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -348,6 +350,149 @@ void main() {
         expectRinged(tester, 'Agrees');
       },
     );
+  });
+
+  group('Tab into a grid enters it where it stands (F1)', () {
+    /// Where [node]'s control is on screen.
+    Rect at(FocusNode node) => node.rect;
+
+    /// The year grid's buttons built now, by the year each shows: those it shows and those built past
+    /// them.
+    Map<int, FocusNode> builtYears() {
+      final years = <int, FocusNode>{};
+      final buttons = find.descendant(
+        of: find.byType(YearPicker),
+        matching: find.byType(InkWell, skipOffstage: false),
+        skipOffstage: false,
+      );
+      for (final button in buttons.evaluate()) {
+        Element? label;
+        void collect(Element e) {
+          if (e.widget is RichText) label ??= e;
+          e.visitChildren(collect);
+        }
+
+        collect(button);
+        final words = (label?.widget as RichText?)?.text.toPlainText();
+        // The button's own node: the nearest round its label.
+        if (int.tryParse(words ?? '') case final year?) years[year] = Focus.of(label!);
+      }
+      return years;
+    }
+
+    /// The years the grid shows now, wholly or in part.
+    Set<int> shownYears(WidgetTester tester) {
+      final view = tester.getRect(find.descendant(of: find.byType(YearPicker), matching: find.byType(Scrollable)));
+      return {
+        for (final MapEntry(key: year, value: node) in builtYears().entries)
+          if (at(node).overlaps(view)) year,
+      };
+    }
+
+    /// Add problem's calendar at [run], its years open from the month and year button, which has the
+    /// focus.
+    Future<void> openYears(WidgetTester tester, Run run) async {
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      await syncAndRefresh(tester, h);
+      h.server.offline = true;
+      await go(tester, '/patients/$p1Id/problems/new');
+      await tabUntil(tester, 'Choose on the calendar');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await tab(tester);
+      expect(focused(), contains('2026'), reason: 'the month and year button');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    int? yearFocused() => int.tryParse(RegExp(r'"(\d{4})"').firstMatch(focused())?.group(1) ?? '');
+
+    for (final run in [runs.first, runs[3], runs[4]]) {
+      testWidgets('the date picker’s years: Tab from the month and year button lands among those it opened on, '
+          'and Shift+Tab from the first goes up the grid (${runName(run)})', (tester) async {
+        await openYears(tester, run);
+        final opened = shownYears(tester);
+        final built = builtYears().keys.toSet();
+        // Opened near the chosen year, 2026 (at 200% text Flutter's own grid opens some 40 years
+        // before it), with years built above those it shows.
+        expect(opened, isNot(contains(1926)), reason: 'the grid opens scrolled: $opened');
+        expect(built.difference(opened), isNotEmpty, reason: 'years are built past those it shows: $built');
+        await tab(tester);
+        final first = yearFocused();
+        expect(opened, contains(first), reason: 'Tab lands on ${focused()}; the grid opened on $opened');
+        expect(first, opened.reduce(math.min), reason: 'the first year it shows');
+        expectRinged(tester, 'the year Tab lands on');
+        await tab(tester, back: true);
+        expect(yearFocused(), first! - 1, reason: 'Shift+Tab goes on up the grid, a year at a time');
+        expectRinged(tester, 'the year before it');
+      });
+    }
+
+    testWidgets('the date picker’s years: Tab into them builds none and goes in the key’s own event', (tester) async {
+      await openYears(tester, runs.first);
+      expect(builtYears(), isNot(contains(1926)), reason: 'the grid’s first year isn’t built');
+      await sendTab(tester);
+      expect(yearFocused(), isNotNull, reason: 'the focus moved to a year with no frame drawn: ${focused()}');
+      await tester.pump();
+      expect(builtYears(), isNot(contains(1926)), reason: 'and the grid wasn’t built whole for it');
+    });
+
+    // A grid with cells built past what it shows, both ways: Shift+Tab from below comes in at the
+    // last it shows, and a step inside the grid is Flutter's own, whatever it shows.
+    testWidgets('a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and '
+        'last cells it shows; inside it, each goes to the next cell', (tester) async {
+      await routerPage(
+        tester,
+        Scaffold(
+          body: Column(
+            children: [
+              OutlinedButton(onPressed: () {}, child: const Text('Demo: above')),
+              Expanded(
+                child: GridView.count(
+                  crossAxisCount: 3,
+                  children: [
+                    for (var i = 0; i < 90; i++)
+                      Center(
+                        child: OutlinedButton(onPressed: () {}, child: Text('$i')),
+                      ),
+                  ],
+                ),
+              ),
+              OutlinedButton(onPressed: () {}, child: const Text('Demo: below')),
+            ],
+          ),
+        ),
+      );
+      final grid = tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      grid.jumpTo(grid.maxScrollExtent / 2);
+      await tester.pumpAndSettle();
+      final view = tester.getRect(find.byType(Scrollable));
+      Map<int, FocusNode> cells() => {
+        for (var i = 0; i < 90; i++)
+          if (find.text('$i', skipOffstage: false).evaluate().singleOrNull case final cell?) i: Focus.of(cell),
+      };
+      int? cellFocused() => int.tryParse(RegExp(r'"(\d+)"').firstMatch(focused())?.group(1) ?? '');
+      for (final (from, back) in [('Demo: above', false), ('Demo: below', true)]) {
+        Focus.of(tester.element(find.text(from))).requestFocus();
+        await tester.pumpAndSettle();
+        final built = cells();
+        final shown = [
+          for (final MapEntry(key: i, value: node) in built.entries)
+            if (at(node).overlaps(view)) i,
+        ];
+        final past = built.keys.where((i) => back ? i > shown.last : i < shown.first);
+        expect(past, isNotEmpty, reason: 'cells are built past those the grid shows, on the side Tab comes in from');
+        await tab(tester, back: back);
+        final into = cellFocused();
+        expect(into, back ? shown.last : shown.first, reason: 'from $from: ${focused()}; the grid shows $shown');
+        expectRinged(tester, 'the cell from $from');
+        // On the way it came, to the cell before it: built, not shown, scrolled on screen.
+        await tab(tester, back: !back);
+        expect(cellFocused(), back ? into! + 1 : into! - 1, reason: 'on from the cell $from came to');
+        expectRinged(tester, 'the cell on from it');
+      }
+    });
   });
 
   group('a page’s last button, once a round, after every control above it (question 5)', () {
