@@ -78,15 +78,20 @@ describe('0031 push tokens and the outbox', () => {
     token: `demo-token-${++tokens}:${'x'.repeat(140)}`,
     ...over,
   });
-  // A row queuePush writes: a person, a sentence and the hour it fell in.
-  const queued = (over: Row = {}): Row => ({
-    team_id: team,
-    user_id: worker,
-    message_key: 'stock_alert',
-    not_before: at(0),
-    dedupe_key: `${worker}:stock_alert:2025-01-06T09`,
-    ...over,
-  });
+  let hours = 0;
+  // A row queuePush writes: a person, a sentence and the UTC hour it fell in, which make its dedupe
+  // key. Each row falls in the next hour of March, so no two meet on the key unless a case says so.
+  const queued = (over: Row = {}): Row => {
+    const row: Row = {
+      team_id: team,
+      user_id: worker,
+      message_key: 'stock_alert',
+      not_before: at(0),
+      ...over,
+    };
+    const hour = new Date(Date.UTC(2025, 2, 1, hours++)).toISOString().slice(0, 13);
+    return { dedupe_key: `${row.user_id as string}:${row.message_key as string}:${hour}`, ...row };
+  };
 
   beforeAll(async () => {
     db = await createScratchDatabase();
@@ -252,20 +257,15 @@ describe('0031 push tokens and the outbox', () => {
     });
 
     it('says one of the listed sentences', async () => {
-      for (const message_key of ['order_flagged', 'Stock_alert', '']) {
-        expect(
-          await put('push_outbox', queued({ message_key, dedupe_key: randomUUID() })),
-          message_key,
-        ).toEqual({
+      // A key holding a pattern's bracket too, though the dedupe key's check reads the key as one.
+      for (const message_key of ['order_flagged', 'Stock_alert', '', 'stock(']) {
+        expect(await put('push_outbox', queued({ message_key })), message_key).toEqual({
           code: CHECK,
           constraint: 'push_outbox_message_key_check',
         });
       }
       for (const message_key of ['stock_alert', 'note_incomplete', 'tasks_due']) {
-        expect(
-          await put('push_outbox', queued({ message_key, dedupe_key: randomUUID() })),
-          message_key,
-        ).toBeNull();
+        expect(await put('push_outbox', queued({ message_key })), message_key).toBeNull();
       }
     });
 
@@ -299,35 +299,54 @@ describe('0031 push tokens and the outbox', () => {
     });
 
     it('keeps its dedupe key and its error to codes, never words', async () => {
-      for (const dedupe_key of ['', 'Demo person: stock alert', 'stock\nalert', 'x'.repeat(201), 'é']) {
+      // The key is the row's own person, sentence and UTC hour, and nothing else.
+      const hour = '2025-01-07T15';
+      for (const dedupe_key of [
+        'Demo.Person:Naloxone-kit:Pregnancy-test',
+        'Demo_Person_has_hep_C.bag-North-loop',
+        `${lead}:stock_alert:${hour}`, // another person's ID
+        `${worker}:tasks_due:${hour}`, // another sentence's key
+        `${worker}:stock_alert:2025-01-07`,
+        `${worker}:stock_alert:${hour}:Demo-bag`,
+        `Demo:${worker}:stock_alert:${hour}`,
+        `${worker}:stock_alert:${hour}\n`,
+        '',
+      ]) {
         expect(await put('push_outbox', queued({ dedupe_key })), JSON.stringify(dedupe_key)).toEqual({
           code: CHECK,
           constraint: 'push_outbox_dedupe_key_check',
         });
       }
-      expect(await put('push_outbox', queued({ dedupe_key: 'x'.repeat(200) }))).toBeNull();
+      expect(await put('push_outbox', queued({ dedupe_key: `${worker}:stock_alert:${hour}` }))).toBeNull();
+      // An error is one of the drain's listed codes, never the provider's words or a name.
       for (const last_error of [
+        'demo_person_naloxone_kit',
         '',
         'Unregistered',
+        'UNREGISTERED',
         'invalid token',
         'not-registered',
-        `a${'b'.repeat(60)}`,
       ]) {
         expect(
-          await put('push_outbox', queued({ dedupe_key: randomUUID(), attempts: 1, last_error })),
+          await put('push_outbox', queued({ attempts: 1, last_error })),
           JSON.stringify(last_error),
         ).toEqual({ code: CHECK, constraint: 'push_outbox_last_error_check' });
       }
-      expect(
-        await put(
-          'push_outbox',
-          queued({ dedupe_key: randomUUID(), attempts: 1, last_error: `a${'b'.repeat(59)}` }),
-        ),
-      ).toBeNull();
+      for (const last_error of [
+        'unregistered',
+        'invalid_token',
+        'sender_mismatch',
+        'rate_limited',
+        'provider_unavailable',
+        'auth_failed',
+        'provider_error',
+      ]) {
+        expect(await put('push_outbox', queued({ attempts: 1, last_error })), last_error).toBeNull();
+      }
     });
 
     it('counts from 1, tries from 0, and is sent or dropped, not both', async () => {
-      const row = (over: Row) => queued({ dedupe_key: randomUUID(), ...over });
+      const row = (over: Row) => queued(over);
       expect(await put('push_outbox', row({ count: 0 }))).toEqual({
         code: CHECK,
         constraint: 'push_outbox_count_check',
@@ -359,7 +378,7 @@ describe('0031 push tokens and the outbox', () => {
 
     it('names a person, and the team it was queued in', async () => {
       expect(
-        await put('push_outbox', queued({ dedupe_key: randomUUID(), user_id: randomUUID() }), {
+        await put('push_outbox', queued({ user_id: randomUUID() }), {
           owner: true,
         }),
       ).toEqual({
@@ -367,7 +386,7 @@ describe('0031 push tokens and the outbox', () => {
         constraint: 'push_outbox_user_id_fkey',
       });
       expect(
-        await put('push_outbox', queued({ dedupe_key: randomUUID(), team_id: randomUUID() }), {
+        await put('push_outbox', queued({ team_id: randomUUID() }), {
           owner: true,
         }),
       ).toEqual({
@@ -398,7 +417,7 @@ describe('0031 push tokens and the outbox', () => {
       }));
     const phone = await insertDevice(db.owner, team, worker);
     expect(await put('device_push_tokens', token({ device_id: phone }))).toBeNull();
-    expect(await put('push_outbox', queued({ dedupe_key: randomUUID() }))).toBeNull();
+    expect(await put('push_outbox', queued())).toBeNull();
     expect(await seen(team)).toEqual({ tokens: [team], outbox: [team] });
     const theirs = await seen(otherTeam);
     expect(theirs.tokens).not.toContain(team);
@@ -406,7 +425,7 @@ describe('0031 push tokens and the outbox', () => {
     expect(await put('device_push_tokens', token({ device_id: phone }), { teamId: otherTeam })).toEqual({
       code: DENIED,
     });
-    expect(await put('push_outbox', queued({ dedupe_key: randomUUID() }), { teamId: otherTeam })).toEqual({
+    expect(await put('push_outbox', queued(), { teamId: otherTeam })).toEqual({
       code: DENIED,
     });
     const dropped = await as(
