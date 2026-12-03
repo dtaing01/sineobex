@@ -207,10 +207,21 @@ void main() {
         await expectRounds(tester, await roundOnTallScreen(tester));
       });
 
+      // The phone's own round first, as the chart opens: the tall screen lays every chip of the
+      // timeline out, so a round taken after it at 100% text never met the chips its list kept alive
+      // and never laid out, where every press threw at w2fix-r5 (verification of w2fix-r6, V6-1).
       testWidgets('the patient chart, its timeline past what its list lays out ($name)', (tester) async {
         await openChart(tester, run, problems: 12);
         await press(tester);
-        await expectRounds(tester, await roundOnTallScreen(tester));
+        final start = FocusManager.instance.primaryFocus;
+        final phone = <String>[];
+        do {
+          await press(tester);
+          phone.add(focused());
+        } while (phone.length < 80 && FocusManager.instance.primaryFocus != start);
+        final tall = await roundOnTallScreen(tester);
+        expect(phone, tall, reason: 'the phone’s round as the chart opens is the whole page’s');
+        await expectRounds(tester, tall);
       });
 
       testWidgets('the Red flags note ($name)', (tester) async {
