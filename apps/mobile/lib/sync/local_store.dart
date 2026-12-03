@@ -473,6 +473,25 @@ const noticeCorrectionNotApplied = 'correction_not_applied';
 /// holding none, under the patient the notice names (that patient's survivor once merged).
 const noticeFlagChangeNotApplied = 'flag_change_not_applied';
 
+/// The server's notice that an order was taken and flagged for review (phase 6 design 6.1): the
+/// credential the person charted under may not order the item, or an allergy the server holds was not
+/// checked here. It names the order (entity `encounter_order`) and holds no text of it.
+const noticeOrderFlagged = 'order_flagged';
+
+/// The server's notice that an order or its void, held for review, will not reach the chart (phase 6
+/// design 6.1): a Program Admin rejected it, or couldn't apply it. It names the order (entity
+/// `encounter_order`) and its visit's patient (`Notice.patientId`; none for a visit with none), and
+/// holds no text of it. As for [noticeFlagChangeNotApplied], the phone may no longer hold the change:
+/// ServerNotices.sync files it under the order's patient when the phone holds the order, else under
+/// the patient the notice names.
+const noticeOrderNotApplied = 'order_not_applied';
+
+/// The server's notice that a patient alert or its end, held for review, will not reach the chart
+/// (phase 6 design 6.2): a Program Admin rejected it, or couldn't apply it. It names the alert (entity
+/// `patient_alert`) and its patient when that patient is on the team's chart, and holds no text of it.
+/// Filed as [noticeOrderNotApplied] is.
+const noticePatientAlertNotApplied = 'patient_alert_not_applied';
+
 /// A sign-off that found its note already finished by a signature over other content (lifecycle
 /// 3.4): the person opens the note and reads what was signed.
 const noticeFinishedDifferently = 'finished_differently';
@@ -1153,14 +1172,15 @@ class LocalStore {
   bool _actsAsAuthor(LocalRecord note) => (note.attributes['actingAuthorId'] ?? note.authorUserId) == userId;
 
   /// Files under their patient the records found through a visit (a sign-off, an addendum, a
-  /// correction: lifecycle 4.8), as the visit's patient stands here now: one given at last to a visit
-  /// they were made at with none (3.1), or another than the one they were filed under (a teammate's
-  /// value kept over one filled here, review finding SFN-4). Their waiting changes go with them and
-  /// keep that chart on the phone. A record whose visit has no patient here stays where it is.
+  /// correction: lifecycle 4.8; an order: phase 6 design 6.4), as the visit's patient stands here now:
+  /// one given at last to a visit they were made at with none (3.1), or another than the one they were
+  /// filed under (a teammate's value kept over one filled here, review finding SFN-4). Their waiting
+  /// changes go with them and keep that chart on the phone. A record whose visit has no patient here
+  /// stays where it is.
   void _fileUnder() {
     for (final r in _db.select(
-      'SELECT id, entity, attributes_json, patient_id FROM records WHERE entity IN (?, ?, ?)',
-      [entitySignoff, entityAddendum, entityCorrection],
+      'SELECT id, entity, attributes_json, patient_id FROM records WHERE entity IN (?, ?, ?, ?)',
+      [entitySignoff, entityAddendum, entityCorrection, entityOrder],
     )) {
       final attributes = jsonDecode(r['attributes_json'] as String) as Map<String, Object?>;
       final patientId = _patientOfRecord(rulesFor(r['entity'] as String)!.patientVia(attributes)?.id);

@@ -39,6 +39,8 @@ String categoryLabel(String category) => switch (category) {
   // problems and their notes.
   'patients' => 'Patients',
   'problems' => 'Problems',
+  // Phase 6 (design 6.1): the items given and tests done at a visit (PRD main 575's words).
+  'inventory' => 'Encounter inventory',
   'activity' => 'Activity log',
   _ => category,
 };
@@ -61,6 +63,9 @@ String entityLabel(String entity) => switch (entity) {
   'referral' => 'Referral',
   // Phase 5: a patient's flag changes.
   'patient_flag_change' => 'Flag change',
+  // Phase 6 (design 8.8): an item given or a test done at a visit, and a patient's alert.
+  'encounter_order' => 'Order',
+  'patient_alert' => 'Patient alert',
   _ => 'A record',
 };
 
