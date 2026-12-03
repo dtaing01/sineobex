@@ -3,9 +3,48 @@
 // ring's own policy; a sheet or a dialog keeps the focus wherever its navigator is.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sineobex_field/design/theme.dart';
+import 'package:sineobex_field/design/tokens.dart';
+import 'package:sineobex_field/design/widgets/focus_ring.dart';
 
 import '../features/encounters/encounter_kit.dart';
 import 'tab_kit.dart';
+
+/// A page of its own on the root navigator of a router, as a top-level screen of the app is (the
+/// scope round it is above the ring), with no app bar: 30 buttons down a list with room round them,
+/// so the page's first and last stops are its list's ends.
+Future<void> listPage(WidgetTester tester) async {
+  usePhoneSize(tester);
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => Scaffold(
+          body: ListView(
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: [
+              for (var i = 0; i < 30; i++)
+                Padding(
+                  padding: const EdgeInsets.only(top: FieldSpace.s2),
+                  child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    MaterialApp.router(
+      theme: buildFieldTheme(runs.first.theme),
+      routerConfig: router,
+      builder: (context, child) => FocusRing(child: child!),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('the wrap at a page’s ends (V-R1)', () {
@@ -54,6 +93,30 @@ void main() {
       expect(focused(), first);
       expect(focusWithin(find.byType(BottomSheet)), isTrue);
       expectRinged(tester, 'Tab from Reason');
+    });
+
+    // Flutter's own wrap, from the scope above the ring, went to a page's first (last) stop without
+    // scrolling to it. Where that stop is always on screen (an app bar's, a button below a list) the
+    // app's pages hide it; a page whose first and last stops are its list's ends shows it.
+    testWidgets('a page with no app bar: Tab from its last row comes round to its first, scrolled on screen', (
+      tester,
+    ) async {
+      await listPage(tester);
+      await tabUntil(tester, 'Demo: row 29');
+      await tab(tester);
+      expect(focused(), contains('"Demo: row 0"'));
+      expectRinged(tester, 'Tab from the last row');
+    });
+
+    testWidgets('a page with no app bar: Shift+Tab from its first row comes round to its last, built and on screen', (
+      tester,
+    ) async {
+      await listPage(tester);
+      await tab(tester);
+      expect(focused(), contains('"Demo: row 0"'));
+      await tab(tester, back: true);
+      expect(focused(), contains('"Demo: row 29"'));
+      expectRinged(tester, 'Shift+Tab from the first row');
     });
 
     testWidgets('the Patients tab: Tab from New patient, the page’s last control, goes on to the bottom bar', (
