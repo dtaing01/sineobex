@@ -455,7 +455,7 @@ describe('the line’s alerts follow its balance', () => {
     expect(await balanceOf(given.locationId, item)).toEqual({ quantity: 3, carried: true });
   });
 
-  it('names its kind in each alert event, and nothing of its line, its order or its patient', async () => {
+  it('names the alert, its kind and the balance in each event, and nothing of its line, order or patient', async () => {
     const item = await newItem('Demo: ponchos');
     const bag = await newBag('Demo: poncho bag', []);
     const [mark] = await h.scratch.owner<
@@ -499,14 +499,14 @@ describe('the line’s alerts follow its balance', () => {
         entity: 'stock_alert',
         entityId: alert!.id,
         patientId: null,
-        details: { kind: 'negative' },
+        details: { alertId: alert!.id, kind: 'negative', balance: -1 },
       },
       {
         action: 'inventory.alert_closed',
         entity: 'stock_alert',
         entityId: alert!.id,
         patientId: null,
-        details: { kind: 'negative' },
+        details: { alertId: alert!.id, kind: 'negative', balance: 3 },
       },
     ]);
   });
