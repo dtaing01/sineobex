@@ -519,6 +519,10 @@ const indexKvPrefix = 'index.';
 /// when it was last written), cleared with the copy.
 const presetsKvPrefix = 'presets.';
 
+/// The kind under which [LocalStore.confirm] keeps an order's review flags from its receipt
+/// (`receipt_kept`; phase 6 design 6.4): a JSON list of codes.
+const keptOrderFlags = 'orderFlags';
+
 final _noteTypeKey = RegExp(r'^[a-z][a-z0-9_]{1,60}$');
 
 /// SyncChange.field's limit in the API. A longer field fails the whole push.
@@ -646,8 +650,9 @@ class LocalStore {
 
   // ---- what a receipt hook keeps ----
 
-  /// What a receipt hook ([onConfirmed]) kept of [recordId] under [kind] (IDs and times only), or
-  /// null. It goes with its record, whatever deletes the record (local_db.dart `_v4`).
+  /// What a receipt hook ([onConfirmed], or [confirm]'s own) kept of [recordId] under [kind] (IDs, times
+  /// and codes only), or null. It goes with its record, whatever deletes the record (local_db.dart
+  /// `_v4`).
   String? receiptKept(String recordId, String kind) =>
       _db.select('SELECT value FROM receipt_kept WHERE record_id = ? AND kind = ?', [
             recordId,
@@ -663,6 +668,20 @@ class LocalStore {
     'ON CONFLICT (record_id, kind) DO UPDATE SET value = excluded.value',
     [recordId, kind, value, recordId],
   );
+
+  /// The review flags of the order [orderId] (phase 6 design 6.4, 8.5), as codes
+  /// (`allergy_unchecked`, `needs_medical_credential`, `needs_ordering_credential`): the server's record's
+  /// once one is here, else what the order's receipt said ([confirm] keeps them), else none. A flagged
+  /// row says so from its receipt on, before any read brings the record.
+  List<String> orderFlags(String orderId) {
+    final fromServer = record(orderId)?.attributes['flags'];
+    final kept = receiptKept(orderId, keptOrderFlags);
+    final flags = fromServer is List ? fromServer : (kept == null ? const <Object?>[] : jsonDecode(kept) as List);
+    return [
+      for (final f in flags)
+        if (f is String) f,
+    ];
+  }
 
   int _nextSeq() {
     final next = (int.tryParse(kv('seq') ?? '') ?? 0) + 1;
@@ -2064,6 +2083,7 @@ class LocalStore {
         }
       }
       if (e.entity == entitySignoff && e.op == 'create') _settleSignoff(e, details, inReview: inReview);
+      if (e.entity == entityOrder && e.op == 'create') _keepOrderFlags(e, details);
       if (details != null) _receiptDetails(e, details);
       _deleteSettled(e);
       if (inReview) {
@@ -2092,6 +2112,22 @@ class LocalStore {
       }
       _purge();
     });
+  }
+
+  /// The review flags an order's receipt says it was stored with (phase 6 design 6.4, D143), kept with
+  /// the order until its record from the server brings them ([orderFlags]): codes only, never the
+  /// item, the bag or a reason. A receipt that names none keeps nothing; a retry's is answered the same.
+  void _keepOrderFlags(OutboxEntry e, Map<String, Object?>? details) {
+    final flags = details?['flags'];
+    if (flags is! List || flags.isEmpty) return;
+    keepForReceipt(
+      e.recordId,
+      keptOrderFlags,
+      jsonEncode([
+        for (final f in flags)
+          if (f is String) f,
+      ]),
+    );
   }
 
   /// What an accepted receipt's details change here: a redirect learned, and the notices.
@@ -3100,7 +3136,9 @@ class LocalStore {
   /// about, with their search names and ID links. A chart local work keeps stays whole, its names
   /// and redirect included, as in the purge: the worker must still find offline the patient whose
   /// work waits. The team's presets go too, with every key of their bookkeeping, so the next pull
-  /// sends no revision and is answered everything (phase 5 design 6.1). Never an outbox entry.
+  /// sends no revision and is answered everything (phase 5 design 6.1), and so does the field bundle
+  /// (phase 6 design 6.4). Never an outbox entry: an unsynced order, its visit and an unsynced alert
+  /// stay.
   /// Called at sign-out, at the index's 7-day expiry, on a 403 for the index, and first at open
   /// when the file was marked stale.
   void clearServerData() {
@@ -3139,7 +3177,8 @@ class LocalStore {
         ..execute('DELETE FROM cache_scopes')
         ..execute("DELETE FROM kv WHERE key LIKE '$indexKvPrefix%'")
         ..execute('DELETE FROM presets')
-        ..execute("DELETE FROM kv WHERE key LIKE '$presetsKvPrefix%'");
+        ..execute("DELETE FROM kv WHERE key LIKE '$presetsKvPrefix%'")
+        ..execute('DELETE FROM inventory_bundle');
     });
   }
 }

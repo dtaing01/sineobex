@@ -278,6 +278,92 @@ void main() {
     });
   });
 
+  // Phase 6 (design 6.4, D164): the team's field bundle, stored whole in a table of its own, the next
+  // additive step after I0-held's backoff (13.2).
+  group('the field bundle (v6)', () {
+    /// Each column of the bundle's table: its type, whether it may be null, and whether it is the key.
+    Map<String, (Object?, Object?, Object?)> bundleColumns(Database db) => {
+      for (final c in db.select('PRAGMA table_info(inventory_bundle)'))
+        c['name']! as String: (c['type'], c['notnull'], c['pk']),
+    };
+
+    for (final from in [4, 5]) {
+      test('a version $from file opens with its work kept and no bundle', () {
+        const patient = 'c0000000-0000-4000-8000-00000000000c';
+        final old = openRaw(path);
+        LocalDatabase.migrate(old, target: from);
+        expect(version(old), from);
+        old
+          ..execute(
+            'INSERT INTO outbox (change_id, seq, entity, record_id, op, value_json, value_hash, base_version, '
+            'device_time, clock_verified, category, state, attempts, last_attempt_at, created_at, patient_id) '
+            "VALUES ('c1', 1, 'patient', ?, 'create', '{}', 'h', 0, 0, 1, 'patients', 'pending', 2, 5, 0, ?)",
+            [patient, patient],
+          )
+          ..execute(
+            'INSERT INTO records (id, entity, status, attributes_json, open, origin, created_at, updated_at, patient_id) '
+            "VALUES (?, 'patient', 'active', '{}', 0, 'local', 0, 0, ?)",
+            [patient, patient],
+          )
+          ..execute("INSERT INTO receipt_kept (record_id, kind, value) VALUES (?, 'statusCheck', '5')", [patient])
+          ..execute(
+            'INSERT INTO presets (kind, id, version, state, origin_key, body_json) VALUES '
+            "('item', '00000000-0000-4000-8000-00000000a002', 1, 'active', NULL, '{}')",
+          )
+          ..execute("INSERT INTO kv (key, value) VALUES ('seq', '1')");
+        // A version 5 file's change backs off, and keeps doing so.
+        if (from == 5) old.execute("UPDATE outbox SET stuck = 2, stuck_on = 'otherHash', retry_at = 9");
+        old.close();
+
+        final db = LocalDatabase.open(path, key);
+        addTearDown(db.close);
+        expect(version(db.db), LocalDatabase.schemaVersion);
+        final row = db.db.select('SELECT * FROM outbox').single;
+        expect([row['change_id'], row['attempts'], row['last_attempt_at'], row['patient_id']], ['c1', 2, 5, patient]);
+        expect([row['stuck'], row['stuck_on'], row['retry_at']], from == 5 ? [2, 'otherHash', 9] : [0, null, null]);
+        expect(
+          [
+            for (final table in ['records', 'receipt_kept', 'presets', 'kv', 'inventory_bundle'])
+              db.db.select('SELECT count(*) AS n FROM $table').first['n'],
+          ],
+          [1, 1, 1, 1, 0],
+        );
+        // The store reads the upgraded file as its own.
+        final store = LocalStore(
+          db,
+          userId: userId,
+          stamp: () => ClockStamp(deviceTime: DateTime.utc(2026), correctedTime: null, verified: false),
+        );
+        expect(store.outbox().map((e) => e.changeId), ['c1']);
+      });
+    }
+
+    test('a new file is made with the bundle’s table, which has no column for a patient', () {
+      final db = LocalDatabase.open(path, key);
+      addTearDown(db.close);
+      expect(bundleColumns(db.db), {
+        'id': ('INTEGER', 0, 1),
+        'body_json': ('TEXT', 1, 0),
+        'downloaded_at': ('INTEGER', 1, 0),
+      });
+    });
+
+    test('the bundle is one row, which the next pull replaces', () {
+      final db = LocalDatabase.open(path, key);
+      addTearDown(db.close);
+      void put(int id, String body) => db.db.execute(
+        'INSERT OR REPLACE INTO inventory_bundle (id, body_json, downloaded_at) VALUES (?, ?, 1)',
+        [id, body],
+      );
+      put(1, '{"outings":[]}');
+      put(1, '{"outings":[],"bags":[]}');
+      expect(db.db.select('SELECT id, body_json FROM inventory_bundle').map((r) => [r['id'], r['body_json']]), [
+        [1, '{"outings":[],"bags":[]}'],
+      ]);
+      expect(() => put(2, '{}'), throwsA(isA<SqliteException>()), reason: 'a second bundle is refused');
+    });
+  });
+
   test('a file from a newer app is refused', () {
     final raw = openRaw(path);
     LocalDatabase.migrate(raw);
