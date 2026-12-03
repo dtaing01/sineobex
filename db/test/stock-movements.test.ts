@@ -333,7 +333,8 @@ describe('0028 stock movements, balances and alerts', () => {
       expect(
         await refused({ received_at: receivedAt, effective_at: new Date(receivedAt.getTime() + 1) }),
       ).toEqual(tied);
-      expect(await refused({ effective_at: new Date(Date.now() + 60_000) })).toEqual(tied);
+      // A phone whose clock runs ahead is answered by the server's receipt, never by its own time.
+      expect(await refused({ received_at: receivedAt, effective_at: at(90) })).toEqual(tied);
       expect(await refused({ received_at: receivedAt, effective_at: receivedAt })).toBeNull();
     });
 
@@ -915,7 +916,7 @@ describe('0028 stock movements, balances and alerts', () => {
     expect(await refused({}, { teamId: otherTeam })).toEqual({ code: DENIED });
     const closedThere = await as(
       otherTeam,
-      (tx) => tx`update sineobex.stock_alerts set closed_at = now(), closed_by_movement_id = ${opener}
+      (tx) => tx`update sineobex.stock_alerts set closed_at = ${at(20)}, closed_by_movement_id = ${opener}
                  where team_id = ${team} returning id`,
     );
     expect(closedThere).toEqual([]);

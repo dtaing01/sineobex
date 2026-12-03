@@ -15,6 +15,8 @@ const NOT_NULL = '23502';
 const UNIQUE = '23505';
 const DENIED = '42501';
 type Row = Record<string, unknown>;
+/** When an outing ends, the night after its day: a fixed time, so no test reads the clock. */
+const ENDED = new Date(Date.UTC(2031, 4, 15, 1));
 
 async function insertDevice(owner: Sql, team: string, user: string): Promise<string> {
   const id = randomUUID();
@@ -325,7 +327,7 @@ describe('0027 stock locations and outings', () => {
         });
       }
       expect(
-        await put('bag_outings', outing({ ended_at: new Date(), ended_by: nobody }), { owner: true }),
+        await put('bag_outings', outing({ ended_at: ENDED, ended_by: nobody }), { owner: true }),
       ).toEqual({ code: FOREIGN_KEY, constraint: 'bag_outings_ended_by_fkey' });
       // The route is phase 7's, with its key: any ID is taken until then.
       expect(await put('bag_outings', outing({ route_id: nobody }))).toBeNull();
@@ -333,11 +335,11 @@ describe('0027 stock locations and outings', () => {
 
     it('says when it ended and who ended it, both or neither', async () => {
       const TIED = { code: CHECK, constraint: 'bag_outings_ended_with_by' };
-      expect(await put('bag_outings', outing({ ended_at: new Date() }))).toEqual(TIED);
+      expect(await put('bag_outings', outing({ ended_at: ENDED }))).toEqual(TIED);
       expect(await put('bag_outings', outing({ ended_by: lead }))).toEqual(TIED);
-      expect(await put('bag_outings', outing({ ended_at: new Date(), ended_by: lead }))).toBeNull();
+      expect(await put('bag_outings', outing({ ended_at: ENDED, ended_by: lead }))).toBeNull();
       const id = await madeOuting();
-      expect(await updateOuting(id, { ended_at: new Date() })).toEqual(TIED);
+      expect(await updateOuting(id, { ended_at: ENDED })).toEqual(TIED);
       // Who without when is no end at all, so the guard answers it first.
       expect(await updateOuting(id, { ended_by: lead })).toEqual({
         code: CHECK,
@@ -363,11 +365,11 @@ describe('0027 stock locations and outings', () => {
 
       it('changes no more once ended: not ended again, not taken back, not renamed', async () => {
         const id = await madeOuting();
-        expect(await updateOuting(id, { ended_at: new Date(), ended_by: lead })).toBeNull();
+        expect(await updateOuting(id, { ended_at: ENDED, ended_by: lead })).toBeNull();
         const ended = await outingRow(id);
         for (const owner of [false, true]) {
           const who = owner ? 'as the owner' : 'as the app role';
-          expect(await updateOuting(id, { ended_at: new Date(), ended_by: worker }, { owner }), who).toEqual(
+          expect(await updateOuting(id, { ended_at: ENDED, ended_by: worker }, { owner }), who).toEqual(
             ENDED_ONCE,
           );
           expect(await updateOuting(id, { ended_at: null, ended_by: null }, { owner }), who).toEqual(
@@ -410,7 +412,7 @@ describe('0027 stock locations and outings', () => {
         };
         // Every column is the end's or kept: one a later migration adds must be named here too.
         expect(Object.keys(before).sort()).toEqual(['ended_at', 'ended_by', ...Object.keys(others)].sort());
-        const end = { ended_at: new Date(), ended_by: lead };
+        const end = { ended_at: ENDED, ended_by: lead };
         for (const [column, value] of Object.entries(others)) {
           expect(await updateOuting(id, { [column]: value }, { owner: true }), `${column} alone`).toEqual(
             keeps(column),
