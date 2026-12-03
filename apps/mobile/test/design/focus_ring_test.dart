@@ -2472,6 +2472,76 @@ void main() {
       }
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
+
+    // The other place that never settles: pushed the same way after every bring-back, by something above
+    // it that grows as far as the list scrolls on. Each bring-back is the run's way, so the run would go
+    // on every frame, forever (verification of w2fix-r5, F3). A run follows a section growing in to its
+    // end (300 ms, above), and no longer than a second.
+    testWidgets('a control in a scroll view pushed the same way after every bring-back is chased for a second at '
+        'most, and then the app stops drawing frames', (tester) async {
+      final lines = ValueNotifier(0);
+      final grown = ValueNotifier(0.0);
+      final scroll = ScrollController();
+      addTearDown(lines.dispose);
+      addTearDown(grown.dispose);
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ListenableBuilder(
+            listenable: Listenable.merge([lines, grown]),
+            builder: (context, _) => ListView(
+              controller: scroll,
+              padding: const EdgeInsets.all(FieldSpace.s4),
+              children: [
+                for (var i = 0; i < 30; i++) ...[
+                  if (i == 15) ...[
+                    SizedBox(key: const ValueKey('grows'), height: grown.value),
+                    for (var k = 0; k < lines.value; k++) Text('Demo: a line said above, $k', key: ValueKey('line $k')),
+                  ],
+                  Padding(
+                    key: ValueKey('row $i'),
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : FieldSpace.s2),
+                    child: OutlinedButton(onPressed: () {}, child: Text('Demo: row $i')),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+      final row = find.widgetWithText(OutlinedButton, 'Demo: row 15', skipOffstage: false);
+      await tabTo(tester, row);
+      final tabbed = scroll.offset;
+      // The box above the row grows by as much as the list is scrolled on from where Tab left it.
+      scroll.addListener(() {
+        if (scroll.offset - tabbed > grown.value) grown.value = scroll.offset - tabbed;
+      });
+      lines.value = 1;
+      // Three seconds of frames, 16 ms apart: whether one was asked for before each, and the offset after.
+      final asked = <bool>[];
+      final offsets = <double>[];
+      for (var frame = 0; frame < 180; frame++) {
+        asked.add(tester.binding.hasScheduledFrame);
+        await tester.pump(const Duration(milliseconds: 16));
+        offsets.add(scroll.offset);
+      }
+      // Followed as long as a section growing in is (19 frames over 300 ms), every frame one way.
+      final moves = [
+        for (var i = 1; i < offsets.length; i++)
+          if (offsets[i] != offsets[i - 1]) i,
+      ];
+      expect(moves.length, greaterThan(19), reason: '$offsets');
+      for (var i = 1; i < offsets.length; i++) {
+        expect(offsets[i], greaterThanOrEqualTo(offsets[i - 1]), reason: 'one way, frame $i: $offsets');
+      }
+      // Then nothing more: the last second asks for no frame and moves nothing.
+      expect(asked.skip(120), everyElement(isFalse), reason: 'frames asked for: $asked');
+      expect(offsets.skip(119).toSet(), hasLength(1), reason: '$offsets');
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(focusWithin(row), isTrue, reason: focused());
+    });
   });
 
   testWidgets('a field is ringed as soon as it takes the focus, not when its border has finished changing', (

@@ -695,10 +695,10 @@ void _show(Element focused, {Duration duration = Duration.zero, Curve curve = Cu
 /// asks this first: Tab's order ([_Traversal.sortDescendants], and through it [_Traversal._peek] and
 /// [_Traversal._step]), the arrow keys ([_Traversal.inDirection]), the look that keeps the focused
 /// control in sight ([_placeOf]) and a scroll to show one ([_show]); the ring asks the same of every
-/// render object as far as its own layer ([_RenderRing._ring]). A step into a grid ([_Traversal._intoGrid]) measures only the cells of a grid
-/// a stop with a place led it to: a cell the grid keeps past what it lays out measures at no number,
-/// which overlaps nothing shown, and a grid lays out each cell at a fixed size, by itself, so a cell's
-/// controls are laid out even there.
+/// render object as far as its own layer ([_RenderRing._ring]). A step into a grid
+/// ([_Traversal._intoGrid]) measures only the cells of a grid a stop with a place led it to: a cell the
+/// grid keeps past what it lays out measures at no number, which overlaps nothing shown, and a grid lays
+/// out each cell at a fixed size, by itself, so a cell's controls are laid out even there.
 bool _hasPlace(FocusNode node) {
   final context = node.context;
   return context is Element && context.mounted && _placed(context.findRenderObject());
@@ -942,6 +942,13 @@ class _RenderRing extends RenderBox {
   /// Which way the bring-backs of a run go ([_Place.way]): 0 for no run.
   double _way = 0;
 
+  /// The time stamp of the frame whose look asked for the run's first bring-back.
+  Duration _runFrom = Duration.zero;
+
+  /// How long a run goes on at most: more than three times the longest the app's sections take to grow in
+  /// (300 ms).
+  static const _runFor = Duration(seconds: 1);
+
   /// Where each control the focus left for another route lay at the last look, with the route it is in
   /// and the route the focus went to ([_lastLook]).
   final _parked = <({_Place place, Route<Object?> own, Route<Object?> away})>[];
@@ -1006,10 +1013,10 @@ class _RenderRing extends RenderBox {
     }
     if (_watching || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
     _watching = true;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
+    SchedulerBinding.instance.addPostFrameCallback((frame) {
       _watching = false;
       if (!attached) return;
-      _keep();
+      _keep(frame);
       if (SchedulerBinding.instance.hasScheduledFrame) {
         markNeedsPaint();
       } else if (_ring() == _painted) {
@@ -1037,7 +1044,9 @@ class _RenderRing extends RenderBox {
   /// (verification of w2fix-r4, V4-3). After a bring-back, the place kept is where it left the
   /// control: whole. A later look that finds it pushed the same way again brings it back again. A
   /// control pushed back the other way is not chased: the run ends. A look that finds it whole, or a
-  /// new focus, also ends the run (verification of w2fix-r4, V4-4).
+  /// new focus, also ends the run (verification of w2fix-r4, V4-4). So does a second: a look a second
+  /// or more after the one that asked for the run's first bring-back, by the frames' time stamps, brings
+  /// nothing back (verification of w2fix-r5, F3).
   ///
   /// Its place in the content, not the view's on the screen: the line can grow a sheet to its full
   /// height in the same frame, which moves the view up the screen too. Not while the view scrolls: a
@@ -1046,14 +1055,19 @@ class _RenderRing extends RenderBox {
   /// ends either. At the next frame's start: a scroll the app starts in this frame's callbacks (the
   /// note form glides a section's header into view as it opens) comes first. Run after run: a section
   /// above can grow in over several frames, and each frame's push is brought back; a place that never
-  /// settles is chased one way at most. Back from a route above: a dialog or a page says its answer
-  /// above the button that opened it as it closes, in the frame its navigator gives the focus back.
+  /// settles is chased one way, for a second at most (something above it that grows as far as the list
+  /// is scrolled on pushes it the same way after every bring-back). A second, not a count of frames: a
+  /// section grows in over its animation's time, however many frames the phone draws in it (the app's
+  /// longest, 300 ms, is some 19 frames at 60 Hz and 36 at 120 Hz), and the frames' time stamps run
+  /// slow with the animations' when they are slowed. Back from a route above: a dialog or a page says
+  /// its answer above the button that opened it as it closes, in the frame its navigator gives the
+  /// focus back.
   /// Nothing else is undone: a scroll (a person's, or a view's own correction of its place), a new
   /// focus (Tab shows its own; a touch, autofocus or the app moving it scroll to nothing), a view
   /// moving or changing height whole (a page's transition, the keyboard opening), the content laid out
   /// afresh at a new width (the phone turning), a control that grew or shrank itself (a text field
   /// keeps its caret in sight itself).
-  void _keep() {
+  void _keep(Duration frame) {
     final focus = FocusManager.instance.primaryFocus;
     final last = _place;
     final now = _place = _placeOf(focus);
@@ -1069,6 +1083,12 @@ class _RenderRing extends RenderBox {
     if (!now.lead.isFinite || _at(now.lead, before.lead)) return;
     // Pushed back the other way after a bring-back: not chased.
     if (way != 0 && now.way != way) return;
+    // Nor the same way for longer than anything grows in.
+    if (way == 0) {
+      _runFrom = frame;
+    } else if (frame - _runFrom >= _runFor) {
+      return;
+    }
     SchedulerBinding.instance.scheduleFrameCallback((_) => _bringBack(now));
   }
 
@@ -1103,8 +1123,9 @@ class _RenderRing extends RenderBox {
     if (!attached || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;
     if (!place.focused.mounted || FocusManager.instance.primaryFocus != place.node) return;
     if (!_still(place.position, place.pixels)) return;
-    // The ring's own scroll is no news: the count of looks that found it moving stands, and a control
-    // that never settles still stops the ring asking for frames.
+    // The ring's own scroll is no news: the count of looks that found it moving stands, so a control that
+    // never settles stops the ring asking for frames once its run has ended (pushed back the other way, or
+    // a second gone: [_keep]).
     final misses = _misses;
     _show(place.focused);
     _misses = misses;
