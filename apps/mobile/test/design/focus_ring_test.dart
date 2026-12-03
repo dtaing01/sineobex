@@ -995,6 +995,114 @@ void main() {
       expect(edgeOf(tester, _in(row, Material)).bottom, closeTo(shows.bottom - ringRoom, 0.5));
     });
 
+    // The correction sheet's case (verification of w2fix-r4, V4-1): the line grows the sheet to its full
+    // height, which moves its list up the screen, and pushes the button down inside it in the same frame.
+    testWidgets('a line going in above the focused last row of a sheet just short of full brings it back', (
+      tester,
+    ) async {
+      final lines = ValueNotifier(0);
+      final filler = ValueNotifier(400.0);
+      addTearDown(lines.dispose);
+      addTearDown(filler.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => OutlinedButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  // A list as tall as what it holds, until the sheet is full, as the correction sheet's.
+                  builder: (context) => ListenableBuilder(
+                    listenable: Listenable.merge([lines, filler]),
+                    builder: (context, _) => ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.all(FieldSpace.s4),
+                      children: [
+                        SizedBox(height: filler.value),
+                        for (var k = 0; k < lines.value; k++)
+                          Padding(
+                            key: ValueKey('line $k'),
+                            padding: const EdgeInsets.only(top: FieldSpace.s2),
+                            child: Text('Demo: a line said above, $k'),
+                          ),
+                        Padding(
+                          key: const ValueKey('last row'),
+                          padding: const EdgeInsets.only(top: FieldSpace.s2),
+                          child: OutlinedButton(onPressed: () {}, child: const Text('Demo: the last row')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                child: const Text('Demo: open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tabTo(tester, find.widgetWithText(OutlinedButton, 'Demo: open'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final list = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable));
+      // Two pixels short of the screen's height: all it holds shows, with nothing to scroll.
+      filler.value += tester.view.physicalSize.height / tester.view.devicePixelRatio - tester.getRect(list).height - 2;
+      await tester.pumpAndSettle();
+      final last = find.widgetWithText(OutlinedButton, 'Demo: the last row', skipOffstage: false);
+      await tabTo(tester, last);
+      final top = tester.getRect(list).top;
+      expect(tester.state<ScrollableState>(list).position.maxScrollExtent, 0);
+      expectRinged(tester, 'the sheet’s last row');
+      lines.value = 1;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(list).top, lessThan(top), reason: 'the sheet grew to hold the line');
+      expect(focusWithin(last), isTrue, reason: focused());
+      expectRinged(tester, 'the sheet’s last row, a line said above it');
+      expect(tester.getRect(find.text('Demo: a line said above, 0')).bottom, lessThan(tester.getRect(last).top));
+    });
+
+    testWidgets('the screen getting narrower (the phone turning) scrolls nothing of the ring’s', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await pumpPage(
+        tester,
+        day,
+        Scaffold(
+          body: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: [
+              for (var i = 0; i < 26; i++) Text('Demo: line $i', key: ValueKey('line $i')),
+              // One line each at the phone's width, two at 320 px: the button goes below the list's foot,
+              // not so far that the list stops laying it out.
+              for (var i = 0; i < 6; i++) Text('Demo: wraps if narrow', key: ValueKey('wraps $i')),
+              // As wide as its words, not the list: the same size at either width, so only the list's
+              // width tells the turn from a line said above it.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton(onPressed: () {}, child: const Text('Demo: turn')),
+              ),
+              ...demoRows(),
+            ],
+          ),
+        ),
+      );
+      final button = find.widgetWithText(OutlinedButton, 'Demo: turn', skipOffstage: false);
+      await tabTo(tester, button);
+      expectRinged(tester, 'the button, before the turn');
+      final size = tester.getSize(button);
+      final tabbed = scroll.offset;
+      tester.view.physicalSize = Size(960, tester.view.physicalSize.height);
+      await tester.pumpAndSettle();
+      expect(focusWithin(button), isTrue, reason: focused());
+      expect(tester.getSize(button), size);
+      expect(scroll.offset, tabbed);
+      // The lines above it two each: it is pushed down below what the list shows, and left there.
+      expect(tester.getRect(button).top, greaterThan(tester.getRect(find.byType(Viewport)).bottom));
+    });
+
     testWidgets('lines going in above a stop taller than the list bring its top back, as Tab shows it', (tester) async {
       final lines = ValueNotifier(0);
       addTearDown(lines.dispose);

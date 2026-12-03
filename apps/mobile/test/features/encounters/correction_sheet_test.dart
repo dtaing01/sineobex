@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/design/tokens.dart' show FieldTheme;
 import 'package:sineobex_field/encounters/encounter_repository.dart' hide Expanded;
 import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 import 'package:sineobex_field/sync/entities.dart' show entityCorrection;
@@ -329,6 +330,48 @@ void main() {
         expectRinged(tester, '$label, refused');
         expectWhole(tester, 'the line saying why', find.text('Change an answer first.'));
       });
+    }
+
+    Future<void> refused(WidgetTester tester, Type type, String label, {required bool asked, required Run run}) async {
+      final h = await signInToChart(tester, run: run);
+      final v = await finishedVisit(tester, h);
+      await openVisitScreen(tester, v.visit);
+      await tapOn(tester, find.bySemanticsLabel('Correct Chief concern'));
+      if (asked) await tapInSheet(tester, find.text('The patient asked for this change'));
+      final pressed = find.widgetWithText(type, label, skipOffstage: false);
+      await tabInto(tester, pressed);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(focusWithin(pressed), isTrue, reason: focused());
+      expectRinged(tester, '$label, refused');
+      expectWhole(tester, 'the line saying why', find.text('Change an answer first.'));
+    }
+
+    String sized(Run run) => '${(run.scale * 100).round()}% text${run.narrow ? ', 320 wide' : ''}';
+
+    // Between those sizes the sheet is just short of its full height: the line grows it to full height,
+    // moving its list up the screen, and pushes the button down inside it in the same frame (verification
+    // of w2fix-r4, V4-1).
+    for (final (type, label, asked, scale) in [
+      (FilledButton, 'Save the correction', false, 1.15),
+      (FilledButton, 'Save the correction', false, 1.2),
+      (OutlinedButton, 'Record that it was declined', true, 1.1),
+      (OutlinedButton, 'Record that it was declined', true, 1.15),
+      (FilledButton, 'Make the change', true, 1.15),
+    ]) {
+      final run = (theme: FieldTheme.day, scale: scale, narrow: false);
+      testWidgets('$label (${sized(run)})', (tester) => refused(tester, type, label, asked: asked, run: run));
+    }
+
+    // Every text size from 100% to 200%, and at 320 px from 85% to 130%, in 5% steps.
+    for (final run in <Run>[
+      for (var p = 100; p <= 200; p += 5) (theme: FieldTheme.day, scale: p / 100, narrow: false),
+      for (var p = 85; p <= 130; p += 5) (theme: FieldTheme.day, scale: p / 100, narrow: true),
+    ]) {
+      testWidgets(
+        'Save the correction at ${sized(run)}',
+        (tester) => refused(tester, FilledButton, 'Save the correction', asked: false, run: run),
+      );
     }
   });
 }

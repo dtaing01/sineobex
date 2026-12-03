@@ -633,15 +633,16 @@ bool _drawnIn(RenderObject? box, RenderAbstractViewport list) {
   return false;
 }
 
-/// Where the focused control lay after a frame: in which scroll view, scrolled how far, that scroll
-/// view where on the screen, the control how big, and whether it showed whole, with its ring's room
-/// ([_roomOf]): whether [_show] would leave the scroll view where it is.
+/// Where the focused control lay after a frame: in which scroll view, scrolled how far, where in that
+/// scroll view's content, the scroll view how wide, the control how big, and whether it showed whole,
+/// with its ring's room ([_roomOf]): whether [_show] would leave the scroll view where it is.
 typedef _Place = ({
   FocusNode node,
   Element focused,
   RenderAbstractViewport list,
   double pixels,
-  Rect shows,
+  double lead,
+  double width,
   Size size,
   bool whole,
 });
@@ -669,7 +670,13 @@ _Place? _placeOf(FocusNode? node) {
       focused: focused,
       list: list,
       pixels: position.pixels,
-      shows: MatrixUtils.transformRect(view.getTransformTo(null), Offset.zero & view.size),
+      // How far into the content its leading edge lies: what a line said above it moves, and what moves or
+      // resizes the scroll view itself doesn't (a sheet growing to hold that line, the keyboard opening, a
+      // page's transition). Flutter's offset for it by its leading edge, which leaves out the scroll
+      // view's own size, taken for its own edge: its room cut to what shows would take that size in.
+      // Infinite for a control a pinned header holds, which nothing above it pushes.
+      lead: list.getOffsetToReveal(box, 0, rect: Offset.zero & box.size).offset,
+      width: view.size.width,
       size: box.size,
       // At an end of what the list holds, nothing more to scroll: as whole as it can be shown.
       whole:
@@ -833,20 +840,24 @@ class _RenderRing extends RenderBox {
   /// A line said above the control the keyboard is on (a refusal said above the button pressed)
   /// pushes it down its list, out of sight, with nothing to scroll it back (verification of
   /// w2fix-r3, R1). Shown whole at one look and not at the next, still focused, in a list that has
-  /// neither scrolled nor moved, at the same size: what lies above it grew or shrank, and the
-  /// control is shown again as Tab shows one ([_show]). Nothing else is undone: a scroll (a
-  /// person's, or a list's own correction of its place), a new focus (Tab shows its own; a touch,
-  /// autofocus or the app moving it scroll to nothing), a list moving or changing size whole (a
-  /// page's transition, the keyboard opening), a control that grew or shrank itself (a text field
-  /// keeps its caret in sight itself).
+  /// not scrolled and is as wide, at the same size, its own place in the list's content moved: what
+  /// lies above it grew or shrank, and the control is shown again as Tab shows one ([_show]). Its
+  /// place in the content, not the list's on the screen: the line can grow a sheet to its full height
+  /// in the same frame, which moves the list up the screen too (verification of w2fix-r4, V4-1).
+  /// Nothing else is undone: a scroll (a person's, or a list's own correction of its place), a new
+  /// focus (Tab shows its own; a touch, autofocus or the app moving it scroll to nothing), a list
+  /// moving or changing height whole (a page's transition, the keyboard opening), the content laid
+  /// out afresh at a new width (the phone turning), a control that grew or shrank itself (a text
+  /// field keeps its caret in sight itself).
   void _keep() {
     final before = _place;
     final now = _place = _placeOf(FocusManager.instance.primaryFocus);
     if (before == null || now == null || !before.whole || now.whole) return;
     if (now.node != before.node || now.list != before.list) return;
     if (!_at(now.pixels, before.pixels)) return;
-    if (!_same(now.shows, before.shows)) return;
+    if (!_at(now.width, before.width)) return;
     if (!_at(now.size.width, before.size.width) || !_at(now.size.height, before.size.height)) return;
+    if (!now.lead.isFinite || _at(now.lead, before.lead)) return;
     // The ring's own scroll is no news: the count of looks that found it moving stands, and a control
     // that never settles still stops the ring asking for frames.
     final misses = _misses;
