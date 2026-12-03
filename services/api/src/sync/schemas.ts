@@ -59,6 +59,14 @@ export const REFERRAL_ENTITIES = ['referral'] as const;
  */
 export const FLAG_ENTITIES = ['patient_flag_change'] as const;
 
+/**
+ * Phase 6's records (design 6.1, 6.2): an item given or a test done at a visit, voided once, and a
+ * patient's alert, ended once. Each is made once and changed by one mark, as a flag change is. Their
+ * values are checked in entities/values.ts.
+ */
+export const ORDER_ENTITIES = ['encounter_order'] as const;
+export const PATIENT_ALERT_ENTITIES = ['patient_alert'] as const;
+
 export const ChangeEntity = z
   .enum([
     ...ENCOUNTER_ENTITIES,
@@ -67,6 +75,8 @@ export const ChangeEntity = z
     ...NOTE_LIFE_ENTITIES,
     ...REFERRAL_ENTITIES,
     ...FLAG_ENTITIES,
+    ...ORDER_ENTITIES,
+    ...PATIENT_ALERT_ENTITIES,
   ])
   .openapi('ChangeEntity');
 export const RecordEntity = z
@@ -76,6 +86,8 @@ export const RecordEntity = z
     ...NOTE_LIFE_ENTITIES,
     ...REFERRAL_ENTITIES,
     ...FLAG_ENTITIES,
+    ...ORDER_ENTITIES,
+    ...PATIENT_ALERT_ENTITIES,
   ])
   .openapi('RecordEntity');
 /** Every kind of record a change, a receipt or a snapshot can name. */
@@ -162,7 +174,7 @@ export const SyncResult = z
     message: z.string().optional(),
     details: z.record(z.string(), z.unknown()).optional().openapi({
       description:
-        'What the server did beyond storing the value. A sign-off’s (lifecycle 4.6): effect, status, attestation, hashMatches, and for effect none its reason: already_finished, not_author or empty (an empty draft, which does not count). A patient flag change’s create (phase 5 design 6.1): receivedAt, when the server received it (a held one’s hold time), and once on the chart effectiveAt, the time it is ordered by. A flag change’s create taken onto the chart, and its Entered in error mark taken, also carry indexVersion: the team index’s counter just after the change (the number before the dot of the index’s version), so an index whose counter is below it was worked out without the change. All as stored, so a retry answers the same',
+        'What the server did beyond storing the value. A sign-off’s (lifecycle 4.6): effect, status, attestation, hashMatches, and for effect none its reason: already_finished, not_author or empty (an empty draft, which does not count). A patient flag change’s create (phase 5 design 6.1): receivedAt, when the server received it (a held one’s hold time), and once on the chart effectiveAt, the time it is ordered by. A flag change’s create taken onto the chart, and its Entered in error mark taken, also carry indexVersion: the team index’s counter just after the change (the number before the dot of the index’s version), so an index whose counter is below it was worked out without the change. An order’s create (phase 6 design 6.1): flags, the review flags it was stored with (allergy_unchecked, needs_medical_credential, needs_ordering_credential), when it has any; never anything of stock. All as stored, so a retry answers the same',
     }),
     server: FieldState.optional().openapi({
       description: 'On conflict, or when the value was kept but not applied: the value the server holds',
@@ -387,9 +399,11 @@ export const Notice = z
     }),
     patientId: Uuid.nullable().openapi({
       description:
-        'The patient a `flag_change_not_applied` notice is about: its record is the flag change a held create ' +
-        'or Entered in error mark was for, which the phone let go of when it was held, so a phone opens the ' +
-        'chart by this. Null for every other notice',
+        'The patient a `flag_change_not_applied`, `order_not_applied` or `patient_alert_not_applied` notice ' +
+        'is about: its record is the flag change, order or patient alert a held create or mark (Entered in ' +
+        'error, a void, an end) was for, which the phone let go of when it was held, so a phone opens the ' +
+        'chart by this. An order’s patient is its visit’s, so the notice of an order at a visit with no ' +
+        'patient names none. Null for every other notice',
     }),
     createdAt: DateTime,
     readAt: DateTime.nullable(),
