@@ -67,6 +67,8 @@ create table sineobex.encounter_orders (
   updated_at            timestamptz not null default now(),
   created_at            timestamptz not null default now(),
   constraint encounter_orders_team_id_key unique (team_id, id),
+  -- An order with its item: a dispense or a void names its order by it, so it moves the order's item.
+  constraint encounter_orders_team_id_id_item_id_key unique (team_id, id, item_id),
   foreign key (team_id, encounter_id) references sineobex.encounters (team_id, id),
   -- Composite, as every key to a preset is (0023): the item, the bag, the bundle and the map are the
   -- team's own, and their kinds are the sync rule's to check before the insert (design 6.1).
@@ -145,10 +147,64 @@ create policy encounter_orders_team on sineobex.encounter_orders
 -- A mistake is voided and stays in the visit's record.
 revoke delete on sineobex.encounter_orders from sineobex_app;
 
--- A dispense or a void moves stock for an order of its own team (0028 names the order; the table is
--- this migration's). Valid at once: no movement was written before.
+-- A dispense or a void moves stock for an order of its own team, and the order's item (0028 names
+-- the order; the table is this migration's). Valid at once: no movement was written before.
 alter table sineobex.stock_movements
-  add foreign key (team_id, order_id) references sineobex.encounter_orders (team_id, id);
+  add foreign key (team_id, order_id, item_id) references sineobex.encounter_orders (team_id, id, item_id);
+
+-- What the movement writer writes for an order and for a late one, held for every writer, the owner
+-- too (5.2): a dispense takes its order's quantity away at its order's bag, and a void gives the same
+-- back there once the order is voided. An order with no bag is given from the team's stock location,
+-- which the writer makes in the movement's own transaction (ensureLocation, 4.1), so it is there
+-- when this reads it. A count's absorbing row names a dispense or a void of its own line (0028's
+-- key) and moves its opposite. Here, since it reads the orders. Each read names the movement's team
+-- (D146): a row of another team is found nowhere and its key refuses it. Class 23, each refusal
+-- naming its own constraint, so a push stores it as a rejection and its queue goes on (D42).
+create function sineobex.guard_stock_movement() returns trigger
+language plpgsql as $$
+declare
+  v_order record;
+  v_absorbed record;
+begin
+  if new.reason in ('dispense', 'void') then
+    select o.location_id, o.quantity, o.voided_at into v_order from sineobex.encounter_orders o
+    where o.team_id = new.team_id and o.id = new.order_id;
+    if found then
+      if (case when v_order.location_id is null
+               then not exists (select 1 from sineobex.stock_locations l
+                                where l.team_id = new.team_id and l.id = new.location_id and l.kind = 'team_stock')
+               else new.location_id <> v_order.location_id end) then
+        raise exception 'a movement for an order is at the order''s bag, or team stock for none'
+          using errcode = 'check_violation', constraint = 'stock_movements_order_location';
+      end if;
+      if new.quantity <> (case new.reason when 'dispense' then -v_order.quantity else v_order.quantity end) then
+        raise exception 'a movement for an order moves the order''s quantity'
+          using errcode = 'check_violation', constraint = 'stock_movements_order_quantity';
+      end if;
+      if new.reason = 'void' and v_order.voided_at is null then
+        raise exception 'a void moves stock for a voided order'
+          using errcode = 'check_violation', constraint = 'stock_movements_void_of_voided_order';
+      end if;
+    end if;
+  elsif new.reason = 'count_absorbed' then
+    select m.reason, m.quantity into v_absorbed from sineobex.stock_movements m
+    where m.team_id = new.team_id and m.id = new.absorbs_movement_id;
+    if found then
+      if v_absorbed.reason not in ('dispense', 'void') then
+        raise exception 'a count absorbs a dispense or a void'
+          using errcode = 'check_violation', constraint = 'stock_movements_absorbs_order_movement';
+      end if;
+      if new.quantity <> -v_absorbed.quantity then
+        raise exception 'a count absorbs a movement by its opposite'
+          using errcode = 'check_violation', constraint = 'stock_movements_absorbs_opposite';
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+
+create trigger stock_movements_tied before insert on sineobex.stock_movements
+  for each row execute function sineobex.guard_stock_movement();
 
 -- The body of 0026 with this phase's two entities, so the review queue can name the patient of a held
 -- order, void, alert or end. Every read names the transaction's team (D146), the new ones included.

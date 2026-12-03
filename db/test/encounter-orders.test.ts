@@ -782,10 +782,11 @@ describe('0029 encounter orders', () => {
     expect(await rowOf(id)).toMatchObject({ voided_at: null, version: 1 });
   });
 
-  it('moves stock only for an order of its own team', async () => {
-    const id = await made();
+  it('moves stock only for an order of its own team, and of its item', async () => {
     const location = await insertPreset(db.owner, team, 'bag');
     await db.owner`insert into sineobex.stock_locations (id, team_id, kind, bag_id) values (${location}, ${team}, 'bag', ${location})`;
+    // From the bag the order names, by its quantity (0029's guard on the movement).
+    const id = await made({ location_id: location });
     const theirOrder = randomUUID();
     await db.owner`insert into sineobex.encounter_orders ${values(
       db.owner,
@@ -797,14 +798,14 @@ describe('0029 encounter orders', () => {
         created_device_id: null,
       }),
     )}`;
-    const dispense = (orderId: string) =>
+    const dispense = (orderId: string, itemId = item) =>
       refusal(
         inTeam(
           (tx) =>
             tx`insert into sineobex.stock_movements ${tx({
               team_id: team,
               location_id: location,
-              item_id: item,
+              item_id: itemId,
               quantity: -1,
               reason: 'dispense',
               order_id: orderId,
@@ -814,9 +815,11 @@ describe('0029 encounter orders', () => {
             })}`,
         ),
       );
-    const constraint = 'stock_movements_team_id_order_id_fkey';
+    const constraint = 'stock_movements_team_id_order_id_item_id_fkey';
     expect(await dispense(randomUUID())).toEqual({ code: FOREIGN_KEY, constraint });
     expect(await dispense(theirOrder)).toEqual({ code: FOREIGN_KEY, constraint });
+    // Review A's C4: the order's item is the one it moves.
+    expect(await dispense(id, secondItem)).toEqual({ code: FOREIGN_KEY, constraint });
     expect(await dispense(id)).toBeNull();
   });
 
@@ -831,6 +834,11 @@ describe('0029 encounter orders', () => {
         name: 'encounter_orders_encounter',
         definition: 'btree (team_id, encounter_id, ordered_at, id)',
         unique: false,
+      },
+      {
+        name: 'encounter_orders_team_id_id_item_id_key',
+        definition: 'btree (team_id, id, item_id)',
+        unique: true,
       },
       { name: 'encounter_orders_team_id_key', definition: 'btree (team_id, id)', unique: true },
     ]);
