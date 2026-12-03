@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/orders/allergy_check.dart';
 
@@ -61,6 +62,30 @@ void main() {
   test('gives each outcome allergyOutcome can give', () {
     expect({for (final c in cases['allergyOutcome']!) c['expected']}, {for (final o in AllergyOutcome.values) o.name});
   });
+
+  // The server's reader computes the same lines and compares them with the same digest, so a Dart
+  // whose Unicode tables read a code point otherwise than Node's fails here or there (I1a's
+  // verification, question 3).
+  test('reads every code point as the vectors\' digest says, as the server does', () {
+    final digest = (vectors['readings']! as Map<String, Object?>)['digest']! as String;
+    final lines = StringBuffer();
+    for (var point = 0; point <= 0x10ffff; point++) {
+      final text = 'a${String.fromCharCode(point)}b';
+      lines.write('${point.toRadixString(16)}\t${asWritten(text) ?? ''}\t${asWrittenJoined(text) ?? ''}\n');
+    }
+    final all = lines.toString();
+    final out = Platform.environment['ALLERGY_READINGS_OUT'];
+    if (out != null) File(out).writeAsStringSync(all);
+    expect(
+      sha256.convert(utf8.encode(all)).toString(),
+      digest,
+      reason:
+          'This Dart reads a code point otherwise than the digest in the vectors, as a new Unicode version '
+          'does. Write each side\'s lines (ALLERGY_READINGS_OUT=<file> here and for the server\'s '
+          'allergy-check.test.ts) and compare them: pin each code point the two read differently in both '
+          'pinned tables, with the server\'s answer, then commit the new digest.',
+    );
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   for (final MapEntry(key: rule, value: call) in rules.entries) {
     test('$rule gives every answer the shared vectors give', () {

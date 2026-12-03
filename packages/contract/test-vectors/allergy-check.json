@@ -288,5 +288,9 @@
         "expected": "overridden"
       }
     ]
+  },
+  "readings": {
+    "note": "Both as-written readings lean on each platform's own Unicode tables (letters, decimal digits, marks, and one letter's lower case), past the pinned table; a new Node or Dart can read a code point otherwise with no case above failing. So each side reads 'a', then every code point from 0 to 0x10FFFF (lone surrogates included), then 'b', as written and as written and joined, writes one line per code point (the code point in lower-case hex, a tab, the as-written reading, a tab, the joined reading, each empty when it is nothing, then a newline), and compares the SHA-256 of the lines, in UTF-8, with this digest.",
+    "digest": "a6bb5d699d6fb0176f0f8cb6d3c121d2ae47e291b55b97e0ced27e344ad81663"
   }
 }
