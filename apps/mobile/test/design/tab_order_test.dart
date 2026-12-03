@@ -270,6 +270,17 @@ void main() {
       expectRinged(tester, 'Home');
     });
 
+    testWidgets('two Tabs in one frame from Start, the first round into the page: the search box, then Clear search', (
+      tester,
+    ) async {
+      await results(tester);
+      await tabUntil(tester, '/ Start');
+      final came = await inOneFrame(tester, [false, false]);
+      expect(came, [contains('[field: Search by name'), anything]);
+      expect(focusWithin(find.byTooltip('Clear search')), isTrue, reason: 'then Clear search: $came');
+      expect(drawnRing(tester), isNotNull, reason: 'Clear search is ringed');
+    });
+
     /// From the search box to Clear search, the last stop of the pinned header: the next, Born, is the
     /// first of the results' list.
     Future<void> clearSearch(WidgetTester tester) async {
