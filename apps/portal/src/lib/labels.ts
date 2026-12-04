@@ -95,6 +95,9 @@ const SYNC_ENTITY: Record<Schemas['ChangeEntity'], string> = {
   referral: 'referral',
   // Phase 5: a patient's flag changes.
   patient_flag_change: 'flag change',
+  // Phase 6: an item given or a test done at a visit, and a patient's alerts (the phone's words).
+  encounter_order: 'order',
+  patient_alert: 'patient alert',
 };
 
 export function syncEntityNoun(entity: string): string {
