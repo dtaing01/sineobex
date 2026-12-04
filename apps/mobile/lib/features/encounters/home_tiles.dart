@@ -47,7 +47,7 @@ class _Tiles extends ConsumerStatefulWidget {
   ConsumerState<_Tiles> createState() => _TilesState();
 }
 
-class _TilesState extends ConsumerState<_Tiles> {
+class _TilesState extends ConsumerState<_Tiles> with AutomaticKeepAliveClientMixin {
   late final SyncController _sync;
   HomeTiles? _tiles;
 
@@ -60,6 +60,12 @@ class _TilesState extends ConsumerState<_Tiles> {
   int _seq = 0;
 
   EncounterServices get _s => widget.services;
+
+  /// The server's last answer stays while Home's list scrolls far past the tiles (at 200% text it lets
+  /// them go): back in sight they show it at once, and the server is asked only as above, not each time
+  /// they come back.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -133,6 +139,7 @@ class _TilesState extends ConsumerState<_Tiles> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final tiles = _tiles;
     if (tiles == null || _s.store.frozen) return const SizedBox.shrink();
     final (:notes, :overdue) = tiles.notesToFinish;
@@ -140,6 +147,7 @@ class _TilesState extends ConsumerState<_Tiles> {
     final shown = [
       if (notes > 0)
         _Tile(
+          key: const ValueKey('home.notesToFinish'),
           icon: LucideIcons.squarePen,
           title: notesToFinishText(notes, overdue),
           warn: overdue > 0,
@@ -147,6 +155,7 @@ class _TilesState extends ConsumerState<_Tiles> {
         ),
       if (tiles.showsCosign)
         _Tile(
+          key: const ValueKey('home.cosign'),
           icon: LucideIcons.penLine,
           title: cosignQueueTitle,
           subtitle: waiting(tiles.cosignWaiting),
@@ -155,6 +164,7 @@ class _TilesState extends ConsumerState<_Tiles> {
         ),
       if (tiles.showsAttestation)
         _Tile(
+          key: const ValueKey('home.attestation'),
           icon: LucideIcons.badgeCheck,
           title: attestationQueueTitle,
           subtitle: waiting(tiles.attestationWaiting),
@@ -174,6 +184,7 @@ class _TilesState extends ConsumerState<_Tiles> {
 /// A Home tile, as Needs attention's is drawn: one button, its words in full.
 class _Tile extends StatelessWidget {
   const _Tile({
+    super.key,
     required this.icon,
     required this.title,
     required this.onOpen,
