@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/patients/add_problem_screen.dart';
 import 'package:sineobex_field/patients/problems.dart' show ProblemCodes;
 import 'package:sineobex_field/sync/local_store.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import 'patient_kit.dart';
 
 /// Add problem (design 9.5, 12.1): code results from the bundled list as labelled buttons, the
@@ -195,4 +197,28 @@ void main() {
     await expectScreenOk(tester);
     handle.dispose();
   });
+
+  // Its refusal goes in at the top of the list: the button's row, keyed, moves down with it (IF-keep).
+  for (final run in [runs.first, runs[3], runs[4]]) {
+    testWidgets('Add problem pressed from the keyboard with no status keeps the focus, ringed, and its TalkBack '
+        'node (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      await addProblem(tester, run: run);
+      await type(tester, 'problemTitle', 'Demo: cough');
+      final add = find.widgetWithText(FilledButton, 'Add problem');
+      await tabInto(tester, add);
+      final before = tester.getSemantics(add);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(focusWithin(add), isTrue, reason: focused());
+      expectRinged(tester, 'Add problem');
+      final after = tester.getSemantics(add);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      // Said at the top of the list, out of sight above the button (at 200% text and 320 px, past what
+      // the list builds).
+      await expectShown(tester, find.text('Choose New or Ongoing.'));
+      handle.dispose();
+    });
+  }
 }
