@@ -1,18 +1,22 @@
 # I0-words' brief, drafted ahead
 
 The unit's own part of I0-words' brief (one rule for the portal's tables that keeps short words
-whole), as the coordinator drafted it on Dec 3 for wave 5. Only its placeholders are changed, to the
-templates' (`{{WORK}}` where the coordinator's scratch directory stood; `{{LOCK}}` as it was): the
-wording and the decisions are the coordinator's. Its brief is the standing part of
-`docs/plan/templates/unit-brief.md`, filled, followed by everything below the line. Before the unit
-starts, the coordinator re-reads it against what has landed since and fills its placeholders
-(`docs/plan/agent-units.md`, "A brief"; `../README.md`).
+whole), as the coordinator drafted it on Dec 3 for wave 5, against the PR branch at a32fb61. Only
+its placeholders are changed, to the templates' (`{{WORK}}` where the coordinator's scratch
+directory stood; `{{LOCK}}` as it was): the wording and the decisions are the coordinator's. Its
+brief is the standing part of `docs/plan/templates/unit-brief.md`, filled, followed by everything
+below the line `<!-- unit -->`, which `tools/fill-brief.mjs` sends. Before the unit starts, the
+coordinator re-reads it against what has landed since (`git log --oneline a32fb61..<base> -- <the
+design> <each file it names>`) and fills its placeholders (`docs/plan/agent-units.md`, "A brief";
+`../README.md`).
 
 **What it reads outside the repository.** Nothing: every file it names is in the repository, and
 what phase 5's verification found (VR5, VR6) is in `docs/compliance/accessibility.md`. It writes its
 report to `{{WORK}}/reports/i0-words.md`.
 
 ---
+
+<!-- unit -->
 
 ## Your unit: I0-words, one rule for the portal's tables that keeps short words whole (card I0-words; plan risk 14)
 

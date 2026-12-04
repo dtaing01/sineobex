@@ -10,7 +10,7 @@ fills once the fix round returns its head, and writes the round's own checks:
 
 | Placeholder | What it is |
 |---|---|
-| `{{PHASE}}`, `{{CHECKOUT}}`, `{{WORK}}`, `{{LOCK}}` | As in `unit-brief.md` |
+| `{{PHASE}}`, `{{CHECKOUT}}`, `{{LOCK}}` | As in `unit-brief.md` |
 | `{{UNIT_NAME}}` | The unit's ID as the design writes it (`I1b`) |
 | `{{BUILT}}` | What the unit built, one item a line |
 | `{{REVIEWS}}` | The two reviews' reports, with their probes and any differential's files, by path, and the commit they read |
@@ -22,7 +22,7 @@ fills once the fix round returns its head, and writes the round's own checks:
 | `{{SUITES}}` | The test files to run one at a time at the end, by side (the API, the phone, the portal) |
 | `{{WTNAME}}` | The verifier's worktree's name (`p<n>-<unit>-ver`); the second is that name with `-base` |
 | `{{DB_PREFIX}}` | The prefix of the verifier's scratch databases (`ver_<unit>_`) |
-| `{{OUT}}` | The verification's folder in `{{WORK}}` (`{{WORK}}/verify-<unit>-fix`) |
+| `{{OUT}}` | The verification's folder in the phase's scratch directory (`unit-brief.md`'s `{{WORK}}`): `<work>/verify-<unit>-fix` |
 
 How to write the round's own checks: one per card that changed a rule, each saying how to show the
 rule holds by other means than the round's own tests. Re-run a review's model of the rules

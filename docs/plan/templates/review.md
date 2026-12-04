@@ -12,7 +12,7 @@ a review while any other `{{…}}` is left.
 
 | Placeholder | What it is |
 |---|---|
-| `{{PHASE}}`, `{{DESIGN}}`, `{{CHECKOUT}}`, `{{WORK}}`, `{{LOCK}}` | As in `unit-brief.md` |
+| `{{PHASE}}`, `{{DESIGN}}`, `{{CHECKOUT}}`, `{{LOCK}}` | As in `unit-brief.md` |
 | `{{UNIT_NAME}}` | The unit's ID as the design writes it (`I1b`) |
 | `{{UNIT_DESC}}` | One sentence: what the unit built |
 | `{{WHY}}` | One or two sentences: where a wrong line in this unit does harm, and what would hide it |
@@ -24,7 +24,7 @@ a review while any other `{{…}}` is left.
 | `{{RANGE}}`, `{{HEAD}}` | The unit's commits (`<base>..<head>`) and its head, filled by the chaining script |
 | `{{WTNAME}}` | The reviewer's worktree's name (`p<n>-<unit>-rev-a`) |
 | `{{DB_PREFIX}}` | The prefix of the reviewer's scratch databases (`rev_<unit>_`) |
-| `{{OUT}}` | The review's folder in `{{WORK}}` (`{{WORK}}/review-<unit>`) |
+| `{{OUT}}` | The review's folder in the phase's scratch directory (`unit-brief.md`'s `{{WORK}}`): `<work>/review-<unit>` |
 | `{{PROBES}}` | The lens's probe folder there (`probes-a`) |
 | `{{REPORT}}` | The lens's report file there (`review-a.md`) |
 | `{{LENS}}` | The lens, written for this unit (below) |

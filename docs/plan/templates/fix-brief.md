@@ -11,6 +11,7 @@ The coordinator fills these, besides `unit-brief.md`'s, and writes the cards the
 
 | Placeholder | What it is |
 |---|---|
+| `{{BASE}}` | As in `unit-brief.md`: here the unit's head as the reviews read it, or as rebased since |
 | `{{UNIT_NAME}}` | The unit's ID as the design writes it (`I1b`) |
 | `{{UNIT_DESC}}` | What the unit built, with its rows in the design's card list |
 | `{{BUILT}}` | The unit's commits as built and the commit the reviews read (`6eeb9c4 to 1509c5f, reviewed at 1509c5f`) |

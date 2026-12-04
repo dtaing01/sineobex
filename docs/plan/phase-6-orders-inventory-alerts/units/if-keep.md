@@ -1,11 +1,12 @@
 # IF-keep's brief, drafted ahead
 
 The unit's own part of IF-keep's brief (a control keeps its focus when a line goes in above it), as
-the coordinator drafted it on Dec 3 for wave 3. Only its placeholders are changed, to the templates'
-(`{{WORK}}` where the coordinator's scratch directory stood; `{{BASE}}` and `{{LOCK}}` as they
-were): the wording and the decisions are the coordinator's. Its brief is the standing part of
-`docs/plan/templates/unit-brief.md`, filled, followed by everything below the line. Before the unit
-starts, the coordinator re-reads it against what has landed since and fills its placeholders
+the coordinator drafted it on Dec 3 for wave 3; it was sent on Dec 4, from e4b9c56. Only its
+placeholders are changed, to the templates' (`{{WORK}}` where the coordinator's scratch directory
+stood; `{{BASE}}` and `{{LOCK}}` as they were): the wording and the decisions are the coordinator's.
+Its brief is the standing part of `docs/plan/templates/unit-brief.md`, filled, followed by
+everything below the line `<!-- unit -->`, which `tools/fill-brief.mjs` sends. Before it was sent,
+the coordinator re-read it against what had landed since and filled its placeholders
 (`docs/plan/agent-units.md`, "A brief"; `../README.md`).
 
 **What it reads outside the repository.** The ring rounds' reports and verifications, in the
@@ -17,6 +18,8 @@ substance: wave 2 landed with them. Its "What must keep working" runs the second
 walk and two semantics probes, which are in that directory too, not in the repository.
 
 ---
+
+<!-- unit -->
 
 ## Your unit: IF-keep (level R): a control keeps its focus when a line goes in above it
 
