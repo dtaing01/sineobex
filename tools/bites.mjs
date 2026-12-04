@@ -118,10 +118,15 @@ if (top.status !== 0 || realpathSync(top.stdout.trim()) !== root)
   refuse(`${checkout} is not the top of a git worktree`);
 /**
  * What git says differs from the commit in the checkout, or in the paths given, untracked files
- * included: nothing, where it is as committed.
+ * included whatever the person's git config hides: nothing, where it is as committed.
  */
 const changes = (...paths) => {
-  const status = git('status', '--porcelain', ...(paths.length > 0 ? ['--', ...paths] : []));
+  const status = git(
+    'status',
+    '--porcelain',
+    '--untracked-files=normal',
+    ...(paths.length > 0 ? ['--', ...paths] : []),
+  );
   return status.status === 0 ? status.stdout.split('\n').filter(Boolean) : ['(git status failed)'];
 };
 const changed = changes();
