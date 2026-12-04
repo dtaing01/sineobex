@@ -97,9 +97,9 @@ create table sineobex.stock_balances (
 -- Every movement moves its balance, in its own transaction, as the app role, which keeps insert and
 -- update on the balances for it, as it does on team_index_versions (0009). An item a bag holds only
 -- because it was given from it is "an item that isn't recorded in the bag" (PRD main 126): a row a
--- dispense, a void or an absorbed movement makes starts not carried, and one any other movement
--- makes starts carried. An item no longer carried is not listed; a restock, a receipt or a count
--- lists it again.
+-- dispense, a void, an absorbed movement or an item no longer carried makes starts not carried, and
+-- one any other movement makes starts carried. An item no longer carried is not listed; a restock, a
+-- receipt or a count lists it again.
 create function sineobex.apply_stock_movement() returns trigger
 language plpgsql as $$
 begin
