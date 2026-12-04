@@ -394,6 +394,34 @@ describe('phase 6 sync: patient alerts', () => {
     ]);
   });
 
+  it('a held alert rejected while its patient’s create still waits tells its sender, naming no patient, and the patient accepted after adds nothing', async () => {
+    const noticesAbout = (recordId: string) =>
+      h.scratch.owner<{ userId: string; kind: string; entity: string; patientId: string | null }[]>`
+        select user_id as "userId", kind, entity, patient_id as "patientId"
+        from sineobex.user_notices where record_id = ${recordId} order by created_at, id`;
+    await setRole(h, t, rae.membershipId, 'billing_data');
+    const intake = await rae.phone.change({
+      entity: 'patient',
+      op: 'create',
+      value: intakeValue({ preferredName: 'Demo Wren' }),
+    });
+    expect(await rae.send(intake)).toEqual([heldFor(intake)]);
+    await setRole(h, t, rae.membershipId, 'healthcare_staff');
+    const made = await alert(rae, valueOf(intake.recordId));
+    expect(await rae.send(made)).toEqual([heldFor(made, 'awaiting_review')]);
+    // The reviewer rejects the alert first: its phone let go of it when it was held, and its patient
+    // is on no chart yet to name.
+    expect((await decide((await itemOf(made)).id, 'reject')).status).toBe(200);
+    const told = [
+      { userId: rae.id, kind: 'patient_alert_not_applied', entity: 'patient_alert', patientId: null },
+    ];
+    expect(await noticesAbout(made.recordId)).toEqual(told);
+    // The patient reaches the chart after; the alert never does, and nothing more is told.
+    expect((await decide((await itemOf(intake)).id, 'accept')).status).toBe(200);
+    expect(await row(made.recordId)).toBeUndefined();
+    expect(await noticesAbout(made.recordId)).toEqual(told);
+  });
+
   it('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', async () => {
     // Only a create still waiting for review holds what names it (heldCreate reads a pending item,
     // whatever case its ID is sent in): one a reviewer rejected never reaches the chart, so an alert

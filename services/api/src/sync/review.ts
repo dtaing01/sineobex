@@ -638,10 +638,12 @@ async function correctionNotApplied(
  * 6.2). Its phone let go of it when it was held, so its sender gets `flag_change_not_applied` naming
  * the flag change, its create's record or the one its mark was for, and its patient, as the queue
  * names it (patient_of_change: the change's row, else what its value or its held create names), so a
- * phone that never held it opens the chart by it. Once per flag change, as signoffNotApplied tells of
- * a sign-off; the notice holds no text of it. Only for a patient on the chart, selected first: a
- * patient whose create was itself held and rejected tells nobody, since the notice's key would abort
- * the reject (intake's risk level). The patient's ID, or null.
+ * phone that never held it opens the chart by it; told as notApplied tells, with no text of it. A
+ * patient not on the team's chart is named as none, as an order's at a visit with none is: one whose
+ * own create was held and rejected (intake's risk level) is no chart to open, and naming them would
+ * abort the reject on the notice's key; their sender is told all the same (review finding A-1). The
+ * patient's ID, or null when none is on the chart: a refused accept then throws, which rolls back
+ * the notice, and the reject that follows tells.
  */
 async function flagChangeNotApplied(
   tx: Tx,
@@ -649,31 +651,19 @@ async function flagChangeNotApplied(
   item: Pick<QuarantineRow, 'id' | 'entity' | 'userId' | 'recordId'>,
 ): Promise<string | null> {
   if (item.entity !== 'patient_flag_change') return null;
-  const named = await patientOfItem(tx, teamId, item.id);
-  if (!named) return null;
-  const [patient] = await tx<{ id: string }[]>`
-    select id from sineobex.patients where id = ${named} and team_id = ${teamId}`;
-  if (!patient) return null;
-  await tx`
-    insert into sineobex.user_notices (team_id, user_id, kind, entity, record_id, patient_id)
-    select ${teamId}, ${item.userId}, 'flag_change_not_applied', 'patient_flag_change', ${item.recordId}, ${patient.id}
-    where not exists (
-      select 1 from sineobex.user_notices
-      where team_id = ${teamId} and user_id = ${item.userId} and kind = 'flag_change_not_applied'
-        and entity = 'patient_flag_change' and record_id = ${item.recordId})`;
-  return patient.id;
+  const patientId = await patientOnChart(tx, teamId, item.id);
+  await notApplied(tx, teamId, item, 'flag_change_not_applied', patientId);
+  return patientId;
 }
 
 /**
  * A held order or alert, or its void or end, that will not reach the chart: rejected (phase 6 design
  * 6.1, 6.2). Its phone let go of it when it was held, so its sender gets `order_not_applied` or
  * `patient_alert_not_applied` naming the order or the alert and its patient, as the queue names it
- * (patient_of_change), so a phone that never held it opens the chart by it; once per record, as
- * flagChangeNotApplied tells of a flag change, and with no text of it. An order's patient is its
- * visit's: one at a visit with no patient, or with one not on the chart, names none, and still tells
- * its sender. An alert's patient on the chart is named, or it tells nobody, as a flag change's: a
- * patient whose own create was held and rejected is no chart to open, and the notice's key would abort
- * the reject.
+ * (patient_of_change), so a phone that never held it opens the chart by it; told as notApplied tells,
+ * with no text of it. An order's patient is its visit's, an alert's its own: one not on the team's
+ * chart (a visit with no patient, a patient whose own create was held and rejected or still waits,
+ * another team's) is named as none, and the sender is still told (review finding A-1).
  */
 async function orderOrAlertNotApplied(
   tx: Tx,
@@ -687,18 +677,43 @@ async function orderOrAlertNotApplied(
         ? 'patient_alert_not_applied'
         : null;
   if (!kind) return;
-  const named = await patientOfItem(tx, teamId, item.id);
-  const [patient] = named
-    ? await tx<{ id: string }[]>`select id from sineobex.patients where id = ${named} and team_id = ${teamId}`
-    : [];
-  if (!patient && item.entity === 'patient_alert') return;
+  await notApplied(tx, teamId, item, kind, await patientOnChart(tx, teamId, item.id));
+}
+
+/**
+ * Tells a held change's sender it will not reach the chart: a notice of [kind] naming its record and
+ * [patientId], unless they hold one of the record already that tells them as much. One unread is
+ * enough, whatever it was for (an order and its void rejected together tell once); and one written
+ * since this change was held was about it, read or not (a refused accept, then the reject it invites;
+ * an order rejected, its notice read, then its held void). A change held after they read the last
+ * one is told of again: Remove sent a second time once a first was not applied (review finding A-2).
+ */
+async function notApplied(
+  tx: Tx,
+  teamId: string,
+  item: Pick<QuarantineRow, 'id' | 'entity' | 'userId' | 'recordId'>,
+  kind: string,
+  patientId: string | null,
+) {
   await tx`
     insert into sineobex.user_notices (team_id, user_id, kind, entity, record_id, patient_id)
-    select ${teamId}, ${item.userId}, ${kind}, ${item.entity}, ${item.recordId}, ${patient?.id ?? null}::uuid
+    select ${teamId}, ${item.userId}, ${kind}, ${item.entity}, ${item.recordId}, ${patientId}::uuid
     where not exists (
-      select 1 from sineobex.user_notices
-      where team_id = ${teamId} and user_id = ${item.userId} and kind = ${kind}
-        and entity = ${item.entity} and record_id = ${item.recordId})`;
+      select 1 from sineobex.user_notices n
+      where n.team_id = ${teamId} and n.user_id = ${item.userId} and n.kind = ${kind}
+        and n.entity = ${item.entity} and n.record_id = ${item.recordId}
+        and (n.read_at is null or n.created_at >= (
+          select q.received_at from sineobex.quarantine_items q
+          where q.id = ${item.id} and q.team_id = ${teamId})))`;
+}
+
+/** The patient a queue item is about (patientOfItem), when the team's chart holds them; else null. */
+async function patientOnChart(tx: Tx, teamId: string, itemId: string): Promise<string | null> {
+  const named = await patientOfItem(tx, teamId, itemId);
+  if (!named) return null;
+  const [patient] = await tx<{ id: string }[]>`
+    select id from sineobex.patients where id = ${named} and team_id = ${teamId}`;
+  return patient?.id ?? null;
 }
 
 /** The patient a queue item is about, as the queue names it (migration 0020, patient_of_change). */

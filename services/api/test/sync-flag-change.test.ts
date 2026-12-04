@@ -302,6 +302,22 @@ describe('phase 5 sync: flag changes', () => {
              note_id as "noteId"
       from sineobex.user_notices where record_id = ${recordId} order by created_at, id`;
 
+  /** Its sender reads their notices of a record, as a phone's "Got it" does. */
+  const readNotice = async (c: Clinician, recordId: string) => {
+    const unread = await h.scratch.owner<{ id: string }[]>`
+      select id from sineobex.user_notices
+      where record_id = ${recordId} and user_id = ${c.id} and read_at is null`;
+    expect(unread.length).toBeGreaterThan(0);
+    for (const { id } of unread) {
+      const read = await call(h, `/v1/team/notices/${id}/read`, {
+        method: 'POST',
+        token: c.token,
+        teamId: t.teamId,
+      });
+      expect(read.status).toBe(200);
+    }
+  };
+
   const historyOf = (recordId: string) =>
     h.scratch.owner<Record<string, unknown>[]>`
       select field, version, value, previous_value as "previousValue", kind, changed_by as "changedBy",
@@ -1108,7 +1124,7 @@ describe('phase 5 sync: flag changes', () => {
       ]);
     });
 
-    it('refused at its accept: told once, logged on the patient, and the reject after it tells nobody again', async () => {
+    it('refused at its accept: told once, logged on the patient, and the reject after it tells nobody again, read or not', async () => {
       // Held before its value was read: its reason is one the rule refuses.
       const held = await flagChange(bo, patientB, presetId('flag.medium'), { reason: '' });
       expect(await bo.send(held)).toEqual([heldFor(held)]);
@@ -1130,9 +1146,33 @@ describe('phase 5 sync: flag changes', () => {
         patientId: patientB,
       });
       expect(refused!.details).toMatchObject({ itemId: item.id, changeId: held.changeId });
+      // Bo reads it before the reviewer rejects the change, as the refused accept invites: that change
+      // was told of already, and a reject is no second thing to tell.
+      await readNotice(bo, held.recordId);
       expect((await decide(item.id, 'reject')).status).toBe(200);
       expect(await noticesAbout(held.recordId)).toHaveLength(1);
       expect(await row(held.recordId)).toBeUndefined();
+    });
+
+    it('a change held after its sender read the notice of the same record is told of again; nothing more while one is unread', async () => {
+      const theirs = await flagChange(kim, patientB, presetId('flag.frost_risk'));
+      expect(await kim.send(theirs)).toEqual([taken(theirs)]);
+      const marks = async () => {
+        const mark = await markOf(bo, theirs.recordId);
+        expect(await bo.send(mark)).toEqual([heldFor(mark)]);
+        expect((await decide((await itemOf(mark))!.id, 'reject')).status).toBe(200);
+      };
+      await marks();
+      await marks();
+      expect(await noticesAbout(theirs.recordId)).toHaveLength(1);
+      // Bo reads it, finds the change still on the chart and marks it again: the phone let go of that
+      // mark too when it was held, so its reject is told of.
+      await readNotice(bo, theirs.recordId);
+      await marks();
+      expect(await noticesAbout(theirs.recordId)).toEqual([
+        expect.objectContaining({ userId: bo.id, kind: 'flag_change_not_applied', patientId: patientB }),
+        expect.objectContaining({ userId: bo.id, kind: 'flag_change_not_applied', patientId: patientB }),
+      ]);
     });
 
     it('each held change is told of on its own', async () => {
@@ -1144,7 +1184,7 @@ describe('phase 5 sync: flag changes', () => {
       for (const c of [first, second]) expect(await noticesAbout(c.recordId)).toHaveLength(1);
     });
 
-    it('a held patient create and its held risk level, both rejected, in either order: both rejects succeed and nobody is told', async () => {
+    it('a held patient create and its held risk level, both rejected, in either order: both rejects succeed, and the risk level’s sender is told, naming no patient', async () => {
       for (const order of ['risk level first', 'patient first']) {
         const sue = await clinician(h, t, `sue-${order.split(' ')[0]}@example.com`, 'Sue (demo)', 'none');
         const intake = await sue.phone.change({
@@ -1161,12 +1201,75 @@ describe('phase 5 sync: flag changes', () => {
           const decided = await decide(item.id, 'reject');
           expect(decided.status, `${order}: ${JSON.stringify(decided.body)}`).toBe(200);
         }
-        expect(await noticesAbout(risk.recordId)).toEqual([]);
+        // The patient is on no chart to open, and naming them would fail the reject on the notice's
+        // key; the phone let go of the risk level all the same, so its sender is told of it.
+        expect(await noticesAbout(risk.recordId), order).toEqual([
+          {
+            userId: sue.id,
+            kind: 'flag_change_not_applied',
+            entity: 'patient_flag_change',
+            recordId: risk.recordId,
+            patientId: null,
+            noteId: null,
+          },
+        ]);
         expect(
           await h.scratch.owner`select 1 from sineobex.user_notices where user_id = ${sue.id}`,
           order,
-        ).toHaveLength(0);
+        ).toHaveLength(1);
       }
+    });
+
+    it('a held change naming another team’s patient, rejected, tells its sender, naming no patient', async () => {
+      // This team's notice cannot name the other team's patient: its key is the team's own chart.
+      const other = await secondTeam(h, 'Third Team', 'third');
+      const [theirAdmin] = await h.scratch.owner<{ id: string }[]>`
+        select id from sineobex.users where email = 'third-admin@example.com'`;
+      const theirs = (await createPatient(h, other.teamId, theirAdmin!.id, { preferredName: 'Demo Fir' })).id;
+      const held = await flagChange(bo, theirs, presetId('flag.high'));
+      expect(await bo.send(held)).toEqual([heldFor(held)]);
+      const decided = await decide((await itemOf(held))!.id, 'reject');
+      expect(decided.status, JSON.stringify(decided.body)).toBe(200);
+      expect(await noticesAbout(held.recordId)).toEqual([
+        {
+          userId: bo.id,
+          kind: 'flag_change_not_applied',
+          entity: 'patient_flag_change',
+          recordId: held.recordId,
+          patientId: null,
+          noteId: null,
+        },
+      ]);
+    });
+
+    it('a held risk level whose patient’s create was rejected: its accept is refused and tells nobody, and its reject tells its sender, naming no patient', async () => {
+      const sue = await clinician(h, t, 'sue-accept@example.com', 'Sue (demo)', 'none');
+      const intake = await sue.phone.change({
+        entity: 'patient',
+        op: 'create',
+        value: intakeValue({ preferredName: 'Demo Pip' }),
+      });
+      const risk = await flagChange(sue, intake.recordId, presetId('flag.high'));
+      await setRole(h, t, sue.membershipId, 'billing_data');
+      expect(await sue.send(intake, risk)).toEqual([heldFor(intake), heldFor(risk)]);
+      expect((await decide((await itemOf(intake))!.id, 'reject')).status).toBe(200);
+      const item = (await itemOf(risk))!;
+      const before = await auditMark(h);
+      const accepted = await decide(item.id, 'accept');
+      expect(accepted.status).toBe(409);
+      expect(accepted.body.error).toMatchObject({
+        code: 'cannot_apply',
+        details: { status: 'rejected', reason: 'stale_reference', problem: 'patient_missing' },
+      });
+      // Nothing to log it on and no chart to open: the refused accept writes nothing, as any refusal
+      // with no one to tell does, and the item waits for the reject.
+      expect(await itemOf(risk)).toMatchObject({ status: 'pending' });
+      expect(await noticesAbout(risk.recordId)).toEqual([]);
+      await expectAudit(h, 'quarantine.accept_refused', { after: before, count: 0 });
+      expect((await decide(item.id, 'reject')).status).toBe(200);
+      expect(await noticesAbout(risk.recordId)).toEqual([
+        expect.objectContaining({ userId: sue.id, kind: 'flag_change_not_applied', patientId: null }),
+      ]);
     });
   });
 });

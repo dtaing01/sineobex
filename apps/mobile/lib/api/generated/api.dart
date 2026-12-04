@@ -5077,7 +5077,7 @@ class Notice {
   final String kind;
   /// The note a `signoff_not_applied` or `correction_not_applied` notice is about: its record is the held sign-off or correction, which no sync read gives, so a phone that never held it opens the note by this. Null for every other notice
   final String? noteId;
-  /// The patient a `flag_change_not_applied`, `order_not_applied` or `patient_alert_not_applied` notice is about: its record is the flag change, order or patient alert a held create or mark (Entered in error, a void, an end) was for, which the phone let go of when it was held, so a phone opens the chart by this. An order’s patient is its visit’s, so the notice of an order at a visit with no patient names none. Null for every other notice
+  /// The patient a `flag_change_not_applied`, `order_not_applied` or `patient_alert_not_applied` notice is about: its record is the flag change, order or patient alert a held create or mark (Entered in error, a void, an end) was for, which the phone let go of when it was held, so a phone opens the chart by this. An order’s patient is its visit’s, an alert’s and a flag change’s their own. A patient the team’s chart does not hold is named as none, though the notice is still sent: an order at a visit with no patient, a patient whose own create was held and rejected or still waits for review, a void or an end of a record the server never had. Null for every other notice
   final String? patientId;
   final DateTime? readAt;
   final String? recordId;

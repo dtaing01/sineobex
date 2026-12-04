@@ -717,7 +717,7 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       ]);
     });
 
-    it('tells the sender of a rejected end, naming its alert’s patient, stored or held, and no one for an end of no alert', async () => {
+    it('tells the sender of a rejected end, naming its alert’s patient, stored or held, and no patient for an end of no alert', async () => {
       const stored = await alert(ana, false);
       await taken(ana, stored);
       const waiting = await alert(kai, false);
@@ -743,10 +743,64 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       expect(await noticesAbout(stored.recordId)).toEqual([told]);
       // The held alert's patient, as the queue holds it.
       expect(await noticesAbout(waiting.recordId)).toEqual([told]);
-      expect(await noticesAbout(ends.ofNone.recordId)).toEqual([]);
+      // What it was for cannot be told, and the phone let go of it all the same.
+      expect(await noticesAbout(ends.ofNone.recordId)).toEqual([{ ...told, patientId: null }]);
       // Rejected after its end, the alert tells its sender nothing more of the same record.
       expect((await decide(t.adminToken, (await itemOf(waiting)).id, 'reject')).status).toBe(200);
       expect(await noticesAbout(waiting.recordId)).toEqual([told]);
+    });
+
+    it('tells the sender of a void or an end held after they read the notice of the same record, and nothing more while one is unread or of a change held before it', async () => {
+      const readAll = async (who: Clinician, recordId: string) => {
+        const unread = await h.scratch.owner<{ id: string }[]>`
+          select id from sineobex.user_notices
+          where record_id = ${recordId} and user_id = ${who.id} and read_at is null`;
+        expect(unread.length).toBeGreaterThan(0);
+        for (const { id } of unread) {
+          const read = await call(h, `/v1/team/notices/${id}/read`, {
+            method: 'POST',
+            token: who.token,
+            teamId: t.teamId,
+          });
+          expect(read.status).toBe(200);
+        }
+      };
+      const rejected = async (who: Clinician, ...changes: Change[]) => {
+        expect((await who.send(...changes)).map((r) => r.quarantined)).toEqual(changes.map(() => true));
+        for (const c of changes) {
+          const r = await decide(t.adminToken, (await itemOf(c)).id, 'reject');
+          expect(r.status, JSON.stringify(r.body)).toBe(200);
+        }
+      };
+      const stored = await order(ana, orderValue(gauze()));
+      const storedAlert = await alert(ana, false);
+      await taken(ana, stored, storedAlert);
+      // Ty may not void Ana's order, nor Kai end an alert: each is held, and rejected.
+      for (const [who, again] of [
+        [ty, () => voiding(ty, stored.recordId, OTHER_VOID)],
+        [kai, () => ending(kai, storedAlert.recordId)],
+      ] as const) {
+        const recordId = who === ty ? stored.recordId : storedAlert.recordId;
+        const mine = async () => (await noticesAbout(recordId)).filter((n) => n.userId === who.id);
+        await rejected(who, await again());
+        await rejected(who, await again());
+        expect(await mine(), who.displayName).toHaveLength(1);
+        // Read, and the record still as it was: the next one held is told of.
+        await readAll(who, recordId);
+        await rejected(who, await again());
+        expect(await mine(), who.displayName).toHaveLength(2);
+      }
+      // An order and its void held together, rejected one after the other with the first notice read
+      // between: the sender was told of the order after both were sent, and the void tells nothing more.
+      const made = await order(kai, orderValue(gauze()));
+      const undone = await voiding(kai, made.recordId);
+      expect((await kai.send(made, undone)).map((r) => r.quarantined)).toEqual([true, true]);
+      expect((await decide(t.adminToken, (await itemOf(made)).id, 'reject')).status).toBe(200);
+      await readAll(kai, made.recordId);
+      expect((await decide(t.adminToken, (await itemOf(undone)).id, 'reject')).status).toBe(200);
+      expect(await noticesAbout(made.recordId)).toEqual([
+        { userId: kai.id, kind: 'order_not_applied', entity: 'encounter_order', patientId: plain },
+      ]);
     });
   });
 
@@ -836,13 +890,15 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       expect(voidItem).toMatchObject({ field: null, value: null, hidden: true });
       const alertItem = page.items.find((i) => i.changeId === theirAlert.changeId)!;
       // Naming the other team's patient in this team's notice would fail the decision on the notice's
-      // key: the rejection is decided, with no notice.
+      // key: the rejection is decided, and its sender told with no patient named.
       const decided = await decideQuarantine(scope, alertItem.id, 'reject', 'Demo: not ours').then(
         () => 'decided',
         (e: unknown) => (e as { code?: string }).code ?? String(e),
       );
       expect(decided).toBe('decided');
-      expect(await noticesAbout(theirAlert.recordId)).toEqual([]);
+      expect(await noticesAbout(theirAlert.recordId)).toEqual([
+        { userId: max.id, kind: 'patient_alert_not_applied', entity: 'patient_alert', patientId: null },
+      ]);
     });
   });
 });
