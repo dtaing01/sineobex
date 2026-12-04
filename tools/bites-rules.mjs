@@ -177,11 +177,17 @@ function notAssertion(events, error) {
     .join('\n');
   // An expect's failure is 'The following TestFailure was thrown'; a pumpAndSettle time-out is a
   // FlutterError, which flutter calls an assertion; more than one exception adds 'Multiple
-  // exceptions', thrown as a message. The line after each says what it was.
-  const thrown = [...printed.matchAll(/The following (.+?) was thrown.*\n(.*)/g)];
+  // exceptions', thrown as a message. The line after each says what it was, and is only read for
+  // that: every 'The following' line counts, the last one printed and one straight after another too.
+  const lines = printed.split('\n');
+  const thrown = lines.flatMap((line, i) =>
+    [...line.matchAll(/The following (.+?) was thrown/g)].map((m) => ({ kind: m[1], next: lines[i + 1] })),
+  );
   const other = /Another exception was thrown|The number .* was thrown/.test(printed);
-  if (thrown.length > 0 && thrown.every((m) => m[1] === 'TestFailure') && !other) return null;
-  const said = thrown.filter((m) => m[1] !== 'TestFailure').map((m) => `${m[1]} (${oneLine(m[2], 100)})`);
+  if (thrown.length > 0 && thrown.every((t) => t.kind === 'TestFailure') && !other) return null;
+  const said = thrown
+    .filter((t) => t.kind !== 'TestFailure')
+    .map((t) => (t.next?.trim() ? `${t.kind} (${oneLine(t.next, 100)})` : t.kind));
   if (other) said.push('another exception');
   return said.join(', ') || 'no exception printed';
 }

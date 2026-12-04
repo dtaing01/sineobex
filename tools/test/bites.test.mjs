@@ -762,6 +762,30 @@ describe('a flutter run', () => {
     expect(flutterVerdict(widgetTest('a_test.dart'), '').why).toBe('not an assertion: no exception printed');
   });
 
+  it('is a FAIL on an exception printed last, or straight after a TestFailure', () => {
+    // Not recorded: flutter prints what was thrown on the line after each 'The following' line.
+    // Without that line, or with the next exception's in its place, the exception still counts.
+    const last = widgetTest(
+      'a_test.dart',
+      caught(
+        'FLUTTER TEST FRAMEWORK',
+        'The following TestFailure was thrown running a test:',
+        'Expected: <1>',
+      ),
+      'The following StateError was thrown running a test:',
+    );
+    expect(flutterVerdict(last, '').why).toBe('not an assertion: StateError');
+    const together = widgetTest(
+      'a_test.dart',
+      [
+        'The following TestFailure was thrown running a test:',
+        'The following StateError was thrown running a test:',
+        'Bad state: No element',
+      ].join('\n'),
+    );
+    expect(flutterVerdict(together, '').why).toBe('not an assertion: StateError (Bad state: No element)');
+  });
+
   it('is a FAIL when the file does not compile, naming the error', () => {
     expect(
       flutterVerdict(COMPILE_ERROR, "test/compile_error_test.dart:5:12: Error: Undefined name 'stuckCount'."),
