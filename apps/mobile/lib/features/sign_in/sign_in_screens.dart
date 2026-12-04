@@ -66,6 +66,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with _Submitting {
         if (notice != null) ...[NoticeMessage(notice), gap],
         if (error != null) ...[ErrorMessage(error!), gap],
         AutofillGroup(
+          key: const ValueKey('signIn.fields'),
           child: Column(
             children: [
               TextField(
@@ -89,14 +90,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with _Submitting {
           ),
         ),
         const SizedBox(height: 24),
-        BusyButton(label: 'Continue', busy: busy, onPressed: _go),
+        BusyButton(key: const ValueKey('signIn.continue'), label: 'Continue', busy: busy, onPressed: _go),
       ],
     );
   }
 }
 
 class _CodeField extends StatelessWidget {
-  const _CodeField({required this.controller, required this.onSubmitted});
+  const _CodeField({super.key, required this.controller, required this.onSubmitted});
   final TextEditingController controller;
   final VoidCallback onSubmitted;
 
@@ -141,11 +142,15 @@ class _MfaScreenState extends ConsumerState<MfaScreen> with _Submitting {
       lede: 'Open your authenticator app (for example Microsoft Authenticator, Google Authenticator or Duo Mobile) and enter the code for Sineobex.',
       children: [
         if (error != null) ...[ErrorMessage(error!), gap],
-        _CodeField(controller: _code, onSubmitted: _go),
+        _CodeField(key: const ValueKey('mfa.code'), controller: _code, onSubmitted: _go),
         const SizedBox(height: 24),
-        BusyButton(label: 'Sign in', busy: busy, onPressed: _go),
+        BusyButton(key: const ValueKey('mfa.signIn'), label: 'Sign in', busy: busy, onPressed: _go),
         gap,
-        TextButton(onPressed: ref.read(sessionProvider).restartSignIn, child: const Text('Use a different account')),
+        TextButton(
+          key: const ValueKey('mfa.otherAccount'),
+          onPressed: ref.read(sessionProvider).restartSignIn,
+          child: const Text('Use a different account'),
+        ),
       ],
     );
   }
@@ -185,12 +190,14 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> with _Submitting {
         if (error != null) ...[ErrorMessage(error!), gap],
         if (enrollment == null)
           BusyButton(
+            key: const ValueKey('enroll.start'),
             label: 'Start setup',
             busy: busy,
             onPressed: () => unawaited(submit(() => ref.read(sessionProvider).beginEnrollment())),
           )
         else ...[
           OutlinedButton(
+            key: const ValueKey('enroll.addToApp'),
             onPressed: () => unawaited(launchUrl(Uri.parse(enrollment.uri))),
             child: const Text('Add Sineobex to my authenticator app'),
           ),
@@ -204,9 +211,9 @@ class _EnrollScreenState extends ConsumerState<EnrollScreen> with _Submitting {
             style: const TextStyle(fontFamily: 'AtkinsonHyperlegibleMono', fontSize: 20, letterSpacing: 2),
           ),
           gap,
-          _CodeField(controller: _code, onSubmitted: _go),
+          _CodeField(key: const ValueKey('enroll.code'), controller: _code, onSubmitted: _go),
           const SizedBox(height: 24),
-          BusyButton(label: 'Finish setup', busy: busy, onPressed: _go),
+          BusyButton(key: const ValueKey('enroll.finish'), label: 'Finish setup', busy: busy, onPressed: _go),
         ],
       ],
     );

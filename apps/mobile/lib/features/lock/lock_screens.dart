@@ -19,7 +19,7 @@ final biometricsAvailableProvider = FutureProvider<bool>((ref) async {
 });
 
 class _PinField extends StatelessWidget {
-  const _PinField({required this.controller, required this.label, this.onSubmitted, this.autofocus = false});
+  const _PinField({super.key, required this.controller, required this.label, this.onSubmitted, this.autofocus = false});
   final TextEditingController controller;
   final String label;
   final VoidCallback? onSubmitted;
@@ -82,12 +82,13 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
           'After 10 wrong tries, the patient data on this phone is erased.',
       children: [
         if (_error != null) ...[ErrorMessage(_error!), gap],
-        _PinField(controller: _pin, label: 'New PIN', autofocus: true),
+        _PinField(key: const ValueKey('pin.new'), controller: _pin, label: 'New PIN', autofocus: true),
         gap,
-        _PinField(controller: _confirm, label: 'Type it again', onSubmitted: _save),
+        _PinField(key: const ValueKey('pin.again'), controller: _confirm, label: 'Type it again', onSubmitted: _save),
         if (biometrics) ...[
           gap,
           SwitchListTile(
+            key: const ValueKey('pin.biometric'),
             value: _useBiometric,
             onChanged: (v) => setState(() => _useBiometric = v),
             title: const Text('Also unlock with fingerprint or face'),
@@ -95,7 +96,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
           ),
         ],
         const SizedBox(height: 24),
-        BusyButton(label: 'Save PIN', busy: _busy, onPressed: _save),
+        BusyButton(key: const ValueKey('pin.save'), label: 'Save PIN', busy: _busy, onPressed: _save),
       ],
     );
   }
@@ -173,18 +174,25 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
       lede: 'Sineobex locks itself when you step away, to protect patient privacy.',
       children: [
         if (_error != null) ...[ErrorMessage(_error!), gap],
-        _PinField(controller: _pin, label: 'PIN', autofocus: true, onSubmitted: _unlock),
+        _PinField(
+          key: const ValueKey('unlock.pin'),
+          controller: _pin,
+          label: 'PIN',
+          autofocus: true,
+          onSubmitted: _unlock,
+        ),
         const SizedBox(height: 24),
-        BusyButton(label: 'Unlock', busy: _busy, onPressed: _unlock),
+        BusyButton(key: const ValueKey('unlock.unlock'), label: 'Unlock', busy: _busy, onPressed: _unlock),
         if (state.biometric) ...[
           gap,
           SizedBox(
+            key: const ValueKey('unlock.biometric'),
             width: double.infinity,
             child: OutlinedButton(onPressed: _biometric, child: const Text('Unlock with fingerprint or face')),
           ),
         ],
         gap,
-        TextButton(onPressed: _signOut, child: const Text('Sign out')),
+        TextButton(key: const ValueKey('unlock.signOut'), onPressed: _signOut, child: const Text('Sign out')),
       ],
     );
   }
@@ -204,6 +212,7 @@ class TeamPickerScreen extends ConsumerWidget {
         if (state.user.teams.isEmpty) const Text('You aren’t on a team yet. Ask your Program Admin to invite you.'),
         for (final t in state.user.teams) ...[
           SizedBox(
+            key: ValueKey('teams.${t.id}'),
             width: double.infinity,
             child: OutlinedButton(
               onPressed: () => ref.read(sessionProvider).selectTeam(t.id),
