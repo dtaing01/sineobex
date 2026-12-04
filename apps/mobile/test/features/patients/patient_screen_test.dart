@@ -8,6 +8,7 @@ import 'package:sineobex_field/presets/preset_store.dart';
 import 'package:sineobex_field/sync/entities.dart' show entityFlagChange;
 import 'package:sineobex_field/sync/local_store.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import '../../sync/fake_server.dart';
 
 import 'patient_kit.dart';
@@ -179,6 +180,39 @@ void main() {
     expect(h.sync.store!.outbox().where((e) => e.field == 'enteredInError'), hasLength(1));
     expect(focused(find.text('Add allergy')), isTrue);
   });
+
+  // The open problems are rows of one kind, each an InkWell with its own focus node. Unkeyed, a problem
+  // going in above the one the keyboard is on took that row's place: the focus node, and TalkBack's,
+  // went on to the new problem, and Enter opened it. Each row is keyed by its problem (IF-keep).
+  for (final run in [runs.first, runs[3], runs[4]]) {
+    testWidgets('a problem going in above the one the keyboard is on leaves the keyboard on it (${runName(run)})', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      h.server.seed(entityProblem, {'patientId': p1Id, 'title': 'Demo: cough', 'status': 'ongoing'}, by: otherStaff);
+      await syncAndRefresh(tester, h);
+      await go(tester, '/patients/$p1Id');
+      final cough = find.bySemanticsLabel(RegExp('^Demo: cough'));
+      await tabInto(tester, cough);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(cough);
+      // Added elsewhere on the phone (a note's diagnosis): the chart hears the store change as it hears a
+      // sync's. Its title sorts above the one the keyboard is on.
+      h.patients.problems.add(p1Id, title: 'Demo: abscess', status: 'ongoing');
+      h.patients.changed();
+      await settle(tester);
+      expect(find.text('Demo: abscess', skipOffstage: false), findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(cough), isTrue, reason: focused());
+      expectRinged(tester, 'Demo: cough');
+      final after = tester.getSemantics(cough);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+  }
 
   group('a store frozen for a hand-over shows no chart, because it can log no view (V1)', () {
     const frozen = 'Your access to this team ended. Saved records are being sent to a Program Admin.';
