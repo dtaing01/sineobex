@@ -102,6 +102,7 @@ class _AddendumState extends State<_Addendum> {
             Text(widget.noteId == null ? addendumToVisit : addendumToText(widget.to), style: text.bodyLarge),
             const SizedBox(height: FieldSpace.s3),
             PhiField(
+              key: const ValueKey('addendum.text'),
               name: 'addendum',
               label: addendumLabel,
               controller: _text,
@@ -116,7 +117,12 @@ class _AddendumState extends State<_Addendum> {
             Text(charactersText(count(_text.text.runes.length), count(addendumMax)), style: text.bodyMedium),
             if (_problem != null) ...[const SizedBox(height: FieldSpace.s2), ErrorMessage(_problem!)],
             const SizedBox(height: FieldSpace.s3),
-            WideButton(label: addAddendumAction, filled: true, onPressed: _busy ? null : _add),
+            WideButton(
+              key: const ValueKey('addendum.add'),
+              label: addAddendumAction,
+              filled: true,
+              onPressed: _busy ? null : _add,
+            ),
           ],
         ),
       ),
