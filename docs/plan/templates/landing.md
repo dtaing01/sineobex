@@ -1,0 +1,111 @@
+# Template: landing a unit
+
+The coordinator's checklist, from a unit's last report to the push. A person or any capable model
+can follow it, or hand it to an agent with the placeholders filled. Nothing is pushed until every
+step above the push is done, and a unit that others depend on (the schema and contract unit) lands
+alone, in a push of its own, with CI green before they start.
+
+| Placeholder | What it is |
+|---|---|
+| `{{CHECKOUT}}`, `{{LOCK}}`, `{{WORK}}` | As in `unit-brief.md` |
+| `{{PR_BRANCH}}` | The PR branch (`CLAUDE.md`, "Git and the pull request") |
+| `{{PUSHED}}` | The PR branch's head as last pushed: the secret scan starts there |
+| `{{LAND}}` | The coordinator's landing worktree, on a landing branch at the PR branch's head; never the PR checkout |
+| `{{BITE_WT}}` | A worktree of its own for the bite runs, checked out at the merged head |
+
+## 1. Read
+
+The unit's report, its two reviews and, after a fix round, the round's report and its verification.
+List every finding, limit and question; every design line the unit or a review calls stale; every
+line meant for a later unit's brief; and anything found outside the unit's files.
+
+## 2. Triage
+
+Each item goes one of four ways (`docs/plan/agent-units.md`, "Triage"):
+
+- a **finding** a probe shows becomes a card of a fix round (`fix-brief.md`), then a verification
+  (`verify.md`); another round only for a confirmed finding a person can reach;
+- a **limit**, an edge no writer of the design will reach and that breaks no rule, goes in the
+  design's As built, with its probe's evidence;
+- a **question for a person** keeps the default built, with a `PLAN-OPEN (<row>):` marker and a row
+  in `docs/decisions-for-review.md` under who decides;
+- something an earlier review already judged safe is said so in the landing, with where it was
+  judged.
+
+## 3. Merge
+
+In {{LAND}}: fast-forward when the unit was built on the landing head
+(`git -C {{LAND}} merge --ff-only <unit branch>`), else cherry-pick its commits in order
+(`git -C {{LAND}} cherry-pick <base>..<unit head>`). A document two units both edit (the decisions
+document most often) may need a hand merge: keep both sides' rows.
+
+## 4. Bites, by script, on the merged head
+
+In {{BITE_WT}}, checked out at the merged head (run `pnpm install --frozen-lockfile` and
+`(cd apps/mobile && flutter pub get --enforce-lockfile)` again if a lockfile moved):
+
+```sh
+nice -n 15 node tools/bites.mjs <bites.json> {{BITE_WT}} [id...]
+```
+
+Run it for the unit's bites file, its fix round's, and every earlier bite whose file the unit
+changed: re-point an `old` that moved, and retire one that no longer applies with a `retired` field
+saying why. Never run it beside a suite or local CI. Every bite must read as a bite; one that reads
+FAIL is a finding. The count that bite goes in the documents.
+
+## 5. The documents, in one commit
+
+- **The design**: the unit's Status row (the date it landed, what is on the branch, its reviews'
+  count of findings and what closed them, what is left) and an As built paragraph (what was built,
+  each departure and why, each limit); every stale line the unit and its reviews reported.
+- **`IMPLEMENTATION_PLAN.md`**: the phase table's status and evidence; each risk the unit settled or
+  changed; at the phase's close, the design's decisions copied into the D-table.
+- **`docs/decisions-for-review.md`**: each row the build or the triage raised, under who decides,
+  its Where naming every file that holds one of its markers (or "no marker"); the counts in its
+  head; where the phase's rows came from, under "How this document is kept".
+- **`docs/compliance/`**: the mapping of each rule the unit added (an audit event, an access rule,
+  an accessibility check).
+- **`docs/plan/standing-rules.md`**: the rules the unit's build, reviews and fix round taught, each
+  with where it came from and the file that holds it; a correction to any rule the unit changed.
+- **The phase's handoff folder** (`docs/plan/phase-<n>-<name>/README.md`): refresh it. Each unit's
+  state, branch, backup branch and brief; a snapshot under `units/` updated when the base it was
+  written against has moved, and removed once its unit has landed.
+- **`CLAUDE.md`**: only where a convention or a command changed.
+
+## 6. Checks, each with its exit code
+
+- `node tools/decisions-check.mjs`, `node tools/phi-guard.mjs`, `node tools/card-check.mjs`
+- `pnpm -s lint && pnpm -s format:check && pnpm -s typecheck`
+- `(cd apps/mobile && tool/format_check.sh && flutter analyze --fatal-infos)` when the phone changed
+- after a route or schema change, `pnpm contract:generate` leaves nothing to commit
+  (`git -C {{LAND}} status --short` prints nothing)
+
+## 7. Secret scan
+
+From {{LAND}}: `gitleaks git --redact --exit-code 1 --log-opts="{{PUSHED}}..HEAD" .` must exit 0.
+
+## 8. Local CI, on the exact commit to push
+
+```sh
+flock {{LOCK}} env ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres PORTAL_ENV=test PW_CHROMIUM_PATH=/opt/pw-browsers/chromium tools/ci-local.sh
+```
+
+It must end with "All local CI checks passed" (about 50 minutes). Keep its log in {{WORK}}.
+
+## 9. Push
+
+`git -C {{LAND}} push origin HEAD:refs/heads/{{PR_BRANCH}}`, never forced. Then watch the PR's
+checks: a red one is the next thing to fix, before new work goes on top.
+
+## 10. The PR description
+
+The phase's section gains what landed: the unit, its reviews and what they found, its bites, its
+checks. Read the description back after the update.
+
+## 11. After
+
+- Tell the units that wait on this one to start from the pushed head, and re-read each one's brief
+  against what landed (signatures, constraint names, the design's rows) before it starts.
+- Remove the finished worktrees, once their agents have stopped.
+- Keep the backup branches (`claude/p<n>-wip-<unit>`) until the phase lands; the project lead
+  deletes them then.
