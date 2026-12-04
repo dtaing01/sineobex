@@ -10,9 +10,9 @@ section 13 (`docs/design/phase-6-orders-inventory-alerts.md`). This folder holds
 card is written in full (the design's "How this phase is built"). The design's Status records what
 landed; this file adds what is in flight and where it lives.
 
-**As of Dec 4**, at `e4b9c56`. The PR branch, `claude/modest-feynman-1bz6ws`, is at `a32fb61` on
-the remote: wave 1. Wave 2 landed with its documents on the landing branch `p6/land` (`e4b9c56`),
-whose local CI was running; it is pushed once that passes.
+**As of Dec 4**, at `e4b9c56`. The PR branch, `claude/modest-feynman-1bz6ws`, is at `e4b9c56` on
+the remote: waves 1 and 2, each with its documents. Wave 2 landed through the landing branch
+`p6/land`.
 
 ## Where the work is
 
@@ -35,10 +35,10 @@ In the order of the design's 13.1; each unit's rows are in 13.4.
 |---|---|---|---|---|
 | I0-sweep | 1 | Landed Dec 2, on the PR branch: 13 commits ending `1f3102f`, then its review's fixes, in the push that ends at `a32fb61` | `p6/i0-sweep` (`1f3102f`); `claude/p6-wip-i0-sweep` | Built; not kept |
 | I0-split | 1 | Landed Dec 2 with I0-sweep: `a613cd9`, `0d6ef33` | `p6/i0-split` (`cec0077`, before the landing picked it); `claude/p6-wip-i0-split` | Built; not kept |
-| I0-held | 2 | Landed Dec 4 on `p6/land` (`a32fb61..e4b9c56`), with its fix round, w2fix-s; to be pushed with wave 2 | `p6/i0-held` (`329506e`), `p6/w2fix-s` (`721be97`); `claude/p6-wip-i0-held`, `claude/p6-wip-w2fix-s` | Built; not kept |
-| IF-ring | 2 | Landed Dec 4 on `p6/land` with I0-held, after six ring rounds, each verified | `p6/if-ring` (`bec9619`), `p6/w2fix-r` to `p6/w2fix-r6` (the last at `5aa6263`); `claude/p6-wip-if-ring`, `claude/p6-wip-w2fix-r` to `claude/p6-wip-w2fix-r6` | Built; not kept |
-| I1a | 3 | Built, reviewed through two lenses, a fix round, a second fix by the coordinator, verified. Picked onto `e4b9c56` as `p6/land-i1a` (`13071ed`, 30 commits); lands, alone, after wave 2's push: bites on the landing head, documents, local CI | `p6/i1a` (`6eeb9c4`), `p6/i1a-fix2` (`2443ffa`), `p6/land-i1a` (`13071ed`); `claude/p6-wip-i1a` (`6eeb9c4`: the second fix's four commits are not on the remote) | Built; not kept |
-| IF-keep | 3 | Brief drafted; not started. Starts from wave 2's pushed head | None yet | `units/if-keep.md` |
+| I0-held | 2 | Landed Dec 4 with its fix round, w2fix-s, in the push `a32fb61..e4b9c56` | `p6/i0-held` (`329506e`), `p6/w2fix-s` (`721be97`); `claude/p6-wip-i0-held`, `claude/p6-wip-w2fix-s` | Built; not kept |
+| IF-ring | 2 | Landed Dec 4 with I0-held, in the same push, after six ring rounds, each verified | `p6/if-ring` (`bec9619`), `p6/w2fix-r` to `p6/w2fix-r6` (the last at `5aa6263`); `claude/p6-wip-if-ring`, `claude/p6-wip-w2fix-r` to `claude/p6-wip-w2fix-r6` | Built; not kept |
+| I1a | 3 | Built, reviewed through two lenses, a fix round, a second fix by the coordinator, verified. Picked onto `e4b9c56` as `p6/land-i1a` (`13071ed`, 30 commits); lands next, alone: bites on the landing head, documents, local CI | `p6/i1a` (`6eeb9c4`), `p6/i1a-fix2` (`2443ffa`), `p6/land-i1a` (`13071ed`); `claude/p6-wip-i1a` (`6eeb9c4`: the second fix's four commits are not on the remote) | Built; not kept |
+| IF-keep | 3 | Brief drafted. Its worktree was made at wave 2's pushed head, with no commit yet | `p6/if-keep` (`e4b9c56`); no backup yet | `units/if-keep.md` |
 | I1b | 4 | Built (12 commits); rebased onto I1a's second fix as `p6/i1b` (`ddde502`); review A done, review B running; the fix round's brief is being written | `p6/i1b` (`ddde502`); `claude/p6-wip-i1b` (`1509c5f`, before the rebase) | In flight; not kept |
 | I2 | 5 | Brief drafted; not started. Starts once I1b has landed with CI green | None yet | `units/i2.md` |
 | I0-words | 5 | Brief drafted; not started. Runs beside I2 | None yet | `units/i0-words.md` |
