@@ -28,6 +28,8 @@ import '../tokens.dart';
 /// own ([FieldFocusedBorder]), to leave its label's gap. A place focus is sent but Tab never stops at
 /// (a section's heading) draws none: it does nothing, as the portal's tabIndex=-1 heading (review
 /// finding VX-3).
+// PLAN-OPEN (PL-37): should the phone keep its own Tab order and keep-in-sight rule, or lean on Flutter's? It took
+// six fix rounds to hold; kept for the MVP with its limits written down (phase 6 design 2.3), its tests the check.
 class FocusRing extends StatefulWidget {
   const FocusRing({super.key, required this.child});
 

@@ -118,6 +118,8 @@ String? problemLabel(String? problem) => switch (problem) {
 /// confirms it, by the kind of answer it last got ([on]): under a hash this phone never sent, or
 /// refusing the one it sent. Nothing on the phone fixes either: what happened, and whom to tell, as
 /// beside `definition_error`. A fault always has its kind; without one it reads as the first.
+// PLAN-OPEN (PL-36): who fixes a sync fault, and with what? These words send the person to a Program Admin, but no
+// tool shows a Program Admin a phone's faults or corrects the server's copy; the change stays here and keeps trying.
 String syncFaultLabel(StuckAnswer? on) => switch (on) {
   StuckAnswer.hashRefused => 'The server can’t read this change the way this phone wrote it. Tell a Program Admin.',
   StuckAnswer.otherHash ||

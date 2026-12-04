@@ -10,6 +10,7 @@
 | Portal | First Tab reaches the skip link, which moves focus to the main content | same |
 | Portal | No CSP violations (a broken CSP can silently break assistive scripts) | same |
 | Phone | Text and control colour pairs meet 4.5:1 in Day and Night run and 7:1 in High contrast | `apps/mobile/test/design/contrast_test.dart` |
+| Phone | One focus ring, drawn at the root round whatever the keyboard focuses, at 3:1 or more on every fill a ringed control has in the three themes. Tab and Shift+Tab bring each stop on screen with room for its ring, below a pinned header; a round of a page, a sheet or a dialog meets every stop once, in reading order with each scroll view's stops together, and comes back inside it; a page with nothing to focus is passed over; and a control the keyboard is on is kept in sight when a line goes in above it, also as a dialog, a sheet or a page above it closes. Tab's round is walked both ways on every screen a person reaches by keyboard and every sheet with a scroll view of stops, in Day, at 200% text and on a 320 px wide phone, and on the Patients tab, New patient, Edit details, the encounter screen, two notes and the patient chart in Night run and High contrast too; six popups are not walked (phase 6's design 2.3, "As built") | `apps/mobile/test/design/` (`focus_ring_test`, `contrast_test`, `tab_round_test`, `tab_order_test`) |
 | Phone | Tap targets at least 48 px, labelled controls, and text contrast on rendered screens (Flutter's guideline matchers) | `apps/mobile/test/design/demo_banner_test.dart` and every new screen test |
 | Phone | The Demo data only banner is announced by screen readers, not only drawn | same |
 | Phone | Each patient screen (Patients tab, New patient and Edit details, profile, ID card, problem, Add problem, field review, Needs attention) runs its main scenario in Day, Night run and High contrast with the guideline matchers, at 200% text with no overflow, and on a 320 px wide phone | `apps/mobile/test/features/patients/` |
@@ -51,10 +52,25 @@
   at 320 px without spacing too (the second verification, VR7). The other way, the select at its
   own width, is the page scrolling sideways, which was the failure fixed. A later phase may replace
   these selects with radio groups.
-- **The phone's focus look is faint.** It measures 1.16:1 to 1.63:1 against the surface in the
-  three themes (phase 5's verification, VX4), where WCAG 1.4.11 asks 3:1 of a focus indicator that
-  is the only sign of focus. A focus ring for the whole app is its own unit, before phase 11's
-  accessibility pass (`IMPLEMENTATION_PLAN.md`, risk 15).
+- **The focus ring's limits** (phase 6's design 2.3, "As built"). Since phase 6's second wave the
+  phone's focus look is one ring at 3:1 or more, where it measured 1.16:1 to 1.63:1 (phase 5's
+  verification, VX4). A chosen chip's ring would be accent on its accent fill if a screen put a
+  chip where the ring goes inside (none does); a snack bar with an action would need a ring colour
+  of its own; a Tab into or out of a list builds the whole list for a frame first, which a list of
+  hundreds of rows would make felt; a scroll view under a screen's own scroll behaviour, or one
+  that turns its overscroll indicator off, is not sorted as one unit in Tab's order (none is
+  today); Tab into the date picker's year grid lands on the first year it shows, not the chosen
+  one (typing the date is the quicker way); and focusing the Patients tab's search box scrolls the
+  results to the top. In a few cases no screen reaches today, the control the keyboard is on can be
+  left out of sight (phase 6's design 2.3, "As built"). No one has yet checked the ring and Tab's
+  round on a phone with a keyboard
+  and TalkBack, which phase 11's pass does (`IMPLEMENTATION_PLAN.md`, risk 15).
+- **A control's focus when a line goes in above it.** Most phone screens are built as a
+  `ListView(children: ...)`, which matches its children by place: when a line saying why a press
+  was refused, or a notice a sync brings, goes in above a control, the control is built anew and
+  the keyboard's focus, and TalkBack's, go elsewhere (WCAG 2.4.3). The summary's Complete and the
+  correction sheet's buttons are keyed; phase 6's IF-keep sweeps every other screen, with a check
+  in every screen's test, before this phase's screens are built (its design, 13.4).
 - **Table cells split short words.** The portal's stacked table pattern breaks a cell's words
   anywhere, as do other tables' cells in columns, so a long value in one column can split short
   words in the others. Phase 5's second verification measured it on seven pages (VR6): the

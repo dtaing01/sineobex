@@ -619,6 +619,9 @@ export async function decideQuarantine(
       // Rejected or conflicted at push is no reason to refuse it now: the admin decides on the
       // value as it stands, and applyChange checks it against the chart again.
       const existing = await findReceipt(tx, item.changeId);
+      // PLAN-OPEN (PL-36): who fixes a sync fault, and with what? A fault a removal handed over is held
+      // under the ID of a change the chart holds with another value, and this answer says only that it
+      // reached the chart; the item keeps the phone's value until someone decides it.
       if (existing?.status === 'accepted') {
         throw conflict('already_applied', 'This change already reached the chart.');
       }

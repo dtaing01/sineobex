@@ -1902,6 +1902,8 @@ class LocalStore {
   /// it (its stored receipt, once the server names its hash; the server's, once it reads the value as
   /// this phone wrote it). Not in [needsAttention], which Complete and a visit's checks read: nothing
   /// here is the person's to fix.
+  // PLAN-OPEN (BM-105): should a sync fault on a visit or a note of it block Complete? No: nothing on the phone
+  // ends a fault, so it would hold the visit open for good; the visit is completed and signed beside it.
   List<OutboxEntry> syncFaults() => _db
       .select("SELECT * FROM outbox WHERE state = 'pending' AND stuck >= ? ORDER BY seq", [syncFaultAfter])
       .map(OutboxEntry.fromRow)
