@@ -61,6 +61,12 @@ unit edits, and in which order; who owns each rule. A unit starts when the cards
 the branch with CI green. A unit others depend on (the schema and contract unit) lands first, alone.
 A sync rule and its mirror in the phone's test server land in one push.
 
+Before the phase's first unit starts, the coordinator makes the phase's plan folder,
+`docs/plan/phase-<n>-<name>/`, after phase 6's: its `README.md`, the handoff (an "As of" line, where
+the work is, a row for each unit in the waves' order, and what to check before a brief is used or
+written), and `bites/README.md`, the index of the landed units' bites files. The work branch is
+made then too ("Surviving a stop").
+
 ### 2. A brief
 
 Write the brief from `templates/unit-brief.md`: its standing part, filled, then the unit's own
