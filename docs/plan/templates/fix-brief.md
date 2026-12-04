@@ -4,7 +4,8 @@ After a unit's two reviews, the coordinator triages every finding and question
 (`docs/plan/agent-units.md`, "Triage") and writes the confirmed findings into cards for one fix
 round. A new agent does the round, in the unit's own worktree, as new commits on the unit's branch.
 Its brief is the standing part of `unit-brief.md` (every placeholder there, filled the same way,
-with `{{BASE}}` the unit's head as reviewed, or as rebased since) followed by the part below the
+with `{{BASE}}` the unit's head as reviewed, or as rebased since, and `{{UNIT}}` the round's own
+name, `<unit>-fix`, so that its report and bites file are its own) followed by the part below the
 line `<!-- fix -->`.
 
 The coordinator fills these, besides `unit-brief.md`'s, and writes the cards themselves:

@@ -45,9 +45,10 @@ model, is in `README.md`; how the two meet is under "The card method" below.
 | The briefs, as templates | `docs/plan/templates/`: `unit-brief.md`, `review.md`, `fix-brief.md`, `verify.md`, `continuation.md`, `landing.md` |
 | The phase's handoff: each unit's state, branch and brief, and briefs drafted ahead | `docs/plan/phase-<n>-<name>/README.md` and its `units/` |
 | A unit's work in progress | Its branch, `p<n>/<unit>`, in its worktree, `<checkout>/.claude/worktrees/p<n>-<unit>`; and its backup branch on the remote, `claude/p<n>-wip-<unit>`, which is never merged |
-| Reports, probes and logs, and a bites file until its unit lands | The phase's scratch directory outside the repository (the templates' `{{WORK}}`). They are working files: what later work needs from them goes into the design's As built when the unit lands |
-| The coordinator's records of work in flight: each brief as sent, each report, review and verification, each triage, each bites file before its unit lands, the probes that show a finding | The phase's work branch, `claude/p<n>-wip-work`, pushed after each step ("Surviving a stop") and never merged. Logs, and copies of the repository's own files, stay out of it |
-| Each landed unit's bites file | `docs/plan/phase-<n>-<name>/bites/<unit>.json`, committed with the unit's documents, so that a later landing, by whoever coordinates it, can re-run every earlier bite whose file it changes |
+| A builder's report and bites file | Written in the phase's records folder (below), and copied into every commit the builder makes, as `docs/plan/phase-<n>-<name>/reports/<unit>.md` and `bites/<unit>.json` (a fix round's as `<unit>-fix`). The backup push carries the copies, so a stop on any machine keeps them, and they land with the unit, where a later landing, by whoever coordinates it, re-runs every earlier bite whose file it changes |
+| Probes, logs, and the reports of reviews and verifications | The phase's records folder, outside the repository (the templates' `{{WORK}}`): a worktree of the work branch, or a folder the coordinator copies into one. What later work needs from them goes into the design's As built when the unit lands |
+| The coordinator's records of work in flight: each brief as sent, each review and verification, each triage, the probes that show a finding | The phase's work branch, `claude/p<n>-wip-work`, which only the coordinator commits and pushes, after each step ("Surviving a stop"), and which is never merged. Logs, and copies of the repository's own files, stay out of it |
+| Phase 6's bites and reports from before this rule (its waves 1 to 4) | The coordinator committed the landed units' bites files to `docs/plan/phase-6-orders-inventory-alerts/bites/` at each landing; their reports are on the work branch |
 | Choices for a person | `docs/decisions-for-review.md` |
 
 ## The loop
@@ -107,9 +108,9 @@ a backup branch turns the PR's check red: reword a made-up value before the push
 
 The builder follows its brief: each rule's test first, seen failing for the right reason; each card
 in a commit of its own; each sync, audit and permission rule taken out once to see its test fail on
-an assertion, and written into its bites file; the report written as it goes; the whole suites run
-once, at the end, under the lock. It returns its head, its commits and each card's state (done,
-partial or not done).
+an assertion, and written into its bites file; the report written as it goes, and each commit
+carrying copies of the report and the bites file; the whole suites run once, at the end, under the
+lock. It returns its head, its commits and each card's state (done, partial or not done).
 
 ### 5. Review A and review B
 
@@ -194,11 +195,13 @@ each brief into a session and reads its report.
 
 ## Surviving a stop
 
-Usage limits and restarts stop agents mid-task. What an agent committed and pushed to its backup
-branch survives, and so does a report it wrote as it went; nothing else does.
+Usage limits and restarts stop agents mid-task, and a session's machine can be lost while it is
+stopped. What an agent committed and pushed to its backup branch survives; so does what the
+coordinator pushed to the work branch; nothing else is sure to.
 
 - Every brief tells its agent to commit each working piece, push the backup after each commit, and
-  write its report as it goes.
+  write its report as it goes. A builder's commits carry copies of its report and bites file, so
+  they survive with its code; a review or a verification lost with a machine is run again.
 - A stopped agent is continued, never started over: a new agent gets the same brief, headed by a
   preamble from `templates/continuation.md` that starts from the report and the last commit, says
   what is done and what is uncommitted, and forbids resetting, stashing or cleaning the worktree.
@@ -220,9 +223,11 @@ branch survives, and so does a report it wrote as it went; nothing else does.
   The scan reads only the work branch's commits. Without `--log-opts`, gitleaks reads every branch,
   and this worktree has no `.gitleaksignore`, so it stops on the PR branch's known false positives.
 
-  A builder or a reviewer in another session reads them from a worktree of that branch, which is
-  its brief's `{{WORK}}`; what it writes there reaches the coordinator in its answer or by hand,
-  never by a push of its own.
+  That worktree, or the folder the coordinator copies into it, is the records folder, each brief's
+  `{{WORK}}`: agents read earlier units' records there and write their probes, logs and working
+  copies there. Only the coordinator commits and pushes it; an agent on another machine works in a
+  worktree of the branch there, and what it writes reaches the coordinator in its answer, in its
+  own commits (a builder's report and bites file) or by hand, never by a push of the work branch.
 - A new coordinator starts from the Status, the handoff, the PR description and the work branch,
   never from a scratch directory alone, and finds the work in flight with:
 

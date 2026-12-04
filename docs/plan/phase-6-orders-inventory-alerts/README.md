@@ -21,14 +21,17 @@ I1a through `p6/land-i1a`. The tools this folder relies on (`tools/fill-brief.mj
   `claude/p6-wip-<unit>`, is on the remote, and is what a session elsewhere fetches
   (`git ls-remote --heads origin 'claude/p6-wip-*'`). A backup is never merged; the project lead
   deletes them when the phase lands.
-- **The coordinator's records**: each brief as sent, each report, review and verification, each
-  triage, the bites files of units in flight, the probes that show a finding. They are on the
-  phase's work branch, `claude/p6-wip-work`, from Dec 4 (`docs/plan/agent-units.md`, "Surviving a
-  stop"), the earlier ones as far as the coordinator's scratch directory still held them. A builder
-  or reviewer in another session reads them from a worktree of that branch, its brief's `{{WORK}}`.
-  What later work needs from them goes into the design's As built paragraphs when their unit lands.
-- **Bites.** Each landed unit's bites file is in `bites/`, indexed in its `README.md`. A landing
-  runs each with `--changed-since` the PR head it lands on (`docs/plan/templates/landing.md`, step 4).
+- **The coordinator's records**: each brief as sent, each review and verification, each triage,
+  the probes that show a finding, and the reports and bites files of the units built before I2.
+  They are on the phase's work branch, `claude/p6-wip-work`, from Dec 4 (`docs/plan/agent-units.md`,
+  "Surviving a stop"), the earlier ones as far as the coordinator's scratch directory still held
+  them. A worktree of that branch is the records folder, each brief's `{{WORK}}`. What later work
+  needs from them goes into the design's As built paragraphs when their unit lands.
+- **Reports and bites.** From I2 on, a builder's commits carry copies of its report and bites file,
+  as `reports/<unit>.md` and `bites/<unit>.json` here, so they travel with its backup branch and
+  land with the unit. Each landed unit's bites file is in `bites/`, indexed in its `README.md`. A
+  landing runs each with `--changed-since` the PR head it lands on
+  (`docs/plan/templates/landing.md`, step 4).
 - **Briefs.** A brief drafted ahead is under `units/`: the unit's own part below its
   `<!-- unit -->` line, with the templates' placeholders, and the commit it was drafted against.
   `tools/fill-brief.mjs` sends it after the standing part of `docs/plan/templates/unit-brief.md`.

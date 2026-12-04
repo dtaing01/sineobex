@@ -14,7 +14,7 @@ The coordinator fills these from the stopped agent's report, its branch and its 
 | `{{STOPPED}}` | When it stopped, and after how much of its work ("after four of its ten cards") |
 | `{{STATE}}` | The worktree's state: its path, its head, whether its tree is clean, and what is uncommitted, file by file, with what it is (a card unfinished, a probe) and whether any test has run on it |
 | `{{DONE}}` | Each commit past the base, with the card or finding it closes; for a review, each finding and check already written |
-| `{{REPORT}}`, `{{BITES}}` | The report so far and the bites file so far, by path; and where the earlier agent's logs and probes are |
+| `{{REPORT}}`, `{{BITES}}` | The report so far and the bites file so far, by path: the working copies in the records folder (`unit-brief.md`'s `{{WORK}}`) where this machine still holds them, else the copies the earlier agent's last commit carries (`docs/plan/phase-<n>-<name>/reports/` and `bites/`), copied back into the records folder first; and where the earlier agent's logs and probes are |
 | `{{NEXT}}` | What is left, in the brief's order, and anything learned since the brief was written (a tool replaced, a rebase, a lock held until a given time) |
 | `{{FIELDS}}` | What the structured answer must list, the earlier agent's part included ("every commit past the base, and every card's status") |
 

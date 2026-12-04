@@ -60,9 +60,13 @@ FAIL is a finding. The count that bite goes in the documents.
 Where the code and a document disagree, find out which is right, fix the other, and say so in the
 commit (`CLAUDE.md`).
 
-- **The unit's bites file**, as `docs/plan/phase-<n>-<name>/bites/<unit>.json`, its fix round's
-  bites in it, and its row in that folder's `README.md`: the unit, the count, and the head it ran
-  on with what it read. Re-pointed and retired earlier bites go in their own files the same way.
+- **The unit's bites files and reports.** A unit built from `unit-brief.md` carries them in its own
+  commits, as `docs/plan/phase-<n>-<name>/bites/<unit>.json` and `reports/<unit>.md`, and its fix
+  round's as `<unit>-fix`. Check each against its working copy in {{WORK}} (the last commit's copy
+  is the one that lands), re-point what step 4 moved, and give each bites file its row in that
+  folder's `README.md`: the unit, the count, and the head it ran on with what it read. A unit built
+  before that rule: commit its bites file there yourself. Re-pointed and retired earlier bites go
+  in their own files the same way.
 - **The design**: the unit's Status row (the date it landed, what is on the branch, its reviews'
   count of findings and what closed them, what is left) and an As built paragraph (what was built,
   each departure and why, each limit); every stale line the unit and its reviews reported.

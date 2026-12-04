@@ -11,6 +11,11 @@ A landing re-runs every file here with `--changed-since` the PR head it lands on
 changed runs again, by whoever coordinates it. A bite that no longer applies keeps its entry with a
 `retired` field saying why; one whose text moved is re-pointed in place.
 
+From I2 on, a builder's commits carry its own file here, `<unit>.json`, and a fix round's carry
+`<unit>-fix.json` (`docs/plan/templates/unit-brief.md`, "Commits and backups"), so the file lands
+with its unit and a stop never loses it. The files below were committed by the coordinator, each
+at its unit's landing.
+
 | File | What it covers | Bites | Last run, on the whole file |
 |---|---|---|---|
 | `i0-held-and-if-ring.json` | Wave 2: I0-held and IF-ring, with their fix rounds (w2fix-s, w2fix-r to w2fix-r6) | 192 | At `985d09c` (Dec 3): 188 bit. The other 4 failed there on a thrown error rather than an assertion, a FAIL, so each is narrowed to tests that fail on an assertion with its rule out (its `note` says from what), and all 4 bit at `0ba7364` (Dec 4). Every entry's text is found once at I1a's head, and I1a changed none of their files |

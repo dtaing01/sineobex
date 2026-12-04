@@ -24,7 +24,7 @@ a review while any other `{{…}}` is left.
 | `{{RANGE}}`, `{{HEAD}}` | The unit's commits (`<base>..<head>`) and its head, filled by the chaining script |
 | `{{WTNAME}}` | The reviewer's worktree's name (`p<n>-<unit>-rev-a`) |
 | `{{DB_PREFIX}}` | The prefix of the reviewer's scratch databases (`rev_<unit>_`) |
-| `{{OUT}}` | The review's folder in the phase's scratch directory (`unit-brief.md`'s `{{WORK}}`): `<work>/review-<unit>` |
+| `{{OUT}}` | The review's folder in the phase's records folder (`unit-brief.md`'s `{{WORK}}`): `<work>/review-<unit>` |
 | `{{PROBES}}` | The lens's probe folder there (`probes-a`) |
 | `{{REPORT}}` | The lens's report file there (`review-a.md`) |
 | `{{LENS}}` | The lens, written for this unit (below) |

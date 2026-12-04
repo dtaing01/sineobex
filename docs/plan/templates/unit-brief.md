@@ -16,11 +16,12 @@ unfilled is never sent (a script that fills them refuses to run while any `{{…
 | `{{CHECKOUT}}` | The PR checkout, which no agent writes in |
 | `{{WT}}` | The unit's worktree: `{{CHECKOUT}}/.claude/worktrees/p<n>-<unit>` |
 | `{{BRANCH}}` | The unit's branch: `p<n>/<unit>` |
-| `{{BASE}}` | The full SHA the worktree starts at |
+| `{{BASE}}` | The full SHA the worktree starts at: the PR branch's head as last pushed (`landing.md`'s `{{PUSHED}}`), or, for a fix round, the unit's head |
 | `{{BASE_DESC}}` | A few words on what that commit is ("wave 2 landed, with its documents") |
 | `{{BACKUP}}` | The backup branch: `claude/p<n>-wip-<unit>`, never merged |
-| `{{LOCK}}` | The shared lock file (`CLAUDE.md`, "Environment") |
-| `{{WORK}}` | The phase's scratch directory outside the repository, for reports, bites files and probes |
+| `{{LOCK}}` | The shared lock file (`CLAUDE.md`, "Environment"): one path that every session and agent on the machine uses. The coordinator makes it once (`touch`), in its own scratch folder, and gives every agent the same path |
+| `{{WORK}}` | The phase's records folder, outside the repository: a worktree of the work branch, `claude/p<n>-wip-work`, which only the coordinator commits and pushes, or a folder it copies into one (`docs/plan/agent-units.md`, "Surviving a stop"). An agent's probes and logs go there, and the working copies of a builder's report and bites file |
+| `{{PLAN_DIR}}` | The phase's plan folder, from the repository root (`docs/plan/phase-<n>-<name>`). A builder commits the copies of its report and bites file there, so they travel with its backup branch and land with the unit |
 | `{{TRAILER}}` | The attribution lines the builder's session asks commits to end with (`CLAUDE.md`, "Git and the pull request"); `(none)` if it gives none |
 
 <!-- brief -->
@@ -57,8 +58,10 @@ must not touch (your unit's part names them).
 - Another agent may share the machine. Run targeted tests while you work, under `nice -n 10`. Run
   each whole suite (the API's, the phone's) once, at the end, under the lock too
   (`flock {{LOCK}} …`), so two whole runs never share the processors.
-- Probes and logs of your own go in {{WORK}}/{{UNIT}}/, never in the repository unless they become
-  tests. Make it, and the reports' folder, first: `mkdir -p {{WORK}}/{{UNIT}} {{WORK}}/reports`.
+- Probes, logs and the working copy of your bites file go in {{WORK}}/{{UNIT}}/, and your report's
+  in {{WORK}}/reports/. None of them goes in the repository, except the copies of the report and
+  bites file you commit (below) and the probes that become tests. Make both folders first:
+  `mkdir -p {{WORK}}/{{UNIT}} {{WORK}}/reports`.
 
 ## What to read
 
@@ -112,7 +115,20 @@ must not touch (your unit's part names them).
 
   {{TRAILER}}
 
-- Usage limits stop agents mid-task; what is committed and pushed survives, and nothing else does.
+- Usage limits stop agents mid-task, and a machine can be lost with them: what is committed and
+  pushed survives, and nothing else does. So each commit carries copies of your report and your
+  bites file, made just before it (your folders in {{WORK}} need not survive):
+
+  ```sh
+  mkdir -p {{WT}}/{{PLAN_DIR}}/reports {{WT}}/{{PLAN_DIR}}/bites
+  sed -e 's#{{WORK}}#<work>#g' -e 's#{{LOCK}}#<lock>#g' {{WORK}}/reports/{{UNIT}}.md > {{WT}}/{{PLAN_DIR}}/reports/{{UNIT}}.md
+  git -C {{WT}} add {{PLAN_DIR}}/reports/{{UNIT}}.md
+  if [ -f {{WORK}}/{{UNIT}}/bites.json ]; then
+    cp {{WORK}}/{{UNIT}}/bites.json {{WT}}/{{PLAN_DIR}}/bites/{{UNIT}}.json
+    (cd {{WT}} && pnpm -s exec prettier --write {{PLAN_DIR}}/bites/{{UNIT}}.json) && git -C {{WT}} add {{PLAN_DIR}}/bites/{{UNIT}}.json
+  fi
+  ```
+
   After each commit:
   1. Run the secret scan, from {{WT}}:
      `gitleaks git --redact --exit-code 1 --log-opts="{{BASE}}..HEAD" .` It must exit 0. Reword a
@@ -158,14 +174,16 @@ A vitest test runs in `services/api` unless its `cwd` names another package (`db
 longer applies keeps its entry with a `retired` field saying why, and is listed, not run. Each bite
 must fail its tests on an assertion, never a compile or load error: take a rule out by changing a
 condition or a value, not by deleting a name something else uses. Run your own after the card's
-commit, since the script runs only on a clean worktree:
-`node tools/bites.mjs {{WORK}}/{{UNIT}}/bites.json {{WT}} <id>`. When the unit lands, the coordinator
-commits the file as `docs/plan/phase-<n>-<name>/bites/<unit>.json`, where later units' landings
-run it again.
+commit, since the script runs only on a clean worktree, and from the working copy, outside it:
+`node tools/bites.mjs {{WORK}}/{{UNIT}}/bites.json {{WT}} <id>`. Its copy on your branch,
+`{{PLAN_DIR}}/bites/{{UNIT}}.json`, lands with the unit (the coordinator re-points a rule's text
+that the landing moved), and later units' landings run it again.
 
 ## Report
 
-Write {{WORK}}/reports/{{UNIT}}.md as you go, so a stop leaves it. It holds:
+Write {{WORK}}/reports/{{UNIT}}.md as you go, and let each commit carry its copy (above), so a stop
+leaves it wherever it happens. Name a file in the repository by its path from the repository's
+root. It holds:
 
 - the commits (SHA, subject);
 - for each card: what changed (files, functions), its tests (file and case name), its bites (what
