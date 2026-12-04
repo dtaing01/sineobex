@@ -41,11 +41,12 @@ document most often) may need a hand merge: keep both sides' rows.
 
 ## 4. Bites, by script, on the merged head
 
-In {{BITE_WT}}, checked out at the merged head (run `pnpm install --frozen-lockfile` and
+In {{BITE_WT}}, checked out at the merged head and clean, since the script runs only on a clean
+worktree (run `pnpm install --frozen-lockfile` and
 `(cd apps/mobile && flutter pub get --enforce-lockfile)` again if a lockfile moved):
 
 ```sh
-nice -n 15 node tools/bites.mjs <bites.json> {{BITE_WT}} [id...]
+node tools/bites.mjs <bites.json> {{BITE_WT}} [id...]
 ```
 
 Run it for the unit's bites file, its fix round's, and every earlier bite whose file the unit

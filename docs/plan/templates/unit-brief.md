@@ -143,7 +143,8 @@ A vitest test runs in `services/api` unless its `cwd` names another package (`db
 `packages/presets`, `packages/contract`); a flutter test runs in `apps/mobile`. A bite that no
 longer applies keeps its entry with a `retired` field saying why, and is listed, not run. Each bite
 must fail its tests on an assertion, never a compile or load error: take a rule out by changing a
-condition or a value, not by deleting a name something else uses. Run your own with
+condition or a value, not by deleting a name something else uses. Run your own after the card's
+commit, since the script runs only on a clean worktree:
 `node tools/bites.mjs {{WORK}}/{{UNIT}}/bites.json {{WT}} <id>`.
 
 ## Report
@@ -177,7 +178,7 @@ way. Its sections, in order:
   the base already holds that the unit calls and must not change, and who builds beside it, on which
   files.
 - **Read, in this order.** The design's sections by number; the recipes in `docs/plan/patterns/`;
-  models already on the branch (a route, a read, a test that shows the idiom); earlier units'
+  examples already on the branch (a route, a read, a test that shows the idiom); earlier units'
   reports and reviews by path, with which part of each matters ("Signatures others call", "Lines for
   later units' cards"), and which wins where they differ (the code at the base, then the reports).
 - **The cards, in the order of their Needs.** Each with its ID, level, files, the routes or

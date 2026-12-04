@@ -41,9 +41,9 @@ a dropped connection). Ask for what tests the builder wrote can't show:
 - **Each rule against the code.** A table of every rule in the unit's rows of the design: where the
   code holds it and the test that holds it. A rule with no test is a finding, and so is a test that
   passes for a reason other than its rule.
-- **An independent model.** Where the unit computes something (a ledger, a read rule, a current
-  state), a model of the design's words, driven with many random sequences through the real route,
-  and compared after every step.
+- **A model of the rules, written apart.** Where the unit computes something (a ledger, a read
+  rule, a current state), a short program written from the design's words alone, fed the same many
+  random sequences as the real route, and compared with it after every step.
 - **By reader.** Where the unit decides who sees what: the presets and custom roles that split the
   keys, crossed with every mark and source, against each surface that shows the record.
 - **Against the real API.** Where the phone's test server mirrors a rule: a world built through the
