@@ -555,7 +555,8 @@ describe('a bites file', () => {
   });
 
   it('refuses a test with no runner, or a field a test does not take', () => {
-    // As thirteen tests of one review's bites file were: run-bites2 ran them under vitest.
+    // As thirteen tests of one review's bites file were: the scratch runner before this one ran them
+    // under vitest.
     expect(
       problems(bite({ tests: [{ file: 'test/stock-locations.test.ts', name: 'hides each team' }] })),
     ).toEqual(['bite 1 (s1-api-op): test 1 needs a runner: "vitest" or "flutter"']);
@@ -832,7 +833,7 @@ describe('a flutter run', () => {
 });
 
 describe('the lines it prints', () => {
-  it("names each test as run-bites2 did, the -t standing for flutter's --plain-name too", () => {
+  it("names each test as the scratch runner did, the -t standing for flutter's --plain-name too", () => {
     const test = {
       runner: 'flutter',
       file: 'test/sync/local_db_test.dart',
