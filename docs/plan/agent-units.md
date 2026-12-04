@@ -207,14 +207,18 @@ branch survives, and so does a report it wrote as it went; nothing else does.
   landing.
 - Its records of work in flight live on the phase's work branch, `claude/p<n>-wip-work`, an orphan
   branch that is never merged. After each step (a brief sent; a report, a review or a verification
-  returned; a triage written) the coordinator copies them into the branch's worktree, scans it and
-  pushes it:
+  returned; a triage written) the coordinator copies them into the branch's worktree, with its
+  scratch folder's path written `<scratch>` (the branch's `README.md` says what each folder holds),
+  scans the branch and pushes it:
 
   ```sh
   git -C <checkout> worktree add --orphan -b claude/p<n>-wip-work <work-wt>   # once
   git -C <work-wt> add -A && git -C <work-wt> commit -qm '<the step>'
-  (cd <work-wt> && gitleaks git --redact --exit-code 1 .) && git -C <work-wt> push -q origin HEAD
+  gitleaks git --redact --exit-code 1 --log-opts=HEAD <work-wt> && git -C <work-wt> push -q origin HEAD
   ```
+
+  The scan reads only the work branch's commits. Without `--log-opts`, gitleaks reads every branch,
+  and this worktree has no `.gitleaksignore`, so it stops on the PR branch's known false positives.
 
   A builder or a reviewer in another session reads them from a worktree of that branch, which is
   its brief's `{{WORK}}`; what it writes there reaches the coordinator in its answer or by hand,
