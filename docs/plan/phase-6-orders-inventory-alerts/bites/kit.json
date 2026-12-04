@@ -573,5 +573,61 @@
         "name": "does nothing with arguments it cannot use"
       }
     ]
+  },
+  {
+    "id": "cc-model-sonnet",
+    "file": "tools/card-check-rules.mjs",
+    "old": "claude|sonnet|opus",
+    "new": "claude|opus",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/card-check.test.mjs",
+        "name": "names no model, whatever follows the name"
+      }
+    ]
+  },
+  {
+    "id": "cc-model-opus",
+    "file": "tools/card-check-rules.mjs",
+    "old": "sonnet|opus|haiku",
+    "new": "sonnet|haiku",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/card-check.test.mjs",
+        "name": "names no model, whatever follows the name"
+      }
+    ]
+  },
+  {
+    "id": "cc-model-haiku",
+    "file": "tools/card-check-rules.mjs",
+    "old": "opus|haiku|fable",
+    "new": "opus|fable",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/card-check.test.mjs",
+        "name": "names no model, whatever follows the name"
+      }
+    ]
+  },
+  {
+    "id": "cc-model-fable",
+    "file": "tools/card-check-rules.mjs",
+    "old": "haiku|fable|gpt",
+    "new": "haiku|gpt",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/card-check.test.mjs",
+        "name": "names no model, whatever follows the name"
+      }
+    ]
   }
 ]

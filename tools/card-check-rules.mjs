@@ -48,9 +48,11 @@ const HEADER = /^Level: ([A-Z])\. Window: ([0-9,]+)\. Needs: (.+?)\.(?: (Done)\.
 const TEST_PATH = /(^|\/)(test|e2e)\/|_test\.dart$|\.(test|spec)\.[a-z]+$/;
 // Naming a model in a document is against the repository's rules. A name is taken with whatever
 // follows it ("-coder", a version), so it is matched from its start; the project's own file and
-// folder of that name are not models.
+// folder of that name are not models. A vendor's family names count too, though four of them are
+// also words (a sonnet, an opus, a haiku, a fable): a plan has no use for the words, so a match is
+// reworded. Commit messages are not read here (`docs/plan/templates/landing.md`, step 6).
 const MODEL_NAME =
-  /(?<![a-z0-9])(qwen|claude|gpt-?\d|llama|codellama|gemini|gemma|mistral|codestral|deepseek|phi-?\d)/i;
+  /(?<![a-z0-9])(qwen|claude|sonnet|opus|haiku|fable|gpt-?\d|llama|codellama|gemini|gemma|mistral|codestral|deepseek|phi-?\d)/i;
 const NOT_A_MODEL = /CLAUDE\.md|\.claude\/|claude\/[a-z0-9-]+/g;
 
 /** The model a text names, or null. */

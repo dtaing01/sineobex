@@ -388,9 +388,15 @@ describe('a task card', () => {
       'mistral7b',
       'gemma3',
       'phi4',
+      'Sonnet',
+      'opus-4',
+      'haiku',
+      'Fable 2',
     ])
       expect(namedModel(`A thing for ${name}.`), name).not.toBeNull();
     for (const text of [
+      'an octopus',
+      'an affable reader',
       'The rules of `CLAUDE.md` apply.',
       'the .claude/worktrees folder',
       'branch claude/modest-feynman-1bz6ws',
