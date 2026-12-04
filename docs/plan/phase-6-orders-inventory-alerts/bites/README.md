@@ -20,7 +20,7 @@ at its unit's landing.
 |---|---|---|---|
 | `i0-held-and-if-ring.json` | Wave 2: I0-held and IF-ring, with their fix rounds (w2fix-s, w2fix-r to w2fix-r6) | 192 | At `985d09c` (Dec 3): 188 bit. The other 4 failed there on a thrown error rather than an assertion, a FAIL, so each is narrowed to tests that fail on an assertion with its rule out (its `note` says from what), and all 4 bit at `0ba7364` (Dec 4). Every entry's text is found once at I1a's head, and I1a changed none of their files |
 | `i1a.json` | I1a, its fix round and the coordinator's second fix | 381, 2 retired | At `13071ed` (Dec 4), I1a's code head: the 379 that run all bit. Its landing head, `78e2d1b`, changes only documents and a comment in `0028`, and every entry's text is found there once |
-| `kit.json` | The kit's tools: `tools/bites.mjs`, `tools/bites-rules.mjs`, `tools/fill-brief.mjs` and `tools/fill-brief-rules.mjs` | 40 | At `0ba7364` (Dec 4): the first 31 bit. The nine of the path check (`fb-paths-*`, `fb-tree-folders`, `fb-cli-paths-*`) bit at `40b07b6` (Dec 4) |
+| `kit.json` | The kit's tools: `tools/bites.mjs`, `tools/bites-rules.mjs`, `tools/fill-brief.mjs` and `tools/fill-brief-rules.mjs`; and the model names the card check catches (`tools/card-check-rules.mjs`, `cc-model-*`) | 44 | At `49f222d` (Dec 4): all 44 bit |
 
 The runs before Dec 4 were made with the coordinator's scratch runner, whose verdict rules
 `tools/bites.mjs` took over unchanged: a bite counts only when every test that failed, failed on an

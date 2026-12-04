@@ -196,8 +196,8 @@ them, and so can a person who pastes each brief into a session and reads its rep
    fix round's with `--paths-at <base>`; each review's and the verification's with
    `--leave HEAD,RANGE`, the two values only the build's or the round's answer gives.
 2. Start the build or the round, and ask for the structured answer its template lists at the end of
-   its "Report": the full SHA of its last commit (`head`), its `commits`, and each card's `status`
-   (`done`, `partial` or `not_done`).
+   its "Report": the report's path, the full SHA of its last commit (`head`), its `commits`, and its
+   `cards`, each with its status (`done`, `partial` or `not_done`).
 3. Stop before the reviews if `head` is not past the base (it is the base itself, or
    `git merge-base --is-ancestor <base> <head>` fails), or if any card is not `done`: read the
    report first. Before a verification, stop only on the head: a round with a card not done is
@@ -210,8 +210,9 @@ them, and so can a person who pastes each brief into a session and reads its rep
 6. After each answer, commit the records folder and push the work branch ("Surviving a stop").
 
 `review.md` shows a lens written for one unit ("A worked example"). The work branch keeps the
-scripts that chained phase 6's agents (`make-wf.py` and `wf.js` in each unit's folder): written for
-one runner, they do these steps and may serve as an example.
+scripts that chained phase 6's agents (`make-wf.py` and `wf.js`, in the folder of each unit's
+reviews, `review-<unit>/`, and of each verification, `verify-<round>/`): written for one runner, they
+do these steps and may serve as an example.
 
 ## Surviving a stop
 
