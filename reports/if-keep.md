@@ -5,6 +5,30 @@ e4b9c56c6d7cf6c3027dcad124001d6f0446a370. Backup pushes to `claude/p6-wip-if-kee
 
 (Written as the unit goes; the sections below fill in as each step lands.)
 
+## First: a control's own state is handed to another control
+
+A list (and a Column, by its scan from the top) matches unkeyed children by place and type. Where
+children of one kind follow each other, a child that goes in above gives each row below it the next
+row's widget: the element, with everything it keeps of its own (its focus node, an InkWell's state,
+an open section, a text box's own controller), stays where it was and shows another record.
+
+Shown on the chart (probe `probes/ifkeep_handover_test.dart`, log `probes/handover-base.log`, exit 0,
+Day, 200% text and 320 px alike): the keyboard is on the open problem "Demo: cough"; a problem whose
+title sorts above it, "Demo: abscess", goes in (added elsewhere on the phone, as a sync's would). After
+it: **the same focus node, the same TalkBack node (115), now on "Demo: abscess"**: the ring stays where
+it was, TalkBack reads "Demo: abscess, Ongoing, …", and Enter opens the other problem. The row's own
+focus node (each `_ProblemRow` is an InkWell that makes its own) went to the other record.
+
+The same holds wherever rows of one kind repeat with nothing keyed: the chart's problems, allergies and
+street names, a visit's notes (encounter screen and visit screen), the Patients results and flagged
+rows, Needs attention's cards (a builder list: a card resolved above the focused one gives the focused
+card's element, and its "Keep mine" focus, to the next change's card), the note type list's rows, the
+Referrals sheet's rows, intake's street names and allergies. The keys this unit adds (by record ID)
+make each row follow its record. Choose a PIN's two fields make their own focus nodes too and sit two
+rows apart, the size of the refusal and its gap, so the element of "Type it again" is given "New PIN"
+when the refusal goes in; its focus is not handed over only because a field's Enter (TextInputAction
+done) takes the focus off the field first (probe run, first version of the handover probe).
+
 ## Step 1: shown first, at base
 
 Probe `<scratch>/p6/if-keep/probes/ifkeep_show_test.dart`

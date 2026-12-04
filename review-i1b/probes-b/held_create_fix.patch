@@ -1,0 +1,44 @@
+diff --git a/apps/mobile/test/sync/fake_server.dart b/apps/mobile/test/sync/fake_server.dart
+index 8bd1e7e..71cf561 100644
+--- a/apps/mobile/test/sync/fake_server.dart
++++ b/apps/mobile/test/sync/fake_server.dart
+@@ -619,7 +619,7 @@ class FakeSyncServer {
+       _correctionNotApplied(h.userId, c);
+       final rules = rulesFor(c['entity']! as String);
+       final waiting =
+-          outcome['reason'] == 'stale_reference' && rules != null && _heldCreate(h.userId, c, rules) != null;
++          outcome['reason'] == 'stale_reference' && rules != null && _heldCreate(h.userId, c, rules, heldInTeam[changeId]) != null;
+       if (!waiting) _flagChangeNotApplied(h.userId, c);
+       return outcome;
+     }
+@@ -1019,7 +1019,7 @@ class FakeSyncServer {
+       // Known only once the record is: a problem marked entered in error by someone else.
+       if (outcome['reason'] == 'permission') return _hold(actor, c, 'permission');
+       if (outcome['reason'] == 'stale_reference') {
+-        final waitsOn = _heldCreate(actor.userId, c, rules);
++        final waitsOn = _heldCreate(actor.userId, c, rules, actor.teamId);
+         if (waitsOn != null) return _hold(actor, c, 'awaiting_review', waitsOn: waitsOn);
+       }
+     }
+@@ -1083,7 +1083,7 @@ class FakeSyncServer {
+ 
+   /// The person's own create, held for review, of a record [c] needs: the record it changes, or a
+   /// parent it names (a whole intake held, its street names with it). Its change ID.
+-  String? _heldCreate(String userId, Map<String, Object?> c, EntityRules rules) {
++  String? _heldCreate(String userId, Map<String, Object?> c, EntityRules rules, String? teamId) {
+     final needs = <ParentRef>[
+       if (c['op'] == 'set') (entity: rules.entity, id: c['recordId']! as String),
+       ...parentsOf(entity: rules.entity, op: c['op']! as String, field: c['field'] as String?, value: c['value']),
+@@ -1091,9 +1091,11 @@ class FakeSyncServer {
+     for (final need in needs) {
+       for (final q in quarantine.entries) {
+         if (held[q.key]?.userId == userId &&
++            !rejectedHeld.contains(q.key) &&
++            heldInTeam[q.key]?.toLowerCase() == teamId?.toLowerCase() &&
+             q.value['op'] == 'create' &&
+             q.value['entity'] == need.entity &&
+-            q.value['recordId'] == need.id) {
++            (q.value['recordId']! as String).toLowerCase() == need.id.toLowerCase()) {
+           return q.key;
+         }
+       }

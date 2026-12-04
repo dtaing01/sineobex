@@ -36,7 +36,7 @@ build = filled((open(preface, encoding='utf-8').read() if preface else '') + rea
     'LOCK': f'{S}/ci.lock',
     'S': S,
     'UNIT': unit,
-    'BACKUP': 'claude/p6-wip-i1b-fix',
+    'BACKUP': 'claude/p6-wip-i1b-rebased',
 })
 left = re.findall(r'\{\{\w+\}\}', build)
 if left:

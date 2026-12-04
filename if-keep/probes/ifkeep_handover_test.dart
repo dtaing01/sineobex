@@ -1,60 +1,61 @@
-// IF-keep, step 2: a control's own state handed to another control. Choose a PIN's two fields each
-// make their own focus node; the refusal and its gap (two rows) go in above them, so the row that held
-// "Type it again" is given "New PIN". Enter pressed in "Type it again" with PINs that differ: where
-// is the focus, and is it the same focus node? Not committed: copied into test/design to run.
+// IF-keep, step 2: a control's own state handed to another control. The chart's open problems are
+// rows of one kind, in title order, each an InkWell with its own focus node. A sync brings a
+// teammate's problem whose title sorts above the one the keyboard is on: where is the focus, is it
+// the same focus node, and which problem does it open? Not committed: copied into test/design to run.
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/sync/entities.dart' show entityProblem;
 
-import '../auth/fakes.dart';
-import '../features/encounters/encounter_kit.dart';
-import '../sync/fake_server.dart';
+import '../features/patients/patient_kit.dart';
 import 'tab_kit.dart';
 
 void main() {
+  const blair = 'b0000000-0000-4000-8000-00000000000b';
   for (final run in [runs.first, runs[3], runs[4]]) {
     final name = runName(run);
-    testWidgets('probe: Choose a PIN, Enter in Type it again, the PINs differ ($name)', (tester) async {
+    testWidgets('probe: the chart, a problem goes in above the focused one ($name)', (tester) async {
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
       final handle = tester.ensureSemantics();
-      usePhoneSize(tester);
-      final h = AppHarness(theme: run.theme, permissions: FakeSyncServer.healthcareStaff.toList())..wall = fixtureNow;
-      await tester.pumpWidget(h.build());
-      await tester.pumpAndSettle();
-      await enter(tester, 'Email', 'clinician@example.com');
-      await enter(tester, 'Password', validPassword);
-      await tapText(tester, 'Continue');
-      await enter(tester, '6-digit code', validCode);
-      await tapText(tester, 'Sign in');
-      if (run.narrow) tester.view.physicalSize = const Size(960, 1920);
-      if (run.scale != 1) {
-        tester.platformDispatcher.textScaleFactorTestValue = run.scale;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      }
-      await tester.pumpAndSettle();
-      await enter(tester, 'New PIN', '482913');
-      await enter(tester, 'Type it again', '482914');
-      await tester.showKeyboard(find.widgetWithText(TextField, 'Type it again'));
-      await tester.pumpAndSettle();
+      seedP1(h.server);
+      h.server.seed(entityProblem, {'patientId': p1Id, 'title': 'Demo: cough', 'status': 'ongoing'}, by: blair);
+      await syncAndRefresh(tester, h);
+      await go(tester, '/patients/$p1Id');
+      final cough = find.bySemanticsLabel(RegExp('^Demo: cough'));
+      await tabInto(tester, cough);
       final node = FocusManager.instance.primaryFocus;
       final before = focused();
-      final again = tester.widget<TextField>(find.widgetWithText(TextField, 'Type it again'));
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
+      final id = tester.getSemantics(cough).id;
+      // A problem added elsewhere on the phone (a note's diagnosis, another screen): the chart hears the
+      // store change, as it hears a sync's.
+      h.patients.problems.add(p1Id, title: 'Demo: abscess', status: 'ongoing');
+      h.patients.changed();
+      await settle(tester);
+      debugPrint('PROBE   abscess text: ${find.text('Demo: abscess', skipOffstage: false).evaluate().length}');
       final after = FocusManager.instance.primaryFocus;
-      final newPin = tester.widget<TextField>(find.widgetWithText(TextField, 'New PIN'));
+      final abscess = find.bySemanticsLabel(RegExp('^Demo: abscess'));
       debugPrint(
-        'PROBE PIN fields ($name): focus before: $before; after: ${focused()}; same focus node: '
-        '${identical(node, after)}; the node is now New PIN’s: ${identical(after, newPin.focusNode ?? _effective(tester, 'New PIN'))}; '
-        'shown: ${find.text('The two PINs don’t match.').evaluate().length}; '
-        'the field Type it again had: ${again.controller?.text.length} digits',
+        'PROBE chart problems ($name): focus before: $before; after: ${focused()}; same focus node: '
+        '${identical(node, after)}; focus on cough: ${focusWithin(find.ancestor(of: find.text('Demo: cough'), matching: find.byType(InkWell)))}; '
+        'focus on abscess: ${focusWithin(find.ancestor(of: find.text('Demo: abscess'), matching: find.byType(InkWell)))}; '
+        'TalkBack: cough was node $id, now ${cough.evaluate().isEmpty ? '-' : tester.getSemantics(cough).id}; '
+        'abscess node ${abscess.evaluate().isEmpty ? '-' : tester.getSemantics(abscess).id}; '
+        'the focused node\'s TalkBack label: ${after?.context == null ? '-' : _label(tester, after!.context!)}',
       );
       handle.dispose();
     });
   }
 }
 
-FocusNode? _effective(WidgetTester tester, String label) {
-  final editable = find.descendant(of: find.widgetWithText(TextField, label), matching: find.byType(EditableText));
-  return tester.widget<EditableText>(editable).focusNode;
+String _label(WidgetTester tester, BuildContext context) {
+  String? label;
+  (context as Element).visitAncestorElements((e) {
+    final w = e.widget;
+    if (w is Semantics && (w.properties.label?.isNotEmpty ?? false)) {
+      label = w.properties.label;
+      return false;
+    }
+    return true;
+  });
+  return label ?? '?';
 }

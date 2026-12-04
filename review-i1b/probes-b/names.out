@@ -1,0 +1,8 @@
+77 API and DB test files read
+44 parity cases added; 6 with no API case of the same name
+  - receives each order of a push at its own instant, its dispense with it
+  - opens and closes a line's alerts, and takes a count to hold a movement, as stock-rules.json holds
+  - another team's member finds none of the team's orders
+  - finds nothing of another team's by its ID: their patient or their alert, and leaves theirs as it was
+  - another team's member finds none of the team's alerts
+  - reads a rejected alert's patient in the team only: naming another team's, it tells no one

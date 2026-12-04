@@ -1,0 +1,13 @@
+Each test run's report and output: /tmp/bites-BvR88g/<run>.json and <run>.log
+
+s1-api-entity: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 1]
+s4-ended: ok
+  flutter test/sync/sync_scenarios_test.dart -t "its count is kept in the outbox across a restart": bites (1/1 failed on an assertion) [run 2]
+r6-run-bound: ok
+  flutter test/design/focus_ring_test.dart -t "is chased for a second at most": bites (1/1 failed on an assertion) [run 3]
+x-no-v5-step: FAIL
+  flutter test/sync/local_db_test.dart -t "a change’s own backoff (v5)": FAIL (not an assertion: SqliteException(1): while preparing statement, no such column: stuck, SQL logic error (code 1) Causing statement: UPDATE outbox SET stuck = 1, stuck_on = ?) [run 4]
+
+4 bites run, 3 bite, 1 failed; 0 retired
+exit 1

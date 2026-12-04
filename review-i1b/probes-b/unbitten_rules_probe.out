@@ -1,0 +1,11 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/unbitten_rules_probe_test.dart
+00:00 +0: a rejected order on a visit held with it names the visit’s patient (patient_of_change, through the visit’s held create)
+00:00 +1: a rejected void of a held order, rejected first, names the order’s patient (through the order’s held create), and the order’s rejection tells nothing more
+00:00 +2: an order keeps the clock mark it was sent with, is read with its void unset, and stores an empty lab result as none
+00:00 +3: a void dated before a count of its line is absorbed, the absorbed row dated by its receipt, the void with its own clock mark; then the line is the count
+00:00 +4: a count carries a line a dispense made
+00:00 +5: All tests passed!

@@ -13,7 +13,7 @@ Two reviews read it at 1509c5f:
 - `{{S}}/p6/review-i1b/review-a.md`, the server, with probes in `probes-a/` and a mutation runner in `mut/`;
 - `{{S}}/p6/review-i1b/review-b.md`, the phone and its test server, with probes in `probes-b/`. Its differential against the real API is `zz-review-b-diff.test.ts`, `diff_replay_b_test.dart` and `compare_b.py`, with working files in `b-work/`.
 
-The coordinator then rebased I1b onto 2443ffa, I1a's second fix (the allergy check's third reading and its digest), at `{{BASE}}`. That fix touched none of I1b's files. Then one fix unit ran. Its brief, `{{S}}/p6/unit-i1b-fix.md`, is what you hold the code to. Its report is `{{S}}/p6/reports/i1b-fix.md`. Its commits are `{{RANGE}}`, now at `{{HEAD}}`.
+The coordinator then rebased I1b onto 78e2d1b, I1a as it landed (with its second fix: the allergy check's third reading and its digest; and wave 2's last ring rounds), at `{{BASE}}`. The new base added only comments to I1b's files. Then one fix unit ran. Its brief, `{{S}}/p6/unit-i1b-fix.md`, is what you hold the code to. Its report is `{{S}}/p6/reports/i1b-fix.md`. Its commits are `{{RANGE}}`, now at `{{HEAD}}`.
 
 Treat the report's claims as claims to check, not facts. The coordinator re-runs every bite the unit lists, by script, separately. Spend your time where a bite can't look:
 - a finding the fix doesn't close;

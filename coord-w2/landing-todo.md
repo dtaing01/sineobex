@@ -77,3 +77,32 @@ Wave 3:
   cold reader's gaps; checks; gitleaks; local CI; push; PR body line.
 - Review B continuation (wmga4wnv9): B-1 (fake's visits/notes keep no team), B-2 (order snapshot
   version/times) in review-b.md; B-3 pending. Then fill REVIEW-B-CARDS in S/p6/unit-i1b-fix.md.
+
+## Dec 4, 02:55Z: I1a pushed; I1b moved onto it; the kit's last commits
+
+- I1a: local CI passed on 78e2d1b (db 497, api 1,982, flutter 4,543, live 29, e2e 250; presets 739
+  and portal 601 counted anew on 78e2d1b, the rest unchanged: p6/counts-i1a.json). Pushed
+  e4b9c56..78e2d1b (32 commits) at 02:34Z. PR body by prw3/pr-body-w3.py: 57,691 characters (phase
+  5's unit paragraphs folded into one, pointing at its design's Status). PR checkout fast-forwarded.
+  Safety-net check-in trig_013MHVRoYaruW3uc6vdHkhYW at 03:28Z.
+- I1b: its 12 commits cherry-picked onto 78e2d1b as 41699df (branch p6/i1b moved there in
+  .claude/worktrees/p6-i1b; backup claude/p6-wip-i1b-rebased). Two stops, both in
+  docs/decisions-for-review.md, merged by cell with p6/merge-decisions.py (PL-35, CO-18, CO-19: I1b's
+  Where cells, HEAD's status cells; PL-36 and PL-37 kept). range-diff: every patch identical but
+  for that document's context. The base move touched review.ts, local_store.dart and
+  sync_labels.dart with PLAN-OPEN comments only. gitleaks 78e2d1b..41699df, decisions-check and
+  phi-guard pass. The old head ddde502 stays on claude/p6-wip-i1b-fix.
+- Review B done (review-i1b/review-b.md): seven findings, all in the test server or its parity
+  cases. Triage: all seven taken, as G1 to G7 in unit-i1b-fix.md (review-i1b/b-cards.md): G1 B-3
+  (major, reachable: a change naming its sender's create a reviewer rejected is held by the test
+  server, refused by the API), G2 B-1, G3 B-2, G4 B-7, G5 B-6, G6 B-4, G7 B-5. Order: F1, G1, then
+  the rest, F4 before G4. The brief's first paragraph and the verifier's prompt name the new base;
+  make-wf.py backs up to claude/p6-wip-i1b-rebased. Workflow generated: verify-i1b-fix/wf.js.
+  Launch when a slot frees (the kit's cold read goes first).
+- Kit: S/land-kit at dbd059f: bites folder committed (prettier-formatted, data unchanged; wave 2's 4
+  narrowed bites bit at 0ba7364: kit/narrowed-4.out), and agent-units.md's work-branch scan now
+  `--log-opts=HEAD` (without it gitleaks reads every branch and stops on the PR branch's known
+  false positives, which only the PR checkout's .gitleaksignore covers). Checks pass. Next: the
+  second cold read (sonnet, as the first), then its fixes, local CI, push, PR body line.
+- Work branch claude/p6-wip-work: first commit 94a40ef (scratch path written <scratch>; stale design
+  and plan snapshots dropped); README at its root.

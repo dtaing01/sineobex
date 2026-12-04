@@ -1,9 +1,9 @@
 # I1b review B (the phone and its test server), at 1509c5f (base 6eeb9c4)
 
-Worktree: /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b (detached at 1509c5f; removed at the end).
+Worktree: /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b (detached at 1509c5f; removed Dec 4 02:41Z, every probe saved below first). No scratch database of this review is left (the differential's were the API harness's own, dropped by it; the live probe used sineobex_e2e under the lock, as live-sync does).
 Probes and outputs: <scratch>/p6/review-i1b/probes-b/
 
-Status: in progress. Differential done (3 seeds, plus the `await` and `reject` scenarios). Resumed Dec 4 01:45Z by a second reviewer after a usage-limit stop: B-3 and B-4 written, the phone's store (item 2), the schema step (item 3) and names and bites (item 5: B-5, B-6, B-7) done; the live probe (item 4) waits for the lock (local CI holds it from 01:48Z).
+Status: complete (Dec 4 02:40Z). Differential (item 1: 3 seeds, plus the `await` and `reject` scenarios), the phone's store (item 2), the schema step (item 3), the live probe against the real API (item 4, under the lock, 02:32Z) and names and bites (item 5) done. The earlier reviewer, stopped by a usage limit, wrote B-1, B-2 and the differential; the second wrote B-3 to B-7 and items 2 to 5. Seven findings, all in the test server or its parity cases (one major, B-3); no question open. Nothing of the phone's own code (registry, store, schema step, labels) is wrong.
 
 ## Findings
 
@@ -42,7 +42,8 @@ Status: in progress. Differential done (3 seeds, plus the `await` and `reject` s
   field versions), so nothing on the phone goes wrong yet; a phone test that asserts on them passes
   against an answer the API never gives.
 - Probe: probes-b/order_read_snapshot_probe_test.dart (fails on 1509c5f: expected 2, actual 1;
-  order_read_snapshot_probe.out); compare-*-tight.out (`records[encounter_order].version`, 6 to 39
+  order_read_snapshot_probe.out); the live probe (item 4, live-probe.out) reads both voided orders at
+  `version=2` through the real API, by their author, a resident and a Program Admin; compare-*-tight.out (`records[encounter_order].version`, 6 to 39
   orders a seed; `createdAt`/`updatedAt` of every order, `updatedAt` of every alert).
 - Fix: in `_orderShown`, send `'version': 1 + (order.fields['voided']?.version ?? 0)` and
   `'createdAt': _isoMs(order.storedAt ?? order.createdAt)`, as the alert's snapshot does; and an
@@ -130,7 +131,10 @@ Status: in progress. Differential done (3 seeds, plus the `await` and `reject` s
   as one name); 38 match, the stock-rules.json case reads the same vectors as inventory-rules.test.ts, and five
   match none:
   - 7822 "receives each order of a push at its own instant, its dispense with it": no API case names or pins
-    a receipt instant per change (grep "instant", "own receipt" in services/api/test: none);
+    a receipt instant per change (grep "instant", "own receipt" in services/api/test: none). The API holds
+    the rule by construction (services/api/src/sync/push.ts:133-144, `processOne`: one transaction a change, so `now()` and every
+    `received_at` default differ by change), and the live probe saw it (two orders of one push, two receipt
+    instants, each dispense at its order's, each void at its own); only no test holds it;
   - 7863 "another team's member finds none of the team's orders" and 8453 "... none of the team's alerts":
     the API's case is sync.test.ts:2917 "the records read fetches none of another team's records: each is
     missing, and nothing is logged";
@@ -156,7 +160,8 @@ Status: in progress. Differential done (3 seeds, plus the `await` and `reject` s
   2. 5107: an order not voided is read with `voided` at version 0 (`entityOrder => const ['voided']`), as
      order.ts load sends `values.voided = null`; taken out, the read sends no `voided` field.
   3. 4489: an empty lab result stored as none, as order.ts:300 writes it (`v.labResult === '' ? null : ...`);
-     the phone's schema takes `''` (`_trimmed(0, 120)`), and the live probe sends one.
+     the phone's schema takes `''` (`_trimmed(0, 120)`); the live probe's two orders, sent with `''`, read
+     back `labResult=null` through the real API.
   4. 4649: a rejected order's patient through its visit's held create: a visit and its order sent by a member
      whose role was lowered offline are both held; the order rejected, its `order_not_applied` names the
      visit's patient; taken out, it names none.
@@ -226,6 +231,11 @@ Status: in progress. Differential done (3 seeds, plus the `await` and `reject` s
   category `inventory`, worded "Encounter inventory", `voided` set-once, clock pause as visits) and the
   alert's 6.2 (parent its patient, category `patients`, no clock pause, `ended` set-once); labels "Order"
   and "Patient alert".
+- The phone's notices for this unit (`order_flagged`, `order_not_applied`, `patient_alert_not_applied`) need no new
+  phone code: a notice's `kind` is a string the model keeps as it comes, and ServerNotices
+  (apps/mobile/lib/patients/patient_providers.dart:334, 388-396) files one under the patient of the record it
+  names when the phone holds it (an order's through its visit, `patientVia`; an alert's its own), else under the
+  patient the notice names; the differential compared every such notice (item 1).
 - The schema step (item 3; probes-b/schema_step_probe_test.dart, 2 cases, pass: schema_step_probe.out): a
   real version 4 file and a real version 5 file, each made by its own commit's `LocalDatabase.open`
   (probes-b/old/local_db_v4.dart is 753cae7^'s, local_db_v5.dart is 6eeb9c4's: encrypted with the phone's
@@ -235,10 +245,32 @@ Status: in progress. Differential done (3 seeds, plus the `await` and `reject` s
   `team_index` empty and an empty `inventory_bundle` (`id`, `body_json`, `downloaded_at`: no column for a
   patient); the kept work then syncs on receipts naming its own hashes. The v1 to v5 steps are unchanged
   by I1b (git diff: `_v6`, the version and one `migrate` line only).
+- Against the real API (item 4; probes-b/live_orders_probe_test.dart run by zz-live-probe.sh, a copy of
+  tools/live-sync.sh running only it, under the lock, on the seeded sineobex_e2e: live-probe.out, exit 0). A
+  phone signed in as the demo clinician made, offline, a visit, an order of 2 Demo: Rain poncho from the Demo:
+  Outreach backpack (`labResult: ''`) and its void, an order of 1 kept, a safety alert and its end, and a marked
+  clinical alert; then a second push voided the kept order:
+  - the phone read `voided` and `ended` before the push; the first push confirmed all 7 changes and the second
+    its 1, and the outbox emptied only on them (the engine lets a change go only on a receipt naming its hash);
+  - read back through `POST /v1/sync/records` by the author, the demo resident and the demo Program Admin: each
+    order `voided` at version 2 with its void at field version 1, the void's reason to the author and the
+    Program Admin and `{}` to the resident; `labResult` null, `flags` [], `clockVerified` true, `orderedAt` not
+    after `createdAt`; the ended alert `ended` at version 2 with its reason to all three; the marked alert
+    `active` at version 1 with `ended` null at field version 0, shown to its author and to the two readers
+    with the sensitive projection; none missing. Opening each from the server put it on the phone `voided` or
+    `ended`. These are the answers the test server gives but for B-2's version;
+  - the ledger: dispense −2, void +2, dispense −1, void +1, each at the bag, naming its order, device and
+    change, clock checked, `effective_at` not after `received_at`; the line ends at 0, not carried; two
+    `negative` stock alerts, each opened by a dispense and closed by its void; the two orders of the first push
+    have two receipt instants, each dispense its order's and each void its own (B-6's first case);
+  - the audit: `order.created`, `order.voided`, `patient_alert.created`, `patient_alert.ended`,
+    `inventory.alert_opened` and `inventory.alert_closed`, and a `patient.viewed` for each record read (15:
+    12 by the three readers, 3 by the phone's opens); their details hold keys and numbers only (flags, source,
+    changeId, quantity, clockVerified, kind, field, version, alertKind, alertId, balance), no reason and no
+    alert text.
 - The test server answers every validation problem with code `invalid` where the API names Zod's
   (`custom`, `too_small`); this is the test server's rule for every entity since phase 2, and no phone
   code reads a problem's code: not I1b's.
-
 - Names and bites (item 5): of the 54 mutations of the fake's I1b rules outside bites.json, 34 fail a parity case
   on an assertion (mutations-b.txt). Nine more are B-7. The other eleven change nothing any push can reach:
   `readsMedical`, the item's Medical mark and the marks' Medical "or" (every reader who passes the order read's
@@ -267,4 +299,6 @@ Status: in progress. Differential done (3 seeds, plus the `await` and `reject` s
   old/local_db_v4.dart, old/local_db_v5.dart.
 - B-7 and item 5: probes-b/unbitten_rules_probe_test.dart (+ .out), mutations-b.txt, mut_b.py, muts1.json,
   mut-b-logs.tar.gz. B-6: probes-b/names.py (+ names.out).
-- Item 4: probes-b/live_orders_probe_test.dart, zz-live-probe.sh, live-probe.out (when the lock frees).
+- Item 4: probes-b/live_orders_probe_test.dart (the phone's side, in apps/mobile/zz_review_live/ of the worktree),
+  zz-live-probe.sh (tools/live-sync.sh running only that file, then reading the ledger and the audit in
+  sineobex_e2e), live-probe.out (run under the lock 02:32:19Z, exit 0).

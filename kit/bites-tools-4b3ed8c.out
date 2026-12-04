@@ -1,0 +1,49 @@
+Each test run's report and output: /tmp/bites-T3Tj90/<run>.json and <run>.log
+
+own-file: ok
+  vitest test/bites.test.mjs -t "counts only the file the bite names": bites (1/1 failed on an assertion) [run 1]
+assertion-anywhere: ok
+  vitest test/bites.test.mjs -t "reads only the first line of an error": bites (1/1 failed on an assertion) [run 2]
+first-error-only: ok
+  vitest test/bites.test.mjs -t "reads only the first line of an error": bites (1/1 failed on an assertion) [run 3]
+widget-another: ok
+  vitest test/bites.test.mjs -t "printed another exception": bites (1/1 failed on an assertion) [run 4]
+widget-some: ok
+  vitest test/bites.test.mjs -t "Multiple exceptions": bites (1/1 failed on an assertion) [run 5]
+flutter-load: ok
+  vitest test/bites.test.mjs -t "does not compile": bites (1/1 failed on an assertion) [run 6]
+flutter-done: ok
+  vitest test/bites.test.mjs -t "stream stops before flutter said it was done": bites (1/1 failed on an assertion) [run 7]
+no-runner: ok
+  vitest test/bites.test.mjs -t "refuses a test with no runner": bites (1/1 failed on an assertion) [run 8]
+test-fields: ok
+  vitest test/bites.test.mjs -t "a field a test does not take": bites (1/1 failed on an assertion) [run 9]
+cli-unknown-id: ok
+  vitest test/bites.test.mjs -t "refuses an id no bite has": bites (1/1 failed on an assertion) [run 10]
+cli-clean-before: ok
+  vitest test/bites.test.mjs -t "leaves the checkout changed": bites (1/1 failed on an assertion) [run 11]
+cli-signal-restore: ok
+  vitest test/bites.test.mjs -t "stopped mid-test": bites (1/1 failed on an assertion) [run 12]
+cli-restore: ok
+  vitest test/bites.test.mjs -t "puts it back": bites (1/1 failed on an assertion) [run 13]
+cli-lock-flag: ok
+  vitest test/bites.test.mjs -t "never writes the index": bites (1/1 failed on an assertion) [run 14]
+cli-lock-diff: ok
+  vitest test/bites.test.mjs -t "never writes the index": bites (1/1 failed on an assertion) [run 15]
+cli-untracked: ok
+  vitest test/bites.test.mjs -t "runs nothing on a checkout that is not clean": bites (1/1 failed on an assertion) [run 16]
+widget-every-line: ok
+  vitest test/bites.test.mjs -t "exception printed last": bites (1/1 failed on an assertion) [run 17]
+cli-changed-filter: ok
+  vitest test/bites.test.mjs -t "with --changed-since, runs only the bites whose rule's or tests' files changed since then": bites (1/1 failed on an assertion) [run 18]
+cli-changed-renames: ok
+  vitest test/bites.test.mjs -t "with --changed-since, runs only the bites whose rule's or tests' files changed since then": bites (1/1 failed on an assertion) [run 19]
+files-tests: ok
+  vitest test/bites.test.mjs -t "are its rule's file and each test's file, from the repository root, each once": bites (1/1 failed on an assertion) [run 20]
+  vitest test/bites.test.mjs -t "with --changed-since, runs only the bites whose rule's or tests' files changed since then": bites (1/1 failed on an assertion) [run 21]
+files-cwd: ok
+  vitest test/bites.test.mjs -t "are its rule's file and each test's file, from the repository root, each once": bites (1/1 failed on an assertion) [run 22]
+summary-left: ok
+  vitest test/bites.test.mjs -t "ends with the count, and what --changed-since left out": bites (1/1 failed on an assertion) [run 23]
+
+22 bites run, 22 bite, 0 failed; 0 retired

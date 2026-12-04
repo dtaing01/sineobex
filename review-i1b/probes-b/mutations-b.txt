@@ -1,0 +1,120 @@
+Mutations of apps/mobile/test/sync/fake_server.dart at 1509c5f (rules not in bites.json), each run against
+test/sync/fake_parity_test.dart alone; the survivors then against test/zz_review/unbitten_rules_probe_test.dart.
+Format: id | parity cases failed (on an assertion: count of "Expected:") | probe | old => new
+
+b-order-team | parity fails 14 (Expected: 5) | - | 'record.teamId = team;\n        record.attributes' => 'record.attributes'
+    x phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted
+    x phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history
+    x phase 6: orders (design 6.1) a void held behind its held order is decided after it, and each moves stock when it is accepted
+b-order-clock | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "'orderedAt': _isoMs(orderedAt), 'clockVerified': c['clockVerified'] == true});" => "'orderedAt': _isoMs(orderedAt), 'clockVerified': true});"
+b-order-status-voided | parity fails 1 (Expected: 2) | - | "case (entityOrder, 'voided'):\n        rec.status = 'voided';" => ''
+    x phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history
+b-answer-order-shown | parity fails 1 (Expected: 1) | - | 'if (rec.entity == entityOrder) {\n      final shown = _orderShown(userId, perms, rec);\n    ' => ''
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) sends a void kept in history back with the reason only as the sender may read the order, as they ar
+b-read-scope-order | parity fails 2 (Expected: 1) | - | "entityCorrection ||\n    entityOrder => perms.contains('encounters.chart')," => "entityCorrection => perms.contains('encounters.chart'),"
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts and sees no patient the orders the rule shows them, and reports the rest 
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) refuses the order read to the CHW and Billing/Data presets, which chart nothing (readNeed)
+b-read-case-order | parity fails 6 (Expected: 6) | - | 'case entityOrder:\n        return _orderShown(userId, perms, r);' => ''
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) carries its reason only to its author and to holders of team.manage_users; anyone else reads it voi
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a CHW credential with the sensitive key the orders the rule shows them, and reports the rest 
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a Program Admin with no credential the orders the rule shows them, and reports the rest missi
+b-snapshot-order-fields | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "entityOrder => const ['voided']," => ''
+b-patientof-order | parity fails 5 (Expected: 5) | - | "entityOrder => _patientOf(records[r!.attributes['encounterId']])," => ''
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a CHW credential with the sensitive key the orders the rule shows them, and reports the rest 
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a Program Admin with no credential the orders the rule shows them, and reports the rest missi
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the res
+b-notapplied-once | parity fails 2 (Expected: 2) | - | 'if (!told) _notify(userId, kind,' => 'if (told || !told) _notify(userId, kind,'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) tells the sender of a rejected order or alert, naming its patient, and none for a visit with no pat
+    x phase 6: patient alerts (design 6.2) tells the sender of a rejected end, naming its alert’s patient, stored or held, and no one for an end of no alert
+b-notapplied-patient-team | parity fails 1 (Expected: 1) | - | 'final patientId = patient?.entity == entityPatient && (teamId == null || _inTeam(patient!,' => 'final patientId = patient?.entity == entityPatient ? named :'
+    x phase 6: patient alerts (design 6.2) reads a rejected alert’s patient in the team only: naming another team’s, it tells no one
+b-heldorder-stored | parity fails 1 (Expected: 1) | - | "(ours ? stored!.attributes['encounterId'] as String? : null) ??" => '(null as String?) ??'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) tells the sender of a rejected order or alert, naming its patient, and none for a visit with no pat
+b-heldorder-value | parity fails 0 (Expected: 0) | - | "_uuidIn(value, 'encounterId') ??" => ''
+b-heldorder-heldcreate | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "_uuidIn(_latestHeldCreate(teamId, entityOrder, recordId), 'encounterId');" => 'null;'
+b-heldorder-visit-held | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "_uuidIn(_latestHeldCreate(teamId, entityEncounter, encounterId), 'patientId');" => 'null;'
+b-heldorder-ours-team | parity fails 0 (Expected: 0) | - | 'final ours = stored?.entity == entityOrder && (teamId == null || _inTeam(stored!, teamId))' => 'final ours = stored?.entity == entityOrder;'
+b-heldalert-ours-team | parity fails 0 (Expected: 0) | - | 'final ours = stored?.entity == entityPatientAlert && (teamId == null || _inTeam(stored!, t' => 'final ours = stored?.entity == entityPatientAlert;'
+b-heldalert-value | parity fails 1 (Expected: 1) | - | "return named ?? _uuidIn(value, 'patientId');\n  }" => 'return named;\n  }'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) tells the sender of a rejected order or alert, naming its patient, and none for a visit with no pat
+b-latestheld-team | parity fails 0 (Expected: 0) | - | "if (heldInTeam[changeId]?.toLowerCase() == teamId?.toLowerCase() &&\n            q['entity'" => "if (q['entity'] == entity &&"
+b-latestheld-order | parity fails 0 (Expected: 0) | - | ']..sort((a, b) => heldAt[a]!.compareTo(heldAt[b]!));\n    return creates.isEmpty ? null : q' => ']..sort((a, b) => heldAt[b]!.compareTo(heldAt[a]!));\n    ret'
+b-read-author | parity fails 3 (Expected: 3) | - | 'if (order.author == userId) return (visible: true, voidReasonShown: voided);' => ''
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) carries its reason only to its author and to holders of team.manage_users; anyone else reads it voi
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives its author the orders the rule shows them, and reports the rest missing
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) sends a void kept in history back with the reason only as the sender may read the order, as they ar
+b-read-canview | parity fails 1 (Expected: 1) | - | "canViewPatients: perms.contains('patients.view'),\n      readsMedical: mayViewProblems(perm" => 'canViewPatients: true,\n      readsMedical: mayViewProblems(p'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts and sees no patient the orders the rule shows them, and reports the rest 
+b-read-readsmedical | parity fails 0 (Expected: 0) | - | 'readsMedical: mayViewProblems(perms),\n      viewSensitive' => 'readsMedical: true,\n      viewSensitive'
+b-read-viewsensitive | parity fails 2 (Expected: 2) | - | "viewSensitive: perms.contains('patients.view_sensitive'),\n      chartsMedical" => 'viewSensitive: true,\n      chartsMedical'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the res
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) sends a void kept in history back with the reason only as the sender may read the order, as they ar
+b-read-chartsmedical | parity fails 2 (Expected: 2) | - | 'chartsMedical: capabilities[credentialOf(userId)]!.chartMedical,' => 'chartsMedical: true,'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a CHW credential with the sensitive key the orders the rule shows them, and reports the rest 
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a Program Admin with no credential the orders the rule shows them, and reports the rest missi
+b-read-itemmedical | parity fails 0 (Expected: 0) | - | 'itemMedical: marks.medical,' => 'itemMedical: false,'
+b-read-sensitivity | parity fails 4 (Expected: 4) | - | 'sensitivity: marks.sensitivity,\n      fromNote' => 'sensitivity: ItemSensitivity.none,\n      fromNote'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a CHW credential with the sensitive key the orders the rule shows them, and reports the rest 
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a Program Admin with no credential the orders the rule shows them, and reports the rest missi
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the res
+b-read-voided | parity fails 1 (Expected: 1) | - | 'voided: voided,\n    );' => 'voided: false,\n    );'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) carries its reason only to its author and to holders of team.manage_users; anyone else reads it voi
+b-marks-medical-or | parity fails 0 (Expected: 0) | - | 'medical: a.medical || b.medical,' => 'medical: a.medical,'
+b-marks-sensitivity-max | parity fails 1 (Expected: 1) | - | 'sensitivity: b.sensitivity.index > a.sensitivity.index ? b.sensitivity : a.sensitivity,' => 'sensitivity: a.sensitivity,'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the res
+b-marks-ordered-version | parity fails 1 (Expected: 1) | - | "marksOf(_bodyAt<ItemBody>(item, order['itemVersion']! as int))," => 'marksOf(_bodyAt<ItemBody>(item, item.currentVersion)),'
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the res
+b-allergy-unchecked | parity fails 2 (Expected: 2) | - | 'if (outcome == AllergyOutcome.unchecked) flags.add(ReviewFlag.allergyUnchecked);' => ''
+    x phase 6: orders (design 6.1) passes over an allergy entered in error, and reads a word added to the item since the phone’s copy
+    x phase 6: orders (design 6.1) re-checks allergies over the patient’s merged group: a match the override leaves out flags the order, and an override is logged wha
+b-override-lower | parity fails 2 (Expected: 2) | - | "(override?['allergyIds'] as List<Object?>?) ?? const []) lower(id)!];" => "(override?['allergyIds'] as List<Object?>?) ?? const []) id!"
+    x phase 6: orders (design 6.1) re-checks allergies over the patient’s merged group: a match the override leaves out flags the order, and an override is logged wha
+    x phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them
+b-override-stored | parity fails 2 (Expected: 2) | - | "'allergyOverride': override == null ? null : {'allergyIds': overrideIds, 'reason': overrid" => "'allergyOverride': override,"
+    x phase 6: orders (design 6.1) re-checks allergies over the patient’s merged group: a match the override leaves out flags the order, and an override is logged wha
+    x phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them
+b-labresult-empty | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "'labResult': v['labResult'] == '' ? null : v['labResult']," => "'labResult': v['labResult'],"
+b-itemid-lower | parity fails 1 (Expected: 2) | - | "final itemId = lower(v['itemId'])!;" => "final itemId = v['itemId']! as String;"
+    x phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them
+b-order-ms | parity fails 0 (Expected: 0) | - | 'final made = _toMs(DateTime.parse(at));' => 'final made = DateTime.parse(at);'
+b-void-held-receipt | parity fails 1 (Expected: 1) | - | "final receipt = heldAt[s.c['changeId']] ?? _receiptNow();" => 'final receipt = _receiptNow();'
+    x phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted
+b-void-clamp | parity fails 0 (Expected: 0) | - | 'final held = when.isAfter(receipt) ? receipt : when;' => 'final held = when;'
+b-void-ms | parity fails 0 (Expected: 0) | - | 'final when = _toMs(DateTime.parse(_when(s.c)));' => 'final when = DateTime.parse(_when(s.c));'
+b-void-clock | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "reason: 'void',\n      orderId: s.rec.id,\n      at: held.isBefore(orderedAt) ? orderedAt : " => "reason: 'void',\n      orderId: s.rec.id,\n      at: held.isBe"
+b-absorbed-date | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "last = write(-quantity, 'count_absorbed', receivedAt, absorbs: made.id);" => "last = write(-quantity, 'count_absorbed', effectiveAt, absor"
+b-absorbed-void | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "if (reason == 'dispense' || reason == 'void') {" => "if (reason == 'dispense') {"
+b-balance-recarry | parity fails 0 (Expected: 0) | probe fails 1 (Expected: 1) | "(const {'restock_in', 'received', 'setup_count', 'recount'}.contains(m.reason) || line.car" => 'line.carried'
+b-minimum-item-case | parity fails 0 (Expected: 0) | - | '.minimums.where((m) => m.itemId.toLowerCase() == wanted)' => '.minimums.where((m) => m.itemId == itemId)'
+b-minimum-bag-missing | parity fails 0 (Expected: 0) | - | "final bag = _presetOf(teamId, bagId, 'bag');\n    if (bag == null) throw _DefinitionError()" => "final bag = _presetOf(teamId, bagId, 'bag');\n    if (bag == "
+b-alert-clock | parity fails 1 (Expected: 1) | - | "'recordedAt': _isoMs(DateTime.parse(at)),\n            'clockVerified': c['clockVerified'] " => "'recordedAt': _isoMs(DateTime.parse(at)),\n            'clock"
+    x phase 6: patient alerts (design 6.2) a late create naming a merged patient is stored as sent, and logged on the record it names (D27)
+b-alert-sensitive-stored | parity fails 5 (Expected: 5) | - | "'sensitive': v['sensitive']," => "'sensitive': true,"
+    x phase 6: patient alerts (design 6.2) is taken from anyone who charts, at its own time, and logged in its transaction with its kind alone
+    x phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a member who charts with no sensitive key the alerts the rule shows them, and reports the 
+    x phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a member with the sensitive key who reads no problems the alerts the rule shows them, and 
+b-order-flags-row | parity fails 3 (Expected: 3) | - | "'flags': reviewFlags,\n      }," => "'flags': const <String>[],\n      },"
+    x phase 6: orders (design 6.1) flags, never refuses, an item the credential may not give: the flags in its row and its answer, a notice to its author, and an even
+    x phase 6: orders (design 6.1) passes over an allergy entered in error, and reads a word added to the item since the phone’s copy
+    x phase 6: orders (design 6.1) re-checks allergies over the patient’s merged group: a match the override leaves out flags the order, and an override is logged wha
+b-order-note-stored | parity fails 3 (Expected: 3) | - | "'noteId': noteId,\n        'labResult'" => "'noteId': null,\n        'labResult'"
+    x phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them
+    x phase 6: orders (design 6.1) takes an archived item, bundle, map or bag, an older version and a finished visit, and stores a bundle, map or outing the team does
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the res
+b-void-approved | parity fails 2 (Expected: 4) | - | 'if (rules.entity == entityOrder && named.author != actor.userId && actor.approvedBy == nul' => 'if (rules.entity == entityOrder && named.author != actor.use'
+    x phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted
+    x phase 6: orders (design 6.1) who reads one (design 5.1, D99) sends a void kept in history back with the reason only as the sender may read the order, as they ar
+b-flags-notice-author | parity fails 1 (Expected: 1) | - | "if (order.flags.isNotEmpty) _notify(actor.userId, 'order_flagged', entityOrder, recordId);" => "if (order.flags.isNotEmpty) _notify('someone-else', 'order_f"
+    x phase 6: orders (design 6.1) flags, never refuses, an item the credential may not give: the flags in its row and its answer, a notice to its author, and an even
+b-dispense-bag | parity fails 11 (Expected: 11) | - | "bagId: order.attributes['locationId'] as String?,\n          itemId: order.attributes['item" => "bagId: null,\n          itemId: order.attributes['itemId']! a"
+    x phase 6: orders (design 6.1) a held order a count came after is absorbed when it is accepted: the balance stays the count
+    x phase 6: orders (design 6.1) a version the team does not hold, a body that does not parse or a category it does not hold is a definition error, written nowhere,
+    x phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted
+b-void-bag | parity fails 3 (Expected: 3) | - | "bagId: order['locationId'] as String?,\n      itemId: order['itemId']! as String,\n      qua" => "bagId: null,\n      itemId: order['itemId']! as String,\n     "
+    x phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted
+    x phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history
+    x phase 6: orders (design 6.1) a void sent behind its refused create is applied with the create’s fix: one dispense, one void
+b-alert-close | parity fails 3 (Expected: 3) | - | 'for (final kind in stockAlertKinds)\n          if (!under(kind) && openKinds.contains(kind)' => 'for (final kind in stockAlertKinds)\n          if (false) kin'
+    x phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history
+    x phase 6: orders (design 6.1) opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds
+    x phase 6: orders (design 6.1) opens the restock reminder only while the team’s minimums are on, and closes it when they go off

@@ -1,0 +1,153 @@
+02:16:40Z
+lock taken 02:32:19Z
+applying 0001_base
+applying 0002_identity_access
+applying 0003_audit
+applying 0004_sync
+applying 0005_change_owner
+applying 0006_quarantine_record_index
+applying 0007_quarantine_person_index
+applying 0008_quarantine_awaiting_review
+applying 0009_patients
+applying 0010_problems
+applying 0011_duplicates
+applying 0012_id_links
+applying 0013_encounter_patient_fk
+applying 0014_problem_merge_correction
+applying 0015_pinned_name_normalization
+applying 0016_merge_review_undo
+applying 0017_note_type_versions
+applying 0018_encounter_lifecycle
+applying 0019_note_signoffs
+applying 0020_note_attestations
+applying 0021_referrals
+applying 0022_notice_note
+applying 0023_team_presets
+applying 0024_patient_flag_changes
+applying 0025_note_type_origin
+applying 0026_patient_of_change_team
+applying 0027_stock_locations_outings
+applying 0028_stock_movements
+applying 0029_encounter_orders
+applying 0030_patient_alerts
+applying 0031_push
+applied 31, already applied 0
+environment: test
+granted sineobex_app to sineobex_api_e2e
+seeding test database with made-up data
+  7 demo staff (password from the dev identity provider)
+  41 made-up patients
+  note types in team 0d3e6f00-0000-4000-8000-000000000001: 9 version(s) installed, 0 offered, 9 head(s) written
+  platform presets in team 0d3e6f00-0000-4000-8000-000000000001: 94 installed, 0 updated, 0 offered, 0 skipped
+  note types in team 0d3e6f00-0000-4000-8000-000000000002: 9 version(s) installed, 0 offered, 9 head(s) written
+  platform presets in team 0d3e6f00-0000-4000-8000-000000000002: 94 installed, 0 updated, 0 offered, 0 skipped
+  3 made-up preset(s)
+  3 made-up visit(s)
+  2 made-up flag change(s)
+  2 test-only note type version(s) installed in team 0d3e6f00-0000-4000-8000-000000000001
+e2e database ready: sineobex_e2e
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.7 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator_apple 2.4.3 (2.4.4 available)
+  go_router 18.1.0 (18.1.5 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.1 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.12.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.2 available)
+  test_api 0.7.12 (0.7.15 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+Got dependencies!
+23 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/zz_review_live/live_orders_probe_test.dart
+00:00 +0: an order and its void, an alert and its end: confirmed by hash, read back through the API
+PROBE item version 1, bag version 1
+PROBE queued [encounter/create, encounter_order/create, encounter_order/set.voided, encounter_order/create, patient_alert/create, patient_alert/set.ended, patient_alert/create]
+PROBE statusAfter on the phone: voided=voided ended=ended
+PROBE sync: Instance of 'SyncDone' confirmed=7
+PROBE outbox after: []
+PROBE second sync: Instance of 'SyncDone' confirmed=1
+PROBE author reads order1: status=voided version=2 fields={voided: {reason: Demo: given to the wrong person}@v1} created<=updated=true flags=[] labResult=null quantity=2 clockVerified=true orderedAt<=createdAt=true
+PROBE author reads order2: status=voided version=2 fields={voided: {reason: Demo: returned to the bag}@v1} created<=updated=true flags=[] labResult=null quantity=1 clockVerified=true orderedAt<=createdAt=true
+PROBE author reads alert1: status=ended version=2 fields={ended: {reason: Demo: no longer true}@v1} created<=updated=true kind=safety sensitive=false clockVerified=true
+PROBE author reads alert2(marked): status=active version=1 fields={ended: null@v0} created<=updated=true kind=clinical sensitive=true clockVerified=true
+PROBE author missing: []
+PROBE resident reads order1: status=voided version=2 fields={voided: {}@v1} created<=updated=true flags=[] labResult=null quantity=2 clockVerified=true orderedAt<=createdAt=true
+PROBE resident reads order2: status=voided version=2 fields={voided: {}@v1} created<=updated=true flags=[] labResult=null quantity=1 clockVerified=true orderedAt<=createdAt=true
+PROBE resident reads alert1: status=ended version=2 fields={ended: {reason: Demo: no longer true}@v1} created<=updated=true kind=safety sensitive=false clockVerified=true
+PROBE resident reads alert2(marked): status=active version=1 fields={ended: null@v0} created<=updated=true kind=clinical sensitive=true clockVerified=true
+PROBE resident missing: []
+PROBE admin reads order1: status=voided version=2 fields={voided: {reason: Demo: given to the wrong person}@v1} created<=updated=true flags=[] labResult=null quantity=2 clockVerified=true orderedAt<=createdAt=true
+PROBE admin reads order2: status=voided version=2 fields={voided: {reason: Demo: returned to the bag}@v1} created<=updated=true flags=[] labResult=null quantity=1 clockVerified=true orderedAt<=createdAt=true
+PROBE admin reads alert1: status=ended version=2 fields={ended: {reason: Demo: no longer true}@v1} created<=updated=true kind=safety sensitive=false clockVerified=true
+PROBE admin reads alert2(marked): status=active version=1 fields={ended: null@v0} created<=updated=true kind=clinical sensitive=true clockVerified=true
+PROBE admin missing: []
+PROBE phone opens order1: true status=voided fields={voided: {reason: Demo: given to the wrong person}@sv1}
+PROBE phone opens order2: true status=voided fields={voided: {reason: Demo: returned to the bag}@sv1}
+PROBE phone opens alert1: true status=ended fields={ended: {reason: Demo: no longer true}@sv1}
+PROBE ids: order1=83d7d6be-5070-4380-9085-9152db5288b0 order2=ee209ace-1381-4ad7-9123-8806308547d6 alert1=d02cb470-4c5f-4b00-8c0b-eee9e05157a1 alert2=8797659e-39fc-400f-89fd-5aae4bf4c9da visit=38622603-85e5-4768-a367-d3c879e12eb6
+00:00 +1: (tearDownAll)
+00:01 +1: All tests passed!
+== stock movements (in order written)
+dispense | -2 | t | t | t | t | t | bag
+void | 2 | t | t | t | t | t | bag
+dispense | -1 | t | t | t | t | t | bag
+void | 1 | t | t | t | t | t | bag
+== stock balances
+0 | f
+== stock alerts
+negative | f
+negative | f
+== orders: how many, how many receipt instants; each dispense at its order's receipt
+2 | 2
+dispense | t | t
+void | f | t
+dispense | t | t
+void | f | t
+== audit actions for orders and alerts (action, entity, details keys)
+order.created | encounter_order | flags,source,changeId,quantity,clockVerified
+inventory.alert_opened | stock_alert | kind,alertId,balance
+order.voided | encounter_order | kind,field,flags,source,version,changeId,quantity
+inventory.alert_closed | stock_alert | kind,alertId,balance
+order.created | encounter_order | flags,source,changeId,quantity,clockVerified
+inventory.alert_opened | stock_alert | kind,alertId,balance
+patient_alert.created | patient_alert | changeId,alertKind,clockVerified
+patient_alert.ended | patient_alert | kind,field,version,changeId,alertKind
+patient_alert.created | patient_alert | changeId,alertKind,clockVerified
+order.voided | encounter_order | kind,field,flags,source,version,changeId,quantity
+inventory.alert_closed | stock_alert | kind,alertId,balance
+patient.viewed | encounter_order | source
+patient.viewed | encounter_order | source
+patient.viewed | patient_alert | source
+patient.viewed | patient_alert | source
+patient.viewed | encounter_order | source
+patient.viewed | encounter_order | source
+patient.viewed | patient_alert | source
+patient.viewed | patient_alert | source
+patient.viewed | encounter_order | source
+patient.viewed | encounter_order | source
+patient.viewed | patient_alert | source
+patient.viewed | patient_alert | source
+patient.viewed | encounter_order | source
+patient.viewed | encounter_order | source
+patient.viewed | patient_alert | source
+exit 0
