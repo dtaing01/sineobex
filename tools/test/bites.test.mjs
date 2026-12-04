@@ -957,6 +957,15 @@ describe('the command', () => {
     expect(readFileSync(join(work, '2.json'), 'utf8')).toBe(UNIT_EXPECT);
   });
 
+  it('never writes the index of the checkout, so it takes no lock from another git there', async () => {
+    record('sync_test.dart.jsonl', UNIT_EXPECT);
+    const index = readFileSync(join(repo, '.git/index'));
+    // The rule put back is as committed, but its file's time is not: git would note that in the index.
+    const { code } = await bites(writeBites(flutterBite), repo);
+    expect(code).toBe(0);
+    expect(readFileSync(join(repo, '.git/index')).equals(index)).toBe(true);
+  });
+
   it('fails a bite when one of its tests failed on something else, and runs the next', async () => {
     record('sync_test.dart.jsonl', UNIT_EXPECT);
     record('screen_test.dart.jsonl', WIDGET_STATE_ERROR);
