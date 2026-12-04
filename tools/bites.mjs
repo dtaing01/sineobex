@@ -4,7 +4,7 @@
 // and says whether they bit: every test that ran and failed failed on an assertion, and at least one
 // failed. A load or compile error, a suite or hook error (a database that refused the connection
 // among them), a throw that is not an assertion, or nothing failing is a FAIL, never a bite. It puts
-// the rule back after each bite and checks the file is as committed.
+// the rule back after each bite and checks the checkout is as committed, or stops there.
 //
 //   node tools/bites.mjs <bites.json> <checkout> [id...]
 //
@@ -248,13 +248,6 @@ for (const [i, bite] of chosen.entries()) {
     continue;
   }
   ran++;
-  const before = changes();
-  if (before.length > 0) {
-    failed++;
-    console.log(`${bite.id}: FAIL the checkout changed before it ran: ${before.slice(0, 3).join('; ')}`);
-    console.log(`The bites after it were not run (${chosen.length - i - 1} left).`);
-    break;
-  }
   const path = join(root, bite.file);
   if (!existsSync(path) || !statSync(path).isFile()) {
     failed++;
@@ -282,8 +275,16 @@ for (const [i, bite] of chosen.entries()) {
     writeFileSync(path, text);
     taken = null;
   }
-  const clean = changes(bite.file).length === 0;
-  if (!clean) lines.push('  FAIL the file differs from the commit after the rule was put back');
+  // The whole checkout, not only the bite's file: a test that left a file behind fails the bite that
+  // ran it, and no later bite runs on a checkout that is not as committed.
+  const after = changes();
+  const clean = after.length === 0;
+  const listed = after
+    .slice(0, 3)
+    .map((c) => c.trim())
+    .join('; ');
+  if (!clean)
+    lines.push(`  FAIL the checkout differs from the commit after the rule was put back: ${listed}`);
   ok &&= clean;
   if (!ok) failed++;
   console.log(`${bite.id}: ${ok ? 'ok' : 'FAIL'}\n${lines.join('\n')}`);
