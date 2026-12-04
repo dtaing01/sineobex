@@ -5,7 +5,16 @@
 // stand-ins for pnpm and flutter that print those recordings, so nothing here needs a runner, a
 // database or a phone.
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -959,8 +968,13 @@ describe('the command', () => {
 
   it('never writes the index of the checkout, so it takes no lock from another git there', async () => {
     record('sync_test.dart.jsonl', UNIT_EXPECT);
+    // The rule put back is as committed, but its file's time is not: git would note that in the
+    // index. git may compare times to the second, and a rule put back in the second it was committed
+    // would look untouched, so a write of the index would change none of its bytes. Dated back, with
+    // the index told, the rule put back always looks touched, and any write of the index shows.
+    utimesSync(join(repo, 'apps/mobile/lib/rule.dart'), new Date(2001, 0, 1), new Date(2001, 0, 1));
+    git('update-index', '--refresh');
     const index = readFileSync(join(repo, '.git/index'));
-    // The rule put back is as committed, but its file's time is not: git would note that in the index.
     const { code } = await bites(writeBites(flutterBite), repo);
     expect(code).toBe(0);
     expect(readFileSync(join(repo, '.git/index')).equals(index)).toBe(true);
