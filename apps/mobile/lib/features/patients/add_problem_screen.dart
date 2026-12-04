@@ -145,6 +145,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
           children: [
             if (_error != null) ...[ErrorMessage(_error!), const SizedBox(height: FieldSpace.s3)],
             PhiField(
+              key: const ValueKey('addProblem.title'),
               name: 'problemTitle',
               label: 'Title',
               controller: _title,
@@ -157,6 +158,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
             const SectionHeading('Code'),
             if (_code case final code?) ...[
               StatusBanner(
+                key: const ValueKey('addProblem.chosenCode'),
                 icon: LucideIcons.circleCheck,
                 tone: ChipTone.good,
                 text: '${code.title} (${code.code})',
@@ -174,6 +176,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
               ),
             ] else ...[
               PhiField(
+                key: const ValueKey('addProblem.codeSearch'),
                 name: 'codeSearch',
                 label: 'Search codes by word or code',
                 controller: _codeQuery,
@@ -184,6 +187,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
               const SizedBox(height: FieldSpace.s2),
               for (final c in results)
                 Semantics(
+                  key: ValueKey('addProblem.result.${c.code}'),
                   button: true,
                   label: '${c.title}, code ${c.code}',
                   excludeSemantics: true,
@@ -210,6 +214,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
             ],
             const SectionHeading('Status'),
             RadioChips<String>(
+              key: const ValueKey('addProblem.status'),
               options: const {'new': 'New', 'ongoing': 'Ongoing'},
               selected: _status,
               onSelected: (v) => setState(() => _status = v),
@@ -238,6 +243,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
             if (_s.problems.maySeeSensitive) ...[
               const SectionHeading('Sensitive'),
               SwitchListTile(
+                key: const ValueKey('addProblem.sensitive'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Sensitive'),
                 subtitle: Text(
@@ -252,6 +258,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
             if (match != null) ...[
               const SizedBox(height: FieldSpace.s3),
               StatusBanner(
+                key: const ValueKey('addProblem.comingBack'),
                 icon: LucideIcons.history,
                 tone: ChipTone.info,
                 text: 'Is this the same problem coming back?',
@@ -265,6 +272,7 @@ class _AddProblemState extends ConsumerState<_AddProblem> {
             ],
             const SizedBox(height: FieldSpace.s5),
             SizedBox(
+              key: const ValueKey('addProblem.add'),
               height: FieldTap.large,
               child: FilledButton(onPressed: () => unawaited(_save()), child: const Text('Add problem')),
             ),
