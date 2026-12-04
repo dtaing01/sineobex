@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/auth/session_controller.dart';
 
 import '../auth/fakes.dart';
+import '../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import '../helpers/app_harness.dart';
+import 'patients/patient_kit.dart' show Run, runName, runs;
 
 void main() {
   Future<AppHarness> signInToHome(WidgetTester tester, {int teams = 1}) async {
@@ -112,5 +115,69 @@ void main() {
     await tapText(tester, 'Demo Team 1 · Healthcare Staff');
     expect(find.text('Demo Team 1 · Healthcare Staff'), findsOneWidget);
     expect(find.text('Switch team'), findsOneWidget);
+  });
+
+  // A refusal the screen says before it turns busy goes in above the button (card IF-keep): keyed,
+  // the button moves down the list with the focus a keyboard left on it, and TalkBack's node with it.
+  group('a button pressed from the keyboard and refused keeps the focus, ringed, and its TalkBack node', () {
+    /// [button], pressed with Enter, is refused with [words] said above it (at 200% text, scrolled
+    /// out of sight above the button the ring brings back).
+    Future<void> pressRefused(WidgetTester tester, Finder button, String words) async {
+      await tabInto(tester, button);
+      final before = tester.getSemantics(button);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      // A frame between the press and what it says, as a phone draws one.
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text(words, skipOffstage: false), findsOneWidget);
+      expect(focusWithin(button), isTrue, reason: focused());
+      expectRinged(tester, words);
+      final after = tester.getSemantics(button);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+    }
+
+    /// [run]'s size and text, once what is typed is in (typing finds its box only on screen).
+    Future<void> sizeTo(WidgetTester tester, Run run) async {
+      if (run.narrow) tester.view.physicalSize = const Size(960, 1920);
+      if (run.scale != 1) {
+        tester.platformDispatcher.textScaleFactorTestValue = run.scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    for (final run in [runs.first, runs[3], runs[4]]) {
+      testWidgets('Save PIN, the two PINs differ (${runName(run)})', (tester) async {
+        final handle = tester.ensureSemantics();
+        usePhoneSize(tester);
+        await tester.pumpWidget(AppHarness(theme: run.theme).build());
+        await tester.pumpAndSettle();
+        await enter(tester, 'Email', 'clinician@example.com');
+        await enter(tester, 'Password', validPassword);
+        await tapText(tester, 'Continue');
+        await enter(tester, '6-digit code', validCode);
+        await tapText(tester, 'Sign in');
+        await enter(tester, 'New PIN', '482913');
+        await enter(tester, 'Type it again', '482914');
+        await sizeTo(tester, run);
+        await pressRefused(tester, find.widgetWithText(FilledButton, 'Save PIN'), 'The two PINs don’t match.');
+        handle.dispose();
+      });
+    }
+
+    // Not at 200% text: there the refusal, five lines tall, pushes Continue further below the list's
+    // edge than the list lays out, and the ring has no place to bring a control back from (its own
+    // limit, not the key's: the focus stays on Continue).
+    for (final run in [runs.first, runs[4]]) {
+      testWidgets('Continue, nothing typed (${runName(run)})', (tester) async {
+        final handle = tester.ensureSemantics();
+        usePhoneSize(tester);
+        await tester.pumpWidget(AppHarness(theme: run.theme).build());
+        await sizeTo(tester, run);
+        await pressRefused(tester, find.widgetWithText(FilledButton, 'Continue'), 'Enter your email and password.');
+        handle.dispose();
+      });
+    }
   });
 }
