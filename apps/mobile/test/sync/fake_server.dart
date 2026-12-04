@@ -93,7 +93,8 @@ import 'test_note_types.dart';
 /// its mark, set once, by its author or whoever manages the team's people; the sync read and a value
 /// sent back by the flag rule, and a mark's reasons only to the change's author and Program Admins;
 /// and the notice a held change that will not reach the chart leaves its sender, naming the change
-/// and its patient. A flag change's flag is read from the presets of the team it was made in, as the
+/// and its patient, or none when the team's chart does not hold them, once until read
+/// ([_notApplied]). A flag change's flag is read from the presets of the team it was made in, as the
 /// team holds it now; a seed, an online act, is made in the team that holds its flag. Not mirrored:
 /// the team lock; the audit events (`patient_flag.changed`, `patient_flag.entered_in_error`,
 /// `quarantine.accept_refused`); the review queue, so a reviewer's own sight of the flag, and the
@@ -142,10 +143,10 @@ import 'test_note_types.dart';
 /// stock-rules.json holds ([stockAlerts]); nothing of stock in any answer; `voided` set once, by its
 /// author, anyone else's held for a Program Admin, and a second kept in history; a held order or void a
 /// Program Admin rejects telling its sender `order_not_applied`, naming the patient of its visit, or
-/// none for a visit with no patient; the read rule ([_orderRead]) in the sync read and a value sent
-/// back, the void's reason only to its author and Program Admins; another team's order missing; and
-/// each order its own receipt instant. A test counts a line as I2's count route will ([countLine]).
-/// Not mirrored: the team lock and the audit events (`order.created`, `order.flagged`,
+/// none when the team's chart does not hold one; the read rule ([_orderRead]) in the sync read and a
+/// value sent back, the void's reason only to its author and Program Admins; another team's order
+/// missing; and each order its own receipt instant. A test counts a line as I2's count route will
+/// ([countLine]). Not mirrored: the team lock and the audit events (`order.created`, `order.flagged`,
 /// `order.allergy_override`, `order.voided`, `inventory.alert_opened` and `inventory.alert_closed`);
 /// outings, which the fake holds none of until the field bundle brings them, so every order's outing
 /// is stored as none, as the API stores one the team does not hold, and every movement and alert is on
@@ -161,7 +162,7 @@ import 'test_note_types.dart';
 /// anyone who charts, a second kept in history; the read rule ([_alertShown]) in the sync read and a
 /// value sent back, a marked alert only to its author and the sensitive projection; a held alert or
 /// end a Program Admin rejects telling its sender `patient_alert_not_applied`, naming its patient,
-/// and nothing when the patient is not on the team's chart ([_orderOrAlertNotApplied]). Another
+/// or none when the team's chart does not hold them ([_orderOrAlertNotApplied]). Another
 /// team's alert, and its patient, are missing, as another team's record and parent are for every
 /// entity ([_set], [_exists]). Not mirrored: the team lock, the audit events (`patient_alert.created`
 /// and `patient_alert.ended`), the chart's alerts and the review queue; and an alert under the ID of
@@ -272,6 +273,10 @@ class FakeSyncServer {
   /// When each change held for review was received (quarantine_items.received_at): a signature's
   /// time is checked against it once an admin accepts it, not against the accept.
   final heldAt = <String, DateTime>{};
+
+  /// How many [notices] there were when each change was held: those after it were written since
+  /// ([_notApplied]), told by order rather than by a clock tests may stop.
+  final _noticesAtHold = <String, int>{};
 
   /// Attestations made online (note_attestations): the note, the signature attested, the attending.
   final attestations = <({String noteId, String? signoffId, String by})>[];
@@ -622,7 +627,7 @@ class FakeSyncServer {
           outcome['reason'] == 'stale_reference' &&
           rules != null &&
           _heldCreate(h.userId, c, rules, heldInTeam[changeId]) != null;
-      if (!waiting) _flagChangeNotApplied(h.userId, c);
+      if (!waiting) _flagChangeNotApplied(h.userId, c, refusedAccept: true);
       return outcome;
     }
     quarantine.remove(changeId);
@@ -676,22 +681,41 @@ class FakeSyncServer {
   /// A held flag change that will not reach the chart (review.ts flagChangeNotApplied, design 6.2):
   /// its phone let go of it when it was held, so its sender gets `flag_change_not_applied` naming the
   /// flag change, its create's record or the one its mark was for, and its patient, as the queue
-  /// names it ([_patientOfHeldFlagChange]). Once per sender and flag change; the notice holds no text
-  /// of it. Only for a patient on the chart: a patient whose own create was held and rejected tells
-  /// nobody, since the notice's key would abort the reject (intake's risk level).
-  void _flagChangeNotApplied(String userId, Map<String, Object?> c) {
+  /// names it ([_patientOfHeldFlagChange]), told as [_notApplied] tells; the notice holds no text of
+  /// it. A patient the team's chart does not hold is named as none (intake's risk level whose patient
+  /// was rejected: review finding A-1). A [refusedAccept] tells only of a patient on the chart: the
+  /// API's accept rolls back otherwise, and the reject that follows tells.
+  void _flagChangeNotApplied(String userId, Map<String, Object?> c, {bool refusedAccept = false}) {
     if (c['entity'] != entityFlagChange) return;
+    final changeId = c['changeId']! as String;
     final recordId = c['recordId']! as String;
-    final patientId = _patientOfHeldFlagChange(recordId, c['value']);
-    if (patientId == null || records[patientId]?.entity != entityPatient) return;
-    final told = notices.any(
-      (n) =>
-          n.userId == userId &&
-          n.kind == 'flag_change_not_applied' &&
-          n.entity == entityFlagChange &&
-          n.recordId == recordId,
+    final patientId = _patientOnChart(_patientOfHeldFlagChange(recordId, c['value']), heldInTeam[changeId]);
+    if (patientId == null && refusedAccept) return;
+    _notApplied(changeId, userId, 'flag_change_not_applied', entityFlagChange, recordId, patientId);
+  }
+
+  /// [named] when the chart of [teamId] holds that patient; else null (review.ts patientOnChart).
+  String? _patientOnChart(String? named, String? teamId) {
+    final patient = records[named];
+    return patient?.entity == entityPatient && (teamId == null || _inTeam(patient!, teamId)) ? named : null;
+  }
+
+  /// Tells [userId] the change [changeId] will not reach the chart (review.ts notApplied): a notice of
+  /// [kind] naming [recordId] and [patientId], unless they hold one of the record already that tells
+  /// them as much: one unread, or one written since the change was held, read or not (a refused
+  /// accept, then its reject). A change held after they read the last one is told of again (review
+  /// finding A-2).
+  void _notApplied(String changeId, String userId, String kind, String entity, String recordId, String? patientId) {
+    final since = _noticesAtHold[changeId];
+    final told = notices.indexed.any(
+      (e) =>
+          e.$2.userId == userId &&
+          e.$2.kind == kind &&
+          e.$2.entity == entity &&
+          e.$2.recordId == recordId &&
+          (e.$2.readAt == null || (since != null && e.$1 >= since)),
     );
-    if (!told) _notify(userId, 'flag_change_not_applied', entityFlagChange, recordId, patientId: patientId);
+    if (!told) _notify(userId, kind, entity, recordId, patientId: patientId);
   }
 
   /// The patient a held flag change is about, as 0024's patient_of_change names it: the change's own
@@ -1075,6 +1099,7 @@ class FakeSyncServer {
     held[id] = (userId: actor.userId, deviceId: actor.deviceId, reason: reason, waitsOn: waitsOn);
     heldInTeam[id] = actor.teamId;
     final at = heldAt[id] ??= _receiptNow();
+    _noticesAtHold[id] ??= notices.length;
     return {
       'status': 'rejected',
       'reason': reason,
@@ -4672,9 +4697,9 @@ class FakeSyncServer {
   /// A held order or its void, or a held patient alert or its end, that a Program Admin rejected
   /// (review.ts orderOrAlertNotApplied, design 6.1, 6.2): its phone let go of it when it was held, so
   /// its sender gets `order_not_applied` or `patient_alert_not_applied` naming the record and its
-  /// patient ([_patientOfHeldOrder], [_patientOfHeldAlert]) when the patient is the team's. An order
-  /// on a visit with no patient is told of with none; an alert whose patient is not on the team's
-  /// chart is told of to no one. Once per sender and record; the notice holds no text of it.
+  /// patient ([_patientOfHeldOrder], [_patientOfHeldAlert]) when the team's chart holds them, else
+  /// none (a visit with no patient, a patient whose own create waits or was rejected: review finding
+  /// A-1), told as [_notApplied] tells; the notice holds no text of it.
   void _orderOrAlertNotApplied(String changeId) {
     final c = quarantine[changeId]!;
     final entity = c['entity'];
@@ -4690,13 +4715,7 @@ class FakeSyncServer {
     final named = entity == entityOrder
         ? _patientOfHeldOrder(teamId, recordId, c['value'])
         : _patientOfHeldAlert(teamId, recordId, c['value']);
-    final patient = records[named];
-    final patientId = patient?.entity == entityPatient && (teamId == null || _inTeam(patient!, teamId)) ? named : null;
-    if (patientId == null && entity == entityPatientAlert) return;
-    final told = notices.any(
-      (n) => n.userId == userId && n.kind == kind && n.entity == entity && n.recordId == recordId,
-    );
-    if (!told) _notify(userId, kind, entity! as String, recordId, patientId: patientId);
+    _notApplied(changeId, userId, kind, entity! as String, recordId, _patientOnChart(named, teamId));
   }
 
   // ---- reads ----
@@ -5570,8 +5589,9 @@ class FakeNotice {
   /// D104, VS-6); null for any other.
   final String? noteId;
 
-  /// The patient a `flag_change_not_applied` or `order_not_applied` notice is about
-  /// (user_notices.patient_id, phase 5 design 6.2, phase 6 design 6.1); null for any other.
+  /// The patient a `flag_change_not_applied`, `order_not_applied` or `patient_alert_not_applied`
+  /// notice is about (user_notices.patient_id, phase 5 design 6.2, phase 6 design 6.1, 6.2), when the
+  /// team's chart holds them; null otherwise and for any other notice.
   final String? patientId;
   final DateTime createdAt;
   DateTime? readAt;

@@ -466,7 +466,8 @@ const noticeCorrectionNotApplied = 'correction_not_applied';
 
 /// The server's notice that a flag change it held for review will not reach the chart (phase 5
 /// design 6.2): a Program Admin rejected it, or couldn't apply it. It names the change (entity
-/// `patient_flag_change`) and its patient (`Notice.patientId`), and holds no text of it: "A flag you
+/// `patient_flag_change`) and its patient (`Notice.patientId`; none when the team's chart doesn't hold
+/// them, as for a patient whose own create was rejected), and holds no text of it: "A flag you
 /// set wasn’t applied. Open the patient to set it again." The phone often no longer holds the change
 /// by then (it lets go of a held change, and the person's other phones never had it), so the patient
 /// to open is the one the notice names: ServerNotices.sync files a notice by the record it holds and,
@@ -480,15 +481,16 @@ const noticeOrderFlagged = 'order_flagged';
 
 /// The server's notice that an order or its void, held for review, will not reach the chart (phase 6
 /// design 6.1): a Program Admin rejected it, or couldn't apply it. It names the order (entity
-/// `encounter_order`) and its visit's patient (`Notice.patientId`; none for a visit with none), and
-/// holds no text of it. As for [noticeFlagChangeNotApplied], the phone may no longer hold the change:
-/// ServerNotices.sync files it under the order's patient when the phone holds the order, else under
-/// the patient the notice names.
+/// `encounter_order`) and its visit's patient (`Notice.patientId`; none for a visit with none, or one
+/// the team's chart doesn't hold), and holds no text of it. As for [noticeFlagChangeNotApplied], the
+/// phone may no longer hold the change: ServerNotices.sync files it under the order's patient when
+/// the phone holds the order, else under the patient the notice names.
 const noticeOrderNotApplied = 'order_not_applied';
 
 /// The server's notice that a patient alert or its end, held for review, will not reach the chart
 /// (phase 6 design 6.2): a Program Admin rejected it, or couldn't apply it. It names the alert (entity
-/// `patient_alert`) and its patient when that patient is on the team's chart, and holds no text of it.
+/// `patient_alert`) and its patient when that patient is on the team's chart, else none (one whose own
+/// create still waits for review, or was rejected), and holds no text of it.
 /// Filed as [noticeOrderNotApplied] is.
 const noticePatientAlertNotApplied = 'patient_alert_not_applied';
 

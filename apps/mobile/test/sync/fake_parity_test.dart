@@ -6133,6 +6133,18 @@ void main() {
         if (n['recordId'] == recordId) n,
     ];
 
+    /// Its sender reads their notices of a record, as a phone's "Got it" does.
+    Future<void> readNotices(String user, String recordId) async {
+      final unread = [
+        for (final n in await noticesAbout(user, recordId))
+          if (n['readAt'] == null) n['id']! as String,
+      ];
+      expect(unread, isNotEmpty);
+      for (final id in unread) {
+        await server.handle(user, team, 'POST', '/v1/team/notices/$id/read', null);
+      }
+    }
+
     test(
       'is taken from anyone who holds patients.edit, at its own time, and logged in its transaction without its reason',
       () async {
@@ -6664,20 +6676,38 @@ void main() {
         ]);
       });
 
-      test(
-        'refused at its accept: told once, logged on the patient, and the reject after it tells nobody again',
-        () async {
-          final held = flagChange(patientB, flags['flag.medium']!, why: '');
-          expect(await send(blair, [held]), [heldFor(held)]);
-          expect(
-            server.acceptHeld(held['changeId']! as String, by: admin),
-            refusedAs('validation', {'problem': 'reason_invalid'}),
-          );
-          expect(await noticesAbout(blair, idOf(held)), hasLength(1));
-          server.rejectHeld(held['changeId']! as String);
-          expect(await noticesAbout(blair, idOf(held)), hasLength(1));
-        },
-      );
+      test('refused at its accept: told once, logged on the patient, and the reject after it tells nobody again, read or not', () async {
+        final held = flagChange(patientB, flags['flag.medium']!, why: '');
+        expect(await send(blair, [held]), [heldFor(held)]);
+        expect(
+          server.acceptHeld(held['changeId']! as String, by: admin),
+          refusedAs('validation', {'problem': 'reason_invalid'}),
+        );
+        expect(await noticesAbout(blair, idOf(held)), hasLength(1));
+        // Blair reads it before the reject: that change was told of already.
+        await readNotices(blair, idOf(held));
+        server.rejectHeld(held['changeId']! as String);
+        expect(await noticesAbout(blair, idOf(held)), hasLength(1));
+      });
+
+      test('a change held after its sender read the notice of the same record is told of again; nothing more while one is unread', () async {
+        final theirs = flagChange(patientB, flags['flag.frost_risk']!);
+        expect(await send(alex, [theirs]), [taken(theirs)]);
+        Future<void> marks() async {
+          final mark = markOf(idOf(theirs));
+          expect(await send(blair, [mark]), [heldFor(mark)]);
+          server.rejectHeld(mark['changeId']! as String);
+        }
+
+        await marks();
+        await marks();
+        expect(await noticesAbout(blair, idOf(theirs)), hasLength(1));
+        // Blair reads it, finds the change still on the chart and marks it again: told of again.
+        await readNotices(blair, idOf(theirs));
+        await marks();
+        final told = allOf(containsPair('kind', 'flag_change_not_applied'), containsPair('patientId', patientB));
+        expect(await noticesAbout(blair, idOf(theirs)), [told, told]);
+      });
 
       test('each held change is told of on its own', () async {
         final first = flagChange(patientA, flags['flag.low']!);
@@ -6691,7 +6721,7 @@ void main() {
         }
       });
 
-      test('a held patient create and its held risk level, both rejected, in either order: both rejects succeed and nobody is told', () async {
+      test('a held patient create and its held risk level, both rejected, in either order: both rejects succeed, and the risk level’s sender is told, naming no patient', () async {
         for (final riskFirst in [true, false]) {
           final intake = change(entityPatient, 'create', consented({'preferredName': 'Demo Pip'}));
           final risk = flagChange(idOf(intake), flags['flag.high']!);
@@ -6700,9 +6730,44 @@ void main() {
           for (final id in riskFirst ? ids : ids.reversed) {
             server.rejectHeld(id);
           }
-          expect(await noticesAbout(blair, idOf(risk)), isEmpty);
+          // The patient is on no chart to open; the phone let go of the risk level all the same.
+          expect(await noticesAbout(blair, idOf(risk)), [
+            allOf(
+              containsPair('kind', 'flag_change_not_applied'),
+              containsPair('entity', entityFlagChange),
+              containsPair('patientId', null),
+              containsPair('noteId', null),
+            ),
+          ], reason: '$riskFirst');
           expect(await noticesAbout(blair, idOf(intake)), isEmpty);
         }
+      });
+
+      test('a held risk level whose patient’s create was rejected: its accept is refused and tells nobody, and its reject tells its sender, naming no patient', () async {
+        final intake = change(entityPatient, 'create', consented({'preferredName': 'Demo Pip'}));
+        final risk = flagChange(idOf(intake), flags['flag.high']!);
+        expect(await send(blair, [intake, risk]), [heldFor(intake), heldFor(risk)]);
+        server.rejectHeld(intake['changeId']! as String);
+        expect(
+          server.acceptHeld(risk['changeId']! as String, by: admin),
+          refusedAs('stale_reference', {'problem': 'patient_missing'}),
+        );
+        // Nothing to log it on and no chart to open: the API's refused accept rolls back.
+        expect(await noticesAbout(blair, idOf(risk)), isEmpty);
+        server.rejectHeld(risk['changeId']! as String);
+        expect(await noticesAbout(blair, idOf(risk)), [
+          allOf(containsPair('kind', 'flag_change_not_applied'), containsPair('patientId', null)),
+        ]);
+      });
+
+      test('a held change naming another team’s patient, rejected, tells its sender, naming no patient', () async {
+        final theirs = server.seedPatient(preferredName: 'Demo Fir', team: otherTeam);
+        final held = flagChange(theirs, flags['flag.high']!);
+        expect(await send(blair, [held]), [heldFor(held)]);
+        server.rejectHeld(held['changeId']! as String);
+        expect(await noticesAbout(blair, idOf(held)), [
+          allOf(containsPair('kind', 'flag_change_not_applied'), containsPair('patientId', null)),
+        ]);
       });
     });
 
@@ -8274,6 +8339,70 @@ void main() {
         server.rejectHeld(held(theirs));
         expect(noticesAbout(made['plain']!), [(blair, 'order_not_applied', plain)]);
       });
+
+      test('tells the sender of a void or an end held after they read the notice of the same record, and nothing more '
+          'while one is unread or of a change held before it', () async {
+        Future<void> readAll(String user, String recordId) async {
+          final unread = [
+            for (final n in server.notices)
+              if (n.userId == user && n.recordId == recordId && n.readAt == null) n.id,
+          ];
+          expect(unread, isNotEmpty);
+          for (final id in unread) {
+            await server.handle(user, team, 'POST', '/v1/team/notices/$id/read', null);
+          }
+        }
+
+        Future<void> rejected(String user, List<Map<String, Object?>> changes) async {
+          expect(await send(user, changes), [for (final c in changes) heldFor(c)]);
+          for (final c in changes) {
+            server.rejectHeld(held(c));
+          }
+        }
+
+        final stored = order(valueOf(visitPlain, gauze()));
+        final storedAlert = change(entityPatientAlert, 'create', {
+          'patientId': plain,
+          'kind': 'clinical',
+          'text': 'Demo: ask before any exam',
+          'sensitive': false,
+        });
+        expect(await send(alex, [stored, storedAlert]), [taken(stored), taken(storedAlert)]);
+        Map<String, Object?> endOf(String alertId) => change(
+          entityPatientAlert,
+          'set',
+          {'reason': 'Demo: no longer a concern'},
+          recordId: alertId,
+          field: 'ended',
+        );
+        // Blair may not void Alex's order, nor Dana end an alert: each is held, and rejected.
+        server.permissions[dana] = FakeSyncServer.chw;
+        for (final (who, recordId, again) in [
+          (blair, idOf(stored), () => voiding(idOf(stored), reason: otherVoid)),
+          (dana, idOf(storedAlert), () => endOf(idOf(storedAlert))),
+        ]) {
+          List<(String, String, String?)> mine() => [
+            for (final n in noticesAbout(recordId))
+              if (n.$1 == who) n,
+          ];
+          await rejected(who, [again()]);
+          await rejected(who, [again()]);
+          expect(mine(), hasLength(1), reason: who);
+          // Read, and the record still as it was: the next one held is told of.
+          await readAll(who, recordId);
+          await rejected(who, [again()]);
+          expect(mine(), hasLength(2), reason: who);
+        }
+        // An order and its void held together, rejected one after the other with the first notice read
+        // between: the sender was told of the order after both were sent, and the void tells nothing more.
+        final made = order(valueOf(visitPlain, gauze()));
+        final undone = voiding(idOf(made));
+        expect(await send(dana, [made, undone]), [heldFor(made), heldFor(undone)]);
+        server.rejectHeld(held(made));
+        await readAll(dana, idOf(made));
+        server.rejectHeld(held(undone));
+        expect(noticesAbout(idOf(made)), [(dana, 'order_not_applied', plain)]);
+      });
     });
   });
 
@@ -8490,6 +8619,29 @@ void main() {
       expect(historyOf(idOf(made)), [('set', dana)]);
     });
 
+    test('a held alert rejected while its patient’s create still waits tells its sender, naming no patient, and the '
+        'patient accepted after adds nothing', () async {
+      server.permissions[dana] = const {'patients.view', 'billing.view_codes'};
+      final intake = change(entityPatient, 'create', consented({'preferredName': 'Demo Wren'}));
+      expect(await send(dana, [intake]), [heldFor(intake)]);
+      server.permissions.remove(dana);
+      final made = alert(valueOf(idOf(intake)));
+      expect(await send(dana, [made]), [heldFor(made, 'awaiting_review')]);
+      // The reviewer rejects the alert first: its phone let go of it when it was held, and its patient is
+      // on no chart yet to name.
+      server.rejectHeld(held(made));
+      List<(String, String, String?)> noticesAbout(String recordId) => [
+        for (final n in server.notices)
+          if (n.recordId == recordId) (n.userId, n.kind, n.patientId),
+      ];
+      final told = [(dana, 'patient_alert_not_applied', null)];
+      expect(noticesAbout(idOf(made)), told);
+      // The patient reaches the chart after; the alert never does, and nothing more is told.
+      expect(server.acceptHeld(held(intake), by: admin)['status'], 'accepted');
+      expect(server.records[idOf(made)], isNull);
+      expect(noticesAbout(idOf(made)), told);
+    });
+
     test('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', () async {
       server.permissions[dana] = const {'patients.view', 'billing.view_codes'};
       final intake = change(entityPatient, 'create', consented({'preferredName': 'Demo Nell'}));
@@ -8604,19 +8756,26 @@ void main() {
       );
     });
 
-    // sync-orders-read.test.ts 'reads a held void’s order, and a rejected alert’s patient, in the team
-    // only': the void's half is the review queue's, which the test server does not keep.
-    test('reads a rejected alert’s patient in the team only: naming another team’s, it tells no one', () async {
+    // The same case in sync-orders-read.test.ts holds a void's half too, which is the review queue's, and
+    // the test server keeps no review queue: this holds the alert's.
+    test('reads a held void’s order, and a rejected alert’s patient, in the team only', () async {
       final theirPatient = server.seedPatient(preferredName: 'Demo Elm', team: otherTeam);
       server.permissions[dana] = const {'patients.view'};
       final theirAlert = alert(valueOf(theirPatient));
       expect(await send(dana, [theirAlert]), [heldFor(theirAlert)]);
       server.rejectHeld(held(theirAlert));
-      expect(server.notices.where((n) => n.recordId == idOf(theirAlert)), isEmpty);
+      // Naming the other team's patient would fail the reject on the notice's key: told with none named.
+      expect(
+        [
+          for (final n in server.notices)
+            if (n.recordId == idOf(theirAlert)) (n.userId, n.kind, n.patientId),
+        ],
+        [(dana, 'patient_alert_not_applied', null)],
+      );
     });
 
-    test('tells the sender of a rejected end, naming its alert’s patient, stored or held, and no one for an end of '
-        'no alert', () async {
+    test('tells the sender of a rejected end, naming its alert’s patient, stored or held, and no patient for an end '
+        'of no alert', () async {
       final stored = alert(valueOf(plain));
       expect(await send(alex, [stored]), [taken(stored)]);
       server.permissions[dana] = FakeSyncServer.chw;
@@ -8636,7 +8795,8 @@ void main() {
       expect(noticesAbout(idOf(stored)), [told]);
       // The held alert's patient, as the queue holds it.
       expect(noticesAbout(idOf(waiting)), [told]);
-      expect(noticesAbout(idOf(ends['ofNone']!)), isEmpty);
+      // What it was for cannot be told, and the phone let go of it all the same.
+      expect(noticesAbout(idOf(ends['ofNone']!)), [(dana, 'patient_alert_not_applied', null)]);
       // Rejected after its end, the alert tells its sender nothing more of the same record.
       server.rejectHeld(held(waiting));
       expect(noticesAbout(idOf(waiting)), [told]);
