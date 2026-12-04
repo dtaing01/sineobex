@@ -20,6 +20,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  biteFiles,
   flutterVerdict,
   readBites,
   summary,
@@ -572,6 +573,26 @@ describe('a bites file', () => {
   });
 });
 
+describe('the files a bite rests on', () => {
+  it("are its rule's file and each test's file, from the repository root, each once", () => {
+    const bite = {
+      file: './services/api/src/sync/apply.ts',
+      tests: [
+        { runner: 'vitest', file: 'test/sync.test.ts', name: 'a' },
+        { runner: 'vitest', file: './test/sync.test.ts', name: 'b' },
+        { runner: 'flutter', file: 'test/sync/fake_parity_test.dart' },
+        { runner: 'vitest', file: 'test/rls.test.ts', cwd: 'db' },
+      ],
+    };
+    expect(biteFiles(bite)).toEqual([
+      'services/api/src/sync/apply.ts',
+      'services/api/test/sync.test.ts',
+      'apps/mobile/test/sync/fake_parity_test.dart',
+      'db/test/rls.test.ts',
+    ]);
+  });
+});
+
 describe('taking a rule out', () => {
   const bite = { id: 'b', file: 'src/rule.ts', old: 'a && b', new: 'a' };
 
@@ -847,8 +868,11 @@ describe('the lines it prints', () => {
     ).toBe('  vitest test/a.test.ts: bites (1/1 failed on an assertion)');
   });
 
-  it('ends with the count', () => {
+  it('ends with the count, and what --changed-since left out', () => {
     expect(summary({ ran: 192, failed: 4, retired: 0 })).toBe('192 bites run, 188 bite, 4 failed; 0 retired');
+    expect(summary({ ran: 3, failed: 0, retired: 2, left: 376, since: 'e4b9c56' })).toBe(
+      '3 bites run, 3 bite, 0 failed; 2 retired; 376 left out, no file of theirs changed since e4b9c56',
+    );
   });
 });
 
@@ -1047,6 +1071,74 @@ describe('the command', () => {
       code: 2,
       out: `No bite in ${path} has the id phone-entiy\n`,
     });
+  });
+
+  it("with --changed-since, runs only the bites whose rule's or tests' files changed since then", async () => {
+    const [file] = ASSERTION.testResults;
+    record(
+      'receipt.test.ts.json',
+      JSON.stringify({ ...ASSERTION, testResults: [{ ...file, name: '@FILE@' }] }),
+    );
+    record('sync_test.dart.jsonl', UNIT_EXPECT);
+    const path = writeBites(vitestBite, flutterBite, { ...vitestBite, id: 'api-old', retired: 'moved' });
+    const first = git('rev-parse', 'HEAD');
+    put('apps/mobile/lib/rule.dart', `// the rule\n${PHONE_RULE}`);
+    git('commit', '-qam', 'the phone rule');
+    let { code, out } = await bites(path, repo, '--changed-since', first);
+    expect(out).not.toContain('api-op');
+    expect(out).toContain('phone-entity: ok\n');
+    expect(out).toContain('api-old: retired (moved)\n');
+    expect(out).toMatch(
+      new RegExp(
+        `\\n1 bites run, 1 bite, 0 failed; 1 retired; 1 left out, no file of theirs changed since ${first}\\n$`,
+      ),
+    );
+    expect(code).toBe(0);
+    expect(runs().match(/^(pnpm|flutter) /gm)).toEqual(['flutter ']);
+
+    // A test's file counts as much as the rule's, and the option may come after the ids.
+    const second = git('rev-parse', 'HEAD');
+    put('services/api/test/receipt.test.ts', '// still runs nothing\n');
+    git('commit', '-qam', 'the api test');
+    ({ code, out } = await bites(path, repo, 'api-op', 'phone-entity', '--changed-since', second));
+    expect(out).toContain('api-op: ok\n');
+    expect(out).not.toContain('phone-entity');
+    expect(out).toMatch(
+      /\n1 bites run, 1 bite, 0 failed; 0 retired; 1 left out, no file of theirs changed since \w+\n$/,
+    );
+    expect(code).toBe(0);
+
+    // Nothing changed: nothing runs, and that passes.
+    ({ code, out } = await bites(path, repo, '--changed-since', 'HEAD'));
+    expect(out).toMatch(
+      /\n0 bites run, 0 bite, 0 failed; 1 retired; 2 left out, no file of theirs changed since HEAD\n$/,
+    );
+    expect(code).toBe(0);
+
+    // A rule's file renamed away: its bite runs, and says the file is gone.
+    const third = git('rev-parse', 'HEAD');
+    git('mv', 'apps/mobile/lib/rule.dart', 'apps/mobile/lib/rules.dart');
+    git('commit', '-qm', 'renamed');
+    ({ code, out } = await bites(path, repo, '--changed-since', third));
+    expect(out).toContain('phone-entity: FAIL apps/mobile/lib/rule.dart is not in the checkout\n');
+    expect(code).toBe(1);
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('refuses --changed-since without a commit, twice, or naming one the checkout lacks, and an option it does not know', async () => {
+    const path = writeBites(vitestBite);
+    const usage = 'Usage: node tools/bites.mjs <bites.json> <checkout> [--changed-since <rev>] [id...]\n';
+    expect(await bites(path, repo, '--changed-since')).toEqual({ code: 2, out: usage });
+    expect(await bites(path, repo, '--changed-since', 'HEAD', '--changed-since', 'HEAD')).toEqual({
+      code: 2,
+      out: usage,
+    });
+    expect(await bites(path, repo, '--changed-since', 'nowhere')).toEqual({
+      code: 2,
+      out: `nowhere is not a commit in ${repo}\n`,
+    });
+    expect(await bites(path, repo, '--since', 'HEAD')).toEqual({ code: 2, out: usage });
+    expect(runs()).toBe('');
   });
 
   it('runs nothing from a malformed bites file', async () => {

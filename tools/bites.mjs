@@ -6,10 +6,14 @@
 // among them), a throw that is not an assertion, or nothing failing is a FAIL, never a bite. It puts
 // the rule back after each bite and checks the checkout is as committed, or stops there.
 //
-//   node tools/bites.mjs <bites.json> <checkout> [id...]
+//   node tools/bites.mjs <bites.json> <checkout> [--changed-since <rev>] [id...]
 //
 // The checkout is the top of a git worktree at the commit the bites were written for, with nothing
-// changed or added: a bite runs only on a clean checkout. With ids, only those bites run. Tests run
+// changed or added: a bite runs only on a clean checkout. With ids, only those bites run. With
+// --changed-since, only the bites one of whose files (the rule's, or a test's) differs between <rev>
+// and the checkout's HEAD: a landing runs each earlier unit's bites file so, from the PR head it
+// builds on. A change elsewhere can still stop a bite biting (a helper its test imports, a second
+// check that catches what the rule did): only a run of the whole file shows that. Tests run
 // one at a time under nice -n 15, with the PATH and TEST_ADMIN_DATABASE_URL of the environment, so
 // export them first as CLAUDE.md's "Environment" does. Each test run's report and output go to a
 // temporary directory the command names at its start.
@@ -70,6 +74,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import {
+  biteFiles,
   flutterVerdict,
   readBites,
   RUNNERS,
@@ -80,7 +85,7 @@ import {
   vitestVerdict,
 } from './bites-rules.mjs';
 
-const USAGE = 'Usage: node tools/bites.mjs <bites.json> <checkout> [id...]';
+const USAGE = 'Usage: node tools/bites.mjs <bites.json> <checkout> [--changed-since <rev>] [id...]';
 
 /** Nothing has run: says why and stops. */
 function refuse(...lines) {
@@ -88,8 +93,17 @@ function refuse(...lines) {
   process.exit(2);
 }
 
-const [bitesPath, checkout, ...ids] = process.argv.slice(2);
-if (!bitesPath || !checkout || bitesPath.startsWith('-')) refuse(USAGE);
+// Two arguments in their places, then ids; --changed-since and its commit may stand anywhere among them.
+const positional = [];
+let since = null;
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--changed-since' && since === null && i + 1 < argv.length) since = argv[++i];
+  else if (argv[i].startsWith('-')) refuse(USAGE);
+  else positional.push(argv[i]);
+}
+const [bitesPath, checkout, ...ids] = positional;
+if (!bitesPath || !checkout) refuse(USAGE);
 
 let source;
 try {
@@ -103,7 +117,7 @@ if (problems.length > 0)
 // An id no bite has would run nothing and pass: a misspelt id is refused instead.
 const unknown = ids.filter((id) => !bites.some((b) => b.id === id));
 if (unknown.length > 0) refuse(`No bite in ${bitesPath} has the id ${unknown.join(', ')}`);
-const chosen = ids.length > 0 ? bites.filter((b) => ids.includes(b.id)) : bites;
+let chosen = ids.length > 0 ? bites.filter((b) => ids.includes(b.id)) : bites;
 
 let root;
 try {
@@ -136,6 +150,21 @@ if (changed.length > 0)
     `${checkout} is not clean; a bite runs only on a clean checkout:`,
     ...changed.slice(0, 10).map((c) => `  ${c}`),
   );
+
+/** The bites --changed-since left out, their files as they were at <rev>. */
+let left = 0;
+if (since !== null) {
+  const commit = git('rev-parse', '--verify', '--quiet', `${since}^{commit}`);
+  if (commit.status !== 0) refuse(`${since} is not a commit in ${checkout}`);
+  // Each path whole (-z: git quotes an unusual one otherwise), and a file renamed away under its old
+  // path too, so the bite that names it runs and says it is gone.
+  const diff = git('diff', '--name-only', '-z', '--no-renames', commit.stdout.trim(), 'HEAD');
+  if (diff.status !== 0) refuse(`git diff from ${since} failed: ${diff.stderr.trim()}`);
+  const touched = new Set(diff.stdout.split('\0').filter(Boolean));
+  const kept = chosen.filter((b) => b.retired || biteFiles(b).some((f) => touched.has(f)));
+  left = chosen.length - kept.length;
+  chosen = kept;
+}
 
 const onPath = (program) =>
   (process.env.PATH ?? '').split(delimiter).some((dir) => {
@@ -293,5 +322,5 @@ for (const [i, bite] of chosen.entries()) {
     break;
   }
 }
-console.log(`\n${summary({ ran, failed, retired })}`);
+console.log(`\n${summary({ ran, failed, retired, ...(since === null ? {} : { left, since }) })}`);
 process.exit(failed > 0 ? 1 : 0);

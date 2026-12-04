@@ -1,6 +1,7 @@
 // Rules for tools/bites.mjs: what a bites file must hold, how a rule is taken out of a file, and
 // how what vitest and flutter reported is read as a verdict. Nothing here runs a test or touches a
 // file (bites.mjs does), so every rule is tested with reporter output recorded from real runs.
+import { posix } from 'node:path';
 
 /**
  * The runners a test may name: the program each starts, the folder it runs in (from the repository
@@ -90,6 +91,17 @@ export function takeOut(bite, source) {
   // A function, so a $ in the new text is never read as a replacement pattern.
   return { text: source.replace(bite.old, () => bite.new) };
 }
+
+/**
+ * The files a bite rests on, from the repository root: its rule's file and each of its tests' files,
+ * each once. --changed-since runs a bite when one of them changed.
+ */
+export const biteFiles = (bite) => [
+  ...new Set([
+    posix.normalize(bite.file),
+    ...bite.tests.map((t) => posix.join(t.cwd ?? RUNNERS[t.runner].cwd, t.file)),
+  ]),
+];
 
 /** How a test is run: the program, its arguments, and its folder from the repository root. */
 export function testCommand(test, report) {
@@ -226,6 +238,7 @@ export function flutterVerdict(stream, output) {
 export const testLine = (test, verdict) =>
   `  ${test.runner} ${test.file}${test.name ? ` -t "${test.name}"` : ''}: ${verdict.ok ? 'bites' : 'FAIL'} (${verdict.why})`;
 
-/** The line that ends a run. */
-export const summary = ({ ran, failed, retired }) =>
-  `${ran} bites run, ${ran - failed} bite, ${failed} failed; ${retired} retired`;
+/** The line that ends a run; with --changed-since, how many it left out. */
+export const summary = ({ ran, failed, retired, left, since }) =>
+  `${ran} bites run, ${ran - failed} bite, ${failed} failed; ${retired} retired` +
+  (since === undefined ? '' : `; ${left} left out, no file of theirs changed since ${since}`);
