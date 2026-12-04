@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/sync/entities.dart' show entityAddendum;
 
+import '../../design/tab_kit.dart' show expectRinged, expectWhole, focusWithin, focused, tabInto;
 import 'encounter_kit.dart';
 
 /// The addendum sheet (lifecycle 3.6, 9.7; card L5-addendum-sheet): one private text box of up to
@@ -45,6 +47,35 @@ void main() {
       expect(addenda(h).single, containsPair('text', 'Demo: the swab came back clear'));
       // Below its note, waiting to send.
       await expectShown(tester, find.text('Demo: the swab came back clear'));
+      handle.dispose();
+    });
+  }
+
+  // The refusal goes in above the button, a row of the sheet's list: the button's row, keyed, moves
+  // down with it. Unkeyed, the row was built anew in its new place and the focus fell back to the box
+  // (IF-keep).
+  for (final run in [runs.first, runs[3], runs[4]]) {
+    testWidgets('Add addendum pressed from the keyboard with nothing written keeps the focus, ringed, and its '
+        'TalkBack node (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final v = await finishedVisit(tester, h);
+      await openVisitScreen(tester, v.visit);
+      await tapOn(tester, find.bySemanticsLabel('Add addendum to General / primary care'));
+      final add = find.descendant(of: find.byType(BottomSheet), matching: addButton());
+      await tabInto(tester, add);
+      final before = tester.getSemantics(add);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      // A frame between the press and the refusal, as a phone draws one.
+      await tester.pump();
+      await settle(tester);
+      expect(focusWithin(add), isTrue, reason: focused());
+      expectRinged(tester, 'Add addendum');
+      final after = tester.getSemantics(add);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      expectWhole(tester, 'the refusal', find.text('Write the addendum first.'));
+      expect(addenda(h), isEmpty);
       handle.dispose();
     });
   }
