@@ -445,6 +445,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         // ---- flags (phase 5 design 8.2) ----
         if (_flagsOf(v) case final flags?)
           _FlagsRow(
+            key: const ValueKey('chart.flags'),
             flags: flags,
             saved: _flagsSaved,
             focusNode: _flagsFocus,
@@ -466,6 +467,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         // ---- banners, most urgent first ----
         if (v.mergedInto case final m?) ...[
           StatusBanner(
+            key: const ValueKey('chart.merged'),
             icon: LucideIcons.merge,
             tone: ChipTone.warning,
             text:
@@ -480,6 +482,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         ],
         if (v.consentNotRecorded) ...[
           StatusBanner(
+            key: const ValueKey('chart.consentNotRecorded'),
             icon: LucideIcons.circleAlert,
             tone: ChipTone.critical,
             text: 'Consent not recorded yet. Ask at the next visit.',
@@ -500,6 +503,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         ],
         for (final field in v.reviewFields) ...[
           StatusBanner(
+            key: ValueKey('chart.review.$field'),
             icon: LucideIcons.listChecks,
             tone: ChipTone.info,
             text: 'Two values for ${patientFieldLabels[field] ?? field}',
@@ -542,6 +546,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         if (_problem != null) ...[ErrorMessage(_problem!), const SizedBox(height: FieldSpace.s2)],
         if (_typed case final t? when mayEdit) ...[
           Builder(
+            key: const ValueKey('chart.typed'),
             builder: (context) {
               final waiting = _waiting(v, t);
               String later(bool waits) => waits ? '. Adds when the full chart opens.' : '';
@@ -579,6 +584,7 @@ class _ProfileState extends ConsumerState<_Profile> {
 
         // ---- quick actions ----
         Wrap(
+          key: const ValueKey('chart.actions'),
           spacing: FieldSpace.s2,
           runSpacing: FieldSpace.s2,
           children: [
@@ -626,6 +632,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         if (_s.seesProblems) ...[
           SectionHeading(
             'Problems',
+            key: const ValueKey('chart.problems'),
             trailing: mayChart && problems != null
                 ? TextButton.icon(
                     onPressed: () => unawaited(context.push('/patients/${v.canonicalId}/problems/new')),
@@ -639,16 +646,27 @@ class _ProfileState extends ConsumerState<_Profile> {
           else ...[
             if (!problems.any((p) => p.open)) const Text('No open problems.'),
             for (final p in problems.where((p) => p.open))
-              _ProblemRow(problem: p, patientId: v.canonicalId, due: _s.statusCheckDue(p)),
+              _ProblemRow(
+                key: ValueKey('chart.problem.${p.id}'),
+                problem: p,
+                patientId: v.canonicalId,
+                due: _s.statusCheckDue(p),
+              ),
             if (problems.any((p) => !p.open))
               ExpansionTile(
+                key: const ValueKey('chart.resolved'),
                 tilePadding: EdgeInsets.zero,
                 initiallyExpanded: _resolvedOpen,
                 onExpansionChanged: (open) => _resolvedOpen = open,
                 title: Text('Resolved (${problems.where((p) => !p.open).length})', style: text.titleMedium),
                 children: [
                   for (final p in problems.where((p) => !p.open))
-                    _ProblemRow(problem: p, patientId: v.canonicalId, due: _s.statusCheckDue(p)),
+                    _ProblemRow(
+                      key: ValueKey('chart.problem.${p.id}'),
+                      problem: p,
+                      patientId: v.canonicalId,
+                      due: _s.statusCheckDue(p),
+                    ),
                 ],
               ),
           ],
@@ -661,6 +679,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         // ---- allergies ----
         SectionHeading(
           'Allergies',
+          key: const ValueKey('chart.allergies'),
           trailing: mayEdit
               ? TextButton.icon(
                   focusNode: _addAllergyFocus,
@@ -673,6 +692,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         if (v.allergies.isEmpty) Text(v.badge.text, style: text.bodyLarge),
         for (final a in v.allergies)
           _Line(
+            key: ValueKey('chart.allergy.${a.id}'),
             text: [
               a.substance,
               if (a.category != null) allergyCategoryLabels[a.category],
@@ -699,6 +719,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         // ---- street names ----
         SectionHeading(
           'Street names',
+          key: const ValueKey('chart.streetNames'),
           trailing: mayEdit
               ? TextButton.icon(
                   focusNode: _addAliasFocus,
@@ -711,6 +732,8 @@ class _ProfileState extends ConsumerState<_Profile> {
         if (v.aliases.isEmpty) const Text('None recorded.'),
         for (final a in v.aliases)
           _Line(
+            // A merged record's name has no ID, and nothing to press.
+            key: a.id == null ? null : ValueKey('chart.streetName.${a.id}'),
             text: a.alias,
             detail: !a.active
                 ? 'Removed${a.removedReason == null ? '' : ': ${a.removedReason}'}'
@@ -749,6 +772,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         Text(cardSummary(v, today, paused: paused), style: text.bodyLarge),
         const SizedBox(height: FieldSpace.s2),
         WideButton(
+          key: const ValueKey('chart.openCard'),
           label: 'Open ID card',
           icon: LucideIcons.idCard,
           onPressed: () => unawaited(context.push('/patients/${v.canonicalId}/card')),
@@ -759,7 +783,12 @@ class _ProfileState extends ConsumerState<_Profile> {
         if (offline)
           const Text('History shows when the phone is online.')
         else
-          WideButton(label: 'Show what changed', icon: LucideIcons.history, onPressed: () => unawaited(_history(v))),
+          WideButton(
+            key: const ValueKey('chart.history'),
+            label: 'Show what changed',
+            icon: LucideIcons.history,
+            onPressed: () => unawaited(_history(v)),
+          ),
         const SizedBox(height: FieldSpace.s6),
       ],
     );
@@ -789,7 +818,7 @@ String copyOutcomeText(CopyOutcome o) => switch (o) {
 };
 
 class _ProblemRow extends StatelessWidget {
-  const _ProblemRow({required this.problem, required this.patientId, required this.due});
+  const _ProblemRow({super.key, required this.problem, required this.patientId, required this.due});
   final ProblemView problem;
   final String patientId;
 
@@ -856,7 +885,13 @@ class _ProblemRow extends StatelessWidget {
 /// Program Admin; and **Change flags**, with `patients.edit`. A focus group of its own, so focus
 /// comes back to it after Save; nothing at all of flags where the patient has none.
 class _FlagsRow extends StatelessWidget {
-  const _FlagsRow({required this.flags, required this.saved, required this.focusNode, required this.onChange});
+  const _FlagsRow({
+    super.key,
+    required this.flags,
+    required this.saved,
+    required this.focusNode,
+    required this.onChange,
+  });
   final PatientFlagsView flags;
 
   /// Saves made from the sheet: after each, "Flags saved." above the row, a new node each time.
@@ -937,7 +972,7 @@ class ProblemStatusChip extends StatelessWidget {
 
 /// A line of a profile list, with an optional action.
 class _Line extends StatelessWidget {
-  const _Line({required this.text, this.detail, this.action, this.muted = false});
+  const _Line({super.key, required this.text, this.detail, this.action, this.muted = false});
   final String text;
   final String? detail;
   final Widget? action;
@@ -1227,7 +1262,7 @@ class _HistorySheetState extends State<_HistorySheet> {
             if (_loading)
               const Center(child: CircularProgressIndicator())
             else if (_next != null)
-              WideButton(label: 'Show earlier changes', onPressed: _more),
+              WideButton(key: const ValueKey('history.more'), label: 'Show earlier changes', onPressed: _more),
           ],
         ),
       ),
