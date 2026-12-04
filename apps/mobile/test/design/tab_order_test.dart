@@ -317,9 +317,8 @@ void main() {
         await atRun(tester, run);
       },
       // From the bar: Home's cards lie in a list, the first built again once Tab has scrolled past it.
-      // Not at 200% text, where the list lets the visit tiles go once Tab has scrolled past them and
-      // builds them again empty, until the server answers anew: Shift+Tab from Team setup passes over
-      // them to the bar (home_tiles.dart, which this test can't change).
+      // At 200% text the list lets the visit tiles go once Tab has scrolled past them; they keep the
+      // server's last answer (home_tiles.dart), so Shift+Tab from Team setup meets them again.
       'Home, from the bar': (tester, run) async {
         await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
         await tabInto(tester, find.widgetWithText(NavigationDestination, 'Home'));
@@ -417,7 +416,6 @@ void main() {
 
     for (final run in [runs.first, runs[3], runs[4]]) {
       for (final MapEntry(key: screen, value: open) in screens.entries) {
-        if (screen.startsWith('Home') && run.scale != 1) continue;
         testWidgets('$screen (${runName(run)})', (tester) async {
           final handle = tester.ensureSemantics();
           await open(tester, run);

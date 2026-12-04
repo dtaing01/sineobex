@@ -48,18 +48,30 @@ class HomeScreen extends ConsumerWidget {
               if (team != null) Text('${team.name} · ${team.roleName}', style: text.bodyLarge),
               const SizedBox(height: FieldSpace.s5),
               if (snapshot.clock.paused) ...[
-                ClockPausedCard(status: snapshot.clock, onCheckAgain: () => unawaited(sync.checkClock(fresh: true))),
+                ClockPausedCard(
+                  key: const ValueKey('home.clockPaused'),
+                  status: snapshot.clock,
+                  onCheckAgain: () => unawaited(sync.checkClock(fresh: true)),
+                ),
                 const SizedBox(height: FieldSpace.s4),
               ],
               if (waiting > 0) ...[
-                NeedsAttentionTile(count: waiting, onOpen: () => context.push('/attention')),
+                NeedsAttentionTile(
+                  key: const ValueKey('home.attention'),
+                  count: waiting,
+                  onOpen: () => context.push('/attention'),
+                ),
                 const SizedBox(height: FieldSpace.s4),
               ],
               // Phase 4 (lifecycle 9.9): notes to finish and the queues, under Needs attention.
-              const EncounterTiles(),
+              const EncounterTiles(key: ValueKey('home.tiles')),
               if (snapshot.open) ...[
                 // The person's own try: a change waiting out its own backoff goes too.
-                SyncStatusCard(snapshot: snapshot, onSyncNow: () => unawaited(sync.syncNow(early: true))),
+                SyncStatusCard(
+                  key: const ValueKey('home.sync'),
+                  snapshot: snapshot,
+                  onSyncNow: () => unawaited(sync.syncNow(early: true)),
+                ),
                 if (index != null && index.eligible) ...[
                   const SizedBox(height: FieldSpace.s2),
                   Text(
@@ -72,18 +84,23 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: FieldSpace.s5),
               ],
               if (state.user.teams.length > 1)
-                OutlinedButton(onPressed: () => session.selectTeam(null), child: const Text('Switch team')),
+                OutlinedButton(
+                  key: const ValueKey('home.switchTeam'),
+                  onPressed: () => session.selectTeam(null),
+                  child: const Text('Switch team'),
+                ),
               const SizedBox(height: FieldSpace.s3),
               // Phase 5 (design 8.2): the team's setup, below the tiles with the team's own actions, so
               // what phase 2 placed above keeps its place. Nothing of the team's shows while it is
               // handed over.
               if (snapshot.open && snapshot.frozen == null) ...[
-                const TeamSetupRow(),
+                const TeamSetupRow(key: ValueKey('home.teamSetup')),
                 const SizedBox(height: FieldSpace.s3),
               ],
-              OutlinedButton(onPressed: session.lock, child: const Text('Lock now')),
+              OutlinedButton(key: const ValueKey('home.lock'), onPressed: session.lock, child: const Text('Lock now')),
               const SizedBox(height: FieldSpace.s3),
               TextButton(
+                key: const ValueKey('home.signOut'),
                 onPressed: () => unawaited(signOutWithSync(context, session, sync)),
                 child: const Text('Sign out'),
               ),

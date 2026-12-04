@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/encounters/encounter_api.dart' show SecondAct;
+import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
+import 'package:sineobex_field/features/encounters/encounter_labels.dart' show cosignQueueTitle, notesToFinishText;
 import 'package:sineobex_field/features/encounters/queue_screen.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import '../../encounters/scripted_api.dart' show userRef;
 import 'encounter_kit.dart';
 
@@ -200,6 +203,56 @@ void main() {
     await tapOn(tester, find.bySemanticsLabel(RegExp('^Del, Visit started October 20')));
     await back(tester);
     expect(routes.asked.where((a) => a.path == '/v1/team/cosign-queue').length, asked + 1);
+  });
+
+  // At 200% text Home's list lets the tiles go once it scrolls far past them. They keep the server's
+  // last answer while Home lives (IF-keep): back in sight they show at once, and the server is asked
+  // no more often than when Home shows, after a sync, and when Home is on top again.
+  testWidgets('at 200% text, scrolled far past and back, the tiles show at once and the server is asked no more '
+      'often', (tester) async {
+    final h = await signInToChart(tester, offline: false, run: runs[3]);
+    final routes = await scripted(tester, h);
+    await home(tester);
+    expect(find.text('2 visits'), findsOneWidget);
+    int asked() => routes.asked.where((a) => a.path == '/v1/me/counts').length;
+    final before = asked();
+    final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    position.jumpTo(position.maxScrollExtent);
+    await settle(tester);
+    // Far enough that the list no longer builds the rows above: the greeting is gone.
+    expect(find.textContaining('Hello,', skipOffstage: false), findsNothing);
+    position.jumpTo(0);
+    await tester.pump();
+    expect(find.text('2 visits'), findsOneWidget);
+    expect(find.text('1 visit'), findsOneWidget);
+    await settle(tester);
+    expect(asked(), before);
+  });
+
+  // The tiles are one kind of row in a column: Notes to finish coming in above the tile the keyboard is
+  // on would give that tile's place, and its focus, to Notes to finish. Each is keyed by what it opens
+  // (IF-keep).
+  testWidgets('Notes to finish coming in above the co-sign tile leaves the keyboard on the co-sign tile', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final h = await signInToChart(tester, offline: false);
+    await scripted(tester, h);
+    await home(tester);
+    final cosign = find.ancestor(of: find.text(cosignQueueTitle), matching: find.byType(ListTile));
+    await tabInto(tester, cosign);
+    final before = tester.getSemantics(cosign);
+    await chart(tester, h, startVisit(h, kind: VisitKind.nonMedical), 'social_needs', {
+      'needs.needs': ['food'],
+    });
+    await settle(tester);
+    expect(find.text(notesToFinishText(1, 0)), findsOneWidget);
+    expect(focusWithin(cosign), isTrue, reason: focused());
+    expectRinged(tester, cosignQueueTitle);
+    final after = tester.getSemantics(cosign);
+    expect(after.id, before.id, reason: 'the same TalkBack node');
+    expect(after.label, before.label);
+    handle.dispose();
   });
 
   testWidgets('online, a tile the server gives no number for is not shown: its word wins', (tester) async {
