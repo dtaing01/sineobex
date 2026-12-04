@@ -1,0 +1,451 @@
+[
+  {
+    "id": "own-file",
+    "file": "tools/bites-rules.mjs",
+    "old": "const result = report.testResults.find((f) => f.name === file);",
+    "new": "const result = report.testResults.find((f) => f.name === file) ?? report.testResults[0];",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "counts only the file the bite names"
+      }
+    ]
+  },
+  {
+    "id": "assertion-anywhere",
+    "file": "tools/bites-rules.mjs",
+    "old": "const ASSERTION = /^\\w*AssertionError\\b|^Error: .*\\bexpected\\b/;",
+    "new": "const ASSERTION = /AssertionError|\\bexpected\\b/;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "reads only the first line of an error"
+      }
+    ]
+  },
+  {
+    "id": "first-error-only",
+    "file": "tools/bites-rules.mjs",
+    "old": "messages.find((m) => !isAssertion(m))",
+    "new": "messages.slice(0, 1).find((m) => !isAssertion(m))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "reads only the first line of an error"
+      }
+    ]
+  },
+  {
+    "id": "widget-another",
+    "file": "tools/bites-rules.mjs",
+    "old": " && !other) return null;",
+    "new": ") return null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "printed another exception"
+      }
+    ]
+  },
+  {
+    "id": "widget-some",
+    "file": "tools/bites-rules.mjs",
+    "old": "thrown.every((t) => t.kind === 'TestFailure')",
+    "new": "thrown.some((t) => t.kind === 'TestFailure')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "Multiple exceptions"
+      }
+    ],
+    "was": "re-pointed after ee14f6e: the exceptions are read line by line"
+  },
+  {
+    "id": "flutter-load",
+    "file": "tools/bites-rules.mjs",
+    "old": "  if (load) return fail(`load error: ${loadError(load.error)}`);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "does not compile"
+      }
+    ]
+  },
+  {
+    "id": "flutter-done",
+    "file": "tools/bites-rules.mjs",
+    "old": "  if (!events.some((e) => e.type === 'done')) return fail('the run ended before flutter said it was done');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "stream stops before flutter said it was done"
+      }
+    ]
+  },
+  {
+    "id": "no-runner",
+    "file": "tools/bites-rules.mjs",
+    "old": "if (!Object.hasOwn(RUNNERS, test.runner))",
+    "new": "if (test.runner !== undefined && !Object.hasOwn(RUNNERS, test.runner))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "refuses a test with no runner"
+      }
+    ]
+  },
+  {
+    "id": "test-fields",
+    "file": "tools/bites-rules.mjs",
+    "old": ".filter((k) => !TEST_FIELDS.includes(k))",
+    "new": ".filter(() => false)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "a field a test does not take"
+      }
+    ]
+  },
+  {
+    "id": "cli-unknown-id",
+    "file": "tools/bites.mjs",
+    "old": "if (unknown.length > 0) refuse(",
+    "new": "if (unknown.length > 99) refuse(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "refuses an id no bite has"
+      }
+    ]
+  },
+  {
+    "id": "cli-clean-before",
+    "file": "tools/bites.mjs",
+    "old": "  const after = changes();\n",
+    "new": "  const after = changes(bite.file);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "leaves the checkout changed"
+      }
+    ],
+    "was": "re-pointed after d329ab7: the whole checkout is read after each bite, not before"
+  },
+  {
+    "id": "cli-signal-restore",
+    "file": "tools/bites.mjs",
+    "old": "      writeFileSync(taken.path, taken.before);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "stopped mid-test"
+      }
+    ]
+  },
+  {
+    "id": "cli-restore",
+    "file": "tools/bites.mjs",
+    "old": "    writeFileSync(path, text);\n    taken = null;",
+    "new": "    taken = null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "puts it back"
+      }
+    ]
+  },
+  {
+    "id": "cli-lock-flag",
+    "file": "tools/bites.mjs",
+    "old": "['--no-optional-locks', '-C', root, ...args]",
+    "new": "['-C', root, ...args]",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "never writes the index"
+      }
+    ]
+  },
+  {
+    "id": "cli-lock-diff",
+    "file": "tools/bites.mjs",
+    "old": "  const after = changes();\n",
+    "new": "  const after = git('diff', '--quiet').status === 0 ? [] : ['(differs)'];\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "never writes the index"
+      }
+    ],
+    "was": "re-pointed after d329ab7"
+  },
+  {
+    "id": "cli-untracked",
+    "file": "tools/bites.mjs",
+    "old": "    '--untracked-files=normal',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "runs nothing on a checkout that is not clean"
+      }
+    ]
+  },
+  {
+    "id": "widget-every-line",
+    "file": "tools/bites-rules.mjs",
+    "old": "  const lines = printed.split('\\n');\n  const thrown = lines.flatMap((line, i) =>\n    [...line.matchAll(/The following (.+?) was thrown/g)].map((m) => ({ kind: m[1], next: lines[i + 1] })),\n  );\n",
+    "new": "  const thrown = [...printed.matchAll(/The following (.+?) was thrown.*\\n(.*)/g)].map((m) => ({ kind: m[1], next: m[2] }));\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "exception printed last"
+      }
+    ]
+  },
+  {
+    "id": "cli-changed-filter",
+    "file": "tools/bites.mjs",
+    "old": "b.retired || biteFiles(b).some((f) => touched.has(f))",
+    "new": "true",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "with --changed-since, runs only the bites whose rule's or tests' files changed since then"
+      }
+    ]
+  },
+  {
+    "id": "cli-changed-renames",
+    "file": "tools/bites.mjs",
+    "old": "'--no-renames', ",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "with --changed-since, runs only the bites whose rule's or tests' files changed since then"
+      }
+    ]
+  },
+  {
+    "id": "files-tests",
+    "file": "tools/bites-rules.mjs",
+    "old": "    ...bite.tests.map((t) => posix.join(t.cwd ?? RUNNERS[t.runner].cwd, t.file)),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "are its rule's file and each test's file, from the repository root, each once"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "with --changed-since, runs only the bites whose rule's or tests' files changed since then"
+      }
+    ]
+  },
+  {
+    "id": "files-cwd",
+    "file": "tools/bites-rules.mjs",
+    "old": "t.cwd ?? RUNNERS[t.runner].cwd",
+    "new": "RUNNERS[t.runner].cwd",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "are its rule's file and each test's file, from the repository root, each once"
+      }
+    ]
+  },
+  {
+    "id": "summary-left",
+    "file": "tools/bites-rules.mjs",
+    "old": "(since === undefined ? '' : `; ${left} left out, no file of theirs changed since ${since}`)",
+    "new": "''",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/bites.test.mjs",
+        "name": "ends with the count, and what --changed-since left out"
+      }
+    ]
+  },
+  {
+    "id": "fb-send-end",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "let end = marks.length > 1 ? marks[1] : lines.length;",
+    "new": "let end = lines.length;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "is a template's lines between its marker and the next"
+      }
+    ]
+  },
+  {
+    "id": "fb-first-cell",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "placeholders(line.split('|')[1])",
+    "new": "placeholders(line)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "documented are those in the first cell"
+      }
+    ]
+  },
+  {
+    "id": "fb-key-name",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "    if (!NAME.test(key))",
+    "new": "    if (false)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "refuses what is not an object"
+      }
+    ]
+  },
+  {
+    "id": "fb-value-text",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "else if (typeof value !== 'string')",
+    "new": "else if (false)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "refuses what is not an object"
+      }
+    ]
+  },
+  {
+    "id": "fb-lookalike",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "if (!NAME.test(name)) left.push(",
+    "new": "if (false) left.push(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "lists each placeholder left"
+      }
+    ]
+  },
+  {
+    "id": "fb-leave",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "else if (!leave.includes(name)) left.push(",
+    "new": "else left.push(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "lists each placeholder left"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "writes nothing while a placeholder is left"
+      }
+    ]
+  },
+  {
+    "id": "fb-cli-out-guard",
+    "file": "tools/fill-brief.mjs",
+    "old": "if (out !== null && [valuesPath, ...partPaths].some((p) => resolve(p) === resolve(out)))",
+    "new": "if (false)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "does nothing with arguments it cannot use"
+      }
+    ]
+  },
+  {
+    "id": "fb-cli-exit",
+    "file": "tools/fill-brief.mjs",
+    "old": "  process.exit(1);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "writes nothing while a placeholder is left"
+      }
+    ]
+  },
+  {
+    "id": "fb-cli-empty",
+    "file": "tools/fill-brief.mjs",
+    "old": "if (empty.length > 0) refuse(",
+    "new": "if (false) refuse(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "does nothing with arguments it cannot use"
+      }
+    ]
+  }
+]
