@@ -29,8 +29,8 @@ model, is in `README.md`; how the two meet is under "The card method" below.
   database code, the phone's sync, security and sign-in, the phone's test server, a migration that
   touches a policy, a trigger or the audit tables, `.github/`, `tools/`) goes to the strongest model
   at hand, and its level X code always gets the second review that level asks for, by an agent
-  that did not write it. In phase 6's sync units the two lenses split that review: the server's
-  code in A, the phone's and its test server in B.
+  that did not write it, beside the unit's own reviews. Phases 5 and 6 gave it to the coordinator
+  (each design's "How this phase is built": "An X row gets the coordinator's second review").
 - Which models may be used, and where the code may go, is row PL-38 of
   `docs/decisions-for-review.md`. By default any capable model may build or review in a checkout of
   this repository; the code goes only to models the build already uses or to one on a machine the
@@ -163,13 +163,13 @@ checks, the secret scan, `tools/ci-local.sh` under the lock, the push, the PR de
 
 A unit's agents run one after another: the build, then review A, then review B; or a fix round, then
 its verifier. A short script chains them. It fills each brief and refuses to start while a
-placeholder is left, except `{{HEAD}}` and `{{RANGE}}`, which it fills from the build's answer. It
-asks each agent for the structured answer its template lists, so that it can read the head and each
-card's state. It stops before the reviews when the build returned no head past its base, or a card
-not done; before a verification only when the round returned no head past its base (a round with a
-card not done is verified as it stands, and the log says which). Any runner that starts an agent
-with a prompt and waits for its answer will do, and so will a person who pastes each brief into a
-session and reads its report.
+placeholder is left, except `{{HEAD}}` and `{{RANGE}}`, which it fills from the build's or the
+round's answer. It asks each agent for the structured answer its template lists, so that it can
+read the head and each card's state. It stops before the reviews when the build returned no head
+past its base, or a card not done; before a verification only when the round returned no head past
+its base (a round with a card not done is verified as it stands, and the log says which). Any runner
+that starts an agent with a prompt and waits for its answer will do, and so will a person who pastes
+each brief into a session and reads its report.
 
 ## Surviving a stop
 
