@@ -1,8 +1,15 @@
-// The bite runner's rules (tools/bites-rules.mjs), fed reporter output recorded from real runs of
+// The bite runner (tools/bites.mjs). Its rules are fed reporter output recorded from real runs of
 // vitest 4.1.12 and flutter 3.47.6, each of a small test written to fail one way: paths shortened
 // to /w, stack traces cut, and the fields no verdict reads left out (one flutter stream is kept
-// whole, to show the rest is passed over).
-import { describe, expect, it } from 'vitest';
+// whole, to show the rest is passed over). The command is then run on a scratch repository, with
+// stand-ins for pnpm and flutter that print those recordings, so nothing here needs a runner, a
+// database or a phone.
+import { execFileSync, spawn } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   flutterVerdict,
   readBites,
@@ -12,6 +19,10 @@ import {
   testLine,
   vitestVerdict,
 } from '../bites-rules.mjs';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const CLI = fileURLToPath(new URL('../bites.mjs', import.meta.url));
 
 // ---- vitest: its JSON report (--reporter=json), and what it printed beside it.
 
@@ -804,5 +815,261 @@ describe('the lines it prints', () => {
 
   it('ends with the count', () => {
     expect(summary({ ran: 192, failed: 4, retired: 0 })).toBe('192 bites run, 188 bite, 4 failed; 0 retired');
+  });
+});
+
+// ---- The command, on a scratch repository with stand-in runners.
+
+// A stand-in notes where it ran, with what, and what the rule files held then, and acts on marker
+// files beside its recording: .wait (it says so and waits), .litter (it leaves a file behind).
+const STAND_IN_FLUTTER = `#!/usr/bin/env bash
+{ echo "flutter $(pwd -P) $*"; cat $BITES_TEST_WATCH; } >> "$BITES_TEST_RUNS"
+name=$(basename "$2")
+[ -e "$BITES_TEST_RECORDED/$name.litter" ] && touch litter.txt
+[ -e "$BITES_TEST_RECORDED/$name.wait" ] && { touch "$BITES_TEST_RECORDED/started"; sleep 30; }
+cat "$BITES_TEST_RECORDED/$name.jsonl"
+`;
+// vitest names each file of its report by its full path: the recording says @FILE@ in its place.
+const STAND_IN_PNPM = `#!/usr/bin/env bash
+{ echo "pnpm $(pwd -P) $*"; cat $BITES_TEST_WATCH; } >> "$BITES_TEST_RUNS"
+for arg in "$@"; do case $arg in --outputFile.json=*) report=\${arg#--outputFile.json=} ;; esac; done
+sed "s#@FILE@#$(pwd -P)/$4#" "$BITES_TEST_RECORDED/$(basename "$4").json" > "$report"
+echo " FAIL  $4"
+`;
+
+describe('the command', () => {
+  const API_RULE = 'export const answers = (a, b) => a.entity === b.entity && a.op === b.op;\n';
+  const PHONE_RULE = 'bool answers(a, b) => a.entity == b.entity;\n';
+  let home;
+  let repo;
+  let recorded;
+  let env;
+  const git = (...args) => execFileSync('git', args, { cwd: repo, env, encoding: 'utf8' }).trimEnd();
+  const put = (path, text) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  };
+  const runs = () => (existsSync(join(home, 'runs.log')) ? readFileSync(join(home, 'runs.log'), 'utf8') : '');
+  /** Gives a test file the recording its stand-in prints, and any marker files. */
+  const record = (name, text, ...markers) => {
+    writeFileSync(join(recorded, name), text);
+    const base = name.replace(/\.(json|jsonl)$/, '');
+    for (const marker of markers) writeFileSync(join(recorded, `${base}.${marker}`), '');
+  };
+  const writeBites = (...bites) => {
+    writeFileSync(join(home, 'bites.json'), JSON.stringify(bites));
+    return join(home, 'bites.json');
+  };
+  const vitestBite = {
+    id: 'api-op',
+    file: 'services/api/src/rule.ts',
+    old: ' && a.op === b.op',
+    new: '',
+    tests: [
+      { runner: 'vitest', file: 'test/receipt.test.ts', name: 'a receipt answers only its own change' },
+    ],
+  };
+  const flutterBite = {
+    id: 'phone-entity',
+    file: 'apps/mobile/lib/rule.dart',
+    old: 'a.entity == b.entity',
+    new: 'true',
+    tests: [{ runner: 'flutter', file: 'test/sync_test.dart' }],
+  };
+
+  /** Starts the command; `done` is its exit code and everything it printed. */
+  function start(args, path = env.PATH) {
+    const child = spawn(process.execPath, [CLI, ...args], { cwd: home, env: { ...env, PATH: path } });
+    let out = '';
+    child.stdout.on('data', (c) => (out += c));
+    child.stderr.on('data', (c) => (out += c));
+    return { child, done: new Promise((done) => child.on('close', (code) => done({ code, out }))) };
+  }
+  const bites = (...args) => start(args).done;
+
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), 'bites-'));
+    repo = join(home, 'repo');
+    recorded = join(home, 'recorded');
+    const bin = join(home, 'bin');
+    for (const dir of [repo, recorded, bin, join(home, 'tmp')]) mkdirSync(dir);
+    writeFileSync(join(bin, 'flutter'), STAND_IN_FLUTTER);
+    writeFileSync(join(bin, 'pnpm'), STAND_IN_PNPM);
+    chmodSync(join(bin, 'flutter'), 0o755);
+    chmodSync(join(bin, 'pnpm'), 0o755);
+    writeFileSync(join(home, 'gitconfig'), '');
+    env = {
+      ...process.env,
+      PATH: `${bin}${delimiter}${process.env.PATH}`,
+      TMPDIR: join(home, 'tmp'), // where the command puts each run's report and output
+      GIT_CONFIG_GLOBAL: join(home, 'gitconfig'),
+      GIT_CONFIG_NOSYSTEM: '1',
+      BITES_TEST_RUNS: join(home, 'runs.log'),
+      BITES_TEST_RECORDED: recorded,
+      BITES_TEST_WATCH: `${join(repo, 'services/api/src/rule.ts')} ${join(repo, 'apps/mobile/lib/rule.dart')}`,
+    };
+    for (const who of ['AUTHOR', 'COMMITTER']) {
+      env[`GIT_${who}_NAME`] = 'Test';
+      env[`GIT_${who}_EMAIL`] = 'test@example.com';
+    }
+    git('init', '-q', '-b', 'main');
+    put('services/api/src/rule.ts', API_RULE);
+    put('services/api/test/receipt.test.ts', '// the stand-in runs nothing\n');
+    put('apps/mobile/lib/rule.dart', PHONE_RULE);
+    put('apps/mobile/test/sync_test.dart', '// the stand-in runs nothing\n');
+    put('apps/mobile/test/screen_test.dart', '// the stand-in runs nothing\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'start');
+  });
+  afterEach(() => rmSync(home, { recursive: true, force: true }));
+
+  it('takes each rule out while its tests run, puts it back, and passes when each bit', async () => {
+    const [file] = ASSERTION.testResults;
+    record(
+      'receipt.test.ts.json',
+      JSON.stringify({ ...ASSERTION, testResults: [{ ...file, name: '@FILE@' }] }),
+    );
+    record('sync_test.dart.jsonl', UNIT_EXPECT);
+    const { code, out } = await bites(writeBites(vitestBite, flutterBite), repo);
+    expect(out).toContain('api-op: ok\n');
+    expect(out).toContain(
+      '  vitest test/receipt.test.ts -t "a receipt answers only its own change": bites (1/2 failed on an assertion) [run 1]\n',
+    );
+    expect(out).toContain(
+      'phone-entity: ok\n  flutter test/sync_test.dart: bites (1/2 failed on an assertion) [run 2]\n',
+    );
+    expect(out).toMatch(/\n2 bites run, 2 bite, 0 failed; 0 retired\n$/);
+    expect(code).toBe(0);
+    // Each runner ran in its folder, with the bite's test, while its rule (and only its rule) was out.
+    const [vitestRun, flutterRun] = runs().split(/(?=^flutter )/m);
+    expect(vitestRun).toMatch(
+      /^pnpm \S+\/services\/api -s vitest run test\/receipt\.test\.ts --reporter=json --reporter=default --outputFile\.json=\S+\/1\.json -t a receipt answers only its own change\n/,
+    );
+    expect(vitestRun).toContain('export const answers = (a, b) => a.entity === b.entity;\n');
+    expect(vitestRun).toContain(PHONE_RULE);
+    expect(flutterRun).toMatch(/^flutter \S+\/apps\/mobile test test\/sync_test\.dart --reporter json\n/);
+    expect(flutterRun).toContain(`${API_RULE}bool answers(a, b) => true;\n`);
+    // Both rules are back, and the report and output of each run are where it said.
+    expect(git('status', '--porcelain')).toBe('');
+    const work = /^Each test run's report and output: (\S+)\/<run>\.json and <run>\.log$/m.exec(out)[1];
+    expect(dirname(work)).toBe(join(home, 'tmp'));
+    expect(readFileSync(join(work, '1.log'), 'utf8')).toBe(' FAIL  test/receipt.test.ts\n');
+    expect(readFileSync(join(work, '2.json'), 'utf8')).toBe(UNIT_EXPECT);
+  });
+
+  it('fails a bite when one of its tests failed on something else, and runs the next', async () => {
+    record('sync_test.dart.jsonl', UNIT_EXPECT);
+    record('screen_test.dart.jsonl', WIDGET_STATE_ERROR);
+    const both = {
+      ...flutterBite,
+      tests: [...flutterBite.tests, { runner: 'flutter', file: 'test/screen_test.dart' }],
+    };
+    const next = { ...flutterBite, id: 'phone-entity-again' };
+    const { code, out } = await bites(writeBites(both, next), repo);
+    expect(out).toContain(
+      'phone-entity: FAIL\n  flutter test/sync_test.dart: bites (1/2 failed on an assertion) [run 1]\n' +
+        '  flutter test/screen_test.dart: FAIL (not an assertion: StateError (Bad state: No element)) [run 2]\n',
+    );
+    expect(out).toContain('phone-entity-again: ok\n');
+    expect(out).toMatch(/\n2 bites run, 1 bite, 1 failed; 0 retired\n$/);
+    expect(code).toBe(1);
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('lists a retired bite without running it, and refuses old text found twice', async () => {
+    const retired = { ...vitestBite, id: 'api-old', retired: 'the rule moved to apply.ts' };
+    const twice = { ...vitestBite, id: 'api-twice', old: '=== b.' };
+    const { code, out } = await bites(writeBites(retired, twice), repo);
+    expect(out).toContain('api-old: retired (the rule moved to apply.ts)\n');
+    expect(out).toContain('api-twice: FAIL old text found 2 times in services/api/src/rule.ts\n');
+    expect(out).toMatch(/\n1 bites run, 0 bite, 1 failed; 1 retired\n$/);
+    expect(code).toBe(1);
+    expect(runs()).toBe('');
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('runs only the bites named, and refuses an id no bite has', async () => {
+    record('sync_test.dart.jsonl', UNIT_EXPECT);
+    const path = writeBites(vitestBite, flutterBite);
+    const { code, out } = await bites(path, repo, 'phone-entity');
+    expect(out).not.toContain('api-op');
+    expect(out).toMatch(/\n1 bites run, 1 bite, 0 failed; 0 retired\n$/);
+    expect(code).toBe(0);
+    expect(await bites(path, repo, 'phone-entity', 'phone-entiy')).toEqual({
+      code: 2,
+      out: `No bite in ${path} has the id phone-entiy\n`,
+    });
+  });
+
+  it('runs nothing from a malformed bites file', async () => {
+    const path = writeBites(vitestBite, { ...flutterBite, id: 'api-op', tests: [{ runner: 'flutter' }] });
+    expect(await bites(path, repo)).toEqual({
+      code: 2,
+      out:
+        `${path} has 2 problem(s):\n` +
+        '  bite 2 (api-op): has the id of bite 1\n' +
+        "  bite 2 (api-op): test 1 needs a file: its path from its runner's folder\n",
+    });
+    expect(runs()).toBe('');
+  });
+
+  it('runs nothing on a checkout that is not clean, or not the top of one', async () => {
+    record('sync_test.dart.jsonl', UNIT_EXPECT);
+    const path = writeBites(flutterBite);
+    put('notes.txt', 'mine\n');
+    expect(await bites(path, repo)).toEqual({
+      code: 2,
+      out: `${repo} is not clean; a bite runs only on a clean checkout:\n  ?? notes.txt\n`,
+    });
+    rmSync(join(repo, 'notes.txt'));
+    expect(await bites(path, join(repo, 'apps'))).toEqual({
+      code: 2,
+      out: `${join(repo, 'apps')} is not the top of a git worktree\n`,
+    });
+    expect(runs()).toBe('');
+  });
+
+  it('runs nothing when a runner the bites need is not on PATH', async () => {
+    const path = process.env.PATH.split(delimiter)
+      .filter((dir) => !existsSync(join(dir, 'flutter')))
+      .join(delimiter);
+    const { done } = start([writeBites(flutterBite), repo], path);
+    expect(await done).toEqual({
+      code: 2,
+      out: 'flutter is not on PATH: export PATH as CLAUDE.md\'s "Environment" sets it\n',
+    });
+  });
+
+  it('stops when a test leaves the checkout changed, before the next bite runs', async () => {
+    record('sync_test.dart.jsonl', UNIT_EXPECT, 'litter');
+    const { code, out } = await bites(
+      writeBites(flutterBite, { ...flutterBite, id: 'phone-next' }, vitestBite),
+      repo,
+    );
+    expect(out).toContain('phone-entity: ok\n');
+    expect(out).toContain(
+      'phone-next: FAIL the checkout changed before it ran: ?? apps/mobile/litter.txt\nThe bites after it were not run (1 left).\n',
+    );
+    expect(out).toMatch(/\n2 bites run, 1 bite, 1 failed; 0 retired\n$/);
+    expect(code).toBe(1);
+    expect(runs().match(/^flutter /gm)).toHaveLength(1);
+  });
+
+  it('puts the rule back when it is stopped mid-test', async () => {
+    record('sync_test.dart.jsonl', UNIT_EXPECT, 'wait');
+    const { child, done } = start([writeBites(flutterBite, vitestBite), repo]);
+    for (let i = 0; i < 200 && !existsSync(join(recorded, 'started')); i++)
+      await new Promise((wait) => setTimeout(wait, 50));
+    expect(readFileSync(join(repo, 'apps/mobile/lib/rule.dart'), 'utf8')).toBe(
+      'bool answers(a, b) => true;\n',
+    );
+    const sent = Date.now();
+    child.kill('SIGINT');
+    const { code, out } = await done;
+    expect(out).toContain('\nStopped by SIGINT. apps/mobile/lib/rule.dart is back as committed.\n');
+    expect(code).toBe(130);
+    expect(Date.now() - sent).toBeLessThan(10_000);
+    expect(git('status', '--porcelain')).toBe('');
+    expect(runs()).not.toContain('pnpm');
   });
 });
