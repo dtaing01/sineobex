@@ -1089,19 +1089,21 @@ describe('the command', () => {
     });
   });
 
-  it('stops when a test leaves the checkout changed, before the next bite runs', async () => {
+  it('fails the bite whose test leaves the checkout changed, and runs no more', async () => {
     record('sync_test.dart.jsonl', UNIT_EXPECT, 'litter');
     const { code, out } = await bites(
       writeBites(flutterBite, { ...flutterBite, id: 'phone-next' }, vitestBite),
       repo,
     );
-    expect(out).toContain('phone-entity: ok\n');
     expect(out).toContain(
-      'phone-next: FAIL the checkout changed before it ran: ?? apps/mobile/litter.txt\nThe bites after it were not run (1 left).\n',
+      'phone-entity: FAIL\n  flutter test/sync_test.dart: bites (1/2 failed on an assertion) [run 1]\n' +
+        '  FAIL the checkout differs from the commit after the rule was put back: ?? apps/mobile/litter.txt\n' +
+        'The bites after it were not run (2 left).\n',
     );
-    expect(out).toMatch(/\n2 bites run, 1 bite, 1 failed; 0 retired\n$/);
+    expect(out).toMatch(/\n1 bites run, 0 bite, 1 failed; 0 retired\n$/);
     expect(code).toBe(1);
     expect(runs().match(/^flutter /gm)).toHaveLength(1);
+    expect(readFileSync(join(repo, 'apps/mobile/lib/rule.dart'), 'utf8')).toBe(PHONE_RULE);
   });
 
   it('puts the rule back when it is stopped mid-test', async () => {
