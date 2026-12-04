@@ -1026,6 +1026,7 @@ describe('the command', () => {
     record('sync_test.dart.jsonl', UNIT_EXPECT);
     const path = writeBites(flutterBite);
     put('notes.txt', 'mine\n');
+    git('config', 'status.showUntrackedFiles', 'no'); // as a person may have it: still counted
     expect(await bites(path, repo)).toEqual({
       code: 2,
       out: `${repo} is not clean; a bite runs only on a clean checkout:\n  ?? notes.txt\n`,
