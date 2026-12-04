@@ -38,7 +38,7 @@
 //   assertion when each of its errors is an AssertionError, or an Error whose first line says
 //   "expected" (another library's matcher).
 // - flutter: a failed expect is a TestFailure, except in a widget test. A widget test's failure
-//   reaches the JSON reporter as flutter_test's own words ('Test failed. See exception logs
+//   reaches flutter's JSON reporter as flutter_test's own words ('Test failed. See exception logs
 //   above.', registered as a String by test_exception_reporter.dart), never as the TestFailure, so
 //   its error event's isFailure is false even when an expect failed. Such an error counts as an
 //   assertion when every exception flutter_test printed for that test is a TestFailure ('The
