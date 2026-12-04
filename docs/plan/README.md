@@ -324,7 +324,9 @@ change added.
 | The briefs of the agent-unit method, as templates | `docs/plan/templates/` |
 | Rules every unit follows, learned in the build | `docs/plan/standing-rules.md` |
 | A phase built by agent units: each unit's state, branch and brief | `docs/plan/phase-<n>-<name>/README.md`, with briefs drafted ahead in its `units/` |
-| The bite runner | `tools/bites.mjs` |
+| The coordinator's records of a phase's work in flight | The phase's work branch, `claude/p<n>-wip-work` (`agent-units.md`, "Surviving a stop") |
+| Filling a brief from its template | `tools/fill-brief.mjs` |
+| The bite runner, and each landed unit's bites | `tools/bites.mjs`; `docs/plan/phase-<n>-<name>/bites/`, indexed in its `README.md` |
 
 ## When the plan and the code disagree
 

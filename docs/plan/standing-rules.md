@@ -38,7 +38,8 @@ longer holds is a finding, never a line to drop quietly.
   before the `count_absorbed` that names it, an alert's opener before the alert. A wrong write is
   refused as class 23 naming its constraint; a valid write that meets one is a bug, never
   `server_constraint`. From D152 and D153 (I1a's fix round, closing its review's A2 and A3). Held by
-  migration 0028 and `services/api/src/inventory/movements.ts`, the one writer of movements.
+  migration 0028, and by `services/api/src/inventory/movements.ts`, the one writer of movements,
+  once I1b lands it.
 - **No `on conflict (id)` on a table added since phase 6.** Those tables key on `id` alone, so a row
   whose id another team holds must be a plain insert's class 23 rejection, which the queue gets
   past: `on conflict (id) do nothing` drops it without a word, and `do update` answers 42501, which

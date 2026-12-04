@@ -46,6 +46,7 @@ model, is in `README.md`; how the two meet is under "The card method" below.
 | The phase's handoff: each unit's state, branch and brief, and briefs drafted ahead | `docs/plan/phase-<n>-<name>/README.md` and its `units/` |
 | A unit's work in progress | Its branch, `p<n>/<unit>`, in its worktree, `<checkout>/.claude/worktrees/p<n>-<unit>`; and its backup branch on the remote, `claude/p<n>-wip-<unit>`, which is never merged |
 | Reports, probes and logs, and a bites file until its unit lands | The phase's scratch directory outside the repository (the templates' `{{WORK}}`). They are working files: what later work needs from them goes into the design's As built when the unit lands |
+| The coordinator's records of work in flight: each brief as sent, each report, review and verification, each triage, each bites file before its unit lands, the probes that show a finding | The phase's work branch, `claude/p<n>-wip-work`, pushed after each step ("Surviving a stop") and never merged. Logs, and copies of the repository's own files, stay out of it |
 | Each landed unit's bites file | `docs/plan/phase-<n>-<name>/bites/<unit>.json`, committed with the unit's documents, so that a later landing, by whoever coordinates it, can re-run every earlier bite whose file it changes |
 | Choices for a person | `docs/decisions-for-review.md` |
 
@@ -63,10 +64,22 @@ A sync rule and its mirror in the phone's test server land in one push.
 
 Write the brief from `templates/unit-brief.md`: its standing part, filled, then the unit's own
 part, written from the unit's rows in the card list and from what earlier units left (their
-reports' signatures and their lines for later units). Fill the placeholders with a small script that
-refuses to send a brief while any `{{…}}` is left. A brief written before its unit can start goes in
-the phase's handoff folder, under `units/`, with its placeholders; before the unit starts, re-read
-it against everything that landed since (signatures, constraint names, the design's rows).
+reports' signatures and their lines for later units). Fill it with `tools/fill-brief.mjs`: a values
+file (one JSON object, a value for each placeholder), then the parts in the order they are sent. It
+writes nothing while any `{{…}}` is left, and names each by its part and line:
+
+```sh
+node tools/fill-brief.mjs <values.json> docs/plan/templates/unit-brief.md <the unit's own part> --out <work>/<unit>/brief.md
+```
+
+A brief written before its unit can start goes in the phase's handoff folder, under `units/`, with
+its placeholders, its own part below a line `<!-- unit -->`, and the commit it was drafted against.
+Before the unit starts, re-read it against everything that landed since (signatures, constraint
+names, the design's rows). This lists it:
+
+```sh
+git -C <checkout> log --oneline <drafted at>..<base> -- <the design> <each file the brief names>
+```
 
 ### 3. Worktree, branch and backup
 
@@ -126,6 +139,10 @@ The coordinator reads both reviews and the build's report, and each item goes on
 - **Something already judged safe** by an earlier review is said so in the landing, with where it
   was judged.
 
+Nothing in the loop stops to ask a person (`CLAUDE.md`, "Conventions"). A choice is built as its
+default, with its row; a finding that shows the design wrong is settled by the coordinator, in the
+design, with the reason; a red check is the next thing fixed.
+
 ### 7. The fix round
 
 The confirmed findings become cards in a brief from `templates/fix-brief.md`. A new agent does the
@@ -143,7 +160,7 @@ files. A finding it confirms is one more card; a limit goes in the As built.
 ### 9. Every bite, by script, on the merged head
 
 ```sh
-node tools/bites.mjs <bites.json> <worktree at the merged head> [id...]
+node tools/bites.mjs <bites.json> <worktree at the merged head> [--changed-since <rev>] [id...]
 ```
 
 It takes each rule out as its bites file says, runs the tests the bite names, and counts a bite only
@@ -151,8 +168,10 @@ when at least one test failed and every test that failed, failed on an assertion
 hook or suite error (a database that refused the connection among them), a throw that is not an
 assertion, or nothing failing reads FAIL, never a bite. It runs only on a clean checkout, puts each
 rule back, and stops if a file is not as committed. A bite with a `retired` field is listed, not
-run. Run it for the unit's bites, its fix round's, and every earlier bite whose file the unit
-changed, in a worktree of its own, never beside a suite or local CI.
+run. Run it for the unit's bites and its fix round's; then for every file in
+`docs/plan/phase-<n>-<name>/bites/` with `--changed-since <the PR head the unit lands on>`, which
+runs each earlier bite whose rule's or tests' files the unit changed. Run it in a worktree of its
+own, never beside a suite or local CI.
 
 ### 10. Landing
 
@@ -163,9 +182,10 @@ checks, the secret scan, `tools/ci-local.sh` under the lock, the push, the PR de
 ## One agent after another
 
 A unit's agents run one after another: the build, then review A, then review B; or a fix round, then
-its verifier. A short script chains them. It fills each brief and refuses to start while a
-placeholder is left, except `{{HEAD}}` and `{{RANGE}}`, which it fills from the build's or the
-round's answer. It asks each agent for the structured answer its template lists, so that it can
+its verifier. A short script chains them. Each brief is filled with `tools/fill-brief.mjs` before
+the chain starts, a review's and a verification's with `--leave HEAD,RANGE`; the script fills those
+two from the build's or the round's answer, and refuses to start an agent while any other
+placeholder is left. It asks each agent for the structured answer its template lists, so that it can
 read the head and each card's state. It stops before the reviews when the build returned no head
 past its base, or a card not done; before a verification only when the round returned no head past
 its base (a round with a card not done is verified as it stands, and the log says which). Any runner
@@ -184,8 +204,23 @@ branch survives, and so does a report it wrote as it went; nothing else does.
   what is done and what is uncommitted, and forbids resetting, stashing or cleaning the worktree.
 - The coordinator's own state lives in the repository: the design's Status (what landed, with its
   evidence) and the phase's handoff folder (each unit's state, branch and brief), refreshed at each
-  landing. A new coordinator starts from those two and the PR description, never from a scratch
-  directory alone, and finds the work in flight with:
+  landing.
+- Its records of work in flight live on the phase's work branch, `claude/p<n>-wip-work`, an orphan
+  branch that is never merged. After each step (a brief sent; a report, a review or a verification
+  returned; a triage written) the coordinator copies them into the branch's worktree, scans it and
+  pushes it:
+
+  ```sh
+  git -C <checkout> worktree add --orphan -b claude/p<n>-wip-work <work-wt>   # once
+  git -C <work-wt> add -A && git -C <work-wt> commit -qm '<the step>'
+  (cd <work-wt> && gitleaks git --redact --exit-code 1 .) && git -C <work-wt> push -q origin HEAD
+  ```
+
+  A builder or a reviewer in another session reads them from a worktree of that branch, which is
+  its brief's `{{WORK}}`; what it writes there reaches the coordinator in its answer or by hand,
+  never by a push of its own.
+- A new coordinator starts from the Status, the handoff, the PR description and the work branch,
+  never from a scratch directory alone, and finds the work in flight with:
 
   ```sh
   git -C <checkout> branch --list 'p<n>/*'

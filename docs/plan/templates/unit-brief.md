@@ -37,10 +37,17 @@ must not touch (your unit's part names them).
 
 - Your worktree: {{WT}}, branch {{BRANCH}}, at {{BASE}} ({{BASE_DESC}}). Never write in {{CHECKOUT}}
   (the PR checkout) or in any other worktree.
-- Start with `git -C {{WT}} status --short` (it must print nothing) and
-  `git -C {{WT}} log --oneline -1` (it must be {{BASE}}). Never reset, stash or clean a worktree
-  that holds work. Never `cd` outside a subshell: use `git -C`, `(cd {{WT}}/… && …)` or absolute
-  paths.
+- Start with `git -C {{WT}} status --short` and `git -C {{WT}} log --oneline -1`, and go by what
+  they show:
+  - at {{BASE}}, nothing changed: begin;
+  - past {{BASE}} (`git -C {{WT}} merge-base --is-ancestor {{BASE}} HEAD` exits 0), or anything
+    changed: an earlier agent's work is here. Stop and report it; the coordinator continues that
+    work (`docs/plan/templates/continuation.md`);
+  - elsewhere, nothing changed (a tool made the worktree from `main`):
+    `git -C {{WT}} reset --hard {{BASE}}`, then begin.
+
+  Never reset, stash or clean a worktree that holds work. Never `cd` outside a subshell: use
+  `git -C`, `(cd {{WT}}/… && …)` or absolute paths.
 - Every shell sets the environment `CLAUDE.md` gives (`PATH`, `TEST_ADMIN_DATABASE_URL`).
 - If `node_modules` is missing in the worktree, run `pnpm install --frozen-lockfile` there. If
   `apps/mobile/.dart_tool` is missing, run `(cd apps/mobile && flutter pub get --enforce-lockfile)`.
@@ -50,8 +57,8 @@ must not touch (your unit's part names them).
 - Another agent may share the machine. Run targeted tests while you work, under `nice -n 10`. Run
   each whole suite (the API's, the phone's) once, at the end, under the lock too
   (`flock {{LOCK}} …`), so two whole runs never share the processors.
-- Probes and logs of your own go in {{WORK}}/{{UNIT}}/ (make it), never in the repository unless
-  they become tests.
+- Probes and logs of your own go in {{WORK}}/{{UNIT}}/, never in the repository unless they become
+  tests. Make it, and the reports' folder, first: `mkdir -p {{WORK}}/{{UNIT}} {{WORK}}/reports`.
 
 ## What to read
 
@@ -90,6 +97,13 @@ must not touch (your unit's part names them).
 - Any change under `services/api/src/sync/**` that a phone can see comes with the same change to
   `apps/mobile/test/sync/fake_server.dart`, in the same commit (plan risk 7). A change no phone can
   see (a second line of defence) needs none: say so in the report.
+- A file your unit needs changed but does not own (a shared test helper such as
+  `services/api/test/harness.ts`, or another unit's file): nobody answers a question mid-build, so
+  don't stop to ask. Make the smallest change your cards need, in your worktree, in a commit of its
+  own whose message names the file's owner and why; list it in your report. Its owner (the
+  coordinator, for a shared helper) reviews it when the unit lands.
+- Code on the level X paths (`docs/plan/README.md`, "Card levels") is yours to write only when
+  your unit's part says so; it always gets a second review by an agent that did not write it.
 
 ## Commits and backups
 

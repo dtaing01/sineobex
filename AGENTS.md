@@ -14,5 +14,7 @@ Then start where your role starts:
 | Coordinating a phase | `docs/plan/agent-units.md`, then the phase's design (its Status first) and its handoff, `docs/plan/phase-<n>-<name>/README.md`. |
 | Planning or auditing task cards | `docs/plan/README.md` |
 
-Your brief or card says which files are yours and whether you may commit. With none of these
-roles, `CLAUDE.md` is all you need.
+Your brief or card says which files are yours and whether you may commit. Code on the level X
+paths (`docs/plan/README.md`, "Card levels") is yours to write only when your brief says so, and it
+always gets a second review by an agent that did not write it. With none of these roles,
+`CLAUDE.md` is all you need.

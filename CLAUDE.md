@@ -84,6 +84,9 @@ that look like bugs.
 | PHI guard | `node tools/phi-guard.mjs` |
 | Task cards (after writing or changing one) | `node tools/card-check.mjs` |
 | Decisions document (after adding or changing a `PLAN-OPEN` marker) | `node tools/decisions-check.mjs` |
+| Tools tests (after a change under `tools/`) | `pnpm -s --filter @sineobex/tools test` |
+| Bite check (a rule's tests fail without it) | `node tools/bites.mjs <bites.json> <clean checkout> [--changed-since <rev>] [id...]` (`docs/plan/agent-units.md`, step 9) |
+| Fill a brief from its template | `node tools/fill-brief.mjs <values.json> <part>... [--leave NAME,...] [--out <file>]` (`docs/plan/agent-units.md`, step 2) |
 | Run a card with the small local model | `CARD_MODEL=<name> node tools/card-run.mjs <card>`; `--dry-run` shows what the model is sent (`docs/plan/README.md`, "Running a card") |
 | **Everything CI runs** (all but the Android build) | `flock "$CI_LOCK" env ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres PORTAL_ENV=test PW_CHROMIUM_PATH=/opt/pw-browsers/chromium tools/ci-local.sh` |
 
@@ -115,7 +118,8 @@ point. A test that compares an `order by` on text with a list built in code orde
 - Every rule gets a regression test. For sync, audit and permission rules, check the test bites:
   revert the rule, see it fail, restore it.
 - User-facing copy is plain language, with curly apostrophes as the existing copy has.
-- No model names in code, comments, commits or documents.
+- No model names in code, comments, commits or documents; the attribution lines a session's
+  instructions give for commits and the pull request are the one exception.
 
 ## Git and the pull request
 
