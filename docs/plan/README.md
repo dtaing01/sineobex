@@ -1,8 +1,9 @@
 # Building Sineobex from task cards
 
 Two models build the remaining phases. A small local coding model writes the code, one short task
-card at a time. A frontier model plans the work, writes the few parts that are too risky to hand
-over, and audits everything the small model wrote.
+card at a time. A frontier model plans the work and writes the few parts that are too risky to hand
+over. An auditor checks everything the small model wrote: any capable model, preferably not the one
+whose work it audits.
 
 Read `CLAUDE.md` at the repository root first. Its rules apply to every card.
 
