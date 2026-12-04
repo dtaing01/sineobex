@@ -1,0 +1,95 @@
+Each test run's report and output: <scratch>/tmp/bites-xZHrRe/<run>.json and <run>.log
+
+own-file: ok
+  vitest test/bites.test.mjs -t "counts only the file the bite names": bites (1/1 failed on an assertion) [run 1]
+assertion-anywhere: ok
+  vitest test/bites.test.mjs -t "reads only the first line of an error": bites (1/1 failed on an assertion) [run 2]
+first-error-only: ok
+  vitest test/bites.test.mjs -t "reads only the first line of an error": bites (1/1 failed on an assertion) [run 3]
+widget-another: ok
+  vitest test/bites.test.mjs -t "printed another exception": bites (1/1 failed on an assertion) [run 4]
+widget-some: ok
+  vitest test/bites.test.mjs -t "Multiple exceptions": bites (1/1 failed on an assertion) [run 5]
+flutter-load: ok
+  vitest test/bites.test.mjs -t "does not compile": bites (1/1 failed on an assertion) [run 6]
+flutter-done: ok
+  vitest test/bites.test.mjs -t "stream stops before flutter said it was done": bites (1/1 failed on an assertion) [run 7]
+no-runner: ok
+  vitest test/bites.test.mjs -t "refuses a test with no runner": bites (1/1 failed on an assertion) [run 8]
+test-fields: ok
+  vitest test/bites.test.mjs -t "a field a test does not take": bites (1/1 failed on an assertion) [run 9]
+cli-unknown-id: ok
+  vitest test/bites.test.mjs -t "refuses an id no bite has": bites (1/1 failed on an assertion) [run 10]
+cli-clean-before: ok
+  vitest test/bites.test.mjs -t "leaves the checkout changed": bites (1/1 failed on an assertion) [run 11]
+cli-signal-restore: ok
+  vitest test/bites.test.mjs -t "stopped mid-test": bites (1/1 failed on an assertion) [run 12]
+cli-restore: ok
+  vitest test/bites.test.mjs -t "puts it back": bites (1/1 failed on an assertion) [run 13]
+cli-lock-flag: ok
+  vitest test/bites.test.mjs -t "never writes the index": bites (1/1 failed on an assertion) [run 14]
+cli-lock-diff: ok
+  vitest test/bites.test.mjs -t "never writes the index": bites (1/1 failed on an assertion) [run 15]
+cli-untracked: ok
+  vitest test/bites.test.mjs -t "runs nothing on a checkout that is not clean": bites (1/1 failed on an assertion) [run 16]
+widget-every-line: ok
+  vitest test/bites.test.mjs -t "exception printed last": bites (1/1 failed on an assertion) [run 17]
+cli-changed-filter: ok
+  vitest test/bites.test.mjs -t "with --changed-since, runs only the bites whose rule's or tests' files changed since then": bites (1/1 failed on an assertion) [run 18]
+cli-changed-renames: ok
+  vitest test/bites.test.mjs -t "with --changed-since, runs only the bites whose rule's or tests' files changed since then": bites (1/1 failed on an assertion) [run 19]
+files-tests: ok
+  vitest test/bites.test.mjs -t "are its rule's file and each test's file, from the repository root, each once": bites (1/1 failed on an assertion) [run 20]
+  vitest test/bites.test.mjs -t "with --changed-since, runs only the bites whose rule's or tests' files changed since then": bites (1/1 failed on an assertion) [run 21]
+files-cwd: ok
+  vitest test/bites.test.mjs -t "are its rule's file and each test's file, from the repository root, each once": bites (1/1 failed on an assertion) [run 22]
+summary-left: ok
+  vitest test/bites.test.mjs -t "ends with the count, and what --changed-since left out": bites (1/1 failed on an assertion) [run 23]
+fb-send-end: ok
+  vitest test/fill-brief.test.mjs -t "is a template's lines between its marker and the next": bites (1/1 failed on an assertion) [run 24]
+fb-first-cell: ok
+  vitest test/fill-brief.test.mjs -t "documented are those in the first cell": bites (1/1 failed on an assertion) [run 25]
+fb-key-name: ok
+  vitest test/fill-brief.test.mjs -t "refuses what is not an object": bites (1/1 failed on an assertion) [run 26]
+fb-value-text: ok
+  vitest test/fill-brief.test.mjs -t "refuses what is not an object": bites (1/1 failed on an assertion) [run 27]
+fb-lookalike: ok
+  vitest test/fill-brief.test.mjs -t "lists each placeholder left": bites (1/1 failed on an assertion) [run 28]
+fb-leave: ok
+  vitest test/fill-brief.test.mjs -t "lists each placeholder left": bites (1/1 failed on an assertion) [run 29]
+  vitest test/fill-brief.test.mjs -t "writes nothing while a placeholder is left": bites (1/1 failed on an assertion) [run 30]
+fb-cli-out-guard: ok
+  vitest test/fill-brief.test.mjs -t "does nothing with arguments it cannot use": bites (1/1 failed on an assertion) [run 31]
+fb-cli-exit: ok
+  vitest test/fill-brief.test.mjs -t "writes nothing while a placeholder is left": bites (1/1 failed on an assertion) [run 32]
+fb-cli-empty: ok
+  vitest test/fill-brief.test.mjs -t "does nothing with arguments it cannot use": bites (1/1 failed on an assertion) [run 33]
+fb-paths-new: ok
+  vitest test/fill-brief.test.mjs -t "leave out commands, globs": bites (1/1 failed on an assertion) [run 34]
+fb-paths-not-one: ok
+  vitest test/fill-brief.test.mjs -t "leave out commands, globs": bites (1/1 failed on an assertion) [run 35]
+fb-paths-roots: ok
+  vitest test/fill-brief.test.mjs -t "leave out commands, globs": bites (1/1 failed on an assertion) [run 36]
+fb-paths-line: ok
+  vitest test/fill-brief.test.mjs -t "are the spans that start with an entry": bites (1/1 failed on an assertion) [run 37]
+fb-paths-slash: ok
+  vitest test/fill-brief.test.mjs -t "are the spans that start with an entry": bites (1/1 failed on an assertion) [run 38]
+fb-tree-folders: ok
+  vitest test/fill-brief.test.mjs -t "has its root": bites (1/1 failed on an assertion) [run 39]
+fb-cli-paths-exit: ok
+  vitest test/fill-brief.test.mjs -t "with --paths-at, writes nothing": bites (1/1 failed on an assertion) [run 40]
+fb-cli-paths-commit: ok
+  vitest test/fill-brief.test.mjs -t "with --paths-at, writes nothing": bites (1/1 failed on an assertion) [run 41]
+fb-cli-paths-arg: ok
+  vitest test/fill-brief.test.mjs -t "does nothing with arguments it cannot use": bites (1/1 failed on an assertion) [run 42]
+cc-model-sonnet: ok
+  vitest test/card-check.test.mjs -t "names no model, whatever follows the name": bites (1/1 failed on an assertion) [run 43]
+cc-model-opus: ok
+  vitest test/card-check.test.mjs -t "names no model, whatever follows the name": bites (1/1 failed on an assertion) [run 44]
+cc-model-haiku: ok
+  vitest test/card-check.test.mjs -t "names no model, whatever follows the name": bites (1/1 failed on an assertion) [run 45]
+cc-model-fable: ok
+  vitest test/card-check.test.mjs -t "names no model, whatever follows the name": bites (1/1 failed on an assertion) [run 46]
+
+44 bites run, 44 bite, 0 failed; 0 retired
+exit 0

@@ -1,0 +1,22 @@
+Each test run's report and output: <scratch>/tmp/bites-0m5if5/<run>.json and <run>.log
+
+fb-paths-new: ok
+  vitest test/fill-brief.test.mjs -t "leave out commands, globs": bites (1/1 failed on an assertion) [run 1]
+fb-paths-not-one: ok
+  vitest test/fill-brief.test.mjs -t "leave out commands, globs": bites (1/1 failed on an assertion) [run 2]
+fb-paths-roots: ok
+  vitest test/fill-brief.test.mjs -t "leave out commands, globs": bites (1/1 failed on an assertion) [run 3]
+fb-paths-line: ok
+  vitest test/fill-brief.test.mjs -t "are the spans that start with an entry": bites (1/1 failed on an assertion) [run 4]
+fb-paths-slash: ok
+  vitest test/fill-brief.test.mjs -t "are the spans that start with an entry": bites (1/1 failed on an assertion) [run 5]
+fb-tree-folders: ok
+  vitest test/fill-brief.test.mjs -t "has its root": bites (1/1 failed on an assertion) [run 6]
+fb-cli-paths-exit: ok
+  vitest test/fill-brief.test.mjs -t "with --paths-at, writes nothing": bites (1/1 failed on an assertion) [run 7]
+fb-cli-paths-commit: ok
+  vitest test/fill-brief.test.mjs -t "with --paths-at, writes nothing": bites (1/1 failed on an assertion) [run 8]
+fb-cli-paths-arg: ok
+  vitest test/fill-brief.test.mjs -t "does nothing with arguments it cannot use": bites (1/1 failed on an assertion) [run 9]
+
+9 bites run, 9 bite, 0 failed; 0 retired
