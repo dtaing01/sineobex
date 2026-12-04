@@ -1,0 +1,26 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+Got dependencies!
+23 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/decide_helpers_probe_test.dart
+00:00 +0: deciding a change it never held
+00:00 +1: accepting a change twice
+00:00 +2: accepting a change after rejecting it: the API answers 409 already_decided
+00:00 +2 -1: accepting a change after rejecting it: the API answers 409 already_decided [E]
+  Expected: not 'accepted'
+    Actual: 'accepted'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/zz_review/decide_helpers_probe_test.dart 74:5  main.<fn>
+  
+{status: accepted, serverVersion: 1}
+00:00 +2 -1: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/decide_helpers_probe_test.dart: accepting a change after rejecting it: the API answers 409 already_decided

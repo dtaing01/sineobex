@@ -1,0 +1,183 @@
+[
+ {
+  "id": "r6-sort-place",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      if (_hasPlace(node)) {\n        placed.add(node);",
+  "new": "      if (node.context != null) {\n        placed.add(node);",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "Tab goes on in reading order, passing it over"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "the patient chart, its timeline past what its list lays out (day, 320 wide)"
+   }
+  ]
+ },
+ {
+  "id": "r6-start-kept",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      } else if (node == currentNode || currentNode.ancestors.contains(node)) {",
+  "new": "      } else if (node == currentNode && node != currentNode) {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round it, ringed"
+   }
+  ]
+ },
+ {
+  "id": "r6-buildlists-placeless",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    final placed = current is FocusScopeNode || _hasPlace(current);",
+  "new": "    final placed = current is FocusScopeNode || current.context != null;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round it, ringed"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "go on from it in the page’s order (day, 320 wide)"
+   }
+  ]
+ },
+ {
+  "id": "r6-place-laidout",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "bool _laidOut(RenderObject object) => switch (object) {",
+  "new": "bool _laidOut(RenderObject object) => object.attached || switch (object) {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "built under another and never shown"
+   }
+  ]
+ },
+ {
+  "id": "r6-place-painted",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    if (!_laidOut(p) || !p.paintsChild(child)) return false;",
+  "new": "    if (!_laidOut(p)) return false;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "the patient chart, its timeline past what its list lays out (day, 320 wide)"
+   }
+  ]
+ },
+ {
+  "id": "r6-placeof-place",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "  if (box == null || !_placed(box)) return null;",
+  "new": "  if (box == null) return null;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "throws nothing and scrolls nothing"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/summary_screen_test.dart",
+    "name": "once the phone has turned"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/correction_sheet_test.dart",
+    "name": "once the phone has turned"
+   }
+  ]
+ },
+ {
+  "id": "r6-arrows-place",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    final last = scope.focusedChild;\n    return (last == null || _hasPlace(last)) && scope.traversalDescendants.every(_hasPlace);",
+  "new": "    return true;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "each arrow key from Change flags moves the focus to a control on the page, ringed (day, 320 wide)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each arrow key goes to the nearest button its way"
+   }
+  ]
+ },
+ {
+  "id": "r6-arrows-widen",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "        if (reach != null && _widen(_unbuiltIn(reach), () => inDirection(currentNode, direction))) return true;\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each arrow key goes to the nearest button its way"
+   }
+  ]
+ },
+ {
+  "id": "r6-run-bound",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    } else if (frame - _runFrom >= _runFor) {\n      return;\n    }\n",
+  "new": "    }\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "is chased for a second at most"
+   }
+  ]
+ },
+ {
+  "id": "r6-away-follows",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      if (here != null && here != p.own && here != p.away) _parked[i] = (place: p.place, own: p.own, away: here);",
+  "new": "      if (here != null && here != p.own && here == p.away) _parked[i] = (place: p.place, own: p.own, away: here);",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the focus put back on the button by code while a dialog that replaced the one it opened is open"
+   }
+  ]
+ },
+ {
+  "id": "r6-pinned-lead",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "  if (lead.isFinite || list is! RenderViewportBase || list.axisDirection != AxisDirection.down) return lead;\n",
+  "new": "  return lead;\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "lines said above a pinned header not pinned yet bring the button it holds back in sight"
+   }
+  ]
+ },
+ {
+  "id": "r6-pinned-where",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "  return child.constraints.precedingScrollExtent + within + inPivot.top;\n",
+  "new": "  return within + inPivot.top;\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "lines said above a pinned header not pinned yet bring the button it holds back in sight"
+   }
+  ]
+ }
+]

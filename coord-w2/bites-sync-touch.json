@@ -1,0 +1,425 @@
+[
+ {
+  "id": "h-b9-threshold-4",
+  "file": "apps/mobile/lib/sync/local_store.dart",
+  "old": "  static const syncFaultAfter = 3;",
+  "new": "  static const syncFaultAfter = 4;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart"
+   }
+  ]
+ },
+ {
+  "id": "h-b10-snapshot-without-faults",
+  "file": "apps/mobile/lib/sync/sync_controller.dart",
+  "old": "      attention: [...store.needsAttention(), ...store.syncFaults()],",
+  "new": "      attention: store.needsAttention(),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_controller_test.dart",
+    "name": "a change whose answers keep naming another hash backs off alone"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart"
+   }
+  ]
+ },
+ {
+  "id": "h-b11-no-fault-state",
+  "file": "apps/mobile/lib/sync/local_store.dart",
+  "old": "\"SELECT * FROM outbox WHERE state = 'pending' AND stuck >= ? ORDER BY seq\"",
+  "new": "\"SELECT * FROM outbox WHERE 0 AND state = 'pending' AND stuck >= ? ORDER BY seq\"",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart"
+   }
+  ]
+ },
+ {
+  "id": "h-b12-no-fault-card",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "            else if (e.state == ChangeState.pending)\n              _SyncFaultCard(\n",
+  "new": "            else if (e.state == ChangeState.pending && e.state != ChangeState.pending)\n              _SyncFaultCard(\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart"
+   }
+  ]
+ },
+ {
+  "id": "s1-label",
+  "file": "apps/mobile/lib/features/sync/sync_labels.dart",
+  "old": "  'change_id_reused' =>",
+  "new": "  'change_id_reused_' =>",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/sync_labels_test.dart",
+    "name": "a change whose ID the server holds for another change says so"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "promises no fix (day)"
+   }
+  ]
+ },
+ {
+  "id": "s1-card-line",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": ": problem == 'change_id_reused'",
+  "new": ": problem == 'change_id_reused_'",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "promises no fix (day)"
+   }
+  ]
+ },
+ {
+  "id": "s4-hash-refused-branch",
+  "file": "apps/mobile/lib/sync/sync_engine.dart",
+  "old": "      return StuckAnswer.hashRefused;\n",
+  "new": "      return null;\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "three refusals of the hash it sent make it a sync fault"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+   }
+  ]
+ },
+ {
+  "id": "s4-kind-stored",
+  "file": "apps/mobile/lib/sync/local_store.dart",
+  "old": "[on.name, _nowMs + backoff.inMilliseconds, e.changeId]",
+  "new": "[StuckAnswer.otherHash.name, _nowMs + backoff.inMilliseconds, e.changeId]",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "three refusals of the hash it sent make it a sync fault"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "a refusal of the hash it sent is that kind of answer whatever else it carries"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+   }
+  ]
+ },
+ {
+  "id": "s4-label",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "Text(syncFaultLabel(entry.stuckOn), style: text.titleMedium)",
+  "new": "Text(syncFaultLabel(null), style: text.titleMedium)",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+   }
+  ]
+ },
+ {
+  "id": "s4-label-words",
+  "file": "apps/mobile/lib/features/sync/sync_labels.dart",
+  "old": "  StuckAnswer.hashRefused => 'The server can’t read this change the way this phone wrote it. Tell a Program Admin.',\n  StuckAnswer.otherHash ||\n  null =>",
+  "new": "  StuckAnswer.hashRefused || StuckAnswer.otherHash ||\n  null =>",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/sync_labels_test.dart"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+   }
+  ]
+ },
+ {
+  "id": "s5-default",
+  "file": "apps/mobile/lib/sync/sync_controller.dart",
+  "old": "Future<SyncOutcome?> syncNow({bool force = true, bool early = false}) async {",
+  "new": "Future<SyncOutcome?> syncNow({bool force = true, bool early = true}) async {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_controller_test.dart",
+    "name": "a save, an unlock and a resolved conflict leave a stuck change to its own backoff"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a save leaves a sync fault to its own backoff, and Sync now sends it at once"
+   }
+  ]
+ },
+ {
+  "id": "s5-controller-pass",
+  "file": "apps/mobile/lib/sync/sync_controller.dart",
+  "old": "outcome = await engine.syncAll(force: force, early: early);",
+  "new": "outcome = await engine.syncAll(force: force);",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_controller_test.dart",
+    "name": "a save, an unlock and a resolved conflict leave a stuck change to its own backoff"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "Wait as the person signs out sends a sync fault at once"
+   }
+  ]
+ },
+ {
+  "id": "s5-home",
+  "file": "apps/mobile/lib/features/home/home_screen.dart",
+  "old": "onSyncNow: () => unawaited(sync.syncNow(early: true))",
+  "new": "onSyncNow: () => unawaited(sync.syncNow())",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a save leaves a sync fault to its own backoff, and Sync now sends it at once"
+   }
+  ]
+ },
+ {
+  "id": "s5-wait",
+  "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+  "old": "await widget.sync.syncNow(early: true);",
+  "new": "await widget.sync.syncNow();",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "Wait as the person signs out sends a sync fault at once"
+   }
+  ]
+ },
+ {
+  "id": "s7-fault",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "Semantics(container: true, header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),",
+  "new": "Semantics(header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+   }
+  ]
+ },
+ {
+  "id": "s8-made",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "          // What the person can tell a Program Admin, in the app's date and time.\n          Text(\n            'This change was made on ${shortDate(made, today)} at ${timeOfDay(context, made)}.',\n            style: text.bodyLarge,\n          ),\n          const SizedBox(height: FieldSpace.s1),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault with no patient says when it was made, with no button"
+   }
+  ]
+ },
+ {
+  "id": "s8-chart",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "                onOpenChart: e.patientId != null && services != null\n                    ? () => unawaited(context.push('/patients/${e.patientId}'))\n                    : null,\n",
+  "new": "                onOpenChart: null,\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+   }
+  ]
+ },
+ {
+  "id": "s8-nothing-of-p1",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "          Text(syncFaultKeptLine, style: text.bodyMedium),\n",
+  "new": "          Text(syncFaultKeptLine, style: text.bodyMedium),\n          const Text('Del'),\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+   }
+  ]
+ },
+ {
+  "id": "s8-chart-patient",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "onOpenChart: e.patientId != null && services != null",
+  "new": "onOpenChart: services != null",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault with no patient says when it was made, with no button"
+   }
+  ]
+ },
+ {
+  "id": "s8-chart-route",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "? () => unawaited(context.push('/patients/${e.patientId}'))\n                    : null,\n              )",
+  "new": "? () => unawaited(context.push('/patients/${e.recordId}'))\n                    : null,\n              )",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+   }
+  ]
+ },
+ {
+  "id": "s8-body",
+  "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+  "old": "              faults == 0\n                  ? 'Signing out",
+  "new": "              faults >= 0\n                  ? 'Signing out",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault says it won’t sync until it’s fixed on the server (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+   }
+  ]
+ },
+ {
+  "id": "s8-body-kept",
+  "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+  "old": "              faults == 0\n                  ? 'Signing out",
+  "new": "              faults < 0\n                  ? 'Signing out",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a refusal and no sync fault keeps the words as they were"
+   }
+  ]
+ },
+ {
+  "id": "s8-fault-line",
+  "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+  "old": "            if (faults > 0) ...[",
+  "new": "            if (faults < 0) ...[",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault says it won’t sync until it’s fixed on the server (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+   }
+  ]
+ },
+ {
+  "id": "s8-rest",
+  "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+  "old": "${rest > 0 ? ' The rest finish syncing the next time you sign in here.' : ''}",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+   }
+  ]
+ },
+ {
+  "id": "s8-apart",
+  "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+  "old": "final attention = snapshot.attention.length - faults;",
+  "new": "final attention = snapshot.attention.length;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault says it won’t sync until it’s fixed on the server (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+   }
+  ]
+ },
+ {
+  "id": "s8-faults",
+  "file": "apps/mobile/lib/sync/sync_controller.dart",
+  "old": "int get faults => attention.where((e) => e.state == ChangeState.pending).length;",
+  "new": "int get faults => attention.length;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a refusal and no sync fault keeps the words as they were"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+   }
+  ]
+ }
+]

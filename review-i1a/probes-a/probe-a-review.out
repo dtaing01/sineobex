@@ -1,0 +1,208 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1a-rev-a/db
+
+ ❯ test/probe-a-review.test.ts (7 tests | 7 failed) 747ms
+     × F1: push_outbox holds no name or item in its dedupe key or its error (design 4.5) 37ms
+     × F2a: a count_absorbed cancels a dispense or void of its own line, by its opposite (design 4.2, 5.2) 30ms
+     × F2b: a dispense moves its order’s item, down; a void moves it back up (design 5.2) 53ms
+     × F2c: an alert is opened by a movement of its own line (design 4.2, 5.2) 25ms
+     × F3: only a recount or an item no longer carried holds a note (design 4.2, 9) 25ms
+     × F4: a balance is written by its movements and by nothing else (0028 107-109) 34ms
+     × F5: override IDs are 1 to 30 distinct IDs; review flags a set (design 4.3, 6.1) 51ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F1: push_outbox holds no name or item in its dedupe key or its error (design 4.5)
+AssertionError: expected null to deeply equal { code: '23514', …(1) }
+
+- Expected:
+{
+  "code": "23514",
+  "constraint": "push_outbox_dedupe_key_check",
+}
+
++ Received:
+null
+
+ ❯ test/probe-a-review.test.ts:100:110
+     98|       ...over,
+     99|     });
+    100|     expect.soft(await put('push_outbox', queued({ dedupe_key: 'Demo.Pe…
+       |                                                                                                              ^
+    101|       code: CHECK,
+    102|       constraint: 'push_outbox_dedupe_key_check',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F1: push_outbox holds no name or item in its dedupe key or its error (design 4.5)
+AssertionError: expected null to deeply equal { code: '23514', …(1) }
+
+- Expected:
+{
+  "code": "23514",
+  "constraint": "push_outbox_last_error_check",
+}
+
++ Received:
+null
+
+ ❯ test/probe-a-review.test.ts:106:7
+    104|     expect.soft(
+    105|       await put('push_outbox', queued({ dedupe_key: `${worker}:stock_a…
+    106|     ).toEqual({ code: CHECK, constraint: 'push_outbox_last_error_check…
+       |       ^
+    107|   });
+    108|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F2a: a count_absorbed cancels a dispense or void of its own line, by its opposite (design 4.2, 5.2)
+AssertionError: expected null not to be null
+ ❯ test/probe-a-review.test.ts:115:26
+    113|       movement({ location_id: bagB, item_id: itemB, reason: 'count_abs…
+    114|     );
+    115|     expect(absorbed).not.toBeNull();
+       |                          ^
+    116|   });
+    117|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F2b: a dispense moves its order’s item, down; a void moves it back up (design 5.2)
+AssertionError: a dispense of another item at another bag: expected null not to be null
+ ❯ test/probe-a-review.test.ts:124:77
+    122|       movement({ location_id: bagB, item_id: itemB, reason: 'dispense'…
+    123|     );
+    124|     expect.soft(elsewhere, 'a dispense of another item at another bag'…
+       |                                                                             ^
+    125|     const kept = await made('encounter_orders', order());
+    126|     const down = await put('stock_movements', movement({ reason: 'void…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F2b: a dispense moves its order’s item, down; a void moves it back up (design 5.2)
+AssertionError: a void that takes stock away, for an order never voided: expected null not to be null
+ ❯ test/probe-a-review.test.ts:127:86
+    125|     const kept = await made('encounter_orders', order());
+    126|     const down = await put('stock_movements', movement({ reason: 'void…
+    127|     expect.soft(down, 'a void that takes stock away, for an order neve…
+       |                                                                                      ^
+    128|   });
+    129|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F2c: an alert is opened by a movement of its own line (design 4.2, 5.2)
+AssertionError: expected null not to be null
+ ❯ test/probe-a-review.test.ts:141:23
+    139|       opened_by_user_id: worker,
+    140|     });
+    141|     expect(alert).not.toBeNull();
+       |                       ^
+    142|   });
+    143|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F3: only a recount or an item no longer carried holds a note (design 4.2, 9)
+AssertionError: expected null to deeply equal { code: '23514', …(1) }
+
+- Expected:
+{
+  "code": "23514",
+  "constraint": "stock_movements_note_with_reason",
+}
+
++ Received:
+null
+
+ ❯ test/probe-a-review.test.ts:150:19
+    148|       movement({ reason: 'dispense', quantity: -1, order_id: given, no…
+    149|     );
+    150|     expect(noted).toEqual({ code: CHECK, constraint: 'stock_movements_…
+       |                   ^
+    151|   });
+    152|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F4: a balance is written by its movements and by nothing else (0028 107-109)
+AssertionError: expected { own: null, balance: 999 } to deeply equal { own: { code: '42501', …(1) }, …(1) }
+
+- Expected
++ Received
+
+  {
+-   "balance": 3,
+-   "own": {
+-     "code": "42501",
+-     "constraint": undefined,
+-   },
++   "balance": 999,
++   "own": null,
+  }
+
+ ❯ test/probe-a-review.test.ts:173:49
+    171|       select sum(quantity)::int as total from sineobex.stock_movements
+    172|       where team_id = ${team} and location_id = ${bagA} and item_id = …
+    173|     expect({ own, balance: balance!.quantity }).toEqual({ own: { code:…
+       |                                                 ^
+    174|   });
+    175|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F5: override IDs are 1 to 30 distinct IDs; review flags a set (design 4.3, 6.1)
+AssertionError: {NULL}: expected null not to be null
+ ❯ test/probe-a-review.test.ts:188:33
+    186|         ),
+    187|       );
+    188|       expect.soft(odd, ids).not.toBeNull();
+       |                                 ^
+    189|     }
+    190|     const twice = await refusal(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F5: override IDs are 1 to 30 distinct IDs; review flags a set (design 4.3, 6.1)
+AssertionError: {647d1c26-00ea-4680-b4ea-60fd35520d28,647d1c26-00ea-4680-b4ea-60fd35520d28}: expected null not to be null
+ ❯ test/probe-a-review.test.ts:188:33
+    186|         ),
+    187|       );
+    188|       expect.soft(odd, ids).not.toBeNull();
+       |                                 ^
+    189|     }
+    190|     const twice = await refusal(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F5: override IDs are 1 to 30 distinct IDs; review flags a set (design 4.3, 6.1)
+AssertionError: {{647d1c26-00ea-4680-b4ea-60fd35520d28,7dead3be-f59c-4ef6-b756-d4a04b14bb11},{7dead3be-f59c-4ef6-b756-d4a04b14bb11,647d1c26-00ea-4680-b4ea-60fd35520d28}}: expected null not to be null
+ ❯ test/probe-a-review.test.ts:188:33
+    186|         ),
+    187|       );
+    188|       expect.soft(odd, ids).not.toBeNull();
+       |                                 ^
+    189|     }
+    190|     const twice = await refusal(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F5: override IDs are 1 to 30 distinct IDs; review flags a set (design 4.3, 6.1)
+AssertionError: review flags with one flag twice: expected null not to be null
+ ❯ test/probe-a-review.test.ts:200:64
+    198|       ),
+    199|     );
+    200|     expect.soft(twice, 'review flags with one flag twice').not.toBeNul…
+       |                                                                ^
+    201|   });
+    202| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/12]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed (7)
+   Start at  10:49:12
+   Duration  1.28s (transform 349ms, setup 0ms, import 437ms, tests 747ms, environment 0ms)
+

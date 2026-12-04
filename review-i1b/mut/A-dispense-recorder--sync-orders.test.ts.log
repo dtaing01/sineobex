@@ -1,0 +1,47 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-rev-a/services/api
+
+ ❯ test/sync-orders.test.ts (26 tests | 1 failed) 2011ms
+     × a visit or a note the server lacks is a stale reference, and one whose create waits for review holds the order with it until it is decided 71ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 25 passed (26)
+   Start at  22:09:10
+   Duration  3.38s (transform 900ms, setup 0ms, import 1.27s, tests 2.01s, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync-orders.test.ts > phase 6 sync: orders > a visit or a note the server lacks is a stale reference, and one whose create waits for review holds the order with it until it is decided
+AssertionError: expected [ { reason: 'dispense', …(10) } ] to deeply equal [ ObjectContaining{…} ]
+
+- Expected
++ Received
+
+  [
+    {
+      "changeId": "3a023b8e-b428-43c9-9673-10019f50bc89",
++     "clockVerified": true,
++     "deviceId": "c994eeff-3cfa-4dba-8ee6-1ac4ee84b5dd",
+      "effectiveAt": 2026-12-03T21:49:13.445Z,
++     "itemId": "c687d709-8fb3-4388-9d0f-1e08e359e6db",
++     "locationId": "350d27c4-736b-4d85-8521-c02f2656817d",
++     "outingId": null,
+      "quantity": -1,
+      "reason": "dispense",
+      "receivedAt": 2026-12-03T22:09:13.448Z,
+-     "recordedBy": "9f396173-7208-4183-a73f-1a29f54661de",
++     "recordedBy": "8be0e9bc-36db-44e1-a863-828f97d70324",
+    },
+  ]
+
+ ❯ test/sync-orders.test.ts:924:49
+    922|       receivedAt: held.receivedAt,
+    923|     });
+    924|     expect(await movementsOf(waiting.recordId)).toEqual([
+       |                                                 ^
+    925|       expect.objectContaining({
+    926|         reason: 'dispense',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

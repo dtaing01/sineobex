@@ -1,0 +1,396 @@
+[
+ {
+  "id": "r-painter",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    canvas.drawDRRect(ring.outer.shift(offset), ring.inner.shift(offset), Paint()..color = ring.color);\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each control the keyboard reaches is ringed"
+   }
+  ]
+ },
+ {
+  "id": "r-sides",
+  "file": "apps/mobile/lib/design/theme.dart",
+  "old": "(_grow(edge, offset + width), _grow(edge, offset));",
+  "new": "(_grow(edge, offset + width), _grow(edge, offset + width));",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each control the keyboard reaches is ringed"
+   }
+  ]
+ },
+ {
+  "id": "r-old-alpha",
+  "file": "apps/mobile/lib/design/tokens.dart",
+  "old": "  Color get focusRing => accent;",
+  "new": "  Color get focusRing => accent.withValues(alpha: 0.24);",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/contrast_test.dart",
+    "name": "the focus ring on"
+   }
+  ]
+ },
+ {
+  "id": "r-touch-root",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return null;\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "with a touch, nothing is ringed"
+   }
+  ]
+ },
+ {
+  "id": "r-touch-field",
+  "file": "apps/mobile/lib/design/theme.dart",
+  "old": "    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "with a touch, nothing is ringed"
+   }
+  ]
+ },
+ {
+  "id": "r-skip-traversal",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "if (node == null || node is FocusScopeNode || node.skipTraversal) return null;",
+  "new": "if (node == null || node is FocusScopeNode) return null;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a place focus is sent but Tab never stops draws no ring"
+   }
+  ]
+ },
+ {
+  "id": "r-scroll",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      onNotification: (_) {\n        _moved.tell();\n        return false;\n      },",
+  "new": "      onNotification: (_) {\n        return false;\n      },",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the ring moves with a focused row as its list scrolls, in the same frame"
+   }
+  ]
+ },
+ {
+  "id": "r-screen",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    _screen = value;\n    _tell();\n",
+  "new": "    _screen = value;\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the ring moves with a control the keyboard pushes up"
+   }
+  ]
+ },
+ {
+  "id": "r-piggyback",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      if (SchedulerBinding.instance.hasScheduledFrame) {\n        markNeedsPaint();\n      } else if (_ring() == _painted) {",
+  "new": "      if (_ring() == _painted) {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the ring keeps up, frame by frame"
+   }
+  ]
+ },
+ {
+  "id": "r-guard",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      } else if (_misses++ < 2) {\n        markNeedsPaint();\n      }",
+  "new": "      } else {\n        markNeedsPaint();\n      }",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a control whose place never settles"
+   }
+  ]
+ },
+ {
+  "id": "r-watch",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    _painted = ring;\n    _watch();\n",
+  "new": "    _painted = ring;\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the ring follows a control that moves without a scroll"
+   }
+  ]
+ },
+ {
+  "id": "r-mode-repaint",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      _fieldOf(focused)?.decorator.renderObject?.markNeedsPaint();\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a field ringed from the keyboard loses the ring when touched"
+   }
+  ]
+ },
+ {
+  "id": "r-label-gap",
+  "file": "apps/mobile/lib/design/theme.dart",
+  "old": "      canvas.clipRect(Rect.fromLTRB(left, outer.top, left + extent, inner.top), clipOp: ClipOp.difference);\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a text field draws the ring round its box, open where its label crosses it"
+   }
+  ]
+ },
+ {
+  "id": "r-on-accent",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "final color = ownFill?.toARGB32() == _colors.accent.toARGB32() ? _colors.onAccent : _colors.focusRing;",
+  "new": "final color = _colors.focusRing;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a button filling a card that clips it is ringed inside"
+   }
+  ]
+ },
+ {
+  "id": "r-inside",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    if (!room.any((r) => _cuts(r.outerRect, rect, outer.outerRect))) {",
+  "new": "    if (room.isNotEmpty) {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the tabs of the bottom navigation are ringed inside their edge"
+   }
+  ]
+ },
+ {
+  "id": "r-corners",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      if (_at(r.left, rect.left) && _at(r.top, rect.top) && r.tlRadiusX > tl.x) tl = r.tlRadius;\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a button the chip’s card clips is ringed inside, its corners the card’s"
+   }
+  ]
+ },
+ {
+  "id": "r-lerp",
+  "file": "apps/mobile/lib/design/theme.dart",
+  "old": "  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {\n    if (a is OutlineInputBorder) {",
+  "new": "  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {\n    if (identical(a, this) && a is OutlineInputBorder) {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a field is ringed as soon as it takes the focus"
+   }
+  ]
+ },
+ {
+  "id": "r-error-border",
+  "file": "apps/mobile/lib/design/theme.dart",
+  "old": "      focusedErrorBorder: FieldFocusedBorder(\n        ring: c.focusRing,\n",
+  "new": "      focusedErrorBorder: OutlineInputBorder(\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a field with an error keeps its red border and is ringed"
+   }
+  ]
+ },
+ {
+  "id": "r-field-skip",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      if (field.ringed) return null;\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a text field draws the ring round its box, open where its label crosses it"
+   }
+  ]
+ },
+ {
+  "id": "r-above",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "          Actions(\n            actions: _keys,\n            child: FocusTraversalGroup(\n              policy: _traversal,\n              onFocusNodeCreated: (node) => _group = node,\n              child: ScrollConfiguration(behavior: _scrolling!, child: widget.child),\n            ),\n          ),\n          Positioned.fill(\n            child: _Ring(key: FocusRing.ringKey, moved: _moved, colors: c, screen: screen),\n          ),\n",
+  "new": "          Positioned.fill(\n            child: _Ring(key: FocusRing.ringKey, moved: _moved, colors: c, screen: screen),\n          ),\n          Actions(\n            actions: _keys,\n            child: FocusTraversalGroup(\n              policy: _traversal,\n              onFocusNodeCreated: (node) => _group = node,\n              child: ScrollConfiguration(behavior: _scrolling!, child: widget.child),\n            ),\n          ),\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a dialog’s focused button is ringed above the page and the dialog"
+   }
+  ]
+ },
+ {
+  "id": "r-app",
+  "file": "apps/mobile/lib/app.dart",
+  "old": "        child: FocusRing(\n          child: DemoFrame(enabled: config.isDemo, child: child ?? const SizedBox.shrink()),\n        ),",
+  "new": "        child: DemoFrame(enabled: config.isDemo, child: child ?? const SizedBox.shrink()),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the app draws the ring on its own screens"
+   }
+  ]
+ },
+ {
+  "id": "r-pinned-top",
+  "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+  "old": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, FieldSpace.s1),",
+  "new": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, 0, FieldSpace.s4, FieldSpace.s1),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "search box keeps its ring and its label whole when pinned"
+   }
+  ]
+ },
+ {
+  "id": "r-pinned-bottom",
+  "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+  "old": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, FieldSpace.s1),",
+  "new": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, 0),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "search box keeps its ring and its label whole when pinned"
+   }
+  ]
+ },
+ {
+  "id": "x-count-stays",
+  "file": "apps/mobile/lib/sync/local_store.dart",
+  "old": "\"UPDATE outbox SET stuck = stuck + 1, stuck_on = ?, retry_at = ? WHERE change_id = ? AND state = 'pending'\"",
+  "new": "\"UPDATE outbox SET stuck = stuck, stuck_on = ?, retry_at = ? WHERE change_id = ? AND state = 'pending'\"",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+   }
+  ]
+ },
+ {
+  "id": "x-backoff-never-grows",
+  "file": "apps/mobile/lib/sync/sync_engine.dart",
+  "old": "        store.answeredStuck(e, on, backoff: _backoff(e.stuck + 1));",
+  "new": "        store.answeredStuck(e, on, backoff: _backoff(1));",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+   }
+  ]
+ },
+ {
+  "id": "x-end-keeps-retry",
+  "file": "apps/mobile/lib/sync/local_store.dart",
+  "old": "'UPDATE outbox SET stuck = 0, stuck_on = NULL, retry_at = NULL WHERE change_id = ?'",
+  "new": "'UPDATE outbox SET stuck = 0, stuck_on = NULL WHERE change_id = ?'",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+   }
+  ]
+ },
+ {
+  "id": "x-no-wait",
+  "file": "apps/mobile/lib/sync/local_store.dart",
+  "old": "    [on.name, _nowMs + backoff.inMilliseconds, e.changeId],",
+  "new": "    [on.name, _nowMs + 0 * backoff.inMilliseconds, e.changeId],",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_scenarios_test.dart",
+    "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/sync/sync_controller_test.dart",
+    "name": "a change whose answers keep naming another hash backs off alone"
+   }
+  ]
+ },
+ {
+  "id": "x-no-v5-step",
+  "file": "apps/mobile/lib/sync/local_db.dart",
+  "old": "    if (version < 5 && target >= 5) _step(db, _v5, 5);\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/sync/local_db_test.dart",
+    "name": "a change’s own backoff (v5)"
+   }
+  ]
+ },
+ {
+  "id": "x-card-heading-not-header",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "          Semantics(container: true, header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),",
+  "new": "          Text(_headingOf(entry, encounters), style: text.titleLarge),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart"
+   }
+  ]
+ },
+ {
+  "id": "x-ring-no-own-shape",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "        if (_same(at.outerRect, rect)) {",
+  "new": "        if (_same(at.outerRect, rect) && rect.isEmpty) {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each control the keyboard reaches is ringed"
+   }
+  ]
+ }
+]

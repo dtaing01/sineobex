@@ -1,0 +1,384 @@
+[
+ {
+  "id": "b-marks-medical-or",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-marks-sensitivity-max",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the rest missing"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-marks-ordered-version",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the rest missing"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-allergy-unchecked",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) passes over an allergy entered in error, and reads a word added to the item since the phone\u2019s copy",
+     "phase 6: orders (design 6.1) re-checks allergies over the patient\u2019s merged group: a match the override leaves out flags the order, and an override is logged whatever the check finds, without its reason"
+    ],
+    "expected": 2,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-override-lower",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) re-checks allergies over the patient\u2019s merged group: a match the override leaves out flags the order, and an override is logged whatever the check finds, without its reason",
+     "phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them"
+    ],
+    "expected": 2,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-override-stored",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) re-checks allergies over the patient\u2019s merged group: a match the override leaves out flags the order, and an override is logged whatever the check finds, without its reason",
+     "phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them"
+    ],
+    "expected": 2,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-labresult-empty",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-itemid-lower",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them"
+    ],
+    "expected": 2,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-order-ms",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-void-held-receipt",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-void-clamp",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-void-ms",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-void-clock",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-absorbed-date",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-absorbed-void",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-balance-recarry",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-minimum-item-case",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-minimum-bag-missing",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 0,
+    "failed": [],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-alert-clock",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: patient alerts (design 6.2) a late create naming a merged patient is stored as sent, and logged on the record it names (D27)"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-alert-sensitive-stored",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: patient alerts (design 6.2) is taken from anyone who charts, at its own time, and logged in its transaction with its kind alone",
+     "phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a member who charts with no sensitive key the alerts the rule shows them, and reports the rest missing",
+     "phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a member with the sensitive key who reads no problems the alerts the rule shows them, and reports the rest missing",
+     "phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives the Billing/Data preset the alerts the rule shows them, and reports the rest missing",
+     "phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives the CHW preset the alerts the rule shows them, and reports the rest missing"
+    ],
+    "expected": 5,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-order-flags-row",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) flags, never refuses, an item the credential may not give: the flags in its row and its answer, a notice to its author, and an event in its transaction",
+     "phase 6: orders (design 6.1) passes over an allergy entered in error, and reads a word added to the item since the phone\u2019s copy",
+     "phase 6: orders (design 6.1) re-checks allergies over the patient\u2019s merged group: a match the override leaves out flags the order, and an override is logged whatever the check finds, without its reason"
+    ],
+    "expected": 3,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-order-note-stored",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them",
+     "phase 6: orders (design 6.1) takes an archived item, bundle, map or bag, an older version and a finished visit, and stores a bundle, map or outing the team does not hold as none",
+     "phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the rest missing"
+    ],
+    "expected": 3,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-void-approved",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted",
+     "phase 6: orders (design 6.1) who reads one (design 5.1, D99) sends a void kept in history back with the reason only as the sender may read the order, as they are now"
+    ],
+    "expected": 4,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-flags-notice-author",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) flags, never refuses, an item the credential may not give: the flags in its row and its answer, a notice to its author, and an event in its transaction"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-dispense-bag",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) a held order a count came after is absorbed when it is accepted: the balance stays the count",
+     "phase 6: orders (design 6.1) a version the team does not hold, a body that does not parse or a category it does not hold is a definition error, written nowhere, and the queue goes on",
+     "phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted",
+     "phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history",
+     "phase 6: orders (design 6.1) a void sent behind its refused create is applied with the create\u2019s fix: one dispense, one void",
+     "phase 6: orders (design 6.1) holds an order from a role lowered while offline, with no movement until a Program Admin accepts it; a rejected one moves nothing",
+     "phase 6: orders (design 6.1) opens the restock reminder only while the team\u2019s minimums are on, and closes it when they go off",
+     "phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them",
+     "phase 6: orders (design 6.1) reads an item the bag never held as not carried, and opens only its negative alert",
+     "phase 6: orders (design 6.1) takes a valid order at its own time: its row, one dispense and its event in the change\u2019s transaction, and nothing of stock in the answer",
+     "phase 6: orders (design 6.1) two phones\u2019 orders of one line leave the same balance and one reminder, in either order"
+    ],
+    "expected": 11,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-void-bag",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted",
+     "phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history",
+     "phase 6: orders (design 6.1) a void sent behind its refused create is applied with the create\u2019s fix: one dispense, one void"
+    ],
+    "expected": 3,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-alert-close",
+  "files": {
+   "test/sync/fake_parity_test.dart": {
+    "rc": 1,
+    "failed": [
+     "phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history",
+     "phase 6: orders (design 6.1) opens and closes a line\u2019s alerts, and takes a count to hold a movement, as stock-rules.json holds",
+     "phase 6: orders (design 6.1) opens the restock reminder only while the team\u2019s minimums are on, and closes it when they go off"
+    ],
+    "expected": 3,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ }
+]

@@ -1,0 +1,15 @@
+[
+ {
+  "id": "w3-popup-keeps-focus",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    return route is! PageRoute && route?.navigator?.focusNode == scope.parent;",
+  "new": "    return false;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "the Born sheet on the shell’s navigator: Tab and Shift+Tab come round inside it, never to the bar"
+   }
+  ]
+ }
+]

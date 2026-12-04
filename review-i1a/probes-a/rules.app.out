@@ -1,0 +1,176 @@
+== R1 direct write to stock_balances: insert, update, delete
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:11: ERROR:  42501: a stock balance is written only by its movements
+CONTEXT:  PL/pgSQL function guard_stock_balance() line 4 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:12: ERROR:  42501: a stock balance is written only by its movements
+CONTEXT:  PL/pgSQL function guard_stock_balance() line 4 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:13: ERROR:  42501: permission denied for table stock_balances
+LOCATION:  aclcheck_error, aclchk.c:2812
+== R2 update and delete of a movement
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:15: ERROR:  42501: permission denied for table stock_movements
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:16: ERROR:  42501: permission denied for table stock_movements
+LOCATION:  aclcheck_error, aclchk.c:2812
+== R3 update and delete of an outing member and an outing bag
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:18: ERROR:  42501: permission denied for table bag_outing_members
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:19: ERROR:  42501: permission denied for table bag_outing_members
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:20: ERROR:  42501: permission denied for table bag_outing_bags
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:21: ERROR:  42501: permission denied for table bag_outing_bags
+LOCATION:  aclcheck_error, aclchk.c:2812
+== R4 delete where revoked: locations, outings, alerts, orders, patient alerts
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:23: ERROR:  42501: permission denied for table stock_locations
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:24: ERROR:  42501: permission denied for table bag_outings
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:25: ERROR:  42501: permission denied for table stock_alerts
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:26: ERROR:  42501: permission denied for table encounter_orders
+LOCATION:  aclcheck_error, aclchk.c:2812
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:27: ERROR:  42501: permission denied for table patient_alerts
+LOCATION:  aclcheck_error, aclchk.c:2812
+== R5 second open alert of a kind (a closed one beside it is fine)
+-- the second negative:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:33: ERROR:  23505: duplicate key value violates unique constraint "stock_alerts_one_open"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_one_open
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+== R6 count_absorbed with no movement named; dispense or void with no order; an order on another reason
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:36: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_absorbs_with_reason"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_absorbs_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:37: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_order_with_reason"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_order_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:38: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_order_with_reason"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_order_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:39: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_order_with_reason"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_order_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+== R7 a replayed dispense (same order, same reason)
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:43: ERROR:  23505: duplicate key value violates unique constraint "stock_movements_one_per_order"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_one_per_order
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+== R8 movement after its receipt; order after its receipt
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:46: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_not_after_receipt"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_not_after_receipt
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:47: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_not_after_receipt"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_not_after_receipt
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:48: ERROR:  23514: new row for relation "encounter_orders" violates check constraint "encounter_orders_not_after_receipt"
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_not_after_receipt
+LOCATION:  ExecConstraints, execMain.c:2109
+== R9 the void: one of three; two of three; then set twice; then with another column; with the version not one on
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:50: ERROR:  23514: an order changes only by its void
+CONTEXT:  PL/pgSQL function guard_order_void() line 19 at RAISE
+CONSTRAINT NAME:  encounter_orders_only_the_void
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:51: ERROR:  23514: an order changes only by its void
+CONTEXT:  PL/pgSQL function guard_order_void() line 19 at RAISE
+CONSTRAINT NAME:  encounter_orders_only_the_void
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+-- (the first void above, as a well-formed one: no error expected) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:55: ERROR:  23514: an order is voided once
+CONTEXT:  PL/pgSQL function guard_order_void() line 6 at RAISE
+CONSTRAINT NAME:  encounter_orders_voided_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:57: ERROR:  23514: an order keeps its quantity
+CONTEXT:  PL/pgSQL function guard_order_void() line 15 at RAISE
+CONSTRAINT NAME:  encounter_orders_keeps_quantity
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:58: ERROR:  23514: the void moves an order's version one step
+CONTEXT:  PL/pgSQL function guard_order_void() line 23 at RAISE
+CONSTRAINT NAME:  encounter_orders_void_version
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R10 review_flags changed after insert
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:60: ERROR:  23514: an order keeps its review_flags
+CONTEXT:  PL/pgSQL function guard_order_void() line 15 at RAISE
+CONSTRAINT NAME:  encounter_orders_keeps_review_flags
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:61: ERROR:  23514: an order keeps its review_flags
+CONTEXT:  PL/pgSQL function guard_order_void() line 15 at RAISE
+CONSTRAINT NAME:  encounter_orders_keeps_review_flags
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R11 the alert end: one of three; status alone; set twice
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:63: ERROR:  23514: an alert changes only by its end
+CONTEXT:  PL/pgSQL function guard_patient_alert_end() line 19 at RAISE
+CONSTRAINT NAME:  patient_alerts_only_the_end
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:64: ERROR:  23514: the end writes its bookkeeping
+CONTEXT:  PL/pgSQL function guard_patient_alert_end() line 31 at RAISE
+CONSTRAINT NAME:  patient_alerts_end_bookkeeping
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+-- (first end ok) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:68: ERROR:  23514: an alert is ended once
+CONTEXT:  PL/pgSQL function guard_patient_alert_end() line 6 at RAISE
+CONSTRAINT NAME:  patient_alerts_ended_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R12 the outing end: one of two; set twice; with another column
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:71: ERROR:  23514: new row for relation "bag_outings" violates check constraint "bag_outings_ended_with_by"
+SCHEMA NAME:  sineobex
+TABLE NAME:  bag_outings
+CONSTRAINT NAME:  bag_outings_ended_with_by
+LOCATION:  ExecConstraints, execMain.c:2109
+-- (first end ok) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:74: ERROR:  23514: an outing ends once
+CONTEXT:  PL/pgSQL function guard_outing_end() line 6 at RAISE
+CONSTRAINT NAME:  bag_outings_ended_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:75: ERROR:  23514: an outing keeps its lead_user_id
+CONTEXT:  PL/pgSQL function guard_outing_end() line 14 at RAISE
+CONSTRAINT NAME:  bag_outings_keeps_lead_user_id
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R13 the stock alert close: one of two; set twice; with another column
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:79: ERROR:  23514: new row for relation "stock_alerts" violates check constraint "stock_alerts_closed_with_movement"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_closed_with_movement
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:80: ERROR:  23514: a stock alert keeps its kind
+CONTEXT:  PL/pgSQL function guard_alert_close() line 14 at RAISE
+CONSTRAINT NAME:  stock_alerts_keeps_kind
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+-- (first close ok) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:83: ERROR:  23514: a stock alert closes once
+CONTEXT:  PL/pgSQL function guard_alert_close() line 6 at RAISE
+CONSTRAINT NAME:  stock_alerts_closed_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R14 a token in two rows of a team (another device); the same token in another team
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:86: ERROR:  23505: duplicate key value violates unique constraint "device_push_tokens_team_id_token_key"
+SCHEMA NAME:  sineobex
+TABLE NAME:  device_push_tokens
+CONSTRAINT NAME:  device_push_tokens_team_id_token_key
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+== R15 push_outbox: an unknown message key; a second row of the same dedupe key
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:88: ERROR:  23514: new row for relation "push_outbox" violates check constraint "push_outbox_message_key_check"
+SCHEMA NAME:  sineobex
+TABLE NAME:  push_outbox
+CONSTRAINT NAME:  push_outbox_message_key_check
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:89: ERROR:  23505: duplicate key value violates unique constraint "push_outbox_team_id_dedupe_key_key"
+SCHEMA NAME:  sineobex
+TABLE NAME:  push_outbox
+CONSTRAINT NAME:  push_outbox_team_id_dedupe_key_key
+LOCATION:  _bt_check_unique, nbtinsert.c:666

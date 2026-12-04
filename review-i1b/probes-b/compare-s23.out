@@ -1,0 +1,166 @@
+steps 534 replayed 534
+ 1375  (time within tolerance)
+  157  push.result.details.problems[].code
+         ((14, 'patient_alert', 'create', None), '"too_big"', '"invalid"')
+         ((18, 'encounter_order', 'create', None), '"custom"', '"invalid"')
+         ((19, 'patient_alert', 'set', 'ended'), '"too_small"', '"invalid"')
+         ((21, 'encounter_order', 'set', 'voided'), '"too_small"', '"invalid"')
+    7  records[patient_alert].r:d9072a4f-7249-40a8-9e68-2b7aeb98bfb1.updatedAt
+         ((449, '3c80bf9f'), '"2026-12-03T22:37:07.513Z"', '"2026-12-03T22:37:10.545Z"')
+         ((458, '1d64f897'), '"2026-12-03T22:37:07.513Z"', '"2026-12-03T22:37:10.585Z"')
+         ((467, 'c2ed52bd'), '"2026-12-03T22:37:07.513Z"', '"2026-12-03T22:37:10.623Z"')
+         ((476, 'ce840c67'), '"2026-12-03T22:37:07.513Z"', '"2026-12-03T22:37:10.709Z"')
+    7  records[patient_alert].r:1b2907e1-2aab-42b1-82bf-2500f4df05ed.updatedAt
+         ((449, '3c80bf9f'), '"2026-12-03T22:37:07.466Z"', '"2026-12-03T22:37:10.545Z"')
+         ((458, '1d64f897'), '"2026-12-03T22:37:07.466Z"', '"2026-12-03T22:37:10.585Z"')
+         ((467, 'c2ed52bd'), '"2026-12-03T22:37:07.466Z"', '"2026-12-03T22:37:10.623Z"')
+         ((476, 'ce840c67'), '"2026-12-03T22:37:07.466Z"', '"2026-12-03T22:37:10.709Z"')
+    6  records[encounter_order].r:2aa5edc8-e581-44bb-813f-8dc62a9805c8.version
+         ((426, '75610fc2'), '2', '1')
+         ((435, 'ad3e614c'), '2', '1')
+         ((444, '3c80bf9f'), '2', '1')
+         ((471, 'ce840c67'), '2', '1')
+    6  records[encounter_order].r:38966137-dbc0-4e5c-b737-346d62693a95.version
+         ((427, '75610fc2'), '2', '1')
+         ((436, 'ad3e614c'), '2', '1')
+         ((445, '3c80bf9f'), '2', '1')
+         ((472, 'ce840c67'), '2', '1')
+    6  records[encounter_order].r:549904e8-21d8-4640-97f8-9f7183c6ce9b
+         ((427, '75610fc2'), '"missing"', '{"entity": "encounter_order", "id": "549904e8-21d8-4640-97f8-9f7183c6ce9b", "version": 1, "status": "active", "authorUserId": "1d64f897-6fbb-470c-b38d-86b93092a6fb", "createdAt": "2026-12-03T22:37:10.325Z", "updatedAt": "2026-12-03T22:37:10.325Z", "attributes": {"encounterId": "6daccd2a-2479-4204-81')
+         ((436, 'ad3e614c'), '"missing"', '{"entity": "encounter_order", "id": "549904e8-21d8-4640-97f8-9f7183c6ce9b", "version": 1, "status": "active", "authorUserId": "1d64f897-6fbb-470c-b38d-86b93092a6fb", "createdAt": "2026-12-03T22:37:10.407Z", "updatedAt": "2026-12-03T22:37:10.407Z", "attributes": {"encounterId": "6daccd2a-2479-4204-81')
+         ((445, '3c80bf9f'), '"missing"', '{"entity": "encounter_order", "id": "549904e8-21d8-4640-97f8-9f7183c6ce9b", "version": 1, "status": "active", "authorUserId": "1d64f897-6fbb-470c-b38d-86b93092a6fb", "createdAt": "2026-12-03T22:37:10.490Z", "updatedAt": "2026-12-03T22:37:10.490Z", "attributes": {"encounterId": "6daccd2a-2479-4204-81')
+         ((472, 'ce840c67'), '"missing"', '{"entity": "encounter_order", "id": "549904e8-21d8-4640-97f8-9f7183c6ce9b", "version": 1, "status": "active", "authorUserId": "1d64f897-6fbb-470c-b38d-86b93092a6fb", "createdAt": "2026-12-03T22:37:10.662Z", "updatedAt": "2026-12-03T22:37:10.662Z", "attributes": {"encounterId": "6daccd2a-2479-4204-81')
+    6  records[encounter_order].r:49eeebdd-bf07-4cde-960a-1ca170c0fe24.version
+         ((427, '75610fc2'), '2', '1')
+         ((436, 'ad3e614c'), '2', '1')
+         ((445, '3c80bf9f'), '2', '1')
+         ((472, 'ce840c67'), '2', '1')
+    6  records[encounter_order].r:9c944942-bd4d-4adf-9a8b-148a3ff082af.version
+         ((428, '75610fc2'), '2', '1')
+         ((437, 'ad3e614c'), '2', '1')
+         ((446, '3c80bf9f'), '2', '1')
+         ((473, 'ce840c67'), '2', '1')
+    5  records[encounter_order].r:2e5a3e6a-06e8-40e2-83a6-b7495250761d.createdAt
+         ((426, '75610fc2'), '"2026-12-03T22:37:07.248Z"', '"2026-12-03T22:37:10.311Z"')
+         ((435, 'ad3e614c'), '"2026-12-03T22:37:07.248Z"', '"2026-12-03T22:37:10.398Z"')
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.248Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.248Z"', '"2026-12-03T22:37:10.649Z"')
+    5  records[encounter_order].r:2e5a3e6a-06e8-40e2-83a6-b7495250761d.version
+         ((426, '75610fc2'), '2', '1')
+         ((435, 'ad3e614c'), '2', '1')
+         ((444, '3c80bf9f'), '2', '1')
+         ((471, 'ce840c67'), '2', '1')
+    5  records[encounter_order].r:145bde08-40fb-4ab1-97b1-725702328a34.createdAt
+         ((426, '75610fc2'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.311Z"')
+         ((435, 'ad3e614c'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.398Z"')
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.649Z"')
+    5  records[encounter_order].r:145bde08-40fb-4ab1-97b1-725702328a34.updatedAt
+         ((426, '75610fc2'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.311Z"')
+         ((435, 'ad3e614c'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.398Z"')
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.304Z"', '"2026-12-03T22:37:10.649Z"')
+    5  records[encounter_order].r:28791147-f71b-401a-aaae-0459ef38f19c.version
+         ((426, '75610fc2'), '2', '1')
+         ((435, 'ad3e614c'), '2', '1')
+         ((444, '3c80bf9f'), '2', '1')
+         ((471, 'ce840c67'), '2', '1')
+    5  records[encounter_order].r:6029cca7-c5db-41eb-bbee-30557d2be6f7.version
+         ((427, '75610fc2'), '2', '1')
+         ((436, 'ad3e614c'), '2', '1')
+         ((445, '3c80bf9f'), '2', '1')
+         ((472, 'ce840c67'), '2', '1')
+    4  push.result.reason
+         ((76, 'encounter_order', 'create', None), '"stale_reference"', '"validation"')
+         ((218, 'encounter_order', 'set', 'voided'), '"stale_reference"', '"permission"')
+         ((253, 'encounter_order', 'create', None), '"stale_reference"', '"validation"')
+         ((320, 'encounter_order', 'create', None), '"stale_reference"', '"validation"')
+    4  records[encounter_order].r:3815dd07-0547-408e-a907-1f7fd82885a0.createdAt
+         ((435, 'ad3e614c'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.398Z"')
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.649Z"')
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.823Z"')
+    4  records[encounter_order].r:3815dd07-0547-408e-a907-1f7fd82885a0.updatedAt
+         ((435, 'ad3e614c'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.398Z"')
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.649Z"')
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.394Z"', '"2026-12-03T22:37:10.823Z"')
+    4  records[encounter_order].r:2aa5edc8-e581-44bb-813f-8dc62a9805c8.createdAt
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.412Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.412Z"', '"2026-12-03T22:37:10.649Z"')
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.412Z"', '"2026-12-03T22:37:10.823Z"')
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.412Z"', '"2026-12-03T22:37:10.903Z"')
+    4  records[encounter_order].r:66e3bba2-28d9-4caa-ba72-3120bc554f28.createdAt
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.649Z"')
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.823Z"')
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.903Z"')
+    4  records[encounter_order].r:66e3bba2-28d9-4caa-ba72-3120bc554f28.updatedAt
+         ((444, '3c80bf9f'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.480Z"')
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.649Z"')
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.823Z"')
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.448Z"', '"2026-12-03T22:37:10.903Z"')
+    3  push.result.details.problem
+         ((76, 'encounter_order', 'create', None), '"encounter_note_missing"', '"note_other_visit"')
+         ((253, 'encounter_order', 'create', None), '"encounter_note_missing"', '"result_invalid"')
+         ((320, 'encounter_order', 'create', None), '"encounter_missing"', '"unknown_item"')
+    3  records[patient_alert].r:a3b29216-4514-491c-863f-47a3a666f566.updatedAt
+         ((449, '3c80bf9f'), '"2026-12-03T22:37:07.461Z"', '"2026-12-03T22:37:10.545Z"')
+         ((476, 'ce840c67'), '"2026-12-03T22:37:07.461Z"', '"2026-12-03T22:37:10.709Z"')
+         ((503, '2969a9a7'), '"2026-12-03T22:37:07.461Z"', '"2026-12-03T22:37:10.879Z"')
+    2  push.result.hash(fake only)
+         ((128, 'encounter_order', 'create', None), 'null', '"5926f95dff955e471bfa97188bdc655fb0dffb347c3ad58623649c452f195408"')
+         ((218, 'encounter_order', 'set', 'voided'), 'null', '"3117b824d8c5def1b91239ded1f41e5b0ae7c39b7725a9af405b58f012464f91"')
+    2  push.result.details(api only)
+         ((128, 'encounter_order', 'create', None), '{"problem": "encounter_missing"}', 'null')
+         ((218, 'encounter_order', 'set', 'voided'), '{"problem": "record_missing"}', 'null')
+    2  records[encounter_order].r:28791147-f71b-401a-aaae-0459ef38f19c.createdAt
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.480Z"', '"2026-12-03T22:37:10.649Z"')
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.480Z"', '"2026-12-03T22:37:10.823Z"')
+    2  records[encounter_order].r:26d9704a-39be-4f10-bd18-41a9bad73643.createdAt
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.659Z"', '"2026-12-03T22:37:10.823Z"')
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.659Z"', '"2026-12-03T22:37:10.903Z"')
+    2  records[encounter_order].r:26d9704a-39be-4f10-bd18-41a9bad73643.updatedAt
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.659Z"', '"2026-12-03T22:37:10.823Z"')
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.659Z"', '"2026-12-03T22:37:10.903Z"')
+    2  records[encounter_order].r:312b57b6-d3ed-41a2-950e-4f64d04a4457.createdAt
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.711Z"', '"2026-12-03T22:37:10.823Z"')
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.711Z"', '"2026-12-03T22:37:10.903Z"')
+    2  records[encounter_order].r:312b57b6-d3ed-41a2-950e-4f64d04a4457.updatedAt
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.711Z"', '"2026-12-03T22:37:10.823Z"')
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.711Z"', '"2026-12-03T22:37:10.903Z"')
+    2  records[patient_alert].r:09ccb7cd-282e-4140-90c3-437bef14b409.updatedAt
+         ((503, '2969a9a7'), '"2026-12-03T22:37:07.826Z"', '"2026-12-03T22:37:10.879Z"')
+         ((512, 'a0f86aae'), '"2026-12-03T22:37:07.826Z"', '"2026-12-03T22:37:10.969Z"')
+    2  records[patient_alert].r:4ece806c-5f81-497e-821e-b0989a2dc3e4.updatedAt
+         ((503, '2969a9a7'), '"2026-12-03T22:37:07.814Z"', '"2026-12-03T22:37:10.879Z"')
+         ((512, 'a0f86aae'), '"2026-12-03T22:37:07.814Z"', '"2026-12-03T22:37:10.969Z"')
+    2  records[patient_alert].r:4da3e057-3bcc-4e69-87bd-fd7d5614804a.updatedAt
+         ((503, '2969a9a7'), '"2026-12-03T22:37:07.829Z"', '"2026-12-03T22:37:10.879Z"')
+         ((512, 'a0f86aae'), '"2026-12-03T22:37:07.829Z"', '"2026-12-03T22:37:10.969Z"')
+    1  push.result.serverVersion(fake only)
+         ((128, 'encounter_order', 'create', None), 'null', '1')
+    1  push.result.status
+         ((128, 'encounter_order', 'create', None), '"rejected"', '"accepted"')
+    1  push.result.reason(api only)
+         ((128, 'encounter_order', 'create', None), '"stale_reference"', 'null')
+    1  push.result.quarantined(fake only)
+         ((218, 'encounter_order', 'set', 'voided'), 'null', 'true')
+    1  records[encounter_order].r:98d9716e-593e-45f2-a8ae-c57721d9e3ce.createdAt
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.569Z"', '"2026-12-03T22:37:10.649Z"')
+    1  records[encounter_order].r:98d9716e-593e-45f2-a8ae-c57721d9e3ce.updatedAt
+         ((471, 'ce840c67'), '"2026-12-03T22:37:07.569Z"', '"2026-12-03T22:37:10.649Z"')
+    1  records[encounter_order].r:2e5a3e6a-06e8-40e2-83a6-b7495250761d.updatedAt
+         ((498, '2969a9a7'), '"2026-12-03T22:37:07.686Z"', '"2026-12-03T22:37:10.823Z"')
+    1  records[encounter_order].r:77c8f949-dd99-4b0c-b4d8-d7620203865b.createdAt
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.854Z"', '"2026-12-03T22:37:10.903Z"')
+    1  records[encounter_order].r:77c8f949-dd99-4b0c-b4d8-d7620203865b.updatedAt
+         ((507, 'a0f86aae'), '"2026-12-03T22:37:07.854Z"', '"2026-12-03T22:37:10.903Z"')
+    1  records[encounter_order].r:38966137-dbc0-4e5c-b737-346d62693a95.createdAt
+         ((508, 'a0f86aae'), '"2026-12-03T22:37:07.893Z"', '"2026-12-03T22:37:10.917Z"')
+    1  records[patient_alert].r:432368ae-7c8f-48d1-9fd4-4974f32ddb6f.updatedAt
+         ((512, 'a0f86aae'), '"2026-12-03T22:37:07.888Z"', '"2026-12-03T22:37:10.969Z"')
+    1  ledger.movement(fake only)
+         ('ledger', 'null', '"{\\"absorbsOrder\\": null, \\"absorbsReason\\": null, \\"counted\\": null, \\"itemId\\": \\"2cd1143e-29c0-4e78-b976-75b359472af2\\", \\"locationId\\": null, \\"orderId\\": \\"549904e8-21d8-4640-97f8-9f7183c6ce9b\\", \\"quantity\\": -1, \\"reason\\": \\"dispense\\", \\"teamId\\": \\"ea66efe3-e2ae-4d0c-bc57-bccaaf2752af\\"}"')
+    1  ledger.balance
+         (('ea66efe3-e2ae-4d0c-bc57-bccaaf2752af', None, '2cd1143e-29c0-4e78-b976-75b359472af2'), '[-8, false]', '[-9, false]')

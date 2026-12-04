@@ -1,0 +1,26 @@
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-w2-rev-a/apps/mobile/test/sync/probe_a_test.dart
+00:00 +0: a held sync fault is not counted as handed over while the server holds another value
+00:00 +0 -1: a held sync fault is not counted as handed over while the server holds another value [E]
+  Expected: not contains '6449556a-db95-4e7f-a226-e36267cc8d2a'
+    Actual: Set:['6449556a-db95-4e7f-a226-e36267cc8d2a']
+  the server holds another value under its ID: nothing of the phone’s value is stored
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/sync/probe_a_test.dart 63:5                    main.<fn>
+  
+00:00 +0 -1: an activity log sync fault is not counted as handed over while the chain holds another value
+00:00 +0 -2: an activity log sync fault is not counted as handed over while the chain holds another value [E]
+  Expected: not contains '1386701b-bdb1-4c43-aee2-63104d11897c'
+    Actual: Set:['1386701b-bdb1-4c43-aee2-63104d11897c']
+  the chain holds another entry under its ID: the phone’s read is logged nowhere
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/sync/probe_a_test.dart 91:5                    main.<fn>
+  
+00:00 +0 -2: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-w2-rev-a/apps/mobile/test/sync/probe_a_test.dart: a held sync fault is not counted as handed over while the server holds another value
+  /home/user/sineobex/.claude/worktrees/p6-w2-rev-a/apps/mobile/test/sync/probe_a_test.dart: an activity log sync fault is not counted as handed over while the chain holds another value

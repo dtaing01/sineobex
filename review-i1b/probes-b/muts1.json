@@ -1,0 +1,272 @@
+[
+ {
+  "id": "b-order-team",
+  "old": "        record.teamId = team;\n        record.attributes\n",
+  "new": "        record.attributes\n"
+ },
+ {
+  "id": "b-order-clock",
+  "old": "'orderedAt': _isoMs(orderedAt), 'clockVerified': c['clockVerified'] == true});",
+  "new": "'orderedAt': _isoMs(orderedAt), 'clockVerified': true});"
+ },
+ {
+  "id": "b-order-status-voided",
+  "old": "      case (entityOrder, 'voided'):\n        rec.status = 'voided';\n",
+  "new": ""
+ },
+ {
+  "id": "b-answer-order-shown",
+  "old": "    if (rec.entity == entityOrder) {\n      final shown = _orderShown(userId, perms, rec);\n      if (shown == null) return _nothingShown;\n      return ((shown['fields']! as Map<String, Object?>)[field] as Map<String, Object?>?) ?? rec.state(field);\n    }\n",
+  "new": ""
+ },
+ {
+  "id": "b-read-scope-order",
+  "old": "    entityCorrection ||\n    entityOrder => perms.contains('encounters.chart'),",
+  "new": "    entityCorrection => perms.contains('encounters.chart'),"
+ },
+ {
+  "id": "b-read-case-order",
+  "old": "      case entityOrder:\n        return _orderShown(userId, perms, r);\n",
+  "new": ""
+ },
+ {
+  "id": "b-snapshot-order-fields",
+  "old": "                  entityOrder => const ['voided'],\n",
+  "new": ""
+ },
+ {
+  "id": "b-patientof-order",
+  "old": "    entityOrder => _patientOf(records[r!.attributes['encounterId']]),\n",
+  "new": ""
+ },
+ {
+  "id": "b-notapplied-once",
+  "old": "    if (!told) _notify(userId, kind,",
+  "new": "    if (told || !told) _notify(userId, kind,"
+ },
+ {
+  "id": "b-notapplied-patient-team",
+  "old": "final patientId = patient?.entity == entityPatient && (teamId == null || _inTeam(patient!, teamId)) ? named : null;",
+  "new": "final patientId = patient?.entity == entityPatient ? named : null;"
+ },
+ {
+  "id": "b-heldorder-stored",
+  "old": "        (ours ? stored!.attributes['encounterId'] as String? : null) ??\n",
+  "new": "        (null as String?) ??\n"
+ },
+ {
+  "id": "b-heldorder-value",
+  "old": "        _uuidIn(value, 'encounterId') ??\n",
+  "new": ""
+ },
+ {
+  "id": "b-heldorder-heldcreate",
+  "old": "        _uuidIn(_latestHeldCreate(teamId, entityOrder, recordId), 'encounterId');",
+  "new": "        null;"
+ },
+ {
+  "id": "b-heldorder-visit-held",
+  "old": "        _uuidIn(_latestHeldCreate(teamId, entityEncounter, encounterId), 'patientId');",
+  "new": "        null;"
+ },
+ {
+  "id": "b-heldorder-ours-team",
+  "old": "    final ours = stored?.entity == entityOrder && (teamId == null || _inTeam(stored!, teamId));",
+  "new": "    final ours = stored?.entity == entityOrder;"
+ },
+ {
+  "id": "b-heldalert-ours-team",
+  "old": "    final ours = stored?.entity == entityPatientAlert && (teamId == null || _inTeam(stored!, teamId));",
+  "new": "    final ours = stored?.entity == entityPatientAlert;"
+ },
+ {
+  "id": "b-heldalert-value",
+  "old": "    return named ?? _uuidIn(value, 'patientId');\n  }",
+  "new": "    return named;\n  }"
+ },
+ {
+  "id": "b-latestheld-team",
+  "old": "        if (heldInTeam[changeId]?.toLowerCase() == teamId?.toLowerCase() &&\n            q['entity'] == entity &&",
+  "new": "        if (q['entity'] == entity &&"
+ },
+ {
+  "id": "b-latestheld-order",
+  "old": "    ]..sort((a, b) => heldAt[a]!.compareTo(heldAt[b]!));\n    return creates.isEmpty ? null : quarantine[creates.last]!['value'];",
+  "new": "    ]..sort((a, b) => heldAt[b]!.compareTo(heldAt[a]!));\n    return creates.isEmpty ? null : quarantine[creates.last]!['value'];"
+ },
+ {
+  "id": "b-read-author",
+  "old": "    if (order.author == userId) return (visible: true, voidReasonShown: voided);\n",
+  "new": ""
+ },
+ {
+  "id": "b-read-canview",
+  "old": "      canViewPatients: perms.contains('patients.view'),\n      readsMedical: mayViewProblems(perms),",
+  "new": "      canViewPatients: true,\n      readsMedical: mayViewProblems(perms),"
+ },
+ {
+  "id": "b-read-readsmedical",
+  "old": "      readsMedical: mayViewProblems(perms),\n      viewSensitive",
+  "new": "      readsMedical: true,\n      viewSensitive"
+ },
+ {
+  "id": "b-read-viewsensitive",
+  "old": "      viewSensitive: perms.contains('patients.view_sensitive'),\n      chartsMedical",
+  "new": "      viewSensitive: true,\n      chartsMedical"
+ },
+ {
+  "id": "b-read-chartsmedical",
+  "old": "      chartsMedical: capabilities[credentialOf(userId)]!.chartMedical,",
+  "new": "      chartsMedical: true,"
+ },
+ {
+  "id": "b-read-itemmedical",
+  "old": "      itemMedical: marks.medical,",
+  "new": "      itemMedical: false,"
+ },
+ {
+  "id": "b-read-sensitivity",
+  "old": "      sensitivity: marks.sensitivity,\n      fromNote",
+  "new": "      sensitivity: ItemSensitivity.none,\n      fromNote"
+ },
+ {
+  "id": "b-read-voided",
+  "old": "      voided: voided,\n    );",
+  "new": "      voided: false,\n    );"
+ },
+ {
+  "id": "b-marks-medical-or",
+  "old": "      medical: a.medical || b.medical,",
+  "new": "      medical: a.medical,"
+ },
+ {
+  "id": "b-marks-sensitivity-max",
+  "old": "      sensitivity: b.sensitivity.index > a.sensitivity.index ? b.sensitivity : a.sensitivity,",
+  "new": "      sensitivity: a.sensitivity,"
+ },
+ {
+  "id": "b-marks-ordered-version",
+  "old": "      marksOf(_bodyAt<ItemBody>(item, order['itemVersion']! as int)),\n",
+  "new": "      marksOf(_bodyAt<ItemBody>(item, item.currentVersion)),\n"
+ },
+ {
+  "id": "b-allergy-unchecked",
+  "old": "    if (outcome == AllergyOutcome.unchecked) flags.add(ReviewFlag.allergyUnchecked);\n",
+  "new": ""
+ },
+ {
+  "id": "b-override-lower",
+  "old": "(override?['allergyIds'] as List<Object?>?) ?? const []) lower(id)!];",
+  "new": "(override?['allergyIds'] as List<Object?>?) ?? const []) id! as String];"
+ },
+ {
+  "id": "b-override-stored",
+  "old": "        'allergyOverride': override == null ? null : {'allergyIds': overrideIds, 'reason': override['reason']},",
+  "new": "        'allergyOverride': override,"
+ },
+ {
+  "id": "b-labresult-empty",
+  "old": "        'labResult': v['labResult'] == '' ? null : v['labResult'],",
+  "new": "        'labResult': v['labResult'],"
+ },
+ {
+  "id": "b-itemid-lower",
+  "old": "    final itemId = lower(v['itemId'])!;",
+  "new": "    final itemId = v['itemId']! as String;"
+ },
+ {
+  "id": "b-order-ms",
+  "old": "        final made = _toMs(DateTime.parse(at));",
+  "new": "        final made = DateTime.parse(at);"
+ },
+ {
+  "id": "b-void-held-receipt",
+  "old": "    final receipt = heldAt[s.c['changeId']] ?? _receiptNow();",
+  "new": "    final receipt = _receiptNow();"
+ },
+ {
+  "id": "b-void-clamp",
+  "old": "    final held = when.isAfter(receipt) ? receipt : when;",
+  "new": "    final held = when;"
+ },
+ {
+  "id": "b-void-ms",
+  "old": "    final when = _toMs(DateTime.parse(_when(s.c)));",
+  "new": "    final when = DateTime.parse(_when(s.c));"
+ },
+ {
+  "id": "b-void-clock",
+  "old": "      reason: 'void',\n      orderId: s.rec.id,\n      at: held.isBefore(orderedAt) ? orderedAt : held,\n      receivedAt: receipt,\n      recordedBy: s.actor.userId,\n      clockVerified: s.c['clockVerified'] == true,",
+  "new": "      reason: 'void',\n      orderId: s.rec.id,\n      at: held.isBefore(orderedAt) ? orderedAt : held,\n      receivedAt: receipt,\n      recordedBy: s.actor.userId,\n      clockVerified: true,"
+ },
+ {
+  "id": "b-absorbed-date",
+  "old": "last = write(-quantity, 'count_absorbed', receivedAt, absorbs: made.id);",
+  "new": "last = write(-quantity, 'count_absorbed', effectiveAt, absorbs: made.id);"
+ },
+ {
+  "id": "b-absorbed-void",
+  "old": "    if (reason == 'dispense' || reason == 'void') {",
+  "new": "    if (reason == 'dispense') {"
+ },
+ {
+  "id": "b-balance-recarry",
+  "old": "(const {'restock_in', 'received', 'setup_count', 'recount'}.contains(m.reason) || line.carried)",
+  "new": "line.carried"
+ },
+ {
+  "id": "b-minimum-item-case",
+  "old": ".minimums.where((m) => m.itemId.toLowerCase() == wanted)",
+  "new": ".minimums.where((m) => m.itemId == itemId)"
+ },
+ {
+  "id": "b-minimum-bag-missing",
+  "old": "    final bag = _presetOf(teamId, bagId, 'bag');\n    if (bag == null) throw _DefinitionError();",
+  "new": "    final bag = _presetOf(teamId, bagId, 'bag');\n    if (bag == null) return null;"
+ },
+ {
+  "id": "b-alert-clock",
+  "old": "            'recordedAt': _isoMs(DateTime.parse(at)),\n            'clockVerified': c['clockVerified'] == true,",
+  "new": "            'recordedAt': _isoMs(DateTime.parse(at)),\n            'clockVerified': true,"
+ },
+ {
+  "id": "b-alert-sensitive-stored",
+  "old": "            'sensitive': v['sensitive'],",
+  "new": "            'sensitive': true,"
+ },
+ {
+  "id": "b-order-flags-row",
+  "old": "        'flags': reviewFlags,\n      },",
+  "new": "        'flags': const <String>[],\n      },"
+ },
+ {
+  "id": "b-order-note-stored",
+  "old": "        'noteId': noteId,\n        'labResult'",
+  "new": "        'noteId': null,\n        'labResult'"
+ },
+ {
+  "id": "b-void-approved",
+  "old": "if (rules.entity == entityOrder && named.author != actor.userId && actor.approvedBy == null) {",
+  "new": "if (rules.entity == entityOrder && named.author != actor.userId) {"
+ },
+ {
+  "id": "b-flags-notice-author",
+  "old": "if (order.flags.isNotEmpty) _notify(actor.userId, 'order_flagged', entityOrder, recordId);",
+  "new": "if (order.flags.isNotEmpty) _notify('someone-else', 'order_flagged', entityOrder, recordId);"
+ },
+ {
+  "id": "b-dispense-bag",
+  "old": "          bagId: order.attributes['locationId'] as String?,\n          itemId: order.attributes['itemId']! as String,\n          quantity: -(v['quantity']! as int),",
+  "new": "          bagId: null,\n          itemId: order.attributes['itemId']! as String,\n          quantity: -(v['quantity']! as int),"
+ },
+ {
+  "id": "b-void-bag",
+  "old": "      bagId: order['locationId'] as String?,\n      itemId: order['itemId']! as String,\n      quantity: order['quantity']! as int,",
+  "new": "      bagId: null,\n      itemId: order['itemId']! as String,\n      quantity: order['quantity']! as int,"
+ },
+ {
+  "id": "b-alert-close",
+  "old": "      for (final kind in stockAlertKinds)\n          if (!under(kind) && openKinds.contains(kind)) kind,",
+  "new": "      for (final kind in stockAlertKinds)\n          if (false) kind,"
+ }
+]

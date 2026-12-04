@@ -1,0 +1,16 @@
+[
+ {
+  "id": "b-snapshot-order-fields",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "an order keeps the clock mark it was sent with, is read with its void unset, and stores an empty lab result as none"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "name": "wipe: the lookup",
+  "file": "services/api/src/sync/devices.ts",
+  "old": "      where team_id = ${scope.team.teamId} and id = ${deviceId} for update`;",
+  "new": "      where id = ${deviceId} for update`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a remote wipe finds no phone"
+ }
+]

@@ -1,0 +1,66 @@
+## Your unit: w2fix-r3 (level R): Tab never stuck, never slow, never lost
+
+This is a fix round, not a design unit, and you are the only unit running. Wave 2 (I0-held and IF-ring), its first fix round (w2fix-s, w2fix-r) and its second ring round (w2fix-r2: Tab's wrap and order) are merged on the landing branch at {{BASE}} and have not reached the PR yet. An independent verification of w2fix-r2 closed V-R1 and V-R2 on every screen its walks cover, and found three defects on the paths w2fix-r2 wrote, one of them a keyboard trap. You fix those, and four smaller things the same reviews raised. The sync side is verified and settled: leave it alone.
+
+The design's As built paragraphs for wave 2 are not in the tree yet (the coordinator writes them when the wave lands). The reports below say what was built.
+
+### Read first
+
+- The verification's report, in full: {{S}}/p6/verify-r2/verify.md. Its findings are F1, F2 and F3; its Questions 1 and 2 are cards here too (T4, T5). Its Checked and sound list says what must keep working.
+- Its probes, in {{S}}/p6/verify-r2/probes/ (each `.dart` goes in `apps/mobile/test/design/`; they import `tab_kit.dart`), with their outputs at w2fix-r2's head (`*-head.log`) and at its base (`*-base.log`). Copy what you need into your worktree to run it. Turn the cases that show a defect into regression tests in the project's own test files; don't commit the probe files as they are.
+- w2fix-r2's report, {{S}}/p6/reports/w2fix-r2.md: what it built (`_Traversal`, `_step`, `_keepsFocus`, `_wrap`, `_buildLists`, `_ScrollStops`, the Patients tab's `FocusTraversalOrder`), its tests (`tab_round_test.dart`, `tab_order_test.dart`, their kit `tab_kit.dart`) and its open questions (its question 3 is card T6 here).
+- `apps/mobile/lib/design/widgets/focus_ring.dart` in full, and Flutter's own traversal code in this SDK (`/opt/flutter/packages/flutter/lib/src/widgets/focus_traversal.dart`: `_moveFocus`, `_findInitialFocus`, `_sortAllDescendants`; `RenderViewportBase.showInViewport` and `RevealedOffset.clampOffset` in `rendering/viewport.dart`).
+
+Treat the verification's claims as claims to check. Reproduce each defect with its probe before you fix it.
+
+### Your files
+
+- You own:
+  - `apps/mobile/lib/design/**`;
+  - `apps/mobile/test/design/**` (the ring's tests, `tab_round_test.dart`, `tab_order_test.dart` and `tab_kit.dart`);
+  - for T6 only: the lines that save what is being typed in `apps/mobile/lib/features/encounters/note_screen.dart` (`_flushTyping`), `summary_screen.dart` (`_flushTyping`) and `correction_sheet.dart` (`_save`'s first lines), `apps/mobile/lib/features/forms/date_field.dart` if the shared helper goes beside `commitTypedDate`, and new cases in those screens' tests under `apps/mobile/test/features/encounters/`;
+  - any other screen file only where a finding on that screen can't be settled at the root, and only for that finding: say which and why in your report.
+- Never touch `apps/mobile/lib/sync/**`, `apps/mobile/lib/features/sync/**`, `services/**`, `apps/mobile/test/sync/**` or `docs/**`. If a fix needs one of them, stop that card and say so in your report.
+
+### The cards, in this order
+
+**T1 (F3, major: a keyboard trap): a page with nothing to focus never holds Tab.**
+- The fault: a role without patient records (`permissions: ['encounters.chart']`) sees the Patients tab as a notice only, so the page has no stop and its stops are the bottom bar's. Tab from Home goes to Patients, then Start, then the page's own scope, with no ring and nothing shown focused, and every Tab after that leaves it there; Shift+Tab from Start the same. Opened by touch, the tab leaves the focus on its scope, and from there Tab and Shift+Tab never move. `_wrap` takes the shell's first member, the page's scope, and `findFirstFocus` on a scope with no stop gives the scope itself back; `_step` then hands Flutter's own step a scope whose only "first stop" is itself. The base did the same, but it is a keyboard trap (WCAG 2.1.2, level A) on the paths w2fix-r2 rewrote.
+- The fix: `_wrap` passes over a nested scope with no stop it can focus (on to the next member in order); `_step` treats a scope that holds the focus and has no stop of its own as at its end, so its edge applies: a page on the shell's navigator goes on to the bar both ways. A top-level page, a sheet or a dialog with nothing in it to focus keeps the focus where it is (there is nowhere else to go), and Tab is not reported handled when nothing moved. Find the app's other pages that can show no stop (a notice in place of a page's content: `unreadable(...)` and the like) and say which you checked.
+- Tests: the probe's four cases (`verify_r2_empty_test.dart`) as regression tests: from the tab opened by touch, and from the bar, Tab and Shift+Tab move at every press, round Home, Patients and Start, each ringed, never resting on the page.
+
+**T2 (F2, minor): a Tab builds lists only when it enters or leaves one, and no press is lost.**
+- The fault: `_buildLists` skips the build only when the stop and the next one are in the same list, so every other Tab (the bottom bar's, an app bar's) builds every partly built list in the scope for a frame and waits for it; the lists drop the rows again after, so each such Tab repeats it. `_move` returns handled for a press that arrives while a move waits, and drops it: two Tabs in one frame from Home end on Patients, where the base ended on Start. The doc comment and w2fix-r2's report say the build runs only for a move into or out of a list; the code does not.
+- The fix: build only when the current stop or the peeked next one is in a list and they are not in the same one, or the peek finds no next stop (the wrap); a move between two stops in no list goes at once, in the key's own event. Keep each press that arrives while a move waits, in order, and take them one after another once the waiting move is made; each may wait for a build of its own. Make the doc comment say what the code does.
+- Tests: the probe's two cases (`verify_r2_cost_test.dart`): Tab from Home to Patients, with 20 results and 4 built, builds no row and moves in the key's own event; two Tabs in one frame from Home end on Start. Add the same for Shift+Tab, a Tab then a Shift+Tab in one frame (back where it started), and two Tabs in one frame where the first enters the results (both taken, in order).
+- The narrowing must not change where any Tab goes: run the Tab-order walk (w2fix-r2's probe, `{{S}}/p6/w2fix-r2/probes/verify_r_order_test.dart`, and its `tools/walkdiff.py`) at {{BASE}} and at your head, in the five runs, and every walk must be the same but where T1, T3 or T4 changes it. Report the diff.
+
+**T3 (F1, minor): Tab into a grid enters it where it stands.**
+- The fault: the whole-list build takes the date picker's year grid (Flutter's own, a lazy vertical grid of known length) for one of the page's lists: on any date field, open the calendar, Tab to the month and year button, Enter for the year grid (it opens scrolled to the chosen year, 2026), Tab: the focus lands on 1926, 1434 px away; at the base, on 2005, 86 px away. The brief of w2fix-r2 said Flutter's own routes stay unchanged.
+- The fix: the build leaves grids (`RenderSliverGrid`) alone: a grid is moved through by its arrow keys, and Flutter's grids open scrolled to their chosen cell. The app builds no grid of its own today (`GridView` and `SliverGrid` appear nowhere in `apps/mobile/lib`). The verification also offers a rule by route (build only the lists of a `PageRoute`); if you choose that one instead, show that the app's own sheets and dialogs (the Change flags sheet, the conditions chooser, the Born sheet) keep every stop once a round at 200% text and 320 px without the build. Say which you chose and why.
+- Tests: the probe (`verify_r2_date_test.dart`): Tab into the year grid lands within the rows it opened on, in Day, at 200% text and at 320 px.
+
+**T4 (Question 1): a stop taller than the space shows its top, both ways.**
+- The fault: at 200% text a Patients row is 582 px tall and 274.5 px shows below the pinned search box. Tab down the results shows each row from its top; Shift+Tab up shows each from its bottom, so the row's top, with the person's name, and the ring's top are under the pinned box (`verify_r2_patients-head.log`, rows 20 to 10). Flutter's reveal (`showInViewport`, `RevealedOffset.clampOffset`) aligns a target taller than the viewport by the edge nearest the way it came. A person at 200% text going back up the list sees no name.
+- The fix: in `_reveal`, when the stop with its ring's room is taller than the space its scroll view shows (less a pinned header's overlap), reveal its top part, as much as fits, the same both ways. A stop that fits is revealed as now.
+- Kit: `expectRinged` (and `_visibleAround`) in `tab_kit.dart` take no account of a pinned header, so a stop hidden under one passes them. Make them count what a pinned header covers as not shown, so the tests see it.
+- Tests: Shift+Tab up the Patients results at 200% text: each row's top, its name, shows below the pinned search box, with the ring's top edge; Tab down: unchanged. In Day and at 320 px every row still shows whole both ways.
+
+**T5 (Question 2): the conditions chooser's test at every size.** `tab_order_test.dart`'s V-R2 c case ("the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel") runs in Day only. Run it in Day, at 200% text and at 320 px, where the list is least built, with the rounds both ways visiting every condition and both buttons (the verification's sheet probe shows they do at w2fix-r2's head: `{{S}}/p6/verify-r2/work/sheet-head.log`).
+
+**T6 (w2fix-r2's question 3): saving what is typed never moves the focus off the page.**
+- The fault: the three "save what is being typed" lines, `FocusManager.instance.primaryFocus?.unfocus()` (`note_screen.dart` `_flushTyping`, `summary_screen.dart` `_flushTyping`, `correction_sheet.dart` `_save`), unfocus whatever has the focus. When the route's own scope has it (nothing on the page focused yet, the action started by touch), the focus goes to the View's scope, above the ring, and Tab then moves nothing until something is touched (w2fix-r2's `probes/verify_r_viewscope_test.dart`, `vs-head.log`, in {{S}}/p6/w2fix-r2/). When a keyboard pressed the button, the focus leaves the button for the route's scope, which breaks the rule `commitTypedDate` (`date_field.dart`) keeps: "Focus anywhere else stays where it is, on the button a keyboard pressed among them, never nowhere (lifecycle 9; review finding VX-1)".
+- The fix: one helper, in `commitTypedDate`'s idiom, that unfocuses only a node in a text field being typed in (an `EditableText`), and leaves any other focus where it is; the three lines call it. What a field holds is still saved as it loses focus.
+- Tests, on each of the three: with nothing focused (the action started by touch) the action runs and Tab then moves into the page; a keyboard press of the button leaves the focus on it, ringed; what a field being typed in holds is saved (the screens' existing tests hold this; name the ones that do).
+
+### What must keep working
+
+- Everything the verification's Checked and sound list names: V-R1 a to d and V-R2 a to c closed; every walk visiting every stop once and coming back, both ways, in the five runs; Create patient and Update and save last once a round; every stop wholly on screen with its ring's room; TalkBack's order unchanged (re-run w2fix-r2's semantics probe at {{BASE}} and at your head; the lines must be the same); groups (radio groups, the risk level dialog, the dropdown menu, a text field's arrows) unchanged; the Next key's moves; pointer focus, autofocus and focus moved by code never scrolling or wrapping; the date picker's Tab round and arrows; routes keeping the focus (W3's Born sheet); no new work every frame.
+- `focus_ring_test.dart`, `contrast_test.dart`, `tab_round_test.dart`, `tab_order_test.dart`, and every screen's accessibility checks in Day, Night run and High contrast, at 200% text and 320 px.
+- Every earlier ring bite must still bite: w2fix-r2's ({{S}}/p6/w2fix-r2/bites.json), w2fix-r's as re-anchored ({{S}}/p6/w2fix-r2/bites-w2fix-r-reanchored.json) and the wave's own ring bites ({{S}}/p6/coord-w2/bites-e-ring.json). The coordinator re-runs them all by script. T2 and T4 change code some of them take out (`w2-build-lists`, `w2-step-after-build`, `r1-reveal-room`, and any other whose `old` your changes touch). Write {{S}}/p6/{{UNIT}}/bites-earlier.json: all of those bites, one list, each `old` found exactly once at your head, re-pointed where you changed its anchor, and say in your report which you re-pointed and why each still takes out the same rule.
+
+### Checks and suites
+
+- All the common checks.
+- The phone's whole suite, once, at the end: `flock {{LOCK}} sh -c 'cd apps/mobile && tool/format_check.sh && flutter analyze --fatal-infos && flutter test'`.
+- These changes touch every screen's Tab. Read every failure they cause in tests outside your files and report each with its cause. You may update such a test only when the failure is a change one of the cards makes (where a Tab lands, how far a reveal scrolls), and say so in your report. A failure that shows any other behaviour change is reported, not hidden.

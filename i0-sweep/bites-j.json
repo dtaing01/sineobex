@@ -1,0 +1,10 @@
+[
+ {
+  "name": "creates: the rejected sign-off",
+  "file": "services/api/src/sync/records.ts",
+  "old": "select not exists (select 1 from sineobex.note_signoffs where team_id = ${teamId} and id = ${v.signoffId})",
+  "new": "select not exists (select 1 from sineobex.note_signoffs where id = ${v.signoffId})",
+  "test": "test/sync.test.ts",
+  "pattern": "an addendum naming a sign-off our reviewer rejected"
+ }
+]

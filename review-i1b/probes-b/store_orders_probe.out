@@ -1,0 +1,16 @@
+Downloading packages...
+Got dependencies!
+23 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/store_orders_probe_test.dart
+00:00 +0: orders and alerts made offline wait, then each leaves the phone on a receipt naming its hash
+00:00 +1: statusAfter: a voided order reads voided and an ended alert ended, here and once confirmed
+00:00 +2: an order made at a visit with no patient is filed under the patient the visit is given later
+00:00 +3: an order from a refused note waits behind it on the phone, and the note’s fix sends both
+00:00 +4: an order from a held note is held with it: both leave the phone, and nothing moves
+00:00 +5: a void behind a refused create waits on the phone; the create’s fix sends both: one dispense, one void
+00:00 +6: a flagged order’s receipt keeps its flags until the server’s record brings them
+00:00 +7: a freeze hands over exactly the waiting changes, orders, voids, alerts and ends among them
+00:00 +8: one phone, two teams: each change waits in its own team’s file and reaches its own team
+00:01 +9: a sign-out that keeps work keeps every unsynced order, void, alert and end, and their hashes
+00:01 +10: All tests passed!

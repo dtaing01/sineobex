@@ -1,0 +1,218 @@
+[
+ {
+  "name": "load: patient_alias",
+  "file": "services/api/src/sync/entities/alias.ts",
+  "old": "from sineobex.patient_aliases where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.patient_aliases where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s patient_alias as"
+ },
+ {
+  "name": "load: patient_allergy",
+  "file": "services/api/src/sync/entities/allergy.ts",
+  "old": "from sineobex.patient_allergies where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.patient_allergies where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s patient_allergy as"
+ },
+ {
+  "name": "load: patient_consent",
+  "file": "services/api/src/sync/entities/consent.ts",
+  "old": "from sineobex.patient_consents where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.patient_consents where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s patient_consent as"
+ },
+ {
+  "name": "load: encounter",
+  "file": "services/api/src/sync/entities/encounter.ts",
+  "old": "select * from sineobex.encounters where team_id = ${teamId} and id = ${id}",
+  "new": "select * from sineobex.encounters where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s encounter as"
+ },
+ {
+  "name": "load: id_link",
+  "file": "services/api/src/sync/entities/id-link.ts",
+  "old": "from sineobex.patient_id_links where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.patient_id_links where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s id_link as"
+ },
+ {
+  "name": "load: note_addendum",
+  "file": "services/api/src/sync/entities/note-addendum.ts",
+  "old": "where a.team_id = ${teamId} and a.id = ${id}",
+  "new": "where a.id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s note_addendum as"
+ },
+ {
+  "name": "load: note_correction",
+  "file": "services/api/src/sync/entities/note-correction.ts",
+  "old": "where c.team_id = ${teamId} and c.id = ${id}",
+  "new": "where c.id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s note_correction as"
+ },
+ {
+  "name": "load: note_signoff",
+  "file": "services/api/src/sync/entities/note-signoff.ts",
+  "old": "where s.team_id = ${teamId} and s.id = ${id}",
+  "new": "where s.id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s note_signoff as"
+ },
+ {
+  "name": "load: encounter_note, locked",
+  "file": "services/api/src/sync/entities/note.ts",
+  "old": "where n.team_id = ${teamId} and n.id = ${id} for no key update of n",
+  "new": "where n.id = ${id} for no key update of n",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s encounter_note as"
+ },
+ {
+  "name": "load: encounter_note, unlocked",
+  "file": "services/api/src/sync/entities/note.ts",
+  "old": "where n.team_id = ${teamId} and n.id = ${id}`;",
+  "new": "where n.id = ${id}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s encounter_note as"
+ },
+ {
+  "name": "load: patient_flag_change",
+  "file": "services/api/src/sync/entities/patient-flag-change.ts",
+  "old": "from sineobex.patient_flag_changes f where f.team_id = ${teamId} and f.id = ${id}",
+  "new": "from sineobex.patient_flag_changes f where f.id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s patient_flag_change as"
+ },
+ {
+  "name": "load: patient",
+  "file": "services/api/src/sync/entities/patient.ts",
+  "old": "from sineobex.patients where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.patients where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s patient as"
+ },
+ {
+  "name": "load: problem_note",
+  "file": "services/api/src/sync/entities/problem-note.ts",
+  "old": "where n.team_id = ${teamId} and n.id = ${id}",
+  "new": "where n.id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s problem_note as"
+ },
+ {
+  "name": "load: problem",
+  "file": "services/api/src/sync/entities/problem.ts",
+  "old": "from sineobex.problems where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.problems where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s problem as"
+ },
+ {
+  "name": "load: referral",
+  "file": "services/api/src/sync/entities/referral.ts",
+  "old": "where r.team_id = ${teamId} and r.id = ${id}",
+  "new": "where r.id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "loads another team’s referral as"
+ },
+ {
+  "name": "push: the encounter load",
+  "file": "services/api/src/sync/entities/encounter.ts",
+  "old": "select * from sineobex.encounters where team_id = ${teamId} and id = ${id}",
+  "new": "select * from sineobex.encounters where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "a push changes nothing"
+ },
+ {
+  "name": "push: the note load the parent check makes",
+  "file": "services/api/src/sync/entities/note.ts",
+  "old": "where n.team_id = ${teamId} and n.id = ${id}`;",
+  "new": "where n.id = ${id}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a push changes nothing"
+ },
+ {
+  "name": "push: set loads under the record’s own team",
+  "file": "services/api/src/sync/apply.ts",
+  "old": "const named = await rules.load(tx, actor.teamId, c.recordId, true);",
+  "new": "const named = await rules.load(tx, (await tx<{ teamId: string }[]>`select team_id from sineobex.encounters where id = ${c.recordId}`)[0]?.teamId ?? actor.teamId, c.recordId, true);",
+  "test": "test/sync.test.ts",
+  "pattern": "a push changes nothing"
+ },
+ {
+  "name": "push: the parent check loads under the record’s own team",
+  "file": "services/api/src/sync/entities/index.ts",
+  "old": ": (await RULES[p.entity].load(tx, teamId, p.id, false))",
+  "new": ": (await RULES[p.entity].load(tx, (await tx<{ teamId: string }[]>`select team_id from sineobex.encounter_notes where id = ${p.id}`)[0]?.teamId ?? teamId, p.id, false))",
+  "test": "test/sync.test.ts",
+  "pattern": "a push changes nothing"
+ },
+ {
+  "name": "fetch: the referral load",
+  "file": "services/api/src/sync/entities/referral.ts",
+  "old": "where r.team_id = ${teamId} and r.id = ${id}",
+  "new": "where r.id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "the records read fetches none"
+ },
+ {
+  "name": "fetch: the encounter load",
+  "file": "services/api/src/sync/entities/encounter.ts",
+  "old": "select * from sineobex.encounters where team_id = ${teamId} and id = ${id}",
+  "new": "select * from sineobex.encounters where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "the records read fetches none"
+ },
+ {
+  "name": "fetch: fetchRecords loads under the record’s own team",
+  "file": "services/api/src/sync/review.ts",
+  "old": "const record = await rules.load(tx, scope.team.teamId, ref.id, false);",
+  "new": "const record = await rules.load(tx, (await tx<{ teamId: string }[]>`select team_id from sineobex.referrals where id = ${ref.id}`)[0]?.teamId ?? scope.team.teamId, ref.id, false);",
+  "test": "test/sync.test.ts",
+  "pattern": "the records read fetches none"
+ },
+ {
+  "name": "queue: the note load",
+  "file": "services/api/src/sync/entities/note.ts",
+  "old": "where n.team_id = ${teamId} and n.id = ${id}`;",
+  "new": "where n.id = ${id}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "the review queue reads a held change naming another"
+ },
+ {
+  "name": "queue: noteChangeShown loads under the note’s own team",
+  "file": "services/api/src/sync/review.ts",
+  "old": "const note = noteId ? await noteRules.load(tx, scope.team.teamId, noteId, false) : null;",
+  "new": "const note = noteId ? await noteRules.load(tx, (await tx<{ teamId: string }[]>`select team_id from sineobex.encounter_notes where id = ${noteId}`)[0]?.teamId ?? scope.team.teamId, noteId, false) : null;",
+  "test": "test/sync.test.ts",
+  "pattern": "the review queue reads a held change naming another"
+ },
+ {
+  "name": "correction: the patient load",
+  "file": "services/api/src/sync/entities/patient.ts",
+  "old": "from sineobex.patients where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.patients where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "an identity correction finds no patient"
+ },
+ {
+  "name": "correction: correctIdentity loads under the patient’s own team",
+  "file": "services/api/src/patients/corrections.ts",
+  "edits": [
+   [
+    "const named = await loadPatient(tx, scope.team.teamId, patientId, false);",
+    "const named = await loadPatient(tx, (await tx<{ teamId: string }[]>`select team_id from sineobex.patients where id = ${patientId}`)[0]?.teamId ?? scope.team.teamId, patientId, false);"
+   ],
+   [
+    "const rec = await loadPatient(tx, scope.team.teamId, groupIdOf(named), true);",
+    "const rec = await loadPatient(tx, named.teamId, groupIdOf(named), true);"
+   ]
+  ],
+  "test": "test/sync.test.ts",
+  "pattern": "an identity correction finds no patient"
+ }
+]

@@ -1,0 +1,187 @@
+== R1 direct write to stock_balances: insert, update, delete
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:11: ERROR:  42501: a stock balance is written only by its movements
+CONTEXT:  PL/pgSQL function guard_stock_balance() line 4 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:12: ERROR:  42501: a stock balance is written only by its movements
+CONTEXT:  PL/pgSQL function guard_stock_balance() line 4 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:13: ERROR:  42501: a stock balance is written only by its movements
+CONTEXT:  PL/pgSQL function guard_stock_balance() line 4 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R2 update and delete of a movement
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:15: ERROR:  42501: stock_movements is append-only; UPDATE is not allowed
+CONTEXT:  PL/pgSQL function forbid_mutation() line 3 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:16: ERROR:  42501: stock_movements is append-only; DELETE is not allowed
+CONTEXT:  PL/pgSQL function forbid_mutation() line 3 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R3 update and delete of an outing member and an outing bag
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:18: ERROR:  42501: bag_outing_members is append-only; UPDATE is not allowed
+CONTEXT:  PL/pgSQL function forbid_mutation() line 3 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:19: ERROR:  42501: bag_outing_members is append-only; DELETE is not allowed
+CONTEXT:  PL/pgSQL function forbid_mutation() line 3 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:20: ERROR:  42501: bag_outing_bags is append-only; UPDATE is not allowed
+CONTEXT:  PL/pgSQL function forbid_mutation() line 3 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:21: ERROR:  42501: bag_outing_bags is append-only; DELETE is not allowed
+CONTEXT:  PL/pgSQL function forbid_mutation() line 3 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R4 delete where revoked: locations, outings, alerts, orders, patient alerts
+== R5 second open alert of a kind (a closed one beside it is fine)
+-- the second negative:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:33: ERROR:  23505: duplicate key value violates unique constraint "stock_alerts_one_open"
+DETAIL:  Key (team_id, location_id, item_id, kind)=(a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, negative) already exists.
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_one_open
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+== R6 count_absorbed with no movement named; dispense or void with no order; an order on another reason
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:36: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_absorbs_with_reason"
+DETAIL:  Failing row contains (dbd7306c-85b3-4360-9a7a-9b2bb7f59183, a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, 1, count_absorbed, null, null, null, null, null, null, null, 2025-01-06 09:00:00+00, c0000000-0000-4000-8000-000000000001, t, null, null, 2026-12-03 10:31:13.851882+00, 2026-12-03 10:31:13.851882+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_absorbs_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:37: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_order_with_reason"
+DETAIL:  Failing row contains (d62c439d-557b-435c-91ba-da01290e0812, a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, -1, dispense, null, null, null, null, null, null, null, 2025-01-06 09:00:00+00, c0000000-0000-4000-8000-000000000001, t, null, null, 2026-12-03 10:31:13.852497+00, 2026-12-03 10:31:13.852497+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_order_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:38: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_order_with_reason"
+DETAIL:  Failing row contains (66259ab6-0edc-4c09-bb70-ad334a9a6107, a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, 1, void, null, null, null, null, null, null, null, 2025-01-06 09:00:00+00, c0000000-0000-4000-8000-000000000001, t, null, null, 2026-12-03 10:31:13.852835+00, 2026-12-03 10:31:13.852835+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_order_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:39: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_order_with_reason"
+DETAIL:  Failing row contains (e14ab336-9553-4b80-bdc3-1c264d6bdd2e, a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, 1, received, 0da00000-0000-4000-8000-000000000001, null, null, null, null, null, null, 2025-01-06 09:00:00+00, c0000000-0000-4000-8000-000000000001, t, null, null, 2026-12-03 10:31:13.853131+00, 2026-12-03 10:31:13.853131+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_order_with_reason
+LOCATION:  ExecConstraints, execMain.c:2109
+== R7 a replayed dispense (same order, same reason)
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:43: ERROR:  23505: duplicate key value violates unique constraint "stock_movements_one_per_order"
+DETAIL:  Key (team_id, order_id, reason)=(a0000000-0000-4000-8000-000000000000, 0da00000-0000-4000-8000-000000000001, dispense) already exists.
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_one_per_order
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+== R8 movement after its receipt; order after its receipt
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:46: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_not_after_receipt"
+DETAIL:  Failing row contains (c527c0c9-ea39-4b4e-98a6-1d65877aeb1f, a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, 1, received, null, null, null, null, null, null, null, 2025-01-06 09:01:00+00, c0000000-0000-4000-8000-000000000001, t, null, null, 2025-01-06 09:00:00+00, 2026-12-03 10:31:13.855248+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_not_after_receipt
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:47: ERROR:  23514: new row for relation "stock_movements" violates check constraint "stock_movements_not_after_receipt"
+DETAIL:  Failing row contains (31d70512-aa1e-4eb1-a21d-558197484c8a, a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, 1, received, null, null, null, null, null, null, null, 2026-12-03 10:32:13.855523+00, c0000000-0000-4000-8000-000000000001, t, null, null, 2026-12-03 10:31:13.855523+00, 2026-12-03 10:31:13.855523+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_not_after_receipt
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:48: ERROR:  23514: new row for relation "encounter_orders" violates check constraint "encounter_orders_not_after_receipt"
+DETAIL:  Failing row contains (2666ff54-5da8-4908-acb5-b88ad2c3ad1f, a0000000-0000-4000-8000-000000000000, ea000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, 1, 1, null, null, manual, null, null, null, null, null, null, null, null, null, {}, null, null, null, 2026-12-03 10:31:14.855903+00, c0000000-0000-4000-8000-000000000001, t, null, null, null, 1, {}, {}, 2026-12-03 10:31:13.855903+00, 2026-12-03 10:31:13.855903+00, 2026-12-03 10:31:13.855903+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_not_after_receipt
+LOCATION:  ExecConstraints, execMain.c:2109
+== R9 the void: one of three; two of three; then set twice; then with another column; with the version not one on
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:50: ERROR:  23514: an order changes only by its void
+CONTEXT:  PL/pgSQL function guard_order_void() line 19 at RAISE
+CONSTRAINT NAME:  encounter_orders_only_the_void
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:51: ERROR:  23514: an order changes only by its void
+CONTEXT:  PL/pgSQL function guard_order_void() line 19 at RAISE
+CONSTRAINT NAME:  encounter_orders_only_the_void
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+-- (the first void above, as a well-formed one: no error expected) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:55: ERROR:  23514: an order is voided once
+CONTEXT:  PL/pgSQL function guard_order_void() line 6 at RAISE
+CONSTRAINT NAME:  encounter_orders_voided_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:57: ERROR:  23514: an order keeps its quantity
+CONTEXT:  PL/pgSQL function guard_order_void() line 15 at RAISE
+CONSTRAINT NAME:  encounter_orders_keeps_quantity
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:58: ERROR:  23514: the void moves an order's version one step
+CONTEXT:  PL/pgSQL function guard_order_void() line 23 at RAISE
+CONSTRAINT NAME:  encounter_orders_void_version
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R10 review_flags changed after insert
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:60: ERROR:  23514: an order keeps its review_flags
+CONTEXT:  PL/pgSQL function guard_order_void() line 15 at RAISE
+CONSTRAINT NAME:  encounter_orders_keeps_review_flags
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:61: ERROR:  23514: an order keeps its review_flags
+CONTEXT:  PL/pgSQL function guard_order_void() line 15 at RAISE
+CONSTRAINT NAME:  encounter_orders_keeps_review_flags
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R11 the alert end: one of three; status alone; set twice
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:63: ERROR:  23514: an alert changes only by its end
+CONTEXT:  PL/pgSQL function guard_patient_alert_end() line 19 at RAISE
+CONSTRAINT NAME:  patient_alerts_only_the_end
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:64: ERROR:  23514: the end writes its bookkeeping
+CONTEXT:  PL/pgSQL function guard_patient_alert_end() line 31 at RAISE
+CONSTRAINT NAME:  patient_alerts_end_bookkeeping
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+-- (first end ok) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:68: ERROR:  23514: an alert is ended once
+CONTEXT:  PL/pgSQL function guard_patient_alert_end() line 6 at RAISE
+CONSTRAINT NAME:  patient_alerts_ended_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R12 the outing end: one of two; set twice; with another column
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:71: ERROR:  23514: new row for relation "bag_outings" violates check constraint "bag_outings_ended_with_by"
+DETAIL:  Failing row contains (0ca00000-0000-4000-8000-000000000001, a0000000-0000-4000-8000-000000000000, 2025-01-06, c0000000-0000-4000-8000-000000000001, Demo: outing A, null, 2026-12-03 10:31:13.86736+00, null, 2026-12-03 10:27:10.60276+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  bag_outings
+CONSTRAINT NAME:  bag_outings_ended_with_by
+LOCATION:  ExecConstraints, execMain.c:2109
+-- (first end ok) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:74: ERROR:  23514: an outing ends once
+CONTEXT:  PL/pgSQL function guard_outing_end() line 6 at RAISE
+CONSTRAINT NAME:  bag_outings_ended_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:75: ERROR:  23514: an outing keeps its lead_user_id
+CONTEXT:  PL/pgSQL function guard_outing_end() line 14 at RAISE
+CONSTRAINT NAME:  bag_outings_keeps_lead_user_id
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R13 the stock alert close: one of two; set twice; with another column
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:79: ERROR:  23514: new row for relation "stock_alerts" violates check constraint "stock_alerts_closed_with_movement"
+DETAIL:  Failing row contains (a2a00000-0000-4000-8000-000000000001, a0000000-0000-4000-8000-000000000000, ba000000-0000-4000-8000-000000000001, 1a000000-0000-4000-8000-000000000001, negative, 2026-12-03 10:31:13.869083+00, 3a000000-0000-4000-8000-000000000001, c0000000-0000-4000-8000-000000000001, null, 2026-12-03 10:31:13.869083+00, null, 2026-12-03 10:31:13.869083+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_closed_with_movement
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:80: ERROR:  23514: a stock alert keeps its kind
+CONTEXT:  PL/pgSQL function guard_alert_close() line 14 at RAISE
+CONSTRAINT NAME:  stock_alerts_keeps_kind
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+-- (first close ok) then the second:
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:83: ERROR:  23514: a stock alert closes once
+CONTEXT:  PL/pgSQL function guard_alert_close() line 6 at RAISE
+CONSTRAINT NAME:  stock_alerts_closed_once
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+== R14 a token in two rows of a team (another device); the same token in another team
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:86: ERROR:  23505: duplicate key value violates unique constraint "device_push_tokens_team_id_token_key"
+DETAIL:  Key (team_id, token)=(a0000000-0000-4000-8000-000000000000, demo-token-a) already exists.
+SCHEMA NAME:  sineobex
+TABLE NAME:  device_push_tokens
+CONSTRAINT NAME:  device_push_tokens_team_id_token_key
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+== R15 push_outbox: an unknown message key; a second row of the same dedupe key
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:88: ERROR:  23514: new row for relation "push_outbox" violates check constraint "push_outbox_message_key_check"
+DETAIL:  Failing row contains (fa81f349-08d8-47fb-a334-7624135ba8ae, a0000000-0000-4000-8000-000000000000, c0000000-0000-4000-8000-000000000001, stock_alert_detail, 1, 2026-12-03 10:31:13.872816+00, probe:1, null, null, 0, null, 2026-12-03 10:31:13.872816+00).
+SCHEMA NAME:  sineobex
+TABLE NAME:  push_outbox
+CONSTRAINT NAME:  push_outbox_message_key_check
+LOCATION:  ExecConstraints, execMain.c:2109
+psql:<scratch>/p6/review-i1a/probes-a/rules.sql:89: ERROR:  23505: duplicate key value violates unique constraint "push_outbox_team_id_dedupe_key_key"
+DETAIL:  Key (team_id, dedupe_key)=(a0000000-0000-4000-8000-000000000000, demo:a) already exists.
+SCHEMA NAME:  sineobex
+TABLE NAME:  push_outbox
+CONSTRAINT NAME:  push_outbox_team_id_dedupe_key_key
+LOCATION:  _bt_check_unique, nbtinsert.c:666

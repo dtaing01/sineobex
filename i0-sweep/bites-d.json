@@ -1,0 +1,18 @@
+[
+ {
+  "name": "push: the phone lookup",
+  "file": "services/api/src/sync/push.ts",
+  "old": "      where team_id = ${scope.team.teamId} and id = ${input.deviceId} for update`;",
+  "new": "      where id = ${input.deviceId} for update`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a push names a phone of the team"
+ },
+ {
+  "name": "register: the phone lookup",
+  "file": "services/api/src/sync/devices.ts",
+  "old": "      where team_id = ${scope.team.teamId} and id = ${input.deviceId}`;",
+  "new": "      where id = ${input.deviceId}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "registering a phone another team holds"
+ }
+]

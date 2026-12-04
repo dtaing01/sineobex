@@ -1,0 +1,47 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-rev-a/services/api
+
+ ❯ test/sync-patient-alerts.test.ts (11 tests | 1 failed) 1475ms
+     × is ended once, with a reason, by anyone who charts, logged with its kind; a second end is kept in history 29ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 passed (11)
+   Start at  22:09:49
+   Duration  2.87s (transform 921ms, setup 0ms, import 1.31s, tests 1.48s, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync-patient-alerts.test.ts > phase 6 sync: patient alerts > is ended once, with a reason, by anyone who charts, logged with its kind; a second end is kept in history
+AssertionError: expected [ { …(5) } ] to deeply equal [ { …(4) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "changeId": "efca74bd-e3f8-4757-8925-3ffcfda089da",
+-     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa",
+-     "serverVersion": 1,
+-     "status": "accepted",
++     "details": {
++       "constraint": "patient_alerts_end_bookkeeping",
++       "problem": "server_constraint",
++       "sqlstate": "23514",
++     },
++     "message": "This entry has a problem. Open it, fix it and send it again.",
++     "reason": "validation",
++     "status": "rejected",
+    },
+  ]
+
+ ❯ test/sync-patient-alerts.test.ts:284:34
+    282|     const endTime = fromNow(-10);
+    283|     const ended = await ending(bo, made.recordId, { deviceTime: endTim…
+    284|     expect(await bo.send(ended)).toEqual([taken(ended)]);
+       |                                  ^
+    285|     expect(await row(made.recordId)).toMatchObject({
+    286|       kind: 'other',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

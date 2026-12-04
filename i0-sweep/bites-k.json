@@ -1,0 +1,34 @@
+[
+ {
+  "name": "queue: the problem load",
+  "file": "services/api/src/sync/entities/problem.ts",
+  "old": "from sineobex.problems where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.problems where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "the review queue reads a held change naming another team’s problem or visit"
+ },
+ {
+  "name": "queue: the encounter load",
+  "file": "services/api/src/sync/entities/encounter.ts",
+  "old": "select * from sineobex.encounters where team_id = ${teamId} and id = ${id}",
+  "new": "select * from sineobex.encounters where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "the review queue reads a held change naming another team’s problem or visit"
+ },
+ {
+  "name": "queue: shownChange loads the problem under its own team",
+  "file": "services/api/src/sync/review.ts",
+  "old": "const problem = problemId ? await RULES.problem.load(tx, scope.team.teamId, problemId, false) : null;",
+  "new": "const problem = problemId ? await RULES.problem.load(tx, (await tx<{ teamId: string }[]>`select team_id from sineobex.problems where id = ${problemId}`)[0]?.teamId ?? scope.team.teamId, problemId, false) : null;",
+  "test": "test/sync.test.ts",
+  "pattern": "the review queue reads a held change naming another team’s problem or visit"
+ },
+ {
+  "name": "queue: medicalVisit loads the visit under its own team",
+  "file": "services/api/src/sync/review.ts",
+  "old": "const visit = encounterId ? await RULES.encounter.load(tx, scope.team.teamId, encounterId, false) : null;",
+  "new": "const visit = encounterId ? await RULES.encounter.load(tx, (await tx<{ teamId: string }[]>`select team_id from sineobex.encounters where id = ${encounterId}`)[0]?.teamId ?? scope.team.teamId, encounterId, false) : null;",
+  "test": "test/sync.test.ts",
+  "pattern": "the review queue reads a held change naming another team’s problem or visit"
+ }
+]

@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1a-rev-a/db
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 6 skipped (7)
+   Start at  10:49:10
+   Duration  1.23s (transform 504ms, setup 0ms, import 587ms, tests 542ms, environment 0ms)
+

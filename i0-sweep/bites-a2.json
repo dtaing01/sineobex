@@ -1,0 +1,10 @@
+[
+ {
+  "name": "push: the patient load",
+  "file": "services/api/src/sync/entities/patient.ts",
+  "old": "from sineobex.patients where team_id = ${teamId} and id = ${id}",
+  "new": "from sineobex.patients where id = ${id}",
+  "test": "test/sync.test.ts",
+  "pattern": "a push changes nothing"
+ }
+]

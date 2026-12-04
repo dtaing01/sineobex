@@ -1,0 +1,67 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-rev-a/services/api
+
+ ❯ test/sync-patient-alerts.test.ts (11 tests | 2 failed) 1331ms
+     × a patient the server lacks is a stale reference; one whose create waits for review holds the alert, and its end waits behind the alert 111ms
+     × a member without encounters.chart is held for a Program Admin, an alert or an end, never refused: an accept applies it, a reject writes nothing 32ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 passed (11)
+   Start at  22:09:46
+   Duration  2.53s (transform 784ms, setup 0ms, import 1.11s, tests 1.33s, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync-patient-alerts.test.ts > phase 6 sync: patient alerts > a patient the server lacks is a stale reference; one whose create waits for review holds the alert, and its end waits behind the alert
+AssertionError: expected { …(20) } to match object { …(6) }
+(14 matching properties omitted from actual)
+
+- Expected
++ Received
+
+@@ -1,7 +1,7 @@
+  {
+-   "approvedBy": "4fa8a557-5943-416c-9e7c-bc8086d97336",
++   "approvedBy": null,
+    "authorUserId": "d343a223-a1ae-4ee2-ab74-37e3fdae19bc",
+    "patientId": "b985e04a-8d93-4b5a-bbfc-867a9ae8ad05",
+    "receivedAt": 2026-12-03T22:09:48.545Z,
+    "recordedAt": 2026-12-03T22:01:48.539Z,
+    "status": "active",
+
+ ❯ test/sync-patient-alerts.test.ts:369:38
+    367|     const heldAt = (await itemOf(made)).receivedAt;
+    368|     expect((await decide((await itemOf(made)).id, 'accept')).status).t…
+    369|     expect(await row(made.recordId)).toMatchObject({
+       |                                      ^
+    370|       patientId: intake.recordId,
+    371|       status: 'active',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/sync-patient-alerts.test.ts > phase 6 sync: patient alerts > a member without encounters.chart is held for a Program Admin, an alert or an end, never refused: an accept applies it, a reject writes nothing
+AssertionError: expected { …(20) } to match object { kind: 'clinical', …(3) }
+(16 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "approvedBy": "4fa8a557-5943-416c-9e7c-bc8086d97336",
++   "approvedBy": null,
+    "authorUserId": "1408031b-bd98-487f-8fa7-0a433523e265",
+    "kind": "clinical",
+    "receivedAt": 2026-12-03T22:09:48.632Z,
+  }
+
+ ❯ test/sync-patient-alerts.test.ts:415:38
+    413|     const held = await itemOf(made);
+    414|     expect((await decide(held.id, 'accept')).status).toBe(200);
+    415|     expect(await row(made.recordId)).toMatchObject({
+       |                                      ^
+    416|       kind: 'clinical',
+    417|       authorUserId: lee.id,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+

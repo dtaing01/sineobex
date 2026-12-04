@@ -1,0 +1,253 @@
+[
+ {
+  "id": "r1-reveal-room",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "rect: (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width),",
+  "new": "rect: Offset.zero & box.size,",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "Tab down a list brings each control on screen with room for its ring, every side shown"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "Shift+Tab back up a list brings each control on screen with room for its ring, every side shown"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the Patients tab: Tab down the results brings each row on screen with room for its ring"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the Patients tab: Shift+Tab round from the bars below into the results shows the row it stops on"
+   }
+  ]
+ },
+ {
+  "id": "r1-reveal-policy",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "final _traversal = ReadingOrderTraversalPolicy(requestFocusCallback: _reveal);",
+  "new": "final _traversal = ReadingOrderTraversalPolicy();",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "Tab down a list brings each control on screen with room for its ring, every side shown"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the Patients tab: Shift+Tab round from the bars below into the results shows the row it stops on"
+   }
+  ]
+ },
+ {
+  "id": "r1-keys",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "actions: _keys,",
+  "new": "actions: const <Type, Action<Intent>>{},",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "day each control the keyboard reaches is ringed in the theme’s focus ring colour"
+   }
+  ]
+ },
+ {
+  "id": "r1-list-ends",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "if (!scrolled) room.add(RRect.fromRectAndRadius(_inRing(p, clip ?? p.paintBounds), Radius.zero));",
+  "new": "if (!scrolled) room.add(RRect.fromRectAndRadius(Rect.fromLTRB(_inRing(p, clip ?? p.paintBounds).left, -1e9, _inRing(p, clip ?? p.paintBounds).right, 1e9), Radius.zero));",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a control at the very start or end of its list is ringed inside its edge"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a control the app leaves flush with its list’s end is ringed inside its edge once a key is pressed"
+   }
+  ]
+ },
+ {
+  "id": "r2-preferred-wrapper",
+  "file": "apps/mobile/lib/features/patients/intake_screen.dart",
+  "old": "      Focus(\n        canRequestFocus: false,\n        skipTraversal: true,\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+  "new": "      Focus(\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/intake_screen_test.dart",
+    "name": "Tab through New patient stops in each name field, never on a box round one"
+   }
+  ]
+ },
+ {
+  "id": "r2-legal-wrapper",
+  "file": "apps/mobile/lib/features/patients/intake_screen.dart",
+  "old": "        canRequestFocus: false,\n        skipTraversal: true,\n        onFocusChange: (has) {\n          if (has) return;",
+  "new": "        onFocusChange: (has) {\n          if (has) return;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/intake_screen_test.dart",
+    "name": "Tab through New patient stops in each name field, never on a box round one"
+   }
+  ]
+ },
+ {
+  "id": "r3-outline",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "(RenderBox, RRect)? _segmentedOf(Element focused) {\n  Element? found;",
+  "new": "(RenderBox, RRect)? _segmentedOf(Element focused) {\n  if (focused.mounted) return null;\n  Element? found;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each segment of a segmented button is ringed inside the button’s outline, in on-accent on the chosen one"
+   }
+  ]
+ },
+ {
+  "id": "r3-tap-padding",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "Rect.fromLTRB(whole.left, whole.top + added / 2, whole.right, whole.bottom - added / 2)",
+  "new": "Rect.fromLTRB(whole.left, whole.top, whole.right, whole.bottom)",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each segment of a segmented button is ringed inside the button’s outline, in on-accent on the chosen one"
+   }
+  ]
+ },
+ {
+  "id": "r3-room",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      room.add(shown);\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "each segment of a segmented button is ringed inside the button’s outline, in on-accent on the chosen one"
+   }
+  ]
+ },
+ {
+  "id": "r4-heading-skip",
+  "file": "apps/mobile/lib/features/patients/same_person_sheet.dart",
+  "old": "              autofocus: true,\n              skipTraversal: true,\n",
+  "new": "              autofocus: true,\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/intake_screen_test.dart",
+    "name": "Create’s question opened from the keyboard: no ring on its heading, and Tab never stops there"
+   }
+  ]
+ },
+ {
+  "id": "r4-add-node",
+  "file": "apps/mobile/lib/features/encounters/encounter_screen.dart",
+  "old": "          WideButton(\n            label: addAnotherNoteType,\n            icon: LucideIcons.plus,\n            focusNode: _addFocus,\n            onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n          ),",
+  "new": "          Focus(\n            focusNode: _addFocus,\n            skipTraversal: true,\n            child: WideButton(\n              label: addAnotherNoteType,\n              icon: LucideIcons.plus,\n              onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n            ),\n          ),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/encounter_screen_test.dart",
+    "name": "from the keyboard, the Add button that Remove this note leaves focus on is ringed and Enter presses it"
+   }
+  ]
+ },
+ {
+  "id": "x-ring-ignores-clips",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    for (final clip in ring.clips) {\n      canvas.clipRRect(clip.shift(offset));\n    }\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a control half scrolled up under the app bar is ringed only below the app bar"
+   }
+  ]
+ },
+ {
+  "id": "x-ring-offstage",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      if (!p.paintsChild(child)) return null;\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a focused control Offstage takes off the screen is not ringed"
+   }
+  ]
+ },
+ {
+  "id": "x-ring-scope",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "if (node == null || node is FocusScopeNode || node.skipTraversal) return null;",
+  "new": "if (node == null || node.skipTraversal) return null;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a page with nothing to focus is not ringed round its edge"
+   }
+  ]
+ },
+ {
+  "id": "x-ring-dropdown",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "  if (dropdown) decorator = _below<InputDecorator>(focused, 16);\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "a dropdown field draws its own ring round its box, and the root none"
+   }
+  ]
+ },
+ {
+  "id": "r6-highlight-band",
+  "file": "apps/mobile/lib/design/tokens.dart",
+  "old": "    infoSoft: Color(0xFFE1EAF8),\n",
+  "new": "    infoSoft: Color(0xFFBDCDE7),\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/contrast_test.dart",
+    "name": "day theme the focus ring on info-soft under the focus highlight (a home tile) meets 3:1"
+   }
+  ]
+ },
+ {
+  "id": "r6-overlay-band",
+  "file": "apps/mobile/lib/design/tokens.dart",
+  "old": "    accent: Color(0xFF0A6B66),\n    onAccent: Color(0xFFFFFFFF),\n",
+  "new": "    accent: Color(0xFF0A6B66),\n    onAccent: Color(0xFFBCBCBC),\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/contrast_test.dart",
+    "name": "day theme the focus ring inside a filled button, under its focus overlay, meets 3:1"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/contrast_test.dart",
+    "name": "day theme the focus ring inside a chosen segment, under its focus overlay, meets 3:1"
+   }
+  ]
+ }
+]

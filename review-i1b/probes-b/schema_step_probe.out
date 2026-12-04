@@ -1,0 +1,8 @@
+Downloading packages...
+Got dependencies!
+23 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/schema_step_probe_test.dart
+00:00 +0: a real version 4 file with work in it opens as version 6 with its work kept, then syncs
+00:00 +1: a real version 5 file with work in it opens as version 6 with its work kept, then syncs
+00:00 +2: All tests passed!

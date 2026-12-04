@@ -1,0 +1,304 @@
+[
+  {
+    "id": "r5-lead",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!now.lead.isFinite || _at(now.lead, before.lead)) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the keyboard opening under a list that starts at its foot scrolls nothing of the ring’s"
+      }
+    ]
+  },
+  {
+    "id": "r5-width",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_at(now.width, before.width)) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the screen getting narrower (the phone turning) scrolls nothing of the ring’s"
+      }
+    ]
+  },
+  {
+    "id": "r5-scrolling",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    !position.isScrollingNotifier.value && _at(position.pixels, pixels);\n",
+    "new": "    _at(position.pixels, pixels);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a scroll bar’s thumb held as lines go in above the focused button still moves the list"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a trackpad pan held as lines go in above the focused button still moves the list"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard, the one above it closing, glides its header in as the app"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/note_screen_test.dart",
+        "name": "at 200% text, History of present illness opened from the keyboard glides into view, ringed"
+      }
+    ]
+  },
+  {
+    "id": "r5-deferred",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    SchedulerBinding.instance.scheduleFrameCallback((_) => _bringBack(now));\n",
+    "new": "    _bringBack(now);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard, the one above it closing, glides its header in as the app"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/note_screen_test.dart",
+        "name": "at 200% text, History of present illness opened from the keyboard glides into view, ringed"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Shift+Tab pressed just after lines go in above the focused button scrolls nothing for the button"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control in a scroll view whose place never settles does not keep the app drawing frames"
+      }
+    ]
+  },
+  {
+    "id": "r5-same-offset",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    !position.isScrollingNotifier.value && _at(position.pixels, pixels);\n",
+    "new": "    !position.isScrollingNotifier.value;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a wheel turned as lines go in above the focused button leaves the list where the wheel put it"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard whose header the app brings in at once ends where the app"
+      }
+    ]
+  },
+  {
+    "id": "r5-look-offset",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_still(now.position, before.pixels)) return;\n",
+    "new": "    if (now.position.isScrollingNotifier.value) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a wheel turned as lines go in above the focused button leaves the list where the wheel put it"
+      }
+    ]
+  },
+  {
+    "id": "r5-bring-offset",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_still(place.position, place.pixels)) return;\n",
+    "new": "    if (place.position.isScrollingNotifier.value) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard whose header the app brings in at once ends where the app"
+      }
+    ]
+  },
+  {
+    "id": "r5-lost-focus",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!place.focused.mounted || FocusManager.instance.primaryFocus != place.node) return;\n",
+    "new": "    if (!place.focused.mounted) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Shift+Tab pressed just after lines go in above the focused button scrolls nothing for the button"
+      }
+    ]
+  },
+  {
+    "id": "r5-keyboard-down",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!attached || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;\n",
+    "new": "    if (!attached) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a finger put on the list just after lines go in above the focused button scrolls nothing for"
+      }
+    ]
+  },
+  {
+    "id": "r5-kept",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _place = kept;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "1 then 2 lines going in above the focused button, the second in the frame that brings it back, bring it back twice"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "3 then 6 lines going in above the focused button, the second in the frame that brings it back, bring it back twice"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section growing in above the focused button over 300 ms is followed frame by frame"
+      }
+    ]
+  },
+  {
+    "id": "r5-one-way",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (way != 0 && now.way != way) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control in a scroll view whose place never settles does not keep the app drawing frames"
+      }
+    ]
+  },
+  {
+    "id": "r5-parked",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    return parked.away.isActive ? last : parked.place;\n",
+    "new": "    return last;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dialog opened from the focused button, closed saying its answer above the button, brings the button back, ringed"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a page opened from the focused button, closed saying its answer above the button, brings the button back, ringed"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "two dialogs, one opened from the other, the second saying its answer above the button, closed one by one, bring the button back as the first closes"
+      }
+    ]
+  },
+  {
+    "id": "r5-came-back",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    return parked.away.isActive ? last : parked.place;\n",
+    "new": "    return parked.place;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the focus put back on the button by code while the dialog it opened is still open, as lines go in above it, scrolls nothing"
+      }
+    ]
+  },
+  {
+    "id": "r5-forget-other",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      (p) => !p.place.focused.mounted || (here == p.own && focus is! FocusScopeNode && focus != p.place.node),\n",
+    "new": "      (p) => !p.place.focused.mounted,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dialog that closes putting the focus on another row by code forgets the button it opened from"
+      }
+    ]
+  },
+  {
+    "id": "r5-forget-gone",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      (p) => !p.place.focused.mounted || (here == p.own && focus is! FocusScopeNode && focus != p.place.node),\n",
+    "new": "      (p) => here == p.own && focus is! FocusScopeNode && focus != p.place.node,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button that leaves the list while the dialog it opened is open is forgotten, even back with its focus node"
+      }
+    ]
+  },
+  {
+    "id": "r5-parked-touch",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _place = null;\n      _parked.clear();\n",
+    "new": "      _place = null;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dialog closed by a touch, saying its answer above the button, scrolls nothing, nor does a key pressed after"
+      }
+    ]
+  },
+  {
+    "id": "r5-run-ends",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    final way = _way;\n    _way = 0;\n",
+    "new": "    final way = _way;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines going in above the focused button, then taken away once it is scrolled up to the list’s top, bring it back each time"
+      }
+    ]
+  },
+  {
+    "id": "r5-same-list",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (now.node != before.node || now.list != before.list) return;\n",
+    "new": "    if (now.node != before.node) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a focused button the app moves into another list scrolls nothing of the ring’s there"
+      }
+    ]
+  },
+  {
+    "id": "r5-same-size",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_at(now.size.width, before.size.width) || !_at(now.size.height, before.size.height)) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button whose words grow as it is pressed, centred in a taller row at the list’s foot, scrolls nothing of the ring’s"
+      }
+    ]
+  }
+]

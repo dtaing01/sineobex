@@ -1,0 +1,170 @@
+[
+ [
+  "A-dispense-clock",
+  "NOT BITTEN",
+  [
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-dispense-recorder",
+  "BITTEN",
+  [
+   [
+    "test/sync-orders.test.ts",
+    1,
+    "1 \u23af\u23af\u23af\u23af\u23af\u23af\u23af",
+    true
+   ],
+   [
+    "test/sync-orders-read.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-void-named-outing",
+  "NOT BITTEN",
+  [
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-dispense-named-outing",
+  "NOT BITTEN",
+  [
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-absorbed-opens",
+  "BITTEN",
+  [
+   [
+    "test/inventory-movements.test.ts",
+    1,
+    "1 \u23af\u23af\u23af\u23af\u23af\u23af\u23af",
+    true
+   ],
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-not-carried-absorbs",
+  "NOT BITTEN",
+  [
+   [
+    "test/inventory-movements.test.ts",
+    0,
+    "15 passed (15)",
+    false
+   ],
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-minimum-team",
+  "NOT BITTEN",
+  [
+   [
+    "test/inventory-movements.test.ts",
+    0,
+    "15 passed (15)",
+    false
+   ],
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-alert-approved-by",
+  "BITTEN",
+  [
+   [
+    "test/sync-patient-alerts.test.ts",
+    1,
+    "2 \u23af\u23af\u23af\u23af\u23af\u23af\u23af",
+    true
+   ]
+  ]
+ ],
+ [
+  "A-alert-ended-by",
+  "BITTEN",
+  [
+   [
+    "test/sync-patient-alerts.test.ts",
+    1,
+    "1 \u23af\u23af\u23af\u23af\u23af\u23af\u23af",
+    true
+   ]
+  ]
+ ],
+ [
+  "A-sender-credential",
+  "NOT BITTEN",
+  [
+   [
+    "test/sync-orders-read.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-flags-ordered-medical",
+  "NOT BITTEN",
+  [
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ],
+ [
+  "A-allergy-head-name",
+  "NOT BITTEN",
+  [
+   [
+    "test/sync-orders.test.ts",
+    0,
+    "26 passed (26)",
+    false
+   ]
+  ]
+ ]
+]

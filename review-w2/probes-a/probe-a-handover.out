@@ -1,0 +1,52 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-w2-rev-a/services/api
+
+ ❯ test/probe-a-handover.test.ts (2 tests | 2 failed) 885ms
+     × answers with the hash of what the server holds, not the hash the phone sent now 74ms
+     × an activity log entry the server took under another value is not "recorded" on the phone’s hash 53ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/probe-a-handover.test.ts > probe A: a hand-over under an ID held for this phone under another value > answers with the hash of what the server holds, not the hash the phone sent now
+AssertionError: expected [ { …(3) } ] to deeply equal [ { …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "changeId": "1009a475-6265-4ef6-8771-4fadd0e65105",
+-     "hash": "88cf504fc50799f033806de8117ed1cadb2c1ea1803935da16c4d37f43eedba6",
++     "hash": "00a6caf0be92e498cf182c98e6766743ca21170c8d03a3700e9c6bdf8b144dd8",
+      "status": "quarantined",
+    },
+  ]
+
+ ❯ test/probe-a-handover.test.ts:69:33
+     67|     expect(stored.map((s) => s.valueHash)).toEqual([first.valueHash]);
+     68|     // D147: the answer names the server's hash of what it holds. Here…
+     69|     expect(handed.body.results).toEqual([
+       |                                 ^
+     70|       { changeId: first.changeId, status: 'quarantined', hash: first.v…
+     71|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/probe-a-handover.test.ts > probe A: a hand-over under an ID held for this phone under another value > an activity log entry the server took under another value is not "recorded" on the phone’s hash
+AssertionError: expected 'fd613d9c46a3a1c3a1dfe01c2bfda873d6df2…' not to be 'fd613d9c46a3a1c3a1dfe01c2bfda873d6df2…' // Object.is equality
+ ❯ test/probe-a-handover.test.ts:100:53
+     98|     expect(stored.map((s) => s.action)).toEqual(['note.viewed']);
+     99|     // D147: "recorded" may name only the hash of what the chain holds…
+    100|     expect(handed.body.results[0].hash ?? null).not.toBe(sentNow.value…
+       |                                                     ^
+    101|   });
+    102| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  20:57:34
+   Duration  2.75s (transform 1.30s, setup 0ms, import 1.75s, tests 885ms, environment 0ms)
+

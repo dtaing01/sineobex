@@ -1,0 +1,7 @@
+applying 0027_stock_locations_outings
+applying 0028_stock_movements
+applying 0029_encounter_orders
+applying 0030_patient_alerts
+applying 0031_push
+applied 5, already applied 26
+environment: local

@@ -1,0 +1,18 @@
+[
+ {
+  "name": "field reviews: the decision’s lookup",
+  "file": "services/api/src/patients/field-reviews.ts",
+  "old": "      select needs from sineobex.field_reviews where team_id = ${scope.team.teamId} and id = ${reviewId}`,",
+  "new": "      select needs from sineobex.field_reviews where id = ${reviewId}`,",
+  "test": "test/sync.test.ts",
+  "pattern": "a decision finds no review of another team"
+ },
+ {
+  "name": "field reviews: the cursor",
+  "file": "services/api/src/patients/field-reviews.ts",
+  "old": "                where a.team_id = ${scope.team.teamId} and a.id = ${query.afterId})`",
+  "new": "                where a.id = ${query.afterId})`",
+  "test": "test/sync.test.ts",
+  "pattern": "a cursor naming another team’s review"
+ }
+]

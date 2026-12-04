@@ -1,0 +1,28 @@
+[
+ {
+  "id": "r1-reveal-room",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "rect: (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width),",
+  "new": "rect: Offset.zero & box.size,",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the Patients tab: Shift+Tab round from the bars below into the results shows the list’s last stop"
+   }
+  ]
+ },
+ {
+  "id": "r1-reveal-policy",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "_Traversal(this._ring) : super(requestFocusCallback: _reveal, secondary: ReadingOrderTraversalPolicy());",
+  "new": "_Traversal(this._ring) : super(secondary: ReadingOrderTraversalPolicy());",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/focus_ring_test.dart",
+    "name": "the Patients tab: Shift+Tab round from the bars below into the results shows the list’s last stop"
+   }
+  ]
+ }
+]

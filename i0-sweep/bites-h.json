@@ -1,0 +1,34 @@
+[
+ {
+  "name": "id cards: canonicalOf",
+  "file": "services/api/src/patients/id-links.ts",
+  "old": "select canonical_id from sineobex.patients where team_id = ${teamId} and id = ${patientId}`;",
+  "new": "select canonical_id from sineobex.patients where id = ${patientId}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "the cards of a patient of another team"
+ },
+ {
+  "name": "id cards: the handshake’s patient",
+  "file": "services/api/src/patients/id-links.ts",
+  "old": "select status, canonical_id from sineobex.patients where team_id = ${teamId} and id = ${input.patientId}`;",
+  "new": "select status, canonical_id from sineobex.patients where id = ${input.patientId}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "the handshake issues a card"
+ },
+ {
+  "name": "id cards: the handshake’s ID taken",
+  "file": "services/api/src/patients/id-links.ts",
+  "old": "await tx`select 1 from sineobex.patient_id_links where team_id = ${teamId} and id = ${input.linkId}`;",
+  "new": "await tx`select 1 from sineobex.patient_id_links where id = ${input.linkId}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a card ID another team holds"
+ },
+ {
+  "name": "id cards: the issue’s earlier card",
+  "file": "services/api/src/patients/id-links.ts",
+  "old": "where l.team_id = ${scope.team.teamId} and l.id = ${input.linkId}`;",
+  "new": "where l.id = ${input.linkId}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a card ID another team holds"
+ }
+]

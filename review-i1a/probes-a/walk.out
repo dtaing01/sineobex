@@ -1,0 +1,40 @@
+seed 11 step 50: 9 lines, 0 differ
+seed 11 step 100: 9 lines, 0 differ
+seed 11 step 150: 9 lines, 0 differ
+seed 11 step 200: 9 lines, 0 differ
+seed 11 step 250: 9 lines, 0 differ
+seed 11 step 300: 9 lines, 0 differ
+seed 11 step 350: 9 lines, 0 differ
+seed 11 step 400: 9 lines, 0 differ
+seed 11: 541 movements (72 multi-row statements); by reason {"restock_out":66,"dispense":69,"restock_in":57,"recount":56,"setup_count":66,"not_carried":55,"received":65,"void":57,"count_absorbed":50}
+seed 11 final: 9 lines, 0 differ
+seed 29 step 50: 8 lines, 0 differ
+seed 29 step 100: 9 lines, 0 differ
+seed 29 step 150: 9 lines, 0 differ
+seed 29 step 200: 9 lines, 0 differ
+seed 29 step 250: 9 lines, 0 differ
+seed 29 step 300: 9 lines, 0 differ
+seed 29 step 350: 9 lines, 0 differ
+seed 29 step 400: 9 lines, 0 differ
+seed 29: 557 movements (84 multi-row statements); by reason {"restock_out":63,"setup_count":72,"restock_in":60,"dispense":52,"not_carried":70,"recount":63,"void":61,"count_absorbed":54,"received":62}
+seed 29 final: 9 lines, 0 differ
+seed 47 step 50: 9 lines, 0 differ
+seed 47 step 100: 9 lines, 0 differ
+seed 47 step 150: 9 lines, 0 differ
+seed 47 step 200: 9 lines, 0 differ
+seed 47 step 250: 9 lines, 0 differ
+seed 47 step 300: 9 lines, 0 differ
+seed 47 step 350: 9 lines, 0 differ
+seed 47 step 400: 9 lines, 0 differ
+seed 47: 560 movements (88 multi-row statements); by reason {"received":70,"setup_count":56,"restock_out":64,"not_carried":68,"void":74,"count_absorbed":59,"recount":57,"restock_in":53,"dispense":59}
+seed 47 final: 9 lines, 0 differ
+race (read committed): 120 committed, failures by code {}
+  line 4af8ec02: balance 12, committed movements sum 12, table sum 12
+  first movement race: fulfilled, fulfilled -> quantity 3, carried true (expected 3, true)
+  line 8ad5c638: balance -18, committed movements sum -18, table sum -18
+race (repeatable read): 83 committed, failures by code {"40001":37}
+  first movement race: fulfilled, fulfilled -> quantity 3, carried true (expected 3, true)
+  line 453e53ae: balance 10, committed movements sum 10, table sum 10
+  line c90d05f8: balance -47, committed movements sum -47, table sum -47
+walk and races: every balance is its sum and carried is as 4.2 says
+orders made for the walk: 614

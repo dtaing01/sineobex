@@ -1,0 +1,160 @@
+steps 529 replayed 529
+ 1228  (time within tolerance)
+  161  push.result.details.problems[].code
+         ((13, 'encounter_order', 'create', None), '"custom"', '"invalid"')
+         ((14, 'encounter_order', 'create', None), '"custom"', '"invalid"')
+         ((15, 'encounter_order', 'create', None), '"too_small"', '"invalid"')
+         ((18, 'encounter_order', 'create', None), '"too_small"', '"invalid"')
+   10  push.result.reason
+         ((17, 'encounter_order', 'create', None), '"stale_reference"', '"validation"')
+         ((33, 'encounter_order', 'set', 'voided'), '"stale_reference"', '"permission"')
+         ((44, 'encounter_order', 'create', None), '"stale_reference"', '"validation"')
+         ((72, 'encounter_order', 'create', None), '"stale_reference"', '"validation"')
+    8  push.result.details.problem
+         ((17, 'encounter_order', 'create', None), '"encounter_missing"', '"unknown_bag"')
+         ((44, 'encounter_order', 'create', None), '"encounter_note_missing"', '"note_other_visit"')
+         ((72, 'encounter_order', 'create', None), '"encounter_note_missing"', '"result_invalid"')
+         ((116, 'encounter_order', 'create', None), '"encounter_missing"', '"unknown_item"')
+    6  records[encounter_order].r:ae66e59a-52fc-4962-ad4e-2ee702dcfffb
+         ((421, 'bdbf2df5'), '"missing"', '{"entity": "encounter_order", "id": "ae66e59a-52fc-4962-ad4e-2ee702dcfffb", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.270Z", "updatedAt": "2026-12-03T22:37:00.270Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+         ((430, 'a56cf96c'), '"missing"', '{"entity": "encounter_order", "id": "ae66e59a-52fc-4962-ad4e-2ee702dcfffb", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.351Z", "updatedAt": "2026-12-03T22:37:00.351Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+         ((439, '1dd58b21'), '"missing"', '{"entity": "encounter_order", "id": "ae66e59a-52fc-4962-ad4e-2ee702dcfffb", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.426Z", "updatedAt": "2026-12-03T22:37:00.426Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+         ((466, 'e1e2b9ed'), '"missing"', '{"entity": "encounter_order", "id": "ae66e59a-52fc-4962-ad4e-2ee702dcfffb", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.555Z", "updatedAt": "2026-12-03T22:37:00.555Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+    6  records[encounter_order].r:31de66b0-2f02-4b99-9202-8696fec42d07.version
+         ((423, 'bdbf2df5'), '2', '1')
+         ((432, 'a56cf96c'), '2', '1')
+         ((441, '1dd58b21'), '2', '1')
+         ((468, 'e1e2b9ed'), '2', '1')
+    5  records[encounter_order].r:496fcfeb-05f5-43f6-9ad5-10fccc8255ce.version
+         ((421, 'bdbf2df5'), '2', '1')
+         ((430, 'a56cf96c'), '2', '1')
+         ((439, '1dd58b21'), '2', '1')
+         ((466, 'e1e2b9ed'), '2', '1')
+    5  records[encounter_order].r:9555bb73-8b57-4078-85ec-230bb8176a43.version
+         ((422, 'bdbf2df5'), '2', '1')
+         ((431, 'a56cf96c'), '2', '1')
+         ((440, '1dd58b21'), '2', '1')
+         ((467, 'e1e2b9ed'), '2', '1')
+    5  records[encounter_order].r:8c394ce7-ab1e-47bb-8c25-ef916a3c302f
+         ((422, 'bdbf2df5'), '"missing"', '{"entity": "encounter_order", "id": "8c394ce7-ab1e-47bb-8c25-ef916a3c302f", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.281Z", "updatedAt": "2026-12-03T22:37:00.281Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+         ((431, 'a56cf96c'), '"missing"', '{"entity": "encounter_order", "id": "8c394ce7-ab1e-47bb-8c25-ef916a3c302f", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.360Z", "updatedAt": "2026-12-03T22:37:00.360Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+         ((440, '1dd58b21'), '"missing"', '{"entity": "encounter_order", "id": "8c394ce7-ab1e-47bb-8c25-ef916a3c302f", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.436Z", "updatedAt": "2026-12-03T22:37:00.436Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+         ((467, 'e1e2b9ed'), '"missing"', '{"entity": "encounter_order", "id": "8c394ce7-ab1e-47bb-8c25-ef916a3c302f", "version": 1, "status": "active", "authorUserId": "bdbf2df5-520e-48b1-9ff6-e8daebad1ca3", "createdAt": "2026-12-03T22:37:00.562Z", "updatedAt": "2026-12-03T22:37:00.562Z", "attributes": {"encounterId": "5dc50284-a411-49bf-a8')
+    5  records[encounter_order].r:62559ddc-c356-4a5a-908f-3949eefa6ce0.version
+         ((424, 'bdbf2df5'), '2', '1')
+         ((433, 'a56cf96c'), '2', '1')
+         ((442, '1dd58b21'), '2', '1')
+         ((469, 'e1e2b9ed'), '2', '1')
+    5  records[encounter_order].r:d92c6799-21af-49db-b269-71071fc600c0.version
+         ((424, 'bdbf2df5'), '2', '1')
+         ((433, 'a56cf96c'), '2', '1')
+         ((442, '1dd58b21'), '2', '1')
+         ((469, 'e1e2b9ed'), '2', '1')
+    5  records[patient_alert].r:72970d1d-e9ab-4661-bb04-9f9481023600.updatedAt
+         ((426, 'bdbf2df5'), '"2026-12-03T22:36:57.310Z"', '"2026-12-03T22:37:00.318Z"')
+         ((435, 'a56cf96c'), '"2026-12-03T22:36:57.310Z"', '"2026-12-03T22:37:00.401Z"')
+         ((444, '1dd58b21'), '"2026-12-03T22:36:57.310Z"', '"2026-12-03T22:37:00.472Z"')
+         ((471, 'e1e2b9ed'), '"2026-12-03T22:36:57.310Z"', '"2026-12-03T22:37:00.596Z"')
+    4  push.result.hash(fake only)
+         ((23, 'encounter_order', 'create', None), 'null', '"54e501d780ea9845d8beb670150201fa94c97691c10122baa47d2398fc240435"')
+         ((33, 'encounter_order', 'set', 'voided'), 'null', '"5e71aeef354f1b0e81b1c748ca9a1e6bde438f56de02fe59590fa7187d4af376"')
+         ((101, 'encounter_order', 'create', None), 'null', '"aa15ca02578e0d7ed488af7299e7c980c10611343ecff770632aad1020489f1e"')
+         ((153, 'encounter_order', 'set', 'voided'), 'null', '"ff161f728600125503a108f6a8f1c5d2f255f2fb02b2d96e664f2a908a334adc"')
+    4  push.result.details(api only)
+         ((23, 'encounter_order', 'create', None), '{"problem": "encounter_missing"}', 'null')
+         ((33, 'encounter_order', 'set', 'voided'), '{"problem": "record_missing"}', 'null')
+         ((101, 'encounter_order', 'create', None), '{"problem": "encounter_missing"}', 'null')
+         ((153, 'encounter_order', 'set', 'voided'), '{"problem": "record_missing"}', 'null')
+    4  records[encounter_order].r:3c3334ea-2dfe-4519-b238-d2983c283218.updatedAt
+         ((430, 'a56cf96c'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.351Z"')
+         ((439, '1dd58b21'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.426Z"')
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.735Z"')
+    4  records[encounter_order].r:3c3334ea-2dfe-4519-b238-d2983c283218.createdAt
+         ((430, 'a56cf96c'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.351Z"')
+         ((439, '1dd58b21'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.426Z"')
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.284Z"', '"2026-12-03T22:37:00.735Z"')
+    4  records[encounter_order].r:b367d13e-84b2-45a8-ba20-9a6d31b66f58.updatedAt
+         ((439, '1dd58b21'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.426Z"')
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.735Z"')
+         ((502, '2d6b9a9d'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.844Z"')
+    4  records[encounter_order].r:b367d13e-84b2-45a8-ba20-9a6d31b66f58.createdAt
+         ((439, '1dd58b21'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.426Z"')
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.735Z"')
+         ((502, '2d6b9a9d'), '"2026-12-03T22:36:57.398Z"', '"2026-12-03T22:37:00.844Z"')
+    3  records[encounter_order].r:bbddb9ff-e2d2-45ce-bcd6-96a1cc2af83e.updatedAt
+         ((439, '1dd58b21'), '"2026-12-03T22:36:57.370Z"', '"2026-12-03T22:37:00.426Z"')
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.370Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.370Z"', '"2026-12-03T22:37:00.735Z"')
+    3  records[encounter_order].r:bbddb9ff-e2d2-45ce-bcd6-96a1cc2af83e.createdAt
+         ((439, '1dd58b21'), '"2026-12-03T22:36:57.370Z"', '"2026-12-03T22:37:00.426Z"')
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.370Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.370Z"', '"2026-12-03T22:37:00.735Z"')
+    3  records[patient_alert].r:b65cd5e6-34f2-461c-8b75-4e865c4ad2f4.updatedAt
+         ((444, '1dd58b21'), '"2026-12-03T22:36:57.416Z"', '"2026-12-03T22:37:00.472Z"')
+         ((471, 'e1e2b9ed'), '"2026-12-03T22:36:57.416Z"', '"2026-12-03T22:37:00.596Z"')
+         ((498, 'f70d6232'), '"2026-12-03T22:36:57.416Z"', '"2026-12-03T22:37:00.819Z"')
+    3  records[patient_alert].r:49b2cee3-6f28-4abf-bf5b-4ad2d17b7971.updatedAt
+         ((480, '367c0c16'), '"2026-12-03T22:36:57.644Z"', '"2026-12-03T22:37:00.652Z"')
+         ((498, 'f70d6232'), '"2026-12-03T22:36:57.644Z"', '"2026-12-03T22:37:00.819Z"')
+         ((507, '2d6b9a9d'), '"2026-12-03T22:36:57.644Z"', '"2026-12-03T22:37:00.984Z"')
+    3  records[patient_alert].r:ed577f2b-e43c-482b-b0b8-071744883caa.updatedAt
+         ((480, '367c0c16'), '"2026-12-03T22:36:57.604Z"', '"2026-12-03T22:37:00.652Z"')
+         ((498, 'f70d6232'), '"2026-12-03T22:36:57.604Z"', '"2026-12-03T22:37:00.819Z"')
+         ((507, '2d6b9a9d'), '"2026-12-03T22:36:57.604Z"', '"2026-12-03T22:37:00.984Z"')
+    2  push.result.serverVersion(fake only)
+         ((23, 'encounter_order', 'create', None), 'null', '1')
+         ((101, 'encounter_order', 'create', None), 'null', '1')
+    2  push.result.reason(api only)
+         ((23, 'encounter_order', 'create', None), '"stale_reference"', 'null')
+         ((101, 'encounter_order', 'create', None), '"stale_reference"', 'null')
+    2  push.result.status
+         ((23, 'encounter_order', 'create', None), '"rejected"', '"accepted"')
+         ((101, 'encounter_order', 'create', None), '"rejected"', '"accepted"')
+    2  push.result.quarantined(fake only)
+         ((33, 'encounter_order', 'set', 'voided'), 'null', 'true')
+         ((153, 'encounter_order', 'set', 'voided'), 'null', 'true')
+    2  records[encounter_order].r:496fcfeb-05f5-43f6-9ad5-10fccc8255ce.createdAt
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.521Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.521Z"', '"2026-12-03T22:37:00.735Z"')
+    2  records[encounter_order].r:82f07c45-1a05-4307-a183-2d574af9c366.updatedAt
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.535Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.535Z"', '"2026-12-03T22:37:00.735Z"')
+    2  records[encounter_order].r:82f07c45-1a05-4307-a183-2d574af9c366.createdAt
+         ((466, 'e1e2b9ed'), '"2026-12-03T22:36:57.535Z"', '"2026-12-03T22:37:00.555Z"')
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.535Z"', '"2026-12-03T22:37:00.735Z"')
+    2  records[encounter_order].r:ab2e44e2-5c0a-4ce9-8909-3446179c6226.updatedAt
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.675Z"', '"2026-12-03T22:37:00.735Z"')
+         ((502, '2d6b9a9d'), '"2026-12-03T22:36:57.675Z"', '"2026-12-03T22:37:00.844Z"')
+    2  records[encounter_order].r:ab2e44e2-5c0a-4ce9-8909-3446179c6226.createdAt
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.675Z"', '"2026-12-03T22:37:00.735Z"')
+         ((502, '2d6b9a9d'), '"2026-12-03T22:36:57.675Z"', '"2026-12-03T22:37:00.844Z"')
+    2  records[encounter_order].r:197331f9-7360-43b3-adbd-2f3aeffbe2c6.updatedAt
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.571Z"', '"2026-12-03T22:37:00.735Z"')
+         ((502, '2d6b9a9d'), '"2026-12-03T22:36:57.571Z"', '"2026-12-03T22:37:00.844Z"')
+    2  records[encounter_order].r:197331f9-7360-43b3-adbd-2f3aeffbe2c6.createdAt
+         ((493, 'f70d6232'), '"2026-12-03T22:36:57.571Z"', '"2026-12-03T22:37:00.735Z"')
+         ((502, '2d6b9a9d'), '"2026-12-03T22:36:57.571Z"', '"2026-12-03T22:37:00.844Z"')
+    2  records[patient_alert].r:f6596226-6cca-46b4-a54a-1555fd581b29.updatedAt
+         ((498, 'f70d6232'), '"2026-12-03T22:36:57.688Z"', '"2026-12-03T22:37:00.819Z"')
+         ((507, '2d6b9a9d'), '"2026-12-03T22:36:57.688Z"', '"2026-12-03T22:37:00.984Z"')
+    2  ledger.movement(fake only)
+         ('ledger', 'null', '"{\\"absorbsOrder\\": null, \\"absorbsReason\\": null, \\"counted\\": null, \\"itemId\\": \\"16773661-4dc4-4a3c-8da9-c399de6fa7c8\\", \\"locationId\\": \\"7de1befe-9ae3-4b97-932b-2c6bd3615a46\\", \\"orderId\\": \\"ae66e59a-52fc-4962-ad4e-2ee702dcfffb\\", \\"quantity\\": -2, \\"reason\\": \\"dispense\\", \\"teamId\\": \\"59369')
+         ('ledger', 'null', '"{\\"absorbsOrder\\": null, \\"absorbsReason\\": null, \\"counted\\": null, \\"itemId\\": \\"534b3a62-401f-443a-abe4-5246a7acc0a5\\", \\"locationId\\": null, \\"orderId\\": \\"8c394ce7-ab1e-47bb-8c25-ef916a3c302f\\", \\"quantity\\": -1, \\"reason\\": \\"dispense\\", \\"teamId\\": \\"593692d1-23b0-4de4-8239-5458938b487c\\"}"')
+    2  ledger.balance
+         (('593692d1-23b0-4de4-8239-5458938b487c', '7de1befe-9ae3-4b97-932b-2c6bd3615a46', '16773661-4dc4-4a3c-8da9-c399de6fa7c8'), 'null', '[-2, false]')
+         (('593692d1-23b0-4de4-8239-5458938b487c', None, '534b3a62-401f-443a-abe4-5246a7acc0a5'), '[0, false]', '[-1, false]')
+    2  ledger.alert(fake only)
+         ('ledger', 'null', '"{\\"itemId\\": \\"16773661-4dc4-4a3c-8da9-c399de6fa7c8\\", \\"kind\\": \\"negative\\", \\"locationId\\": \\"7de1befe-9ae3-4b97-932b-2c6bd3615a46\\", \\"open\\": true, \\"teamId\\": \\"593692d1-23b0-4de4-8239-5458938b487c\\"}"')
+         ('ledger', 'null', '"{\\"itemId\\": \\"534b3a62-401f-443a-abe4-5246a7acc0a5\\", \\"kind\\": \\"negative\\", \\"locationId\\": null, \\"open\\": true, \\"teamId\\": \\"593692d1-23b0-4de4-8239-5458938b487c\\"}"')
+    1  records[patient_alert].r:63fa79dd-88c6-4cee-bdaa-a408b264050f.updatedAt
+         ((498, 'f70d6232'), '"2026-12-03T22:36:57.811Z"', '"2026-12-03T22:37:00.819Z"')
+    1  records[patient_alert].r:559b301c-13b2-48b8-ad70-54671c04aa91.updatedAt
+         ((507, '2d6b9a9d'), '"2026-12-03T22:36:57.858Z"', '"2026-12-03T22:37:00.984Z"')
+    1  records[patient_alert].r:7e860a53-4f01-47cd-aabb-a9c03d3fe857.updatedAt
+         ((507, '2d6b9a9d'), '"2026-12-03T22:36:57.829Z"', '"2026-12-03T22:37:00.984Z"')
+    1  ledger.alert(api only)
+         ('ledger', '"{\\"itemId\\": \\"534b3a62-401f-443a-abe4-5246a7acc0a5\\", \\"kind\\": \\"negative\\", \\"locationId\\": null, \\"open\\": false, \\"teamId\\": \\"593692d1-23b0-4de4-8239-5458938b487c\\"}"', 'null')

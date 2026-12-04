@@ -1,0 +1,47 @@
+[
+ {
+  "id": "b-heldorder-visit-held",
+  "old": "        _uuidIn(_latestHeldCreate(teamId, entityEncounter, encounterId), 'patientId');",
+  "new": "        null;"
+ },
+ {
+  "id": "b-heldorder-heldcreate",
+  "old": "        _uuidIn(_latestHeldCreate(teamId, entityOrder, recordId), 'encounterId');",
+  "new": "        null;"
+ },
+ {
+  "id": "b-order-clock",
+  "old": "'orderedAt': _isoMs(orderedAt), 'clockVerified': c['clockVerified'] == true});",
+  "new": "'orderedAt': _isoMs(orderedAt), 'clockVerified': true});"
+ },
+ {
+  "id": "b-snapshot-order-fields",
+  "old": "                  entityOrder => const ['voided'],\n",
+  "new": ""
+ },
+ {
+  "id": "b-labresult-empty",
+  "old": "        'labResult': v['labResult'] == '' ? null : v['labResult'],",
+  "new": "        'labResult': v['labResult'],"
+ },
+ {
+  "id": "b-absorbed-void",
+  "old": "    if (reason == 'dispense' || reason == 'void') {",
+  "new": "    if (reason == 'dispense') {"
+ },
+ {
+  "id": "b-absorbed-date",
+  "old": "last = write(-quantity, 'count_absorbed', receivedAt, absorbs: made.id);",
+  "new": "last = write(-quantity, 'count_absorbed', effectiveAt, absorbs: made.id);"
+ },
+ {
+  "id": "b-void-clock",
+  "old": "      reason: 'void',\n      orderId: s.rec.id,\n      at: held.isBefore(orderedAt) ? orderedAt : held,\n      receivedAt: receipt,\n      recordedBy: s.actor.userId,\n      clockVerified: s.c['clockVerified'] == true,",
+  "new": "      reason: 'void',\n      orderId: s.rec.id,\n      at: held.isBefore(orderedAt) ? orderedAt : held,\n      receivedAt: receipt,\n      recordedBy: s.actor.userId,\n      clockVerified: true,"
+ },
+ {
+  "id": "b-balance-recarry",
+  "old": "(const {'restock_in', 'received', 'setup_count', 'recount'}.contains(m.reason) || line.carried)",
+  "new": "line.carried"
+ }
+]

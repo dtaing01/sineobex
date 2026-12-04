@@ -1,0 +1,43 @@
+[
+ {
+  "id": "w1-keeps-focus",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    if (ring.ancestors.contains(parent)) return true;",
+  "new": "    if (ring.ancestors.contains(parent)) return false;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "the Patients tab: Tab from Start, the bar’s last stop, comes round to the page’s first, on screen"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "New patient: Tab from Create patient comes round to a stop on screen"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "a note: Shift+Tab from its first stop comes round to a stop on screen"
+   }
+  ]
+ },
+ {
+  "id": "w1-wrap-reveal",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    requestFocusCallback(stop);",
+  "new": "    stop.requestFocus();",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "the Change flags sheet at 200% text: Tab from Reason comes round to its first stop, on screen"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "a note: Shift+Tab from its first stop comes round to a stop on screen"
+   }
+  ]
+ }
+]

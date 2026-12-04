@@ -1,0 +1,105 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+Got dependencies!
+23 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/held_after_reject_probe_test.dart
+00:00 +0: an order naming its sender’s note a reviewer rejected is refused, as the API refuses it
+00:00 +0 -1: an order naming its sender’s note a reviewer rejected is refused, as the API refuses it [E]
+  Expected: (contains pair 'status' => 'rejected' and contains pair 'reason' => 'stale_reference')
+    Actual: {
+              'changeId': '6d1b8438-e2ef-4b25-8e73-639e038b46e9',
+              'status': 'rejected',
+              'reason': 'awaiting_review',
+              'message': 'rejected: awaiting_review',
+              'quarantined': true,
+              'hash': 'd1f6781836a146e0a5dd96434172dc9d1b649d6af677d38336077c19d6bdcd99'
+            }
+     Which:  contains key 'reason' but with value is different.
+            Expected: stale_refe ...
+              Actual: awaiting_r ...
+                      ^
+             Differ at offset 0
+  
+  package:matcher                                         expect
+  package:flutter_test/src/widget_tester.dart 473:18      expect
+  test/zz_review/held_after_reject_probe_test.dart 100:5  main.<fn>
+  
+{changeId: 6d1b8438-e2ef-4b25-8e73-639e038b46e9, status: rejected, reason: awaiting_review, message: rejected: awaiting_review, quarantined: true, hash: d1f6781836a146e0a5dd96434172dc9d1b649d6af677d38336077c19d6bdcd99}
+00:00 +0 -1: an alert naming its sender’s patient a reviewer rejected is refused, as the API refuses it
+00:00 +0 -2: an alert naming its sender’s patient a reviewer rejected is refused, as the API refuses it [E]
+  Expected: (contains pair 'status' => 'rejected' and contains pair 'reason' => 'stale_reference')
+    Actual: {
+              'changeId': 'e8e114c0-9fb6-490f-82f0-0c1e9e16c091',
+              'status': 'rejected',
+              'reason': 'awaiting_review',
+              'message': 'rejected: awaiting_review',
+              'quarantined': true,
+              'hash': '55ff91211cd12108b6730b1b3e85158929c357a2917a63f255db13b46e03a77e'
+            }
+     Which:  contains key 'reason' but with value is different.
+            Expected: stale_refe ...
+              Actual: awaiting_r ...
+                      ^
+             Differ at offset 0
+  
+  package:matcher                                         expect
+  package:flutter_test/src/widget_tester.dart 473:18      expect
+  test/zz_review/held_after_reject_probe_test.dart 116:5  main.<fn>
+  
+{changeId: e8e114c0-9fb6-490f-82f0-0c1e9e16c091, status: rejected, reason: awaiting_review, message: rejected: awaiting_review, quarantined: true, hash: 55ff91211cd12108b6730b1b3e85158929c357a2917a63f255db13b46e03a77e}
+00:00 +0 -2: (pre-existing) a visit naming its sender’s patient a reviewer rejected is refused too
+00:00 +0 -3: (pre-existing) a visit naming its sender’s patient a reviewer rejected is refused too [E]
+  Expected: (contains pair 'status' => 'rejected' and contains pair 'reason' => 'stale_reference')
+    Actual: {
+              'changeId': 'a981c5a1-6d39-4c66-b4b5-3569dcb8570f',
+              'status': 'rejected',
+              'reason': 'awaiting_review',
+              'message': 'rejected: awaiting_review',
+              'quarantined': true,
+              'hash': '3780570af8059c0b4bbcc421b75575cfe80b6c67596daa2ef3907635e423085e'
+            }
+     Which:  contains key 'reason' but with value is different.
+            Expected: stale_refe ...
+              Actual: awaiting_r ...
+                      ^
+             Differ at offset 0
+  
+  package:matcher                                         expect
+  package:flutter_test/src/widget_tester.dart 473:18      expect
+  test/zz_review/held_after_reject_probe_test.dart 127:5  main.<fn>
+  
+{changeId: a981c5a1-6d39-4c66-b4b5-3569dcb8570f, status: rejected, reason: awaiting_review, message: rejected: awaiting_review, quarantined: true, hash: 3780570af8059c0b4bbcc421b75575cfe80b6c67596daa2ef3907635e423085e}
+00:00 +0 -3: an order naming its sender’s note held in another team is refused, as the API refuses it
+00:00 +0 -4: an order naming its sender’s note held in another team is refused, as the API refuses it [E]
+  Expected: (contains pair 'status' => 'rejected' and contains pair 'reason' => 'stale_reference')
+    Actual: {
+              'changeId': '70fb2ff3-cd07-4d71-ab5a-584c01e9d010',
+              'status': 'rejected',
+              'reason': 'awaiting_review',
+              'message': 'rejected: awaiting_review',
+              'quarantined': true,
+              'hash': '0b47caf2377c056bc39dd5b12767be32f823e72f900f56640ad9feec83121c45'
+            }
+     Which:  contains key 'reason' but with value is different.
+            Expected: stale_refe ...
+              Actual: awaiting_r ...
+                      ^
+             Differ at offset 0
+  
+  package:matcher                                         expect
+  package:flutter_test/src/widget_tester.dart 473:18      expect
+  test/zz_review/held_after_reject_probe_test.dart 176:5  main.<fn>
+  
+{changeId: 70fb2ff3-cd07-4d71-ab5a-584c01e9d010, status: rejected, reason: awaiting_review, message: rejected: awaiting_review, quarantined: true, hash: 0b47caf2377c056bc39dd5b12767be32f823e72f900f56640ad9feec83121c45}
+00:00 +0 -4: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/held_after_reject_probe_test.dart: (pre-existing) a visit naming its sender’s patient a reviewer rejected is refused too
+  /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/held_after_reject_probe_test.dart: an alert naming its sender’s patient a reviewer rejected is refused, as the API refuses it
+  /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/held_after_reject_probe_test.dart: an order naming its sender’s note a reviewer rejected is refused, as the API refuses it
+  /home/user/sineobex/.claude/worktrees/p6-i1b-rev-b/apps/mobile/test/zz_review/held_after_reject_probe_test.dart: an order naming its sender’s note held in another team is refused, as the API refuses it

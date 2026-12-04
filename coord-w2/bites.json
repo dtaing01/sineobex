@@ -1,0 +1,15 @@
+[
+ {
+  "id": "c-they",
+  "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+  "old": "                '${attention == 1 ? 'it' : 'they'} can sync.',",
+  "new": "                'it can sync.',",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_fault_test.dart",
+    "name": "signing out with two refusals says they need attention before they can sync"
+   }
+  ]
+ }
+]

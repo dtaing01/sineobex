@@ -1,0 +1,65 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-rev-a/services/api
+
+stdout | test/rev-i1b-holds.test.ts > review probe: notices of rejected held work > a held alert rejected while its patient’s create is still held tells its sender (6.2)
+{"afterReject":[],"afterAccept":[]}
+
+stdout | test/rev-i1b-holds.test.ts > review probe: notices of rejected held work > a second held void of one order, by someone else, rejected after the first: is its sender told again?
+[{"userId":"e23b0e73-da8f-4705-857c-e36e4db90367","kind":"order_not_applied","patientId":"9e411a11-167b-4f0f-bce4-797e6c1f28f2"}]
+
+ ❯ test/rev-i1b-holds.test.ts (3 tests | 2 failed) 895ms
+     × a held alert rejected while its patient’s create is still held tells its sender (6.2) 83ms
+     × a second held void of one order, by someone else, rejected after the first: is its sender told again? 70ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/rev-i1b-holds.test.ts > review probe: notices of rejected held work > a held alert rejected while its patient’s create is still held tells its sender (6.2)
+AssertionError: expected [] to deeply equal [ { …(3) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "kind": "patient_alert_not_applied",
+-     "patientId": Anything,
+-     "userId": "9b19c94b-b690-41b6-a562-60f7d63cd1f3",
+-   },
+- ]
++ []
+
+ ❯ test/rev-i1b-holds.test.ts:92:25
+     90|     const afterAccept = await noticesAbout(made.recordId);
+     91|     console.log(JSON.stringify({ afterReject, afterAccept }));
+     92|     expect(afterAccept).toEqual([
+       |                         ^
+     93|       { userId: rae.id, kind: 'patient_alert_not_applied', patientId: …
+     94|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/rev-i1b-holds.test.ts > review probe: notices of rejected held work > a second held void of one order, by someone else, rejected after the first: is its sender told again?
+AssertionError: expected [ { …(3) } ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ test/rev-i1b-holds.test.ts:123:56
+    121|     const notices = await noticesAbout(made.recordId);
+    122|     console.log(JSON.stringify(notices));
+    123|     expect(notices.filter((n) => n.userId === kim.id)).toHaveLength(2);
+       |                                                        ^
+    124|   });
+    125| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  22:10:52
+   Duration  2.11s (transform 781ms, setup 0ms, import 1.13s, tests 895ms, environment 0ms)
+

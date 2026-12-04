@@ -1,0 +1,100 @@
+== C1 push_outbox: a dedupe key and an error that hold a name and an item (design 4.5: no column could)
+               dedupe_key                |        last_error        
+-----------------------------------------+--------------------------
+ Demo.Person:Naloxone-kit:Pregnancy-test | demo_person_naloxone_kit
+ Demo_Person_has_hep_C.bag-North-loop    | 
+(2 rows)
+
+== C2 count_absorbed naming a received movement, at another bag and item, with any quantity
+     reason     |             location_id              |               item_id                | quantity |         absorbs_movement_id          
+----------------+--------------------------------------+--------------------------------------+----------+--------------------------------------
+ count_absorbed | ba000000-0000-4000-8000-000000000002 | 1a000000-0000-4000-8000-000000000002 |       37 | 3a000000-0000-4000-8000-000000000001
+(1 row)
+
+  reason  |             location_id              |               item_id                | quantity 
+----------+--------------------------------------+--------------------------------------+----------
+ received | ba000000-0000-4000-8000-000000000001 | 1a000000-0000-4000-8000-000000000001 |        5
+(1 row)
+
+== C3 a count_absorbed naming another count_absorbed (chain), and the same absorbed twice
+       r        
+----------------
+ chain accepted
+(1 row)
+
+-- the same dispense absorbed twice:
+psql:<scratch>/p6/review-i1a/probes-a/candidates.sql:31: ERROR:  23505: duplicate key value violates unique constraint "stock_movements_absorbed_once"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_absorbed_once
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+== C4 a void or dispense at a line other than its order: the order says bag A1 item A1; the dispense goes to A2 item A2, quantity -7
+         r         | quantity 
+-------------------+----------
+ dispense accepted |       -7
+(1 row)
+
+                       r                        | quantity 
+------------------------------------------------+----------
+ void (negative, of an unvoided order) accepted |       -3
+(1 row)
+
+== C5 a stock alert opened by a movement of another line, on another outing
+       r        
+----------------
+ alert accepted
+(1 row)
+
+== C6 restock rows with no pair; a pair on a dispense; a note on a dispense
+                r                 
+----------------------------------
+ restock_in with no pair accepted
+(1 row)
+
+                    r                     |             note             
+------------------------------------------+------------------------------
+ dispense with a pair and a note accepted | Demo: given to Demo person A
+(1 row)
+
+== C7 override ids: {NULL}, a two-dimensional array, one id twice; review flags: one twice, NULL
+                                                                   override_allergy_ids                                                                    
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ {NULL}
+ {{e0000000-0000-4000-8000-000000000001,e0000000-0000-4000-8000-000000000002},{e0000000-0000-4000-8000-000000000003,e0000000-0000-4000-8000-000000000004}}
+ {e0000000-0000-4000-8000-000000000001,e0000000-0000-4000-8000-000000000001}
+(3 rows)
+
+             review_flags              
+---------------------------------------
+ {allergy_unchecked,allergy_unchecked}
+(1 row)
+
+psql:<scratch>/p6/review-i1a/probes-a/candidates.sql:56: ERROR:  23514: new row for relation "encounter_orders" violates check constraint "encounter_orders_review_flags_check"
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_review_flags_check
+LOCATION:  ExecConstraints, execMain.c:2109
+== C8 the app writes a balance through a trigger of its own (pg_trigger_depth 2)
+                  r                  | quantity 
+-------------------------------------+----------
+ balance after the app's own trigger |      999
+(1 row)
+
+== C9 a mapped line whose map is unknown keeps its note (6.1: an unknown mapId is stored null)
+psql:<scratch>/p6/review-i1a/probes-a/candidates.sql:71: ERROR:  23514: new row for relation "encounter_orders" violates check constraint "encounter_orders_note_with_map"
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_note_with_map
+LOCATION:  ExecConstraints, execMain.c:2109
+== C10 an order with a bundle version and no bundle; a manual line with a map and a note
+    r     | source | bundle_id | bundle_version |                map_id                
+----------+--------+-----------+----------------+--------------------------------------
+ accepted | manual |           |              4 | 1a000000-0000-4000-8000-0000000000f1
+(1 row)
+
+== C11 stock_locations: the app changes a location's kind or id (design: only its owner changes)
+psql:<scratch>/p6/review-i1a/probes-a/candidates.sql:75: ERROR:  23505: duplicate key value violates unique constraint "stock_locations_team_stock"
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_locations
+CONSTRAINT NAME:  stock_locations_team_stock
+LOCATION:  _bt_check_unique, nbtinsert.c:666

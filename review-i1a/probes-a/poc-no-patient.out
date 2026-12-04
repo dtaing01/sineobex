@@ -1,0 +1,32 @@
+-- as the app login:
+Pager usage is off.
+SET
+BEGIN
+                        probe                        |               patient                
+-----------------------------------------------------+--------------------------------------
+ A: order on a visit with a patient (void value)     | 9a000000-0000-4000-8000-000000000001
+ A: order on a visit with no patient (void value)    | 
+ A: new order on the no-patient visit (create value) | 
+ A: alert (end value)                                | 9a000000-0000-4000-8000-000000000001
+ A: team B's order                                   | 
+ A: team B's alert                                   | 
+ A: new order naming team B's visit                  | 
+(7 rows)
+
+ROLLBACK
+-- as the owner (no policy binds):
+Pager usage is off.
+SET
+BEGIN
+                        probe                        |               patient                
+-----------------------------------------------------+--------------------------------------
+ A: order on a visit with a patient (void value)     | 9a000000-0000-4000-8000-000000000001
+ A: order on a visit with no patient (void value)    | 
+ A: new order on the no-patient visit (create value) | 
+ A: alert (end value)                                | 9a000000-0000-4000-8000-000000000001
+ A: team B's order                                   | 
+ A: team B's alert                                   | 
+ A: new order naming team B's visit                  | 
+(7 rows)
+
+ROLLBACK

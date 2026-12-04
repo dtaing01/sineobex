@@ -1,0 +1,18 @@
+[
+ {
+  "name": "problems admin: the load",
+  "file": "services/api/src/patients/problems-admin.ts",
+  "old": "    where pr.team_id = ${scope.team.teamId} and pr.id = ${id} ${lock ? tx`for update of pr` : tx``}`;",
+  "new": "    where pr.id = ${id} ${lock ? tx`for update of pr` : tx``}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a decision on a reversal finds no problem"
+ },
+ {
+  "name": "problems admin: the cursor",
+  "file": "services/api/src/patients/problems-admin.ts",
+  "old": "                where a.team_id = ${scope.team.teamId} and a.id = ${query.afterId})`",
+  "new": "                where a.id = ${query.afterId})`",
+  "test": "test/sync.test.ts",
+  "pattern": "a cursor naming another team’s request"
+ }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "name": "flags: the id check",
+  "file": "services/api/src/patients/flags.ts",
+  "old": "      where team_id = ${scope.team.teamId} and id = ${id}`;\n    if (made) {",
+  "new": "      where id = ${id}`;\n    if (made) {",
+  "test": "test/sync.test.ts",
+  "pattern": "a flag’s change id is checked"
+ }
+]

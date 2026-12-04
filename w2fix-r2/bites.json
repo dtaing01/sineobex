@@ -1,0 +1,148 @@
+[
+ {
+  "id": "w1-keeps-focus",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    if (ring.ancestors.contains(parent)) return true;",
+  "new": "    if (ring.ancestors.contains(parent)) return false;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "a page with no app bar: Tab from its last row comes round to its first, scrolled on screen"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "a page with no app bar: Shift+Tab from its first row comes round to its last, built and on screen"
+   }
+  ]
+ },
+ {
+  "id": "w1-wrap-reveal",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    requestFocusCallback(stop);",
+  "new": "    stop.requestFocus();",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "the Change flags sheet at 200% text: Tab from Reason comes round to its first stop, on screen"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "a page with no app bar: Tab from its last row comes round to its first, scrolled on screen"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "a page with no app bar: Shift+Tab from its first row comes round to its last, built and on screen"
+   }
+  ]
+ },
+ {
+  "id": "w3-popup-keeps-focus",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "    return route is! PageRoute && route?.navigator?.focusNode == scope.parent;",
+  "new": "    return false;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_round_test.dart",
+    "name": "the Born sheet on the shell’s navigator: Tab and Shift+Tab come round inside it, never to the bar"
+   }
+  ]
+ },
+ {
+  "id": "w2-scroll-groups",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      FocusTraversalGroup(policy: policy, child: inner.buildOverscrollIndicator(context, child, details));",
+  "new": "      inner.buildOverscrollIndicator(context, child, details);",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "Create patient (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "Update and save (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "at every run (V-R2) New patient (day)"
+   }
+  ]
+ },
+ {
+  "id": "w2-patients-order",
+  "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+  "old": "child: FocusTraversalOrder(\n                    order: const NumericFocusOrder(0),\n",
+  "new": "child: KeyedSubtree(\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "the Patients tab: Tab from Start comes round to the search box, then the results (V-R2 b)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "at every run (V-R2) the Patients tab’s results (day)"
+   }
+  ]
+ },
+ {
+  "id": "w2-build-lists",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child)) {",
+  "new": "      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child) && child.attached == false) {",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "New patient: after the wrap, Tab comes back to the consent radios, the names and Date of birth (V-R2 a)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "at every run (V-R2) the Patients tab’s results (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "at every run (V-R2) edit patient (day)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "at every run (V-R2) New patient (day, 200% text)"
+   }
+  ]
+ },
+ {
+  "id": "w2-step-after-build",
+  "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+  "old": "          _step(current, forward: forward);\n        } finally {\n          _moves.inside = false;\n        }\n      }\n      for",
+  "new": "        } finally {\n          _moves.inside = false;\n        }\n      }\n      for",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "New patient: after the wrap, Tab comes back to the consent radios, the names and Date of birth (V-R2 a)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "at every run (V-R2) the Patients tab’s results (day)"
+   }
+  ]
+ }
+]

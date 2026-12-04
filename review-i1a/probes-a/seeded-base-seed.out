@@ -1,0 +1,10 @@
+seeding local database with made-up data
+  7 demo staff (password from the dev identity provider)
+  41 made-up patients
+  note types in team 0d3e6f00-0000-4000-8000-000000000001: 9 version(s) installed, 0 offered, 9 head(s) written
+  platform presets in team 0d3e6f00-0000-4000-8000-000000000001: 94 installed, 0 updated, 0 offered, 0 skipped
+  note types in team 0d3e6f00-0000-4000-8000-000000000002: 9 version(s) installed, 0 offered, 9 head(s) written
+  platform presets in team 0d3e6f00-0000-4000-8000-000000000002: 94 installed, 0 updated, 0 offered, 0 skipped
+  3 made-up preset(s)
+  3 made-up visit(s)
+  2 made-up flag change(s)

@@ -1,0 +1,226 @@
+[
+ {
+  "id": "ts-alertEffect-opens-twice",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": " FAIL  test/inventory-rules.test.ts > stock rules > alertEffect > a kind already open is never opened again\n FAIL  test/inventory-rules.test.ts > stock rules > alertEffect > walk, step 5: another dispense, to -2, opens nothing\n FAIL  test/inventory-rules.test.ts > stock rules > alertEffect > walk, step 6: a void gives one back, to -1, and nothing changes\nAssertionError: expected { open: [ 'negative', …(1) ], …(1) } to deeply equal { open: [], close: [] }\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-under-minimum-inclusive",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > alertEffect > a bag at its minimum holds\nAssertionError: expected { Object (open, close) } to deeply equal { open: [], close: [] }\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-countDelta-reversed",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "\n FAIL  test/inventory-rules.test.ts > stock rules > countDelta > a count above the balance adds the difference\n FAIL  test/inventory-rules.test.ts > stock rules > countDelta > a count of 0 on a line that owes brings it back to 0\nAssertionError: expected -3 to deeply equal 3\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-absorbs-same-instant",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > absorbs > a count taken at the movement's own instant does not absorb it\nAssertionError: expected true to deeply equal false\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-outingOver-ended-strict",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > outingOver > ended, it is over from the instant it ended\nAssertionError: expected false to deeply equal true\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-outingOver-window-exclusive",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > outingOver > 36 hours after its day's UTC midnight it is over, never ended\nAssertionError: expected false to deeply equal true\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-outingUnderway-no-start",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > outingUnderway > a second before its day's UTC midnight it is not under way\nAssertionError: expected true to deeply equal false\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-outingOf-named-ignored",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > outingOf > the same order naming tomorrow's outing, which also holds its time, is on tomorrow's\nAssertionError: expected '00000000-0000-4000-8000-0000000000e1' to deeply equal '00000000-0000-4000-8000-0000000000e2'\n\nExpected: \"00000000-0000-4000-8000-0000000000e2\"\nReceived: \"00000000-0000-4000-8000-0000000000e1\""
+ },
+ {
+  "id": "ts-outingOf-tie-higher-id",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > outingOf > two outings of the same day: the lower ID\nAssertionError: expected '00000000-0000-4000-8000-0000000000e4' to deeply equal '00000000-0000-4000-8000-0000000000e3'\n\nExpected: \"00000000-0000-4000-8000-0000000000e3\"\nReceived: \"00000000-0000-4000-8000-0000000000e4\""
+ },
+ {
+  "id": "ts-outingOf-not-underway",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > outingOf > an order given after its run ended is on no outing\nAssertionError: expected '00000000-0000-4000-8000-0000000000e1' to deeply equal null\n\n- Expected:\nnull"
+ },
+ {
+  "id": "ts-alertVisibleTo-minimum-ignored",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "\n FAIL  test/inventory-rules.test.ts > stock rules > alertVisibleTo > a below_minimum alert whose minimum no longer holds is hidden on the phone\n FAIL  test/inventory-rules.test.ts > stock rules > alertVisibleTo > a below_minimum alert whose minimum no longer holds is hidden on the portal\nAssertionError: expected 'shown' to deeply equal 'hidden'\n\nExpected: \"hidden\"\nReceived: \"shown\""
+ },
+ {
+  "id": "ts-alertVisibleTo-lead-not-told",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/inventory-rules.test.ts > stock rules > alertVisibleTo > the lead of the alert's outing is shown it once off the run\nAssertionError: expected 'hidden' to deeply equal 'shown'\n\nExpected: \"shown\"\nReceived: \"hidden\""
+ },
+ {
+  "id": "ts-alertVisibleTo-never-held",
+  "file": "services/api/src/inventory/rules.ts",
+  "reader": "test/inventory-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": " FAIL  test/inventory-rules.test.ts > stock rules > alertVisibleTo > the lead of the alert's outing is held while still on the run\n FAIL  test/inventory-rules.test.ts > stock rules > alertVisibleTo > a below_minimum alert on the portal is held on a run\n FAIL  test/inventory-rules.test.ts > stock rules > alertVisibleTo > a lead on tomorrow's outing in the evening is held from today's alert\nAssertionError: expected 'shown' to deeply equal 'held'\n\nExpected: \"held\"\nReceived: \"shown\""
+ },
+ {
+  "id": "ts-mayOrderItem-no-medical-flag",
+  "file": "services/api/src/orders/rules.ts",
+  "reader": "test/order-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "\n FAIL  test/order-rules.test.ts > order rules > mayOrderItem > a Medical supply from a CHW needs a Medical credential\n FAIL  test/order-rules.test.ts > order rules > mayOrderItem > a test from a CHW needs a Medical credential\nAssertionError: expected [] to deeply equal [ 'needs_medical_credential' ]\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-mayOrderItem-lab-needs-ordering",
+  "file": "services/api/src/orders/rules.ts",
+  "reader": "test/order-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/order-rules.test.ts > order rules > mayOrderItem > a test from a student is in order: a lab is not a medication\nAssertionError: expected [ 'needs_ordering_credential' ] to deeply equal []\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-orderProblem-trailing-point",
+  "file": "services/api/src/orders/rules.ts",
+  "reader": "test/order-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/order-rules.test.ts > order rules > orderProblem > a decimal point with no digit after it\nAssertionError: expected null to deeply equal 'result_invalid'\n\n- Expected:\n\"result_invalid\""
+ },
+ {
+  "id": "ts-orderProblem-result-on-none",
+  "file": "services/api/src/orders/rules.ts",
+  "reader": "test/order-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/order-rules.test.ts > order rules > orderProblem > a result on an item that records none\nAssertionError: expected null to deeply equal 'result_invalid'\n\n- Expected:\n\"result_invalid\""
+ },
+ {
+  "id": "ts-orderVisibleTo-note-ignored",
+  "file": "services/api/src/orders/rules.ts",
+  "reader": "test/order-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/order-rules.test.ts > order rules > orderVisibleTo > a line a mapping suggested from a note the reader may not read\nAssertionError: expected { visible: true, …(1) } to deeply equal { visible: false, …(1) }\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-orderVisibleTo-treatment-no-credential",
+  "file": "services/api/src/orders/rules.ts",
+  "reader": "test/order-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "\n FAIL  test/order-rules.test.ts > order rules > orderVisibleTo > a treatment item to a reader with the sensitive projection who charts no Medical note\n FAIL  test/order-rules.test.ts > order rules > orderVisibleTo > a Non-Medical treatment item still needs a credential that charts Medical\nAssertionError: expected { visible: true, …(1) } to deeply equal { visible: false, …(1) }\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-orderVisibleTo-admin-no-reason",
+  "file": "services/api/src/orders/rules.ts",
+  "reader": "test/order-rules.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/order-rules.test.ts > order rules > orderVisibleTo > a voided order read by a Program Admin, with its reason\nAssertionError: expected { visible: true, …(1) } to deeply equal { Object (visible, voidReasonShown) }\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-allergy-short-2",
+  "file": "services/api/src/orders/allergy-check.ts",
+  "reader": "test/allergy-check.test.ts",
+  "verdict": "assertion",
+  "evidence": "\n FAIL  test/allergy-check.test.ts > the allergy check > allergyMatches > a side shorter than 3 characters is no run of another\n FAIL  test/allergy-check.test.ts > the allergy check > allergyMatches > an allergy word shorter than 3 characters is no run of the allergy\nAssertionError: expected [ Array(1) ] to deeply equal []\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-allergy-substring",
+  "file": "services/api/src/orders/allergy-check.ts",
+  "reader": "test/allergy-check.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/allergy-check.test.ts > the allergy check > allergyMatches > part of a word is no match\nAssertionError: expected [ Array(1) ] to deeply equal []\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-allergy-error-matches",
+  "file": "services/api/src/orders/allergy-check.ts",
+  "reader": "test/allergy-check.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/allergy-check.test.ts > the allergy check > allergyMatches > an allergy entered in error never matches\nAssertionError: expected [ Array(1) ] to deeply equal []\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-allergyOutcome-some",
+  "file": "services/api/src/orders/allergy-check.ts",
+  "reader": "test/allergy-check.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/allergy-check.test.ts > the allergy check > allergyOutcome > two matches, one overridden, as when the phone did not hold the other: unchecked\nAssertionError: expected 'overridden' to deeply equal 'unchecked'\n\nExpected: \"unchecked\"\nReceived: \"overridden\""
+ },
+ {
+  "id": "ts-banners-tie-higher-id",
+  "file": "services/api/src/alerts/banners.ts",
+  "reader": "test/chart-banners.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/chart-banners.test.ts > chart banners > chartBanners > of two alerts recorded at the same instant, the lower ID comes first\nAssertionError: expected [ { key: 'clinical', …(2) }, …(1) ] to deeply equal [ { key: 'clinical', …(2) }, …(1) ]\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-banners-7-days-inclusive",
+  "file": "services/api/src/alerts/banners.ts",
+  "reader": "test/chart-banners.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/chart-banners.test.ts > chart banners > chartBanners > a result recorded 7 days ago is no longer new\nAssertionError: expected [ { key: 'new_test_result', …(1) } ] to deeply equal []\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-banners-result-after-other",
+  "file": "services/api/src/alerts/banners.ts",
+  "reader": "test/chart-banners.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/chart-banners.test.ts > chart banners > chartBanners > safety, then clinical, then a new test result, then other\nAssertionError: expected [ { key: 'safety', …(2) }, …(3) ] to deeply equal [ { key: 'safety', …(2) }, …(3) ]\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-patientAlertShown-author",
+  "file": "services/api/src/alerts/banners.ts",
+  "reader": "test/chart-banners.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/chart-banners.test.ts > chart banners > patientAlertShown > a sensitive alert is shown to its author without the sensitive projection\nAssertionError: expected false to deeply equal true\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-push-stock-plural-at-1",
+  "file": "services/api/src/push/messages.ts",
+  "reader": "test/push-messages.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/push-messages.test.ts > push messages > one stock alert\nAssertionError: expected { title: 'Supplies to review', …(1) } to deeply equal { title: 'Supplies to review', …(1) }\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-push-count-0",
+  "file": "services/api/src/push/messages.ts",
+  "reader": "test/push-messages.test.ts",
+  "verdict": "assertion",
+  "evidence": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/push-messages.test.ts > push messages > nothing to say is no message\nAssertionError: expected function to throw an error, but it didn't\n ❯ test/push-messages.test.ts:46:24\n     44|       const say = () => pushMessage(c.input.key as PushMessageKey, c.i…\n     45|       if (message === undefined) expect(say()).toEqual(c.expected);"
+ },
+ {
+  "id": "ts-rising-raise-reported",
+  "file": "packages/presets/src/rules.ts",
+  "reader": "test/rules.test.ts",
+  "verdict": "assertion",
+  "evidence": " FAIL  test/rules.test.ts > the rules of a preset’s acts > changedFixedFields > an item raised from sensitive to treatment\n FAIL  test/rules.test.ts > the rules of a preset’s acts > changedFixedFields > an item raised from none to treatment\n FAIL  test/rules.test.ts > the rules of a preset’s acts > changedFixedFields > an item written before sensitivity joined its body reads as none, so it may be made sensitive\nAssertionError: expected [ 'sensitivity' ] to deeply equal []\n\n- Expected\n+ Received"
+ },
+ {
+  "id": "ts-schema-recount-0",
+  "file": "packages/presets/src/schemas.ts",
+  "reader": "test/schemas.test.ts",
+  "verdict": "assertion",
+  "evidence": "\n FAIL  test/schemas.test.ts > the preset body schemas > refuses settings: a recount window of 6 days\n FAIL  test/schemas.test.ts > the preset body schemas > refuses settings: a recount window of 0: off is null\nAssertionError: the body is refused: expected true to be false // Object.is equality\n\n- Expected\n+ Received"
+ }
+]

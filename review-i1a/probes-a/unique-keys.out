@@ -1,0 +1,33 @@
+       table        |                  index                  | pk | first_column 
+--------------------+-----------------------------------------+----+--------------
+ bag_outing_bags    | bag_outing_bags_one_route_a_day         | f  | team_id
+ bag_outing_bags    | bag_outing_bags_pkey                    | t  | team_id
+ bag_outing_bags    | bag_outing_bags_position                | f  | team_id
+ bag_outing_members | bag_outing_members_pkey                 | t  | team_id
+ bag_outings        | bag_outings_pkey                        | t  | id
+ bag_outings        | bag_outings_team_id_id_service_date_key | f  | team_id
+ bag_outings        | bag_outings_team_id_key                 | f  | team_id
+ device_push_tokens | device_push_tokens_pkey                 | t  | team_id
+ device_push_tokens | device_push_tokens_team_id_token_key    | f  | team_id
+ encounter_orders   | encounter_orders_pkey                   | t  | id
+ encounter_orders   | encounter_orders_team_id_key            | f  | team_id
+ patient_alerts     | patient_alerts_pkey                     | t  | id
+ patient_alerts     | patient_alerts_team_id_key              | f  | team_id
+ push_outbox        | push_outbox_pkey                        | t  | id
+ push_outbox        | push_outbox_team_id_dedupe_key_key      | f  | team_id
+ push_outbox        | push_outbox_team_id_key                 | f  | team_id
+ stock_alerts       | stock_alerts_one_open                   | f  | team_id
+ stock_alerts       | stock_alerts_pkey                       | t  | id
+ stock_alerts       | stock_alerts_team_id_key                | f  | team_id
+ stock_balances     | stock_balances_pkey                     | t  | team_id
+ stock_locations    | stock_locations_pkey                    | t  | id
+ stock_locations    | stock_locations_team_id_bag_id_key      | f  | team_id
+ stock_locations    | stock_locations_team_id_key             | f  | team_id
+ stock_locations    | stock_locations_team_stock              | f  | team_id
+ stock_movements    | stock_movements_absorbed_once           | f  | team_id
+ stock_movements    | stock_movements_one_per_act             | f  | team_id
+ stock_movements    | stock_movements_one_per_order           | f  | team_id
+ stock_movements    | stock_movements_pkey                    | t  | id
+ stock_movements    | stock_movements_team_id_key             | f  | team_id
+(29 rows)
+

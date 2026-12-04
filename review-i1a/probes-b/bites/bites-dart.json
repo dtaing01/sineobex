@@ -1,0 +1,121 @@
+[
+ {
+  "id": "dart-outingOver-ended-strict",
+  "file": "apps/mobile/lib/inventory/rules.dart",
+  "reader": "test/inventory/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +0: answers exactly the functions the vectors give this file\n00:00 +1: outingOver gives every answer the shared vectors give\n00:00 +1 -1: outingOver gives every answer the shared vectors give [E]\n  Expected: <true>\n    Actual: <false>\n  outingOver: ended, it is over from the instant it ended\n  "
+ },
+ {
+  "id": "dart-outingUnderway-no-start",
+  "file": "apps/mobile/lib/inventory/rules.dart",
+  "reader": "test/inventory/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +1: outingOver gives every answer the shared vectors give\n00:00 +2: outingUnderway gives every answer the shared vectors give\n00:00 +2 -1: outingUnderway gives every answer the shared vectors give [E]\n  Expected: <false>\n    Actual: <true>\n  outingUnderway: a second before its day's UTC midnight it is not under way\n  "
+ },
+ {
+  "id": "dart-alertVisibleTo-lead-not-told",
+  "file": "apps/mobile/lib/inventory/rules.dart",
+  "reader": "test/inventory/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +2: outingUnderway gives every answer the shared vectors give\n00:00 +3: alertVisibleTo gives every answer the shared vectors give\n00:00 +3 -1: alertVisibleTo gives every answer the shared vectors give [E]\n  Expected: 'shown'\n    Actual: 'hidden'\n     Which: is different.\n            Expected: shown"
+ },
+ {
+  "id": "dart-pickLocation-in-stock-ignored",
+  "file": "apps/mobile/lib/inventory/rules.dart",
+  "reader": "test/inventory/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +3: alertVisibleTo gives every answer the shared vectors give\n00:00 +4: pickLocation gives every answer the shared vectors give\n00:00 +4 -1: pickLocation gives every answer the shared vectors give [E]\n  Expected: '00000000-0000-4000-8000-0000000000b3'\n    Actual: '00000000-0000-4000-8000-0000000000b1'\n     Which: is different.\n            Expected: ... 000000000b3"
+ },
+ {
+  "id": "dart-itemOffered-no-patient-ok",
+  "file": "apps/mobile/lib/orders/rules.dart",
+  "reader": "test/orders/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +2: mayOrderItem gives every answer the shared vectors give\n00:00 +3: itemOffered gives every answer the shared vectors give\n00:00 +3 -1: itemOffered gives every answer the shared vectors give [E]\n  Expected: 'hidden'\n    Actual: 'listed'\n     Which: is different.\n            Expected: hidden"
+ },
+ {
+  "id": "dart-itemOffered-never-disabled",
+  "file": "apps/mobile/lib/orders/rules.dart",
+  "reader": "test/orders/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +2: mayOrderItem gives every answer the shared vectors give\n00:00 +3: itemOffered gives every answer the shared vectors give\n00:00 +3 -1: itemOffered gives every answer the shared vectors give [E]\n  Expected: 'disabled'\n    Actual: 'listed'\n     Which: is different.\n            Expected: disabled"
+ },
+ {
+  "id": "dart-orderProblem-choice-case",
+  "file": "apps/mobile/lib/orders/rules.dart",
+  "reader": "test/orders/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +3: itemOffered gives every answer the shared vectors give\n00:00 +4: orderProblem gives every answer the shared vectors give\n00:00 +4 -1: orderProblem gives every answer the shared vectors give [E]\n  Expected: 'result_invalid'\n    Actual: <null>\n     Which: not an <Instance of 'String'>\n  orderProblem: an option is matched exactly, its case included"
+ },
+ {
+  "id": "dart-orderVisibleTo-sensitive-open",
+  "file": "apps/mobile/lib/orders/rules.dart",
+  "reader": "test/orders/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +4: orderProblem gives every answer the shared vectors give\n00:00 +5: orderVisibleTo gives every answer the shared vectors give\n00:00 +5 -1: orderVisibleTo gives every answer the shared vectors give [E]\n  Expected: {'visible': false, 'voidReasonShown': false}\n    Actual: {'visible': true, 'voidReasonShown': false}\n     Which: at location ['visible'] is <true> instead of <false>\n  orderVisibleTo: a sensitive item to a reader without the sensitive projection"
+ },
+ {
+  "id": "dart-mayOrderItem-no-ordering-flag",
+  "file": "apps/mobile/lib/orders/rules.dart",
+  "reader": "test/orders/rules_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +1: offers each answer itemOffered can give\n00:00 +2: mayOrderItem gives every answer the shared vectors give\n00:00 +2 -1: mayOrderItem gives every answer the shared vectors give [E]\n  Expected: ['needs_ordering_credential']\n    Actual: []\n     Which: at location [0] is [] which shorter than expected\n  mayOrderItem: an OTC medication from a student needs an ordering credential"
+ },
+ {
+  "id": "dart-allergy-short-2",
+  "file": "apps/mobile/lib/orders/allergy_check.dart",
+  "reader": "test/orders/allergy_check_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +1: gives each outcome allergyOutcome can give\n00:00 +2: allergyMatches gives every answer the shared vectors give\n00:00 +2 -1: allergyMatches gives every answer the shared vectors give [E]\n  Expected: []\n    Actual: ['00000000-0000-4000-8000-0000000000d1']\n     Which: at location [0] is ['00000000-0000-4000-8000-0000000000d1'] which longer than expected\n  allergyMatches: a side shorter than 3 characters is no run of another"
+ },
+ {
+  "id": "dart-allergy-unsorted",
+  "file": "apps/mobile/lib/orders/allergy_check.dart",
+  "reader": "test/orders/allergy_check_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +1: gives each outcome allergyOutcome can give\n00:00 +2: allergyMatches gives every answer the shared vectors give\n00:00 +2 -1: allergyMatches gives every answer the shared vectors give [E]\n  Expected: ['00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000d3']\n    Actual: ['00000000-0000-4000-8000-0000000000d3', '00000000-0000-4000-8000-0000000000d2']\n     Which: at location [0] is '00000000-0000-4000-8000-0000000000d3' instead of '00000000-0000-4000-8000-0000000000d2'\n  allergyMatches: the matching allergies of several, sorted"
+ },
+ {
+  "id": "dart-allergyOutcome-any",
+  "file": "apps/mobile/lib/orders/allergy_check.dart",
+  "reader": "test/orders/allergy_check_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +2: allergyMatches gives every answer the shared vectors give\n00:00 +3: allergyOutcome gives every answer the shared vectors give\n00:00 +3 -1: allergyOutcome gives every answer the shared vectors give [E]\n  Expected: 'unchecked'\n    Actual: 'overridden'\n     Which: is different.\n            Expected: unchecked"
+ },
+ {
+  "id": "dart-banners-7-days-inclusive",
+  "file": "apps/mobile/lib/alerts/banners.dart",
+  "reader": "test/alerts/banners_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +1: shows every banner\n00:00 +2: chartBanners gives every answer the shared vectors give\n00:00 +2 -1: chartBanners gives every answer the shared vectors give [E]\n  Expected: []\n    Actual: [{'key': 'new_test_result', 'tone': 'info'}]\n     Which: at location [0] is [{'key': 'new_test_result', 'tone': 'info'}] which longer than expected\n  chartBanners: a result recorded 7 days ago is no longer new"
+ },
+ {
+  "id": "dart-banners-tie-higher-id",
+  "file": "apps/mobile/lib/alerts/banners.dart",
+  "reader": "test/alerts/banners_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +1: shows every banner\n00:00 +2: chartBanners gives every answer the shared vectors give\n00:00 +2 -1: chartBanners gives every answer the shared vectors give [E]\n  Expected: [\n              {\n                'key': 'clinical',\n                'tone': 'warning',"
+ },
+ {
+  "id": "dart-patientAlertShown-projection",
+  "file": "apps/mobile/lib/alerts/banners.dart",
+  "reader": "test/alerts/banners_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +2: chartBanners gives every answer the shared vectors give\n00:00 +3: patientAlertShown gives every answer the shared vectors give\n00:00 +3 -1: patientAlertShown gives every answer the shared vectors give [E]\n  Expected: <true>\n    Actual: <false>\n  patientAlertShown: a sensitive alert is shown with the sensitive projection\n  "
+ },
+ {
+  "id": "dart-recount-0",
+  "file": "apps/mobile/lib/presets/models.dart",
+  "reader": "test/presets/models_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +201: a body the schemas refuse is refused, at the field at fault: settings: a window written as text\n00:00 +202: a body the schemas refuse is refused, at the field at fault: settings: a recount window of 6 days\n00:00 +202 -1: a body the schemas refuse is refused, at the field at fault: settings: a recount window of 6 days [E]\n  Expected: <Instance of 'PresetBodyRefused'>\n    Actual: <null>\n     Which: is not an instance of 'PresetBodyRefused'\n  refused"
+ },
+ {
+  "id": "dart-sensitivity-always-written",
+  "file": "apps/mobile/lib/presets/models.dart",
+  "reader": "test/presets/models_test.dart",
+  "verdict": "assertion",
+  "evidence": "00:00 +11: a valid body reads as itself, its defaults filled in: order_category: a one-character name\n00:00 +12: a valid body reads as itself, its defaults filled in: item: a supply item with no result\n00:00 +12 -1: a valid body reads as itself, its defaults filled in: item: a supply item with no result [E]\n  Expected: {\n              'name': 'Demo: Gauze',\n              'categoryId': '00000000-0000-4000-8000-00000000c001',\n              'unit': 'each',"
+ }
+]

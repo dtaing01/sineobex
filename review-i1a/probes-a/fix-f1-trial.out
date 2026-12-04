@@ -1,0 +1,130 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1a-rev-a/db
+
+ ❯ test/push.test.ts (16 tests | 4 failed | 9 skipped) 724ms
+       × says one of the listed sentences 21ms
+       × keeps its dedupe key and its error to codes, never words 63ms
+       × counts from 1, tries from 0, and is sent or dropped, not both 28ms
+       × names a person, and the team it was queued in 2ms
+ ❯ test/probe-a-review.test.ts (7 tests | 1 failed | 6 skipped) 473ms
+     × F1: push_outbox holds no name or item in its dedupe key or its error (design 4.5) 30ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/probe-a-review.test.ts > review A probes (each fails at head) > F1: push_outbox holds no name or item in its dedupe key or its error (design 4.5)
+AssertionError: expected { code: '23514', …(1) } to deeply equal { code: '23514', …(1) }
+
+- Expected
++ Received
+
+  {
+    "code": "23514",
+-   "constraint": "push_outbox_last_error_check",
++   "constraint": "push_outbox_dedupe_key_check",
+  }
+
+ ❯ test/probe-a-review.test.ts:106:7
+    104|     expect.soft(
+    105|       await put('push_outbox', queued({ dedupe_key: randomUUID(), atte…
+    106|     ).toEqual({ code: CHECK, constraint: 'push_outbox_last_error_check…
+       |       ^
+    107|   });
+    108|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  test/push.test.ts > 0031 push tokens and the outbox > push_outbox > says one of the listed sentences
+AssertionError: order_flagged: expected { code: '23514', …(1) } to deeply equal { code: '23514', …(1) }
+
+- Expected
++ Received
+
+  {
+    "code": "23514",
+-   "constraint": "push_outbox_message_key_check",
++   "constraint": "push_outbox_dedupe_key_check",
+  }
+
+ ❯ test/push.test.ts:259:11
+    257|           await put('push_outbox', queued({ message_key, dedupe_key: r…
+    258|           message_key,
+    259|         ).toEqual({
+       |           ^
+    260|           code: CHECK,
+    261|           constraint: 'push_outbox_message_key_check',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  test/push.test.ts > 0031 push tokens and the outbox > push_outbox > keeps its dedupe key and its error to codes, never words
+AssertionError: expected { code: '23514', …(1) } to be null
+
+- Expected:
+null
+
++ Received:
+{
+  "code": "23514",
+  "constraint": "push_outbox_dedupe_key_check",
+}
+
+ ❯ test/push.test.ts:308:81
+    306|         });
+    307|       }
+    308|       expect(await put('push_outbox', queued({ dedupe_key: 'x'.repeat(…
+       |                                                                                 ^
+    309|       for (const last_error of [
+    310|         '',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  test/push.test.ts > 0031 push tokens and the outbox > push_outbox > counts from 1, tries from 0, and is sent or dropped, not both
+AssertionError: expected { code: '23514', …(1) } to deeply equal { code: '23514', …(1) }
+
+- Expected
++ Received
+
+  {
+    "code": "23514",
+-   "constraint": "push_outbox_sent_or_dropped",
++   "constraint": "push_outbox_dedupe_key_check",
+  }
+
+ ❯ test/push.test.ts:339:84
+    337|         constraint: 'push_outbox_attempts_check',
+    338|       });
+    339|       expect(await put('push_outbox', row({ sent_at: at(5), dropped_at…
+       |                                                                                    ^
+    340|         code: CHECK,
+    341|         constraint: 'push_outbox_sent_or_dropped',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  test/push.test.ts > 0031 push tokens and the outbox > push_outbox > names a person, and the team it was queued in
+AssertionError: expected { code: '23514', …(1) } to deeply equal { code: '23503', …(1) }
+
+- Expected
++ Received
+
+  {
+-   "code": "23503",
+-   "constraint": "push_outbox_user_id_fkey",
++   "code": "23514",
++   "constraint": "push_outbox_dedupe_key_check",
+  }
+
+ ❯ test/push.test.ts:365:9
+    363|           owner: true,
+    364|         }),
+    365|       ).toEqual({
+       |         ^
+    366|         code: FOREIGN_KEY,
+    367|         constraint: 'push_outbox_user_id_fkey',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 3 passed | 15 skipped (23)
+   Start at  10:48:51
+   Duration  1.15s (transform 593ms, setup 0ms, import 715ms, tests 1.20s, environment 0ms)
+

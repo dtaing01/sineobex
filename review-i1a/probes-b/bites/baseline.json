@@ -1,0 +1,86 @@
+[
+ {
+  "name": "stock",
+  "code": 0,
+  "tail": [
+   "      Tests  84 passed (84)"
+  ]
+ },
+ {
+  "name": "order",
+  "code": 0,
+  "tail": [
+   "      Tests  49 passed (49)"
+  ]
+ },
+ {
+  "name": "allergy",
+  "code": 0,
+  "tail": [
+   "      Tests  27 passed (27)"
+  ]
+ },
+ {
+  "name": "banners",
+  "code": 0,
+  "tail": [
+   "      Tests  21 passed (21)"
+  ]
+ },
+ {
+  "name": "push",
+  "code": 0,
+  "tail": [
+   "      Tests  12 passed (12)"
+  ]
+ },
+ {
+  "name": "prules",
+  "code": 0,
+  "tail": [
+   "      Tests  126 passed (126)"
+  ]
+ },
+ {
+  "name": "pschemas",
+  "code": 0,
+  "tail": [
+   "      Tests  263 passed (263)"
+  ]
+ },
+ {
+  "name": "dstock",
+  "code": 0,
+  "tail": [
+   "00:00 +5: All tests passed!"
+  ]
+ },
+ {
+  "name": "dorder",
+  "code": 0,
+  "tail": [
+   "00:00 +6: All tests passed!"
+  ]
+ },
+ {
+  "name": "dallergy",
+  "code": 0,
+  "tail": [
+   "00:00 +4: All tests passed!"
+  ]
+ },
+ {
+  "name": "dbanners",
+  "code": 0,
+  "tail": [
+   "00:00 +4: All tests passed!"
+  ]
+ },
+ {
+  "name": "dmodels",
+  "code": 0,
+  "tail": [
+   "00:00 +272: All tests passed!"
+  ]
+ }
+]

@@ -1,0 +1,18 @@
+[
+ {
+  "name": "creates: the consent IDs",
+  "file": "services/api/src/sync/entities/patient.ts",
+  "old": "          where team_id = ${ctx.actor.teamId} and id in (${v.consent.id}, ${v.privacyNotice.id})`;",
+  "new": "          where id in (${v.consent.id}, ${v.privacyNotice.id})`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a patient’s consent IDs another team holds"
+ },
+ {
+  "name": "creates: the correction ID",
+  "file": "services/api/src/sync/entities/note-correction.ts",
+  "old": "    select 1 from sineobex.note_corrections where team_id = ${actor.teamId} and id = ${c.recordId}`;",
+  "new": "    select 1 from sineobex.note_corrections where id = ${c.recordId}`;",
+  "test": "test/sync.test.ts",
+  "pattern": "a correction’s ID another team holds"
+ }
+]

@@ -1,0 +1,23 @@
+Pager usage is off.
+SET
+== a plain insert of team B's order id in team A
+BEGIN
+psql:<scratch>/p6/review-i1a/probes-a/pk-cross-team.sql:12: ERROR:  23505: duplicate key value violates unique constraint "encounter_orders_pkey"
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_pkey
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+ROLLBACK
+== the same with on conflict (id) do nothing
+BEGIN
+ inserted 
+----------
+        0
+(1 row)
+
+ROLLBACK
+== the same with on conflict (id) do update
+BEGIN
+psql:<scratch>/p6/review-i1a/probes-a/pk-cross-team.sql:26: ERROR:  42501: new row violates row-level security policy (USING expression) for table "encounter_orders"
+LOCATION:  ExecWithCheckOptions, execMain.c:2259
+ROLLBACK

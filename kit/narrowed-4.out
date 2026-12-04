@@ -1,0 +1,14 @@
+Each test run's report and output: <scratch>/tmp/bites-TEDXSa/<run>.json and <run>.log
+
+x-no-v5-step-narrow: ok
+  flutter test/sync/local_db_test.dart -t "a version 4 file opens with its changes kept, none counted and none backing off": bites (1/1 failed on an assertion) [run 1]
+  flutter test/sync/local_db_test.dart -t "a new file is made with the count, the kind of answer and the retry time": bites (1/1 failed on an assertion) [run 2]
+h-b9-threshold-4: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (2/17 failed on an assertion) [run 3]
+h-b10-snapshot-without-faults: ok
+  flutter test/sync/sync_controller_test.dart -t "a change whose answers keep naming another hash backs off alone": bites (1/1 failed on an assertion) [run 4]
+h-b11-no-fault-state: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (5/17 failed on an assertion) [run 5]
+
+4 bites run, 4 bite, 0 failed; 0 retired
+exit 0

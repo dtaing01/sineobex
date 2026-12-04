@@ -1,0 +1,106 @@
+- **h-b1-engine-backoff** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_controller_test.dart` “a change whose answers keep naming another hash backs off alone” (exit 1; +0 -1: Some tests failed.; at 960:5): Expected: [1, 0] | Actual: MappedIterable<({int bytes, int changes, String path}), int>:[] | Which: at location [0] is MappedIterable<({int bytes, int changes, String path}), int>:[] which shorter than expected | the later change alone, then the report
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +7 -5: Some tests failed.; at 1020:7): Expected: null | Actual: DateTime:<2026-10-20 15:00:03.139086Z> | the engine’s own backoff, which every change waits out, isn’t raised | package:matcher                                     expect
+- **h-b2-row-end** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +9 -3: Some tests failed.; at 1088:9): Expected: [0, null] | Actual: [2, DateTime:2026-10-20 15:20:06.278Z] | Which: at location [0] is <2> instead of <0> | package:matcher                                     expect
+- **h-b3-early-every-batch** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +11 -1: Some tests failed.; at 1131:7): Expected: [121, 120, 1] | Actual: [122, 120, 2] | Which: at location [0] is <122> instead of <121> | package:matcher                                     expect
+- **h-b3b-report-carries** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +8 -4: Some tests failed.; at 1040:7): Expected: [['86aa2bf8-a2c3-42f8-9eb0-e0dd1436f294']] | Actual: [ | ['86aa2bf8-a2c3-42f8-9eb0-e0dd1436f294'], | ['978367b0-a327-44a0-a60c-5352cbc03c98'] | ]
+- **h-b4-clock-guard** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +11 -1: Some tests failed.; at 1262:7): Expected: <Instance of 'SyncDone'> | Actual: <null> | Which: is not an instance of 'SyncDone' | package:matcher                                     expect
+- **h-b5-stuck-create-releases** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +11 -1: Some tests failed.; at 1245:7): Expected: <1> | Actual: <0> | package:matcher                                     expect | package:flutter_test/src/widget_tester.dart 473:18  expect
+- **h-b6-held-half** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +11 -1: Some tests failed.; at 1003:7): Expected: <5> | Actual: <0> | package:matcher                                     expect | package:flutter_test/src/widget_tester.dart 473:18  expect
+- **h-b7-no-own-backoff** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +0 -12: Some tests failed.; at 1019:7): Expected: [1, 0, 0, 1] | Actual: [50, 0, 0, 50] | Which: at location [0] is <50> instead of <1> | package:matcher                                     expect
+  - BITES on `test/sync/sync_controller_test.dart` “a change whose answers keep naming another hash backs off alone” (exit 1; +0 -1: Some tests failed.; at 952:5): Expected: <5> | Actual: <250> | package:matcher                                     expect | package:flutter_test/src/widget_tester.dart 473:18  expect
+- **h-b8-threshold-2** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +11 -1: Some tests failed.; at 1277:7): Expected: empty | Actual: [Instance of 'OutboxEntry'] | two pushes in a row | package:matcher                                     expect
+- **h-b9-threshold-4** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +10 -2: Some tests failed.; at 1279:7): Expected: ['0910675a-a557-4ed8-b160-9e92d811382a'] | Actual: MappedListIterable<OutboxEntry, String>:[] | Which: at location [0] is MappedListIterable<OutboxEntry, String>:[] which shorter than expected | three
+  - BITES on `test/features/encounters/needs_attention_fault_test.dart` (exit 1; +0 -5: Some tests failed.; at ?): The following StateError was thrown running a test:
+- **h-b10-snapshot-without-faults** (lib/sync/sync_controller.dart; tree clean after: True):
+  - BITES on `test/sync/sync_controller_test.dart` “a change whose answers keep naming another hash backs off alone” (exit 1; +0 -1: Some tests failed.; at 954:5): Expected: ['8b985b2f-4124-463e-9644-39b0b0c12a9c'] | Actual: MappedListIterable<OutboxEntry, String>:[] | Which: at location [0] is MappedListIterable<OutboxEntry, String>:[] which shorter than expected | package:matcher                                     expect
+  - BITES on `test/features/encounters/needs_attention_fault_test.dart` (exit 1; +0 -5: Some tests failed.; at ?): The following StateError was thrown running a test:
+- **h-b11-no-fault-state** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +10 -2: Some tests failed.; at 1279:7): Expected: ['5a0a561a-49bc-4440-8c63-f0109c8efbd7'] | Actual: MappedListIterable<OutboxEntry, String>:[] | Which: at location [0] is MappedListIterable<OutboxEntry, String>:[] which shorter than expected | three
+  - BITES on `test/features/encounters/needs_attention_fault_test.dart` (exit 1; +0 -5: Some tests failed.; at ?): The following StateError was thrown running a test:
+- **h-b12-no-fault-card** (lib/features/sync/needs_attention_screen.dart; tree clean after: True):
+  - BITES on `test/features/encounters/needs_attention_fault_test.dart` (exit 1; +0 -5: Some tests failed.; at ?): The following StateError was thrown running a test:
+- **h-b13-any-status** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +11 -1: Some tests failed.; at 1115:9): Expected: [1, 0] | Actual: [0, 1] | Which: at location [0] is <0> instead of <1> | {status: deferred, serverVersion: 1, hash: 0000000000000000000000000000000000000000000000000000000000000000}
+- **h-b14-no-hash** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +11 -1: Some tests failed.; at 1115:9): Expected: [1, 0] | Actual: [0, 1] | Which: at location [0] is <0> instead of <1> | {status: accepted, serverVersion: 1}
+- **r-painter** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “each control the keyboard reaches is ringed” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-sides** (lib/design/theme.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “each control the keyboard reaches is ringed” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-old-alpha** (lib/design/tokens.dart; tree clean after: True):
+  - BITES on `test/design/contrast_test.dart` “the focus ring on” (exit 1; +0 -33: Some tests failed.; at 85:11): Expected: a value greater than or equal to <3.0> | Actual: <1.4184231677016965> | Which: is not a value greater than or equal to <3.0> | package:matcher                                     expect
+- **r-touch-root** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “with a touch, nothing is ringed” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-touch-field** (lib/design/theme.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “with a touch, nothing is ringed” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-skip-traversal** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a place focus is sent but Tab never stops draws no ring” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-scroll** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “the ring moves with a focused row as its list scrolls, in the same frame” (exit 1; +0 -1: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-screen** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “the ring moves with a control the keyboard pushes up” (exit 1; +0 -1: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-piggyback** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “the ring keeps up, frame by frame” (exit 1; +0 -1: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-guard** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a control whose place never settles” (exit 1; +0 -1: Some tests failed.; at ?): pumpAndSettle timed out
+- **r-watch** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “the ring follows a control that moves without a scroll” (exit 1; +0 -1: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-mode-repaint** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a field ringed from the keyboard loses the ring when touched” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-label-gap** (lib/design/theme.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a text field draws the ring round its box, open where its label crosses it” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-on-accent** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a button filling a card that clips it is ringed inside” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-inside** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “the tabs of the bottom navigation are ringed inside their edge” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-corners** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a button the chip’s card clips is ringed inside, its corners the card’s” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-lerp** (lib/design/theme.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a field is ringed as soon as it takes the focus” (exit 1; +0 -1: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-error-border** (lib/design/theme.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a field with an error keeps its red border and is ringed” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-field-skip** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a text field draws the ring round its box, open where its label crosses it” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-above** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “a dialog’s focused button is ringed above the page and the dialog” (exit 1; +0 -1: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-app** (lib/app.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “the app draws the ring on its own screens” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-pinned-top** (lib/features/patients/patients_screen.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “search box keeps its ring and its label whole when pinned” (exit 1; +0 -2: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **r-pinned-bottom** (lib/features/patients/patients_screen.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “search box keeps its ring and its label whole when pinned” (exit 1; +0 -2: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **x-count-stays** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +0 -12: Some tests failed.; at 1003:7): Expected: <5> | Actual: <0> | package:matcher                                     expect | package:flutter_test/src/widget_tester.dart 473:18  expect
+- **x-backoff-never-grows** (lib/sync/sync_engine.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +8 -4: Some tests failed.; at 1034:7): Expected: (a value greater than or equal to Duration:<0:00:40.000000> and a value less than or equal to Duration:<0:01:20.000000>) | Actual: Duration:<0:00:03.591000> | Which: is not a value greater than or equal to Duration:<0:00:40.000000> | package:matcher                                     expect
+- **x-mismatch-held-counts** (lib/sync/sync_engine.dart; tree clean after: True):
+  - DOES NOT BITE on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 0; +12: All tests passed!; at ?): 
+- **x-end-keeps-retry** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +10 -2: Some tests failed.; at 1088:9): Expected: [0, null] | Actual: [0, DateTime:2026-10-20 15:20:06.278Z] | Which: at location [1] is DateTime:<2026-10-20 15:20:06.278Z> instead of <null> | package:matcher                                     expect
+- **x-no-wait** (lib/sync/local_store.dart; tree clean after: True):
+  - BITES on `test/sync/sync_scenarios_test.dart` “a change whose answers keep naming another hash” (exit 1; +0 -12: Some tests failed.; at 1019:7): Expected: [1, 0, 0, 1] | Actual: [50, 0, 0, 50] | Which: at location [0] is <50> instead of <1> | package:matcher                                     expect
+  - BITES on `test/sync/sync_controller_test.dart` “a change whose answers keep naming another hash backs off alone” (exit 1; +0 -1: Some tests failed.; at 952:5): Expected: <5> | Actual: <250> | package:matcher                                     expect | package:flutter_test/src/widget_tester.dart 473:18  expect
+- **x-no-v5-step** (lib/sync/local_db.dart; tree clean after: True):
+  - BITES on `test/sync/local_db_test.dart` “a change’s own backoff (v5)” (exit 1; +0 -2: Some tests failed.; at 247:7): Expected: <5> | Actual: <4> | package:matcher                                     expect | package:flutter_test/src/widget_tester.dart 473:18  expect
+- **x-card-heading-not-header** (lib/features/sync/needs_attention_screen.dart; tree clean after: True):
+  - BITES on `test/features/encounters/needs_attention_fault_test.dart` (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **x-ring-ignores-clips** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - DOES NOT BITE on `test/design/focus_ring_test.dart` (exit 0; +60: All tests passed!; at ?): 
+- **x-ring-no-own-shape** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - BITES on `test/design/focus_ring_test.dart` “each control the keyboard reaches is ringed” (exit 1; +0 -5: Some tests failed.; at ?): The following TestFailure was thrown running a test:
+- **x-ring-offstage** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - DOES NOT BITE on `test/design/focus_ring_test.dart` (exit 0; +60: All tests passed!; at ?): 
+- **x-ring-scope** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - DOES NOT BITE on `test/design/focus_ring_test.dart` (exit 0; +60: All tests passed!; at ?): 
+- **x-ring-dropdown** (lib/design/widgets/focus_ring.dart; tree clean after: True):
+  - DOES NOT BITE on `test/design/focus_ring_test.dart` (exit 0; +60: All tests passed!; at ?): 

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "x2-joined-reading-read-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten, asWrittenJoined];",
+    "new": "const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten];",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      }
+    ]
+  },
+  {
+    "id": "x2-joined-reading-read-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "const List<String? Function(String)> _readings = [normalizeName, asWritten, asWrittenJoined];",
+    "new": "const List<String? Function(String)> _readings = [normalizeName, asWritten];",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "x2-joined-drops-format-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "else if (!MARK.test(point) && !(joined && FORMAT.has(code))) out += ' ';",
+    "new": "else if (!MARK.test(point)) out += ' ';",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-joined-drops-format-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "} else if (!_mark.hasMatch(point) && !(joined && _format.contains(rune))) {",
+    "new": "} else if (!_mark.hasMatch(point)) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  },
+  {
+    "id": "x2-format-list-joiners-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "  [0x2060, 0x2064],\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-format-list-joiners-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "  (0x2060, 0x2064),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-format-list-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "  [0xe0020, 0xe007f],\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-format-list-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "  (0xe0020, 0xe007f),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-as-written-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const KEPT = /^[\\p{L}\\p{Nd}]$/u;",
+    "new": "const KEPT = /^[\\p{L}\\p{N}]$/u;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-as-written-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "final _kept = RegExp(r'^[\\p{L}\\p{Nd}]$', unicode: true);",
+    "new": "final _kept = RegExp(r'^[\\p{L}\\p{N}]$', unicode: true);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  }
+]

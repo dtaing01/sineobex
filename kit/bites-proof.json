@@ -1,0 +1,55 @@
+[
+  {
+    "id": "s1-api-entity",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "  stored.entity === c.entity &&\n  stored.recordId",
+    "new": "  stored.recordId",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a receipt answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s4-ended",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "SET stuck = 0, stuck_on = NULL, retry_at = NULL WHERE",
+    "new": "SET stuck = 0, retry_at = NULL WHERE",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "its count is kept in the outbox across a restart"
+      }
+    ]
+  },
+  {
+    "id": "r6-run-bound",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    } else if (frame - _runFrom >= _runFor) {\n      return;\n    }\n",
+    "new": "    }\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "is chased for a second at most"
+      }
+    ]
+  },
+  {
+    "id": "x-no-v5-step",
+    "file": "apps/mobile/lib/sync/local_db.dart",
+    "old": "    if (version < 5 && target >= 5) _step(db, _v5, 5);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "a change’s own backoff (v5)"
+      }
+    ],
+    "from": "coord-w2/bites-e-ring.json"
+  }
+]

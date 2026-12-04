@@ -1,0 +1,128 @@
+[
+ {
+  "id": "b-heldorder-visit-held",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "a rejected order on a visit held with it names the visit\u2019s patient (patient_of_change, through the visit\u2019s held create)"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-heldorder-heldcreate",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "a rejected void of a held order, rejected first, names the order\u2019s patient (through the order\u2019s held create), and the order\u2019s rejection tells nothing more"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-order-clock",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "an order keeps the clock mark it was sent with, is read with its void unset, and stores an empty lab result as none"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-snapshot-order-fields",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "an order keeps the clock mark it was sent with, is read with its void unset, and stores an empty lab result as none"
+    ],
+    "expected": 0,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-labresult-empty",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "an order keeps the clock mark it was sent with, is read with its void unset, and stores an empty lab result as none"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-absorbed-void",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "a void dated before a count of its line is absorbed, the absorbed row dated by its receipt, the void with its own clock mark; then the line is the count"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-absorbed-date",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "a void dated before a count of its line is absorbed, the absorbed row dated by its receipt, the void with its own clock mark; then the line is the count"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-void-clock",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "a void dated before a count of its line is absorbed, the absorbed row dated by its receipt, the void with its own clock mark; then the line is the count"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ },
+ {
+  "id": "b-balance-recarry",
+  "files": {
+   "test/zz_review/unbitten_rules_probe_test.dart": {
+    "rc": 1,
+    "failed": [
+     "a count carries a line a dispense made"
+    ],
+    "expected": 1,
+    "compile": false,
+    "nullcheck": 0
+   }
+  }
+ }
+]

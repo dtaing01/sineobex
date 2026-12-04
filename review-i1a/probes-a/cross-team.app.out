@@ -1,0 +1,230 @@
+== read: rows of team B in each new table seen from team A
+         t          | count 
+--------------------+-------
+ stock_locations    |     0
+ bag_outings        |     0
+ bag_outing_members |     0
+ bag_outing_bags    |     0
+ stock_movements    |     0
+ stock_balances     |     0
+ stock_alerts       |     0
+ encounter_orders   |     0
+ patient_alerts     |     0
+ device_push_tokens |     0
+ push_outbox        |     0
+(11 rows)
+
+== write: a row stamped with team B
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:24: ERROR:  42501: new row violates row-level security policy for table "stock_locations"
+LOCATION:  ExecWithCheckOptions, execMain.c:2234
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:25: ERROR:  42501: new row violates row-level security policy for table "stock_movements"
+LOCATION:  ExecWithCheckOptions, execMain.c:2234
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:26: ERROR:  42501: new row violates row-level security policy for table "push_outbox"
+LOCATION:  ExecWithCheckOptions, execMain.c:2234
+== write: B update/delete seen from A (rows changed)
+          t          | count 
+---------------------+-------
+ bag_outings updated |     0
+(1 row)
+
+            t            | count 
+-------------------------+-------
+ stock_locations updated |     0
+(1 row)
+
+            t             | count 
+--------------------------+-------
+ encounter_orders updated |     0
+(1 row)
+
+           t            | count 
+------------------------+-------
+ patient_alerts updated |     0
+(1 row)
+
+          t           | count 
+----------------------+-------
+ stock_alerts updated |     0
+(1 row)
+
+          t          | count 
+---------------------+-------
+ push_outbox updated |     0
+(1 row)
+
+          t          | count 
+---------------------+-------
+ push_outbox deleted |     0
+(1 row)
+
+             t              | count 
+----------------------------+-------
+ device_push_tokens updated |     0
+(1 row)
+
+             t              | count 
+----------------------------+-------
+ device_push_tokens deleted |     0
+(1 row)
+
+== FK: team A rows naming team B rows
+-- stock_locations: B bag preset with no location yet (bb..02)
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:39: ERROR:  23503: insert or update on table "stock_locations" violates foreign key constraint "stock_locations_team_id_bag_id_fkey"
+DETAIL:  Key is not present in table "team_presets".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_locations
+CONSTRAINT NAME:  stock_locations_team_id_bag_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- stock_locations: owner of a bag (users are not team-scoped)
+-- bag_outing_members: B outing
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:42: ERROR:  23503: insert or update on table "bag_outing_members" violates foreign key constraint "bag_outing_members_team_id_outing_id_fkey"
+DETAIL:  Key is not present in table "bag_outings".
+SCHEMA NAME:  sineobex
+TABLE NAME:  bag_outing_members
+CONSTRAINT NAME:  bag_outing_members_team_id_outing_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- bag_outing_bags: B outing, then B bag
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:44: ERROR:  23503: insert or update on table "bag_outing_bags" violates foreign key constraint "bag_outing_bags_team_id_outing_id_service_date_fkey"
+DETAIL:  Key is not present in table "bag_outings".
+SCHEMA NAME:  sineobex
+TABLE NAME:  bag_outing_bags
+CONSTRAINT NAME:  bag_outing_bags_team_id_outing_id_service_date_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:45: ERROR:  23503: insert or update on table "bag_outing_bags" violates foreign key constraint "bag_outing_bags_team_id_location_id_fkey"
+DETAIL:  Key is not present in table "stock_locations".
+SCHEMA NAME:  sineobex
+TABLE NAME:  bag_outing_bags
+CONSTRAINT NAME:  bag_outing_bags_team_id_location_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- stock_movements: B location, B item, B outing, B device, B absorbed movement, B order
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:47: ERROR:  23503: insert or update on table "stock_movements" violates foreign key constraint "stock_movements_team_id_location_id_fkey"
+DETAIL:  Key is not present in table "stock_locations".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_team_id_location_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:48: ERROR:  23503: insert or update on table "stock_movements" violates foreign key constraint "stock_movements_team_id_item_id_fkey"
+DETAIL:  Key is not present in table "team_presets".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_team_id_item_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:49: ERROR:  23503: insert or update on table "stock_movements" violates foreign key constraint "stock_movements_team_id_outing_id_fkey"
+DETAIL:  Key is not present in table "bag_outings".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_team_id_outing_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:50: ERROR:  23503: insert or update on table "stock_movements" violates foreign key constraint "stock_movements_team_id_device_id_fkey"
+DETAIL:  Key is not present in table "devices".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_team_id_device_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:51: ERROR:  23503: insert or update on table "stock_movements" violates foreign key constraint "stock_movements_team_id_absorbs_movement_id_fkey"
+DETAIL:  Key is not present in table "stock_movements".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_team_id_absorbs_movement_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:52: ERROR:  23503: insert or update on table "stock_movements" violates foreign key constraint "stock_movements_team_id_order_id_fkey"
+DETAIL:  Key is not present in table "encounter_orders".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_movements
+CONSTRAINT NAME:  stock_movements_team_id_order_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- stock_alerts: B location, B movement, B outing, B closing movement
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:54: ERROR:  23503: insert or update on table "stock_alerts" violates foreign key constraint "stock_alerts_team_id_location_id_fkey"
+DETAIL:  Key is not present in table "stock_locations".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_team_id_location_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:55: ERROR:  23503: insert or update on table "stock_alerts" violates foreign key constraint "stock_alerts_team_id_opened_by_movement_id_fkey"
+DETAIL:  Key is not present in table "stock_movements".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_team_id_opened_by_movement_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:56: ERROR:  23503: insert or update on table "stock_alerts" violates foreign key constraint "stock_alerts_team_id_outing_id_fkey"
+DETAIL:  Key is not present in table "bag_outings".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_team_id_outing_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:57: ERROR:  23503: insert or update on table "stock_alerts" violates foreign key constraint "stock_alerts_team_id_closed_by_movement_id_fkey"
+DETAIL:  Key is not present in table "stock_movements".
+SCHEMA NAME:  sineobex
+TABLE NAME:  stock_alerts
+CONSTRAINT NAME:  stock_alerts_team_id_closed_by_movement_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- encounter_orders: B encounter, item, location, bundle, map+note, outing, device
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:59: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_encounter_id_fkey"
+DETAIL:  Key is not present in table "encounters".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_encounter_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:60: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_item_id_fkey"
+DETAIL:  Key is not present in table "team_presets".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_item_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:61: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_location_id_fkey"
+DETAIL:  Key is not present in table "team_presets".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_location_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:62: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_bundle_id_fkey"
+DETAIL:  Key is not present in table "team_presets".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_bundle_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:63: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_map_id_fkey"
+DETAIL:  Key is not present in table "team_presets".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_map_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:64: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_encounter_id_note_id_fkey"
+DETAIL:  Key is not present in table "encounter_notes".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_encounter_id_note_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:65: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_outing_id_fkey"
+DETAIL:  Key is not present in table "bag_outings".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_outing_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:66: ERROR:  23503: insert or update on table "encounter_orders" violates foreign key constraint "encounter_orders_team_id_created_device_id_fkey"
+DETAIL:  Key is not present in table "devices".
+SCHEMA NAME:  sineobex
+TABLE NAME:  encounter_orders
+CONSTRAINT NAME:  encounter_orders_team_id_created_device_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- patient_alerts: B patient, B device
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:68: ERROR:  23503: insert or update on table "patient_alerts" violates foreign key constraint "patient_alerts_team_id_patient_id_fkey"
+DETAIL:  Key is not present in table "patients".
+SCHEMA NAME:  sineobex
+TABLE NAME:  patient_alerts
+CONSTRAINT NAME:  patient_alerts_team_id_patient_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:69: ERROR:  23503: insert or update on table "patient_alerts" violates foreign key constraint "patient_alerts_team_id_created_device_id_fkey"
+DETAIL:  Key is not present in table "devices".
+SCHEMA NAME:  sineobex
+TABLE NAME:  patient_alerts
+CONSTRAINT NAME:  patient_alerts_team_id_created_device_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- device_push_tokens: B device
+psql:<scratch>/p6/review-i1a/probes-a/cross-team.sql:71: ERROR:  23503: insert or update on table "device_push_tokens" violates foreign key constraint "device_push_tokens_team_id_device_id_fkey"
+DETAIL:  Key is not present in table "devices".
+SCHEMA NAME:  sineobex
+TABLE NAME:  device_push_tokens
+CONSTRAINT NAME:  device_push_tokens_team_id_device_id_fkey
+LOCATION:  ri_ReportViolation, ri_triggers.c:2608
+-- stock_balances: B location / B item (direct write is refused before the FK in any case)
