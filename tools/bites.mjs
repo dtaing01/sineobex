@@ -110,13 +110,18 @@ try {
 } catch {
   refuse(`${checkout} is not a folder`);
 }
-const git = (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+// Reading the checkout never writes its index, so it never holds the index lock while another git
+// works there: status would refresh the index and write it back, diff does even with this option.
+const git = (...args) => spawnSync('git', ['--no-optional-locks', '-C', root, ...args], { encoding: 'utf8' });
 const top = git('rev-parse', '--show-toplevel');
 if (top.status !== 0 || realpathSync(top.stdout.trim()) !== root)
   refuse(`${checkout} is not the top of a git worktree`);
-/** What git says differs from the commit, untracked files included: nothing, on a clean checkout. */
-const changes = () => {
-  const status = git('status', '--porcelain');
+/**
+ * What git says differs from the commit in the checkout, or in the paths given, untracked files
+ * included: nothing, where it is as committed.
+ */
+const changes = (...paths) => {
+  const status = git('status', '--porcelain', ...(paths.length > 0 ? ['--', ...paths] : []));
   return status.status === 0 ? status.stdout.split('\n').filter(Boolean) : ['(git status failed)'];
 };
 const changed = changes();
@@ -161,7 +166,7 @@ for (const [signal, code] of [
     if (taken) {
       writeFileSync(taken.path, taken.before);
       back =
-        git('diff', '--quiet', '--', taken.file).status === 0
+        changes(taken.file).length === 0
           ? ` ${taken.file} is back as committed.`
           : ` ${taken.file} was put back but differs from the commit: look at it before anything else.`;
     }
@@ -271,7 +276,7 @@ for (const [i, bite] of chosen.entries()) {
     writeFileSync(path, text);
     taken = null;
   }
-  const clean = git('diff', '--quiet', '--', bite.file).status === 0;
+  const clean = changes(bite.file).length === 0;
   if (!clean) lines.push('  FAIL the file differs from the commit after the rule was put back');
   ok &&= clean;
   if (!ok) failed++;
