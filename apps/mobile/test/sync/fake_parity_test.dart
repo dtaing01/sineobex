@@ -364,6 +364,39 @@ void main() {
     expect(server.held[note['changeId']]!.waitsOn, problem['changeId']);
   });
 
+  // services/api/test/sync.test.ts holds the same case, and sync-orders.test.ts and
+  // sync-patient-alerts.test.ts (as the phase 6 groups below do) the same for an order and an alert.
+  test('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', () async {
+    await register(dana, 'dev-dana');
+    server.permissions[dana] = const {'patients.view', 'billing.view_codes'};
+    final intake = change(entityPatient, 'create', consented({'preferredName': 'Demo Quill'}));
+    expect(
+      results(await push(dana, 'dev-dana', [intake])).single,
+      allOf(containsPair('reason', 'permission'), containsPair('quarantined', true)),
+    );
+    server.permissions.remove(dana);
+    Map<String, Object?> visitNaming(String patientId) =>
+        change(entityEncounter, 'create', {'kind': 'medical', 'patientId': patientId});
+    // While it waits, a visit naming the patient waits with it, named in capitals too.
+    final waiting = visitNaming((intake['recordId']! as String).toUpperCase());
+    expect(
+      results(await push(dana, 'dev-dana', [waiting])).single,
+      allOf(containsPair('reason', 'awaiting_review'), containsPair('quarantined', true)),
+    );
+    server.rejectHeld(intake['changeId']! as String);
+    final visit = visitNaming(intake['recordId']! as String);
+    final answer = results(await push(dana, 'dev-dana', [visit])).single;
+    expect(answer, {
+      'changeId': visit['changeId'],
+      'status': 'rejected',
+      'reason': 'stale_reference',
+      'message': answer['message'],
+      'details': {'problem': 'patient_missing'},
+    });
+    expect(server.records[visit['recordId']], isNull);
+    expect(server.quarantine.containsKey(visit['changeId']), isFalse);
+  });
+
   test('a change ID someone else holds is refused as reused and never stored; a handed-over one stays held', () async {
     await register(alex, 'dev-alex');
     await register(alex, 'dev-alex-2');
@@ -7434,6 +7467,41 @@ void main() {
       );
     });
 
+    test('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', () async {
+      final bag = newBag('Demo: rejected parents bag');
+      final map = presets['field_supply_map.wound_care_dressing_applied']!;
+      Map<String, Object?> mapped(String noteId) =>
+          valueOf(visitPlain, gauze(), {'locationId': bag, 'source': 'mapping', 'mapId': map, 'noteId': noteId});
+      server.permissions[dana] = FakeSyncServer.chw;
+      final note = change(entityNote, 'create', {
+        'encounterId': visitPlain,
+        'noteTypeKey': testNote.key,
+        'noteTypeVersion': testNote.version,
+        'data': const {'care.plan': 'Demo: dressing changed'},
+      });
+      final made = order(valueOf(visitPlain, gauze(), {'locationId': bag}));
+      expect(await send(dana, [note, made]), [heldFor(note), heldFor(made)]);
+      server.permissions.remove(dana);
+      // While each waits, what names it waits with it, named in capitals too.
+      final waiting = [order(mapped(idOf(note).toUpperCase())), voiding(idOf(made).toUpperCase())];
+      expect(await send(dana, waiting), [for (final c in waiting) heldFor(c, 'awaiting_review')]);
+      for (final c in [note, made]) {
+        server.rejectHeld(held(c));
+      }
+      final line = order(mapped(idOf(note)));
+      final voided = voiding(idOf(made));
+      final [lineAnswer, voidAnswer] = await send(dana, [line, voided]);
+      expect(lineAnswer, refusedAs('stale_reference', {'problem': 'encounter_note_missing'}));
+      expect(voidAnswer, refusedAs('stale_reference', {'problem': 'record_missing'}));
+      for (final c in [line, voided]) {
+        expect(server.quarantine.containsKey(held(c)), isFalse);
+      }
+      for (final c in [line, made]) {
+        expect(server.records[idOf(c)], isNull);
+        expect(movementsOf(idOf(c)), isEmpty);
+      }
+    });
+
     test('a version the team does not hold, a body that does not parse or a category it does not hold is a '
         'definition error, written nowhere, and the queue goes on', () async {
       final bag = newBag('Demo: definitions bag');
@@ -7878,6 +7946,47 @@ void main() {
           [ref],
         ],
       );
+    });
+
+    // services/api/test/sync-orders.test.ts holds the same case on a connection that bypasses
+    // row-level security, where only heldCreate's SQL keeps to the team.
+    test('a change naming its sender’s own create held in another team is refused stale_reference, not held', () async {
+      await server.handle(casey, otherTeam, 'POST', '/v1/devices', {
+        'deviceId': 'dev-casey-there',
+        'platform': 'android',
+        'appVersion': 'test',
+        'publicKey': 'key-dev-casey-there',
+      });
+      final theirPatient = server.seedPatient(preferredName: 'Demo Fir', team: otherTeam);
+      final theirVisit = server.seed(entityEncounter, {'kind': 'medical', 'patientId': theirPatient}, team: otherTeam);
+      // Casey charts under no credential: their Medical note there is held at the gate.
+      final note = change(entityNote, 'create', {
+        'encounterId': theirVisit,
+        'noteTypeKey': testMedical.key,
+        'noteTypeVersion': testMedical.version,
+        'data': const {'vitals.pulse': 88},
+      });
+      final there = await server.handle(casey, otherTeam, 'POST', '/v1/sync/push', {
+        'deviceId': 'dev-casey-there',
+        'clock': {'deviceTime': now.toIso8601String()},
+        'unsynced': {'counts': <String, Object?>{}},
+        'changes': [note],
+      }) as Map<String, Object?>;
+      expect(results(there), [heldFor(note)]);
+
+      final bag = newBag('Demo: their note bag');
+      final line = order(
+        valueOf(visitPlain, gauze(), {
+          'locationId': bag,
+          'source': 'mapping',
+          'mapId': presets['field_supply_map.wound_care_dressing_applied'],
+          'noteId': idOf(note),
+        }),
+      );
+      final [answer] = await send(casey, [line]);
+      expect(answer, refusedAs('stale_reference', {'problem': 'encounter_note_missing'}));
+      expect(server.quarantine.containsKey(held(line)), isFalse);
+      expect(server.records[idOf(line)], isNull);
     });
 
     group('who reads one (design 5.1, D99)', () {
@@ -8379,6 +8488,31 @@ void main() {
         'changedAt': endTime.toIso8601String(),
       });
       expect(historyOf(idOf(made)), [('set', dana)]);
+    });
+
+    test('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', () async {
+      server.permissions[dana] = const {'patients.view', 'billing.view_codes'};
+      final intake = change(entityPatient, 'create', consented({'preferredName': 'Demo Nell'}));
+      final made = alert(valueOf(plain));
+      expect(await send(dana, [intake, made]), [heldFor(intake), heldFor(made)]);
+      server.permissions.remove(dana);
+      // While each waits, what names it waits with it, named in capitals too.
+      final waiting = [alert(valueOf(idOf(intake).toUpperCase())), ending(idOf(made).toUpperCase())];
+      expect(await send(dana, waiting), [for (final c in waiting) heldFor(c, 'awaiting_review')]);
+      for (final c in [intake, made]) {
+        server.rejectHeld(held(c));
+      }
+      final named = alert(valueOf(idOf(intake)));
+      final ended = ending(idOf(made));
+      final [namedAnswer, endedAnswer] = await send(dana, [named, ended]);
+      expect(namedAnswer, refusedAs('stale_reference', {'problem': 'patient_missing'}));
+      expect(endedAnswer, refusedAs('stale_reference', {'problem': 'record_missing'}));
+      for (final c in [named, ended]) {
+        expect(server.quarantine.containsKey(held(c)), isFalse);
+      }
+      for (final c in [named, made]) {
+        expect(server.records[idOf(c)], isNull);
+      }
     });
 
     test('a member without encounters.chart is held for a Program Admin, an alert or an end, never refused: an accept '

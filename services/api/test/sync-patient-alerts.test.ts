@@ -394,6 +394,37 @@ describe('phase 6 sync: patient alerts', () => {
     ]);
   });
 
+  it('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', async () => {
+    // Only a create still waiting for review holds what names it (heldCreate reads a pending item,
+    // whatever case its ID is sent in): one a reviewer rejected never reaches the chart, so an alert
+    // naming its patient, or the end of an alert rejected, is refused at once, for the phone to keep
+    // and show.
+    await setRole(h, t, rae.membershipId, 'billing_data');
+    const intake = await rae.phone.change({
+      entity: 'patient',
+      op: 'create',
+      value: intakeValue({ preferredName: 'Demo Nell' }),
+    });
+    const made = await alert(rae, valueOf(plain));
+    expect(await rae.send(intake, made)).toEqual([heldFor(intake), heldFor(made)]);
+    await setRole(h, t, rae.membershipId, 'healthcare_staff');
+    // While each waits, what names it waits with it, named in capitals too.
+    const waiting = [
+      await alert(rae, valueOf(intake.recordId.toUpperCase())),
+      await ending(rae, made.recordId.toUpperCase()),
+    ];
+    expect(await rae.send(...waiting)).toEqual(waiting.map((c) => heldFor(c, 'awaiting_review')));
+    for (const c of [intake, made]) expect((await decide((await itemOf(c)).id, 'reject')).status).toBe(200);
+    const named = await alert(rae, valueOf(intake.recordId));
+    const ended = await ending(rae, made.recordId);
+    expect(await rae.send(named, ended)).toEqual([
+      refusedAs(named, 'stale_reference', { problem: 'patient_missing' }),
+      refusedAs(ended, 'stale_reference', { problem: 'record_missing' }),
+    ]);
+    for (const c of [named, ended]) expect(await itemOf(c)).toBeUndefined();
+    for (const c of [named, made]) expect(await row(c.recordId)).toBeUndefined();
+  });
+
   it('a member without encounters.chart is held for a Program Admin, an alert or an end, never refused: an accept applies it, a reject writes nothing', async () => {
     const anas = await alert(ana, valueOf(plain));
     expect(await ana.send(anas)).toEqual([taken(anas)]);
