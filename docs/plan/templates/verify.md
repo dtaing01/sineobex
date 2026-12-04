@@ -25,13 +25,14 @@ fills once the fix round returns its head, and writes the round's own checks:
 | `{{OUT}}` | The verification's folder in `{{WORK}}` (`{{WORK}}/verify-<unit>-fix`) |
 
 How to write the round's own checks: one per card that changed a rule, each saying how to show the
-rule holds by other means than the round's own tests. Re-run a review's independent model with the
-card's rule written into it, and add the sequences the finding was about; re-run a differential with
-its seeds, then with a seed of the verifier's own that holds the new cases; check a notice or a word
-on every surface that shows it. The verification written for I1b's fix round (phase 6) has five: the
-ledger model again, with a void on its dispense's outing; the notices of an order, an alert and a
-flag change rejected while their patient's create is held; the differential again, with its three
-seeds and one of the verifier's own; the allergy check under the orders; and the portal's labels.
+rule holds by other means than the round's own tests. Re-run a review's model of the rules
+(`review.md`, "How to write a lens") with the card's rule written into it, and add the sequences the
+finding was about; re-run a differential with its seeds, then with a seed of the verifier's own that
+holds the new cases; check a notice or a word on every surface that shows it. The verification
+written for I1b's fix round (phase 6) has five: the model of the ledger again, with a void on its
+dispense's outing; the notices of an order, an alert and a flag change rejected while their
+patient's create is held; the differential again, with its three seeds and one of the verifier's
+own; the allergy check under the orders; and the portal's labels.
 
 <!-- verify -->
 
