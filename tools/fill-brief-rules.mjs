@@ -69,6 +69,54 @@ export function readValues(source) {
   return { values, problems };
 }
 
+/** A span between backticks, on one line. */
+const SPAN = /`([^`\n]+)`/g;
+/** The line, or lines, a path is cited at: `apply.ts:120`, `apply.ts:120-140`. */
+const LINE_REF = /:\d+(-\d+)?$/;
+/**
+ * What a span naming one path never holds: a space (a command), a glob or an alternation (`**`,
+ * `{a,b}.ts`), a stand-in (`<unit>`), a placeholder, or what a shell reads.
+ */
+const NOT_ONE_PATH = /[\s*?{}[\]<>()$|~…]/;
+/** After a span, "(new)" says the unit makes the file. */
+const NEW = /^\s*\(new\)/;
+
+/**
+ * The paths in the repository a part names, each with its part and line: every span between
+ * backticks whose first segment is an entry of the repository's root (`roots`), without the line
+ * number at its end or a closing slash. A span that names no one path is left out, and so is one
+ * followed by "(new)". So is a path from a package's own folder (`test/…`) or from the machine's
+ * root: the one is read from elsewhere, the other is not in the repository.
+ */
+export function pathsNamed(part, roots) {
+  const named = [];
+  part.text.split('\n').forEach((line, i) => {
+    for (const m of line.matchAll(SPAN)) {
+      const path = m[1].replace(LINE_REF, '').replace(/\/$/, '');
+      if (NOT_ONE_PATH.test(path) || NEW.test(line.slice(m.index + m[0].length))) continue;
+      if (roots.has(path.split('/')[0])) named.push({ at: `${part.name}:${part.firstLine + i}`, path });
+    }
+  });
+  return named;
+}
+
+/**
+ * The repository at a commit, from its files (as `git ls-tree -r --name-only` lists them): the
+ * entries of its root, and whether a path is one of its files or a folder that holds one.
+ */
+export function tree(files) {
+  const known = new Set(files);
+  const folders = new Set();
+  for (const file of files) {
+    const segments = file.split('/');
+    for (let i = 1; i < segments.length; i++) folders.add(segments.slice(0, i).join('/'));
+  }
+  return {
+    roots: new Set(files.map((file) => file.split('/')[0])),
+    has: (path) => known.has(path) || folders.has(path),
+  };
+}
+
 /**
  * Fills the parts, each {name, text, firstLine}, joined by a blank line. Each placeholder is
  * replaced once, so a value that holds double braces is written as it is. What is left unfilled

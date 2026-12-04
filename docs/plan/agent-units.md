@@ -66,12 +66,18 @@ A sync rule and its mirror in the phone's test server land in one push.
 Write the brief from `templates/unit-brief.md`: its standing part, filled, then the unit's own
 part, written from the unit's rows in the card list and from what earlier units left (their
 reports' signatures and their lines for later units). Fill it with `tools/fill-brief.mjs`: a values
-file (one JSON object, a value for each placeholder), then the parts in the order they are sent. It
-writes nothing while any `{{…}}` is left, and names each by its part and line:
+file (one JSON object, a value for each placeholder), then the parts in the order they are sent.
+With `--paths-at <base>` it also checks that each path in the repository the parts name between
+backticks is a file or a folder at the unit's base, unless `(new)` follows it: a file the unit makes.
+It writes nothing while any `{{…}}` is left or any path is missing, and names each by its part and
+line:
 
 ```sh
-node tools/fill-brief.mjs <values.json> docs/plan/templates/unit-brief.md <the unit's own part> --out <work>/<unit>/brief.md
+node tools/fill-brief.mjs <values.json> docs/plan/templates/unit-brief.md <the unit's own part> --paths-at <base> --out <work>/<unit>/brief.md
 ```
+
+A path the check names is written wrong, or belongs to a unit that has not landed: either way the
+brief is not ready to send.
 
 A brief written before its unit can start goes in the phase's handoff folder, under `units/`, with
 its placeholders, its own part below a line `<!-- unit -->`, and the commit it was drafted against.

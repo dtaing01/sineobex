@@ -1,12 +1,20 @@
 // Filling a brief (tools/fill-brief.mjs): which part of a file is sent, how its placeholders are
 // filled, and the repository's own templates and drafted unit parts, each of which must fill.
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { documented, fill, placeholders, readValues, sendPart } from '../fill-brief-rules.mjs';
+import {
+  documented,
+  fill,
+  pathsNamed,
+  placeholders,
+  readValues,
+  sendPart,
+  tree,
+} from '../fill-brief-rules.mjs';
 
 const CLI = fileURLToPath(new URL('../fill-brief.mjs', import.meta.url));
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -113,6 +121,43 @@ describe('filling', () => {
   });
 });
 
+describe('the paths a part names', () => {
+  const roots = new Set(['CLAUDE.md', 'apps', 'docs', 'services', 'tools']);
+  const part = (text) => ({ name: 'u.md', text, firstLine: 10 });
+
+  it("are the spans that start with an entry of the repository's root, less a line number or a closing slash", () => {
+    const text =
+      'Read `services/api/src/sync/apply.ts:120-140`, `docs/plan/` and `CLAUDE.md`.\nThen `tools/bites.mjs:7`.';
+    expect(pathsNamed(part(text), roots)).toEqual([
+      { at: 'u.md:10', path: 'services/api/src/sync/apply.ts' },
+      { at: 'u.md:10', path: 'docs/plan' },
+      { at: 'u.md:10', path: 'CLAUDE.md' },
+      { at: 'u.md:11', path: 'tools/bites.mjs' },
+    ]);
+  });
+
+  it('leave out commands, globs, alternations, stand-ins, placeholders, other roots, and a file marked (new)', () => {
+    const text = [
+      '`pnpm -s lint`, `apps/portal/**`, `services/api/src/inventory/{rules,movements}.ts`, `docs/plan/phase-<n>/`,',
+      '`{{PLAN_DIR}}/reports/{{UNIT}}.md`, `test/sync/fake_server.dart`, `/home/user/sineobex/tools`, `apply.ts`,',
+      '`services/api/src/orders/reads.ts` (new); `services/api/src/routes/orders.ts`  (new), and so on.',
+    ].join('\n');
+    expect(pathsNamed(part(text), roots)).toEqual([]);
+  });
+});
+
+describe('the repository at a commit', () => {
+  const repo = tree(['CLAUDE.md', 'apps/mobile/test/encounters/scripted_api.dart', 'tools/bites.mjs']);
+
+  it("has its root's entries, and each file and each folder that holds one", () => {
+    expect([...repo.roots].sort()).toEqual(['CLAUDE.md', 'apps', 'tools']);
+    const there = ['CLAUDE.md', 'apps', 'apps/mobile/test/encounters', 'tools/bites.mjs'];
+    expect(there.filter((path) => !repo.has(path))).toEqual([]);
+    const not = ['apps/mobile/test/sync/scripted_api.dart', 'apps/mob', 'tools/bites', 'CLAUDE.md/x'];
+    expect(not.filter((path) => repo.has(path))).toEqual([]);
+  });
+});
+
 describe('the command', () => {
   let home;
   const write = (name, text) => {
@@ -159,14 +204,43 @@ describe('the command', () => {
     });
   });
 
+  it('with --paths-at, writes nothing while a path the parts name is not in the repository at that commit', () => {
+    const values = write('values.json', '{"WT": "/w"}');
+    const part = write(
+      'p.md',
+      'In {{WT}}: `tools/fill-brief.mjs`, `tools/no-such-tool.mjs`;\n`tools/a-new-tool.mjs` (new).\n',
+    );
+    expect(run(values, part, '--paths-at', 'HEAD')).toEqual({
+      status: 1,
+      stdout: '',
+      stderr: `1 path(s) not in the repository at HEAD; nothing was written:\n  ${part}:1 tools/no-such-tool.mjs\n`,
+    });
+    const fixed = write('q.md', 'In {{WT}}: `tools/fill-brief.mjs`, `tools/test/`.\n');
+    expect(run(values, fixed, '--paths-at', 'HEAD')).toEqual({
+      status: 0,
+      stdout: 'In /w: `tools/fill-brief.mjs`, `tools/test/`.\n',
+      stderr: '',
+    });
+    expect(run(values, fixed, '--paths-at', 'no-such-commit')).toEqual({
+      status: 2,
+      stdout: '',
+      stderr: `--paths-at no-such-commit is not a commit of ${ROOT}\n`,
+    });
+  });
+
   it('does nothing with arguments it cannot use, values it refuses, or a part with nothing to send', () => {
     const usage =
-      'Usage: node tools/fill-brief.mjs <values.json> <part>... [--leave NAME,...] [--out <file>]\n';
+      'Usage: node tools/fill-brief.mjs <values.json> <part>... [--leave NAME,...] [--paths-at <rev>] [--out <file>]\n';
     const values = write('values.json', '{"WT": "/w"}');
     const part = write('p.md', '{{WT}}\n');
     expect(run(values)).toEqual({ status: 2, stdout: '', stderr: usage });
     expect(run(values, part, '--out')).toEqual({ status: 2, stdout: '', stderr: usage });
     expect(run(values, part, '--keep', 'WT')).toEqual({ status: 2, stdout: '', stderr: usage });
+    expect(run(values, part, '--paths-at', '--out', 'x.md')).toEqual({
+      status: 2,
+      stdout: '',
+      stderr: usage,
+    });
     expect(run(values, part, '--out', part)).toEqual({
       status: 2,
       stdout: '',
@@ -205,6 +279,13 @@ const drafted = readdirSync(join(ROOT, 'docs/plan'), { withFileTypes: true })
 describe("the repository's templates", () => {
   it('include every brief an agent is sent', () => {
     expect(sent).toEqual(['continuation.md', 'fix-brief.md', 'review.md', 'unit-brief.md', 'verify.md']);
+  });
+
+  it.each(sent)('%s names only paths that are in the repository', (file) => {
+    const files = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' });
+    const repo = tree(files.split('\0').filter(Boolean));
+    const part = { name: file, ...sendPart(read(join(TEMPLATES, file))) };
+    expect(pathsNamed(part, repo.roots).filter((named) => !repo.has(named.path))).toEqual([]);
   });
 
   it.each(sent)('%s uses exactly the placeholders its table documents, and fills with them', (file) => {

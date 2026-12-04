@@ -51,7 +51,7 @@ must not touch (your unit's part names them).
   `git -C`, `(cd {{WT}}/… && …)` or absolute paths.
 - Every shell sets the environment `CLAUDE.md` gives (`PATH`, `TEST_ADMIN_DATABASE_URL`).
 - If `node_modules` is missing in the worktree, run `pnpm install --frozen-lockfile` there. If
-  `apps/mobile/.dart_tool` is missing, run `(cd apps/mobile && flutter pub get --enforce-lockfile)`.
+  `.dart_tool` is missing in `apps/mobile`, run `(cd apps/mobile && flutter pub get --enforce-lockfile)`.
 - Check every exit code explicitly (append `; echo exit $?`): `pnpm -s` and pipes hide failures.
 - The shared lock is `{{LOCK}}`. Run the portal's end-to-end tests, `tools/live-sync.sh` and
   `tools/ci-local.sh` only as `flock {{LOCK}} <command>`: they use fixed ports and databases.
@@ -222,7 +222,8 @@ way. Its sections, in order:
   files the unit reads but does not own.
 - **Rules for this unit.** Only what `docs/plan/standing-rules.md` and the design do not already
   say, each with its reason.
-- **Files.** Yours, by path; not yours, by path, with who owns each; the shared test helpers, which
-  only their owner changes.
+- **Files.** Yours, by path, each file the unit makes marked `(new)` after it (`tools/fill-brief.mjs
+  --paths-at` checks every other path a brief names); not yours, by path, with who owns each; the
+  shared test helpers and their owner (a change one needs follows "How", above).
 - **Whole suites at the end, under the lock.** The exact commands.
 - **Report.** What to add to the standing report for this unit.

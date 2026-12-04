@@ -86,7 +86,7 @@ that look like bugs.
 | Decisions document (after adding or changing a `PLAN-OPEN` marker) | `node tools/decisions-check.mjs` |
 | Tools tests (after a change under `tools/`) | `pnpm -s --filter @sineobex/tools test` |
 | Bite check (a rule's tests fail without it) | `node tools/bites.mjs <bites.json> <clean checkout> [--changed-since <rev>] [id...]` (`docs/plan/agent-units.md`, step 9) |
-| Fill a brief from its template | `node tools/fill-brief.mjs <values.json> <part>... [--leave NAME,...] [--out <file>]` (`docs/plan/agent-units.md`, step 2) |
+| Fill a brief from its template | `node tools/fill-brief.mjs <values.json> <part>... [--leave NAME,...] [--paths-at <rev>] [--out <file>]` (`docs/plan/agent-units.md`, step 2) |
 | Run a card with the small local model | `CARD_MODEL=<name> node tools/card-run.mjs <card>`; `--dry-run` shows what the model is sent (`docs/plan/README.md`, "Running a card") |
 | **Everything CI runs** (all but the Android build) | `flock "$CI_LOCK" env ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres PORTAL_ENV=test PW_CHROMIUM_PATH=/opt/pw-browsers/chromium tools/ci-local.sh` |
 

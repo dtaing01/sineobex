@@ -447,5 +447,131 @@
         "name": "does nothing with arguments it cannot use"
       }
     ]
+  },
+  {
+    "id": "fb-paths-new",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "if (NOT_ONE_PATH.test(path) || NEW.test(line.slice(m.index + m[0].length))) continue;",
+    "new": "if (NOT_ONE_PATH.test(path)) continue;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "leave out commands, globs"
+      }
+    ]
+  },
+  {
+    "id": "fb-paths-not-one",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "if (NOT_ONE_PATH.test(path) || ",
+    "new": "if (false || ",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "leave out commands, globs"
+      }
+    ]
+  },
+  {
+    "id": "fb-paths-roots",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "if (roots.has(path.split('/')[0])) named.push(",
+    "new": "if (path !== '') named.push(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "leave out commands, globs"
+      }
+    ]
+  },
+  {
+    "id": "fb-paths-line",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": ".replace(LINE_REF, '')",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "are the spans that start with an entry"
+      }
+    ]
+  },
+  {
+    "id": "fb-paths-slash",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": ".replace(/\\/$/, '')",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "are the spans that start with an entry"
+      }
+    ]
+  },
+  {
+    "id": "fb-tree-folders",
+    "file": "tools/fill-brief-rules.mjs",
+    "old": "has: (path) => known.has(path) || folders.has(path),",
+    "new": "has: (path) => known.has(path),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "has its root"
+      }
+    ]
+  },
+  {
+    "id": "fb-cli-paths-exit",
+    "file": "tools/fill-brief.mjs",
+    "old": "if (missing.length > 0) process.exit(1);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "with --paths-at, writes nothing"
+      }
+    ]
+  },
+  {
+    "id": "fb-cli-paths-commit",
+    "file": "tools/fill-brief.mjs",
+    "old": "if (listed.status !== 0) refuse(",
+    "new": "if (false) refuse(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "with --paths-at, writes nothing"
+      }
+    ]
+  },
+  {
+    "id": "fb-cli-paths-arg",
+    "file": "tools/fill-brief.mjs",
+    "old": "!argv[i + 1].startsWith('-')",
+    "new": "true",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "tools",
+        "file": "test/fill-brief.test.mjs",
+        "name": "does nothing with arguments it cannot use"
+      }
+    ]
   }
 ]
