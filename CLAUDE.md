@@ -10,7 +10,7 @@ session can pick it up.
 | What | Where |
 |---|---|
 | Product spec (the PRD) | [Sineobex Build & Strategy Plan](https://claude.ai/code/artifact/6f83b7b9-4134-4c36-ad0c-17a41eed3af3): the main tab is the source of truth for what each feature does; the Build plan tab sets the order. It lives outside the repo. |
-| Plan, decisions, phase status | `IMPLEMENTATION_PLAN.md`: architecture, decisions D1–D126, regulation mapping, the phase table with each phase's **Done when** and status, defaults for open questions, risks, what needs a person. |
+| Plan, decisions, phase status | `IMPLEMENTATION_PLAN.md`: architecture, the decisions of every closed phase (its D-table), regulation mapping, the phase table with each phase's **Done when** and status, defaults for open questions, risks, what needs a person. |
 | The current phase's design and its unit status | `docs/design/phase-<n>-<name>.md`. Its **Status** section says which units are done, which are open and what each needs. Start there. |
 | Choices that need a person | `docs/decisions-for-review.md`: each one by who decides, with the default built, a recommendation, what a later change costs and where it lives. Reviewed once the MVP (phases 5 to 10) is built. |
 | Compliance mapping | `docs/compliance/` |
@@ -133,13 +133,14 @@ point. A test that compares an `order by` on text with a list built in code orde
    screens, tests mapped to the Done when, defaults, risks, and a **work breakdown into units**, each
    owning its files, in dependency order. Have it critiqued against the PRD and the code before
    anyone builds from it. Phase 3's design is the model.
-2. **Build in units.** Phases 4 and 5 are built by the frontier model with helper agents, from the
-   card list in their design (D70, D127; each design's "How this phase is built"), and phases 6 to
-   10 the same way by default until the project lead decides otherwise (row PL-9 of
-   `docs/decisions-for-review.md`): no card is written in full and no small model runs. The
+2. **Build in units.** Phases 4 to 6 are built by agent units (`docs/plan/agent-units.md`), from
+   the card list in their design (D70, D127; each design's "How this phase is built"), and phases 7
+   to 10 the same way by default until the project lead decides otherwise (row PL-9 of
+   `docs/decisions-for-review.md`): no card is written in full and no small model runs. Any capable
+   model may take a role in it; which models, and where the code may go, is row PL-38. The
    two-model build of `docs/plan/README.md` (a small local model writes each card's code through
-   `tools/card-run.mjs`; the frontier model writes each card, writes the level X cards' code
-   itself, writes the tests of level T cards first, and audits every card and every unit) waits
+   `tools/card-run.mjs`; a frontier model writes each card, writes the level X cards' code itself
+   and writes the tests of level T cards first; an auditor checks every card and every unit) waits
    for a machine that can run the small model. A unit that others depend on (the schema and
    contract unit) lands first, alone, with CI green. Then units run in parallel only when they
    own disjoint files. Keep each unit's **Status** row in the design doc current as it lands.

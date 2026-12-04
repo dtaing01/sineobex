@@ -145,7 +145,9 @@ longer applies keeps its entry with a `retired` field saying why, and is listed,
 must fail its tests on an assertion, never a compile or load error: take a rule out by changing a
 condition or a value, not by deleting a name something else uses. Run your own after the card's
 commit, since the script runs only on a clean worktree:
-`node tools/bites.mjs {{WORK}}/{{UNIT}}/bites.json {{WT}} <id>`.
+`node tools/bites.mjs {{WORK}}/{{UNIT}}/bites.json {{WT}} <id>`. When the unit lands, the coordinator
+commits the file as `docs/plan/phase-<n>-<name>/bites/<unit>.json`, where later units' landings
+run it again.
 
 ## Report
 

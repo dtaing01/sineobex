@@ -1,9 +1,14 @@
 # Building Sineobex from task cards
 
-Two models build the remaining phases. A small local coding model writes the code, one short task
-card at a time. A frontier model plans the work and writes the few parts that are too risky to hand
-over. An auditor checks everything the small model wrote: any capable model, preferably not the one
-whose work it audits.
+This page is one of two ways to build a phase: from task cards, by two models. A small local coding
+model writes the code, one short task card at a time. A frontier model plans the work and writes the
+few parts that are too risky to hand over. An auditor checks everything the small model wrote: any
+capable model, preferably not the one whose work it audits.
+
+The other way is agent units (`agent-units.md`): phases 4 to 6 are built that way, and phases 7 to
+10 are by default until the project lead decides otherwise (row PL-9 of
+`docs/decisions-for-review.md`). Both start from the same design and card list, so a phase can
+switch from one to the other at a unit's boundary.
 
 Read `CLAUDE.md` at the repository root first. Its rules apply to every card.
 

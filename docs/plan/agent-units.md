@@ -45,7 +45,8 @@ model, is in `README.md`; how the two meet is under "The card method" below.
 | The briefs, as templates | `docs/plan/templates/`: `unit-brief.md`, `review.md`, `fix-brief.md`, `verify.md`, `continuation.md`, `landing.md` |
 | The phase's handoff: each unit's state, branch and brief, and briefs drafted ahead | `docs/plan/phase-<n>-<name>/README.md` and its `units/` |
 | A unit's work in progress | Its branch, `p<n>/<unit>`, in its worktree, `<checkout>/.claude/worktrees/p<n>-<unit>`; and its backup branch on the remote, `claude/p<n>-wip-<unit>`, which is never merged |
-| Reports, bites files, probes and logs | The phase's scratch directory outside the repository (the templates' `{{WORK}}`). They are working files: what later work needs from them goes into the design's As built when the unit lands |
+| Reports, probes and logs, and a bites file until its unit lands | The phase's scratch directory outside the repository (the templates' `{{WORK}}`). They are working files: what later work needs from them goes into the design's As built when the unit lands |
+| Each landed unit's bites file | `docs/plan/phase-<n>-<name>/bites/<unit>.json`, committed with the unit's documents, so that a later landing, by whoever coordinates it, can re-run every earlier bite whose file it changes |
 | Choices for a person | `docs/decisions-for-review.md` |
 
 ## The loop

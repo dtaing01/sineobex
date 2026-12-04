@@ -10,9 +10,6 @@ The coordinator adds to this file at each landing: the rules the unit's build, r
 taught, and a correction to any rule the unit changed (`templates/landing.md`). A rule the code no
 longer holds is a finding, never a line to drop quietly.
 
-Six rules below come from phase 6's I1a, built and reviewed in wave 3; the files they name reach the
-branch when I1a lands, and until then they are on branch `p6/i1a-fix2`.
-
 ## Data on the server
 
 - **The team in your own SQL.** Every read or write by id names its team in its own SQL, so
