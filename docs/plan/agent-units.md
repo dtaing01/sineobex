@@ -189,15 +189,29 @@ checks, the secret scan, `tools/ci-local.sh` under the lock, the push, the PR de
 ## One agent after another
 
 A unit's agents run one after another: the build, then review A, then review B; or a fix round, then
-its verifier. A short script chains them. Each brief is filled with `tools/fill-brief.mjs` before
-the chain starts, a review's and a verification's with `--leave HEAD,RANGE`; the script fills those
-two from the build's or the round's answer, and refuses to start an agent while any other
-placeholder is left. It asks each agent for the structured answer its template lists, so that it can
-read the head and each card's state. It stops before the reviews when the build returned no head
-past its base, or a card not done; before a verification only when the round returned no head past
-its base (a round with a card not done is verified as it stands, and the log says which). Any runner
-that starts an agent with a prompt and waits for its answer will do, and so will a person who pastes
-each brief into a session and reads its report.
+its verifier. Any runner that starts an agent with a prompt and waits for its answer can chain
+them, and so can a person who pastes each brief into a session and reads its report. The steps:
+
+1. Before the chain starts, fill every brief in it with `tools/fill-brief.mjs`: the build's or the
+   fix round's with `--paths-at <base>`; each review's and the verification's with
+   `--leave HEAD,RANGE`, the two values only the build's or the round's answer gives.
+2. Start the build or the round, and ask for the structured answer its template lists at the end of
+   its "Report": the full SHA of its last commit (`head`), its `commits`, and each card's `status`
+   (`done`, `partial` or `not_done`).
+3. Stop before the reviews if `head` is not past the base (it is the base itself, or
+   `git merge-base --is-ancestor <base> <head>` fails), or if any card is not `done`: read the
+   report first. Before a verification, stop only on the head: a round with a card not done is
+   verified as it stands, and the log says which.
+4. Fill each review's or the verification's brief again, with a values file holding `HEAD` (the
+   answer's `head`) and `RANGE` (`<base>..<head>`), and no `--leave`: it refuses while anything is
+   left.
+5. Start review A, then review B, each when the one before has answered, with the structured answer
+   `review.md` lists (the report's path and its `findings`); or the verifier, with `verify.md`'s.
+6. After each answer, commit the records folder and push the work branch ("Surviving a stop").
+
+`review.md` shows a lens written for one unit ("A worked example"). The work branch keeps the
+scripts that chained phase 6's agents (`make-wf.py` and `wf.js` in each unit's folder): written for
+one runner, they do these steps and may serve as an example.
 
 ## Surviving a stop
 
@@ -239,9 +253,18 @@ coordinator pushed to the work branch; nothing else is sure to.
 
   ```sh
   git -C <checkout> branch --list 'p<n>/*'
-  git -C <checkout> ls-remote --heads origin 'claude/p<n>-wip-*'
+  git -C <checkout> fetch -q origin 'refs/heads/claude/p<n>-wip-*:refs/remotes/origin/claude/p<n>-wip-*'
+  git -C <checkout> for-each-ref --sort=-committerdate --format='%(committerdate:relative) %(refname:short)' 'refs/remotes/origin/claude/p<n>-wip-*'
   git -C <checkout> worktree list
   ```
+
+- An agent another session started is out of a new coordinator's reach: it may still be running, or
+  may have stopped without a word. Its backup branch's last commit says when it last worked, and the
+  work branch's when its coordinator last wrote (the second command above lists both). Count it as
+  running while either has moved in the last two hours (an agent can run a whole suite for an hour
+  without committing), and start nothing on its unit or its files meanwhile; the two-agent limit
+  counts it. Once both have been still that long, continue its unit from its backup branch
+  (`templates/continuation.md`).
 
 ## The card method
 

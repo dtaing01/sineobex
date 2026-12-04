@@ -158,8 +158,10 @@ point. A test that compares an `order by` on text with a list built in code orde
 The full method, with the briefs' templates and how a stopped agent is continued, is in
 `docs/plan/agent-units.md`. The rules below hold in it.
 
-- One agent per unit, each in its own git worktree, told to `git reset --hard <PR branch>` first
-  (a new worktree may start from `main`).
+- One agent per unit, each in its own git worktree, which the coordinator makes at the unit's base.
+  An agent resets its worktree to the base only when a tool made it from `main` and nothing in it
+  has changed; one that already holds work is never reset: the agent stops and says so
+  (`docs/plan/templates/unit-brief.md`, "Where you work").
 - Give it: the design sections it needs (by number, so it reads ranges, not the whole file), its
   exact file list, the files it must not touch and who owns them, the rules above, the lock, the
   commit rules, and what to report (branch, SHAs, signatures others call, test results,

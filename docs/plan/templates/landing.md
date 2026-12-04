@@ -81,7 +81,9 @@ commit (`CLAUDE.md`).
   with where it came from and the file that holds it; a correction to any rule the unit changed.
 - **The phase's handoff folder** (`docs/plan/phase-<n>-<name>/README.md`): refresh it. Each unit's
   state, branch, backup branch and brief; a snapshot under `units/` updated when the base it was
-  written against has moved, and removed once its unit has landed.
+  written against has moved, and removed once its unit has landed. Its "As of" line names
+  {{PUSHED}}, the head this landing starts from, and says what this landing adds on top of it: the
+  commit that carries the handoff cannot name itself.
 - **`CLAUDE.md`**: only where a convention or a command changed.
 
 ## 6. Checks, each with its exit code
@@ -94,7 +96,16 @@ commit (`CLAUDE.md`).
   `packages/forms/definitions/` or to the interpreter, `pnpm forms:export` leaves nothing either
 - `pnpm -s --filter @sineobex/tools test` when `tools/` changed
 - no model names in the diff (`CLAUDE.md`, "Conventions"): `card-check.mjs` reads every file in
-  `docs/plan` for them; read the rest of the diff (`git -C {{LAND}} diff {{PUSHED}}`) yourself
+  `docs/plan` for them; read the rest of the diff (`git -C {{LAND}} diff {{PUSHED}}`) yourself. No
+  check reads commit messages: the attribution lines are the one place a model's name may stand
+- every commit the handoff names resolves; this prints nothing when they all do, after a fetch of
+  the backup branches (one on a branch since deleted is reworded or dropped):
+
+  ```sh
+  for s in $(grep -oE '`[0-9a-f]{7,40}`' {{LAND}}/docs/plan/phase-<n>-<name>/README.md | tr -d '`' | sort -u); do
+    git -C {{LAND}} cat-file -e "$s^{commit}" 2>/dev/null || echo "not found: $s"
+  done
+  ```
 
 ## 7. Secret scan
 
