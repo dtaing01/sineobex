@@ -312,6 +312,45 @@ void main() {
     expect(h.sync.store!.noteState(social)!.status, isNot(NoteStatus.draft));
   });
 
+  // The notice goes in above the recap, a row of the list: Save & Close's row, keyed, moves down with it.
+  // Unkeyed, it was dropped, and Complete, keyed, moved into its place with the focus (IF-keep).
+  for (final run in [runs.first, runs[3], runs[4]]) {
+    testWidgets('a sync bringing in a teammate’s change while the keyboard is on Save & Close leaves the focus '
+        'on it, ringed, with its TalkBack node (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      final social = await chart(tester, h, visit, 'social_needs', {
+        'needs.needs': ['food'],
+      });
+      h.server.offline = false;
+      await syncAndRefresh(tester, h);
+      await openSummary(tester, visit);
+      await expectShown(tester, find.text('Current needs: Food'));
+      final close = find.widgetWithText(OutlinedButton, 'Save & Close');
+      await tabInto(tester, close);
+      final before = tester.getSemantics(close);
+      h.server.serverEdit(social, 'data.needs.needs', ['housing'], by: blair);
+      await syncAndRefresh(tester, h);
+      await settle(tester);
+      expect(focusWithin(close), isTrue, reason: focused());
+      expectRinged(tester, 'Save & Close');
+      final after = tester.getSemantics(close);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      // Said above the recap, out of sight above the button (at 200% text, past what the list builds
+      // while the button shows). Scrolled to as a screen reader's scroll would, without a touch: a drag
+      // turns the focus highlight off, and the button, no longer kept, gives up the focus as it leaves.
+      tester
+          .state<ScrollableState>(find.ancestor(of: close, matching: find.byType(Scrollable)).first)
+          .position
+          .jumpTo(0);
+      await settle(tester);
+      expect(find.text('This note changed. Read it again.'), findsOneWidget);
+      handle.dispose();
+    });
+  }
+
   testWidgets('suggested next steps add a note type the visit does not have', (tester) async {
     final handle = tester.ensureSemantics();
     final h = await signInToChart(tester);

@@ -320,13 +320,23 @@ class _SummaryState extends ConsumerState<_Summary> with VisitReading<_Summary> 
         if (!visit.summaryHidden) ...[
           const SectionHeading(assessmentHeading),
           if (!visit.envelopeLocked)
-            NoteTextField(field: _assessmentField, value: visit.summary, onChanged: _saveAssessment)
+            NoteTextField(
+              key: const ValueKey('summary.assessment'),
+              field: _assessmentField,
+              value: visit.summary,
+              onChanged: _saveAssessment,
+            )
           else ...[
             ReadOnlyAnswer(label: assessmentLabel, value: visit.summary),
             const SizedBox(height: FieldSpace.s3),
             Text(addToAssessmentHelp, style: text.bodyLarge),
             const SizedBox(height: FieldSpace.s2),
-            NoteTextField(field: _additionField, value: _addition, onChanged: (v) => _addition = v),
+            NoteTextField(
+              key: const ValueKey('summary.addition'),
+              field: _additionField,
+              value: _addition,
+              onChanged: (v) => _addition = v,
+            ),
           ],
         ],
 
@@ -334,11 +344,13 @@ class _SummaryState extends ConsumerState<_Summary> with VisitReading<_Summary> 
         if (suggested.isNotEmpty) ...[
           const SectionHeading(suggestionsHeading),
           Wrap(
+            key: const ValueKey('summary.suggestions'),
             spacing: FieldSpace.s2,
             runSpacing: FieldSpace.s2,
             children: [
               for (final type in suggested)
                 Semantics(
+                  key: ValueKey('summary.suggestion.${type.key}'),
                   button: true,
                   label: suggestionSpoken(type.title),
                   excludeSemantics: true,
@@ -357,6 +369,7 @@ class _SummaryState extends ConsumerState<_Summary> with VisitReading<_Summary> 
         if (mayRefer) ...[
           const SizedBox(height: FieldSpace.s4),
           WideButton(
+            key: const ValueKey('summary.addReferral'),
             label: addReferralAction,
             icon: LucideIcons.send,
             // The whole Referrals sheet (9.10, decided item 12): the patient's referrals, then Add referral.
@@ -377,6 +390,7 @@ class _SummaryState extends ConsumerState<_Summary> with VisitReading<_Summary> 
           const SectionHeading(stopsHeading),
           for (final s in stops) ...[
             _StopRow(
+              key: ValueKey('summary.stop.${s.stop.name}.${s.noteId}.${s.path}'),
               block: s,
               onOpen: switch ((s.noteId, s.stop)) {
                 (final id?, _) => () => unawaited(context.push(noteLocation(id), extra: s.section)),
@@ -410,7 +424,11 @@ class _SummaryState extends ConsumerState<_Summary> with VisitReading<_Summary> 
           onPressed: plan.canComplete && !_busy ? () => unawaited(_complete(visit)) : null,
         ),
         const SizedBox(height: FieldSpace.s2),
-        WideButton(label: saveAndCloseAction, onPressed: () => unawaited(_saveAndClose(visit))),
+        WideButton(
+          key: const ValueKey('summary.saveAndClose'),
+          label: saveAndCloseAction,
+          onPressed: () => unawaited(_saveAndClose(visit)),
+        ),
       ],
     );
   }
@@ -518,7 +536,7 @@ class _Recap extends StatelessWidget {
 /// A line of what stops Complete, in the domain layer's words; one that names a note opens it at the
 /// section to fill.
 class _StopRow extends StatelessWidget {
-  const _StopRow({required this.block, required this.onOpen});
+  const _StopRow({super.key, required this.block, required this.onOpen});
   final CompleteBlock block;
   final VoidCallback? onOpen;
 
