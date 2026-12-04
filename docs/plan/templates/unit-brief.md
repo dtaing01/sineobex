@@ -106,7 +106,8 @@ must not touch (your unit's part names them).
   own whose message names the file's owner and why; list it in your report. Its owner (the
   coordinator, for a shared helper) reviews it when the unit lands.
 - Code on the level X paths (`docs/plan/README.md`, "Card levels") is yours to write only when
-  your unit's part says so; it always gets a second review by an agent that did not write it.
+  your unit's part names its card on its line "Level X cards that are yours"; it always gets a
+  second review by an agent that did not write it, after the unit's own reviews.
 
 ## Commits and backups
 
@@ -211,6 +212,9 @@ way. Its sections, in order:
 - **What you build, and on what.** A paragraph naming the design's rows (section and card IDs), what
   the base already holds that the unit calls and must not change, and who builds beside it, on which
   files.
+- **Level X.** One line: `**Level X cards that are yours:**` and the cards' IDs, or `none`. The
+  builder writes level X code only on the cards it names, and the coordinator gets that code its
+  second review (`docs/plan/agent-units.md`, "Roles"), after the unit's own.
 - **Read, in this order.** The design's sections by number; the recipes in `docs/plan/patterns/`;
   examples already on the branch (a route, a read, a test that shows the idiom); earlier units'
   reports and reviews by path, with which part of each matters ("Signatures others call", "Lines for

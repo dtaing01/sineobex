@@ -7,7 +7,9 @@ stood; `{{BASE}}` and `{{LOCK}}` as they were): the wording and the decisions ar
 Its brief is the standing part of `docs/plan/templates/unit-brief.md`, filled, followed by
 everything below the line `<!-- unit -->`, which `tools/fill-brief.mjs` sends. Before it was sent,
 the coordinator re-read it against what had landed since and filled its placeholders
-(`docs/plan/agent-units.md`, "A brief"; `../README.md`).
+(`docs/plan/agent-units.md`, "A brief"; `../README.md`). Its "Level X cards that are yours" line was
+added on Dec 4, after it was sent, when the template came to ask for one; the unit is level R, so it
+changes nothing.
 
 **What it reads outside the repository.** The ring rounds' reports and verifications, in the
 coordinator's scratch directory: `{{WORK}}/reports/w2fix-r3.md`, `w2fix-r5.md` and `w2fix-r6.md`
@@ -22,6 +24,8 @@ walk and two semantics probes, which are in that directory too, not in the repos
 <!-- unit -->
 
 ## Your unit: IF-keep (level R): a control keeps its focus when a line goes in above it
+
+**Level X cards that are yours:** none.
 
 You are one of two units running (wave 3). The other, I1a, builds the inventory tables, test vectors, preset fields and pure functions; it touches no screen, and you touch nothing of its. Phase 6's second wave (I0-held, IF-ring) and its five ring rounds are on the branch at {{BASE}}. Read design 13.4's IF-keep row, and 2.3's "As built (IF-ring ...)" and "As built (Tab's round ...)" paragraphs, in `docs/design/phase-6-orders-inventory-alerts.md`.
 

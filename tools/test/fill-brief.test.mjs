@@ -305,6 +305,8 @@ describe("the repository's templates", () => {
       expect(text).toMatch(/^<!-- unit -->$/m);
       const part = sendPart(text);
       expect(part.text).toMatch(/^## Your unit: /);
+      // Who writes level X code is said, never left to be inferred (unit-brief.md, "The unit's own part").
+      expect(part.text).toMatch(/^\*\*Level X cards that are yours:\*\* \S/m);
       const names = documented(read(join(TEMPLATES, 'unit-brief.md')));
       const { left } = fill([{ name: file, ...part }], Object.fromEntries(names.map((n) => [n, 'x'])));
       expect(left).toEqual([]);

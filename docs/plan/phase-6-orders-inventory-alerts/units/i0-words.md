@@ -20,6 +20,8 @@ report to `{{WORK}}/reports/i0-words.md`.
 
 ## Your unit: I0-words, one rule for the portal's tables that keeps short words whole (card I0-words; plan risk 14)
 
+**Level X cards that are yours:** none.
+
 Read your card's row in the design's 13.4 ("I0-words"), its 2.3 (row 14), its section 8 (the paragraph on every list being a `STACKED_TABLE` on your rule), its 13.2 (the lines on `e2e/helpers.ts` and a patient's page), and the plan's risk 14. Read `docs/compliance/accessibility.md` on phase 5's VR6 and VR5. In short:
 
 - **The problem.** The portal's tables let a cell's words break anywhere (`overflow-wrap: anywhere`), so that no value pushes the page sideways. In columns, that lets one long value take the width and split the short words of every other column mid-word ("Act|ive", the headings). Phase 5's second verification (VR6) measured it on seven pages, and its fix round's sweep found an eighth: the duplicates queue and a duplicate pair (640 to 1024 px), the attestation and co-sign queues (640 px with text spacing), Patients and a patient's page (up to 1280 px with text spacing), a patient's history, and Notes not complete (640 px with text spacing). The page never scrolls sideways. WCAG 1.4.10 and 1.4.12 are met in the letter; a word split in the middle is still hard to read, at 200% zoom most of all.
