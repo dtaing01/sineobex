@@ -47,7 +47,8 @@
 //   number, 'Multiple exceptions' or 'Another exception was thrown'. A file that does not compile,
 //   or is not there, fails flutter's loading test, and a failing setUpAll or tearDownAll is a hook
 //   error: each a FAIL.
-// - Either: a run that took longer than its limit (vitest 15 minutes, flutter 20) is a FAIL.
+// - Either: a run that could not start, was stopped by a signal, or took longer than its limit
+//   (vitest 15 minutes, flutter 20: everything it started is stopped) is a FAIL.
 //
 // Exit: 0 every bite that ran bit; 1 one did not, or could not be run (its old text was not found
 // exactly once, its file is missing, or the checkout changed); 2 nothing ran (the arguments, the
