@@ -1600,6 +1600,54 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       );
     });
 
+    it('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', async () => {
+      // Only a create still waiting for review holds what names it (heldCreate reads a pending item,
+      // whatever case its ID is sent in): a patient a reviewer rejected never reaches the chart, so a
+      // visit naming them is refused at once, for the phone to keep and show. sync-orders.test.ts and
+      // sync-patient-alerts.test.ts hold the same for an order and an alert.
+      const wren = await addMember(h, t, 'wren@example.com', 'Wren (demo)', 'billing_data');
+      const phone = await FakePhone.create();
+      await register(h, phone, wren.token, t.teamId);
+      const intake = await phone.change({
+        entity: 'patient',
+        op: 'create',
+        value: intakeValue({ preferredName: 'Demo Quill' }),
+      });
+      expect(results((await push(h, phone, wren.token, t.teamId, [intake])).body)[0]).toMatchObject({
+        reason: 'permission',
+        quarantined: true,
+      });
+      await setRole(h, t, wren.membershipId, 'healthcare_staff');
+      const visitNaming = (patientId: string) =>
+        phone.change({ entity: 'encounter', op: 'create', value: { kind: 'medical', patientId } });
+      // While it waits, a visit naming the patient waits with it, named in capitals too.
+      const waiting = await visitNaming(intake.recordId.toUpperCase());
+      expect(results((await push(h, phone, wren.token, t.teamId, [waiting])).body)[0]).toMatchObject({
+        reason: 'awaiting_review',
+        quarantined: true,
+      });
+      const item = (await queuePage({ userId: wren.id })).items.find((i) => i.changeId === intake.changeId)!;
+      const rejected = await call(h, `/v1/team/quarantine/${item.id}/decision`, {
+        method: 'POST',
+        token: t.adminToken,
+        teamId: t.teamId,
+        json: { decision: 'reject', reason: 'Demo: not someone the team met' },
+      });
+      expect(rejected.status).toBe(200);
+      const visit = await visitNaming(intake.recordId);
+      expect(results((await push(h, phone, wren.token, t.teamId, [visit])).body)).toEqual([
+        {
+          changeId: visit.changeId,
+          status: 'rejected',
+          reason: 'stale_reference',
+          message: expect.any(String),
+          details: { problem: 'patient_missing' },
+        },
+      ]);
+      expect(await count('encounters', `id = '${visit.recordId}'`)).toBe(0);
+      expect(await count('quarantine_items', `change_id = '${visit.changeId}'`)).toBe(0);
+    });
+
     it('a change ID used in another team is refused at push, at hand-over and at review', async () => {
       // Review finding: the checks saw only this team's rows, so an ID taken in another team looked
       // free, and an admin's accept failed on the hidden receipt with a server error.

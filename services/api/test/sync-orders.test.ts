@@ -16,6 +16,7 @@ import {
 } from './patient-fixtures.ts';
 import { archiveDirect, editDirect, insertPreset, platformIds, whileLocked } from './presets-fixtures.ts';
 import {
+  addMember,
   call,
   clinician,
   FakePhone,
@@ -28,6 +29,7 @@ import {
   setCredential,
   setRole,
   setupTeam,
+  TEST_MEDICAL,
   TEST_NOTE_TYPES,
   visitOf,
   type Change,
@@ -968,6 +970,49 @@ describe('phase 6 sync: orders', () => {
     expect(await movementsOf(line.recordId)).toEqual([]);
   });
 
+  it('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', async () => {
+    // Only a create still waiting for review holds what names it (heldCreate reads a pending item,
+    // whatever case its ID is sent in): one a reviewer rejected never reaches the chart, so an order
+    // naming its note, or the void of an order rejected, is refused at once, for the phone to keep and
+    // show.
+    const bag = await newBag('Demo: rejected parents bag');
+    const map = presetId('field_supply_map.wound_care_dressing_applied');
+    const mapped = (noteId: string) =>
+      valueOf(visitPlain, gauze(), { locationId: bag, source: 'mapping', mapId: map, noteId });
+    await setRole(h, t, rae.membershipId, 'community_health_worker');
+    const note = await rae.phone.change({
+      entity: 'encounter_note',
+      op: 'create',
+      value: {
+        encounterId: visitPlain.encounterId,
+        noteTypeKey: TEST_NOTE_TYPES[0]!.key,
+        noteTypeVersion: TEST_NOTE_TYPES[0]!.version,
+        data: { 'care.plan': 'Demo: dressing changed' },
+      },
+    });
+    const made = await order(rae, valueOf(visitPlain, gauze(), { locationId: bag }));
+    expect(await rae.send(note, made)).toEqual([heldFor(note), heldFor(made)]);
+    await setRole(h, t, rae.membershipId, 'healthcare_staff');
+    // While each waits, what names it waits with it, named in capitals too.
+    const waiting = [
+      await order(rae, mapped(note.recordId.toUpperCase())),
+      await voiding(rae, made.recordId.toUpperCase()),
+    ];
+    expect(await rae.send(...waiting)).toEqual(waiting.map((c) => heldFor(c, 'awaiting_review')));
+    for (const c of [note, made]) expect((await decide((await itemOf(c)).id, 'reject')).status).toBe(200);
+    const line = await order(rae, mapped(note.recordId));
+    const voided = await voiding(rae, made.recordId);
+    expect(await rae.send(line, voided)).toEqual([
+      refusedAs(line, 'stale_reference', { problem: 'encounter_note_missing' }),
+      refusedAs(voided, 'stale_reference', { problem: 'record_missing' }),
+    ]);
+    for (const c of [line, voided]) expect(await itemOf(c)).toBeUndefined();
+    for (const c of [line, made]) {
+      expect(await row(c.recordId)).toBeUndefined();
+      expect(await movementsOf(c.recordId)).toEqual([]);
+    }
+  });
+
   it('a version the team does not hold, a body that does not parse or a category it does not hold is a definition error, written nowhere, and the queue goes on', async () => {
     const bag = await newBag('Demo: definitions bag');
     const odd = await insertPreset(
@@ -1531,6 +1576,58 @@ describe('phase 6 sync: orders', () => {
       const [theirs2] = await h.scratch.owner<{ n: number }[]>`
         select count(*)::int as n from sineobex.stock_movements where team_id = ${other.teamId}`;
       expect(theirs2!.n).toBe(0);
+    });
+
+    it('a change naming its sender’s own create held in another team is refused stale_reference, not held', async () => {
+      // heldCreate reads the sender's held creates in the team the change is for: Kim's Medical note,
+      // held at the gate in their team, is none of this one's, so her order here naming it is refused
+      // as any missing note is.
+      const [theirAdmin] = await h.scratch.owner<{ id: string }[]>`
+        select id from sineobex.users where email = 'riverside-admin@example.com'`;
+      const theirPatient = (
+        await createPatient(h, other.teamId, theirAdmin!.id, { preferredName: 'Demo Fir' })
+      ).id;
+      const visit = await other.phone.change({
+        entity: 'encounter',
+        op: 'create',
+        value: { kind: 'medical', patientId: theirPatient },
+      });
+      const made = await push(h, other.phone, other.token, other.teamId, [visit]);
+      expect(results(made.body).map((r) => r.status)).toEqual(['accepted']);
+      const kimThere = await addMember(h, other, 'kim@example.com', 'Kim (demo)');
+      const phone = await FakePhone.create();
+      await register(h, phone, kimThere.token, other.teamId);
+      const note = await phone.change({
+        entity: 'encounter_note',
+        op: 'create',
+        value: { encounterId: visit.recordId, ...TEST_MEDICAL, data: { 'vitals.pulse': 88 } },
+      });
+      expect(results((await push(h, phone, kimThere.token, other.teamId, [note])).body)).toEqual([
+        heldFor(note),
+      ]);
+
+      const scope = await bypass.scope(t.teamId, 'kim@example.com');
+      const bag = await newBag('Demo: their note bag');
+      const line = await order(
+        kim,
+        valueOf(visitPlain, gauze(), {
+          locationId: bag,
+          source: 'mapping',
+          mapId: presetId('field_supply_map.wound_care_dressing_applied'),
+          noteId: note.recordId,
+        }),
+      );
+      const answer = await pushOnBypass(scope, {
+        deviceId: kim.phone.deviceId,
+        clock: { deviceTime: h.clock.now.toISOString() },
+        unsynced: { counts: {} },
+        changes: [line],
+      });
+      expect(answer.results).toEqual([
+        refusedAs(line, 'stale_reference', { problem: 'encounter_note_missing' }),
+      ]);
+      expect(await itemOf(line)).toBeUndefined();
+      expect(await row(line.recordId)).toBeUndefined();
     });
   });
 
