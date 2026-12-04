@@ -70,7 +70,8 @@ it against everything that landed since (signatures, constraint names, the desig
 ### 3. Worktree, branch and backup
 
 The coordinator makes the worktree at the unit's base, so the builder's first step is to check it,
-never to reset it:
+never to reset it. Where an agent's tool makes the worktree itself, it may start from `main`, and
+the agent's first step is `git reset --hard <base>` instead, as `CLAUDE.md` says for the PR branch.
 
 ```sh
 git -C <checkout> worktree add -b p<n>/<unit> <checkout>/.claude/worktrees/p<n>-<unit> <base>

@@ -12,7 +12,7 @@ Read `CLAUDE.md` at the repository root first. Its rules apply to every card.
 |---|---|---|
 | Planner | The frontier model, or a person | Writes the phase design. Writes each card just before it is handed out. Writes the tests of level T cards first. Writes the code of level X cards itself. |
 | Implementer | The small local model | Writes the code of one card at a time, exactly as written. Decides nothing. |
-| Auditor | The frontier model | After each card: runs the card's commands and goes through its **Audit** list. After each unit: reads the unit's whole diff, checks that each rule's test bites, runs the full local CI. Fixes what it finds, or sends the card back. |
+| Auditor | Any capable model, preferably not the one whose work it audits | After each card: runs the card's commands and goes through its **Audit** list. After each unit: reads the unit's whole diff, checks that each rule's test bites, runs the full local CI. Fixes what it finds, or sends the card back. |
 
 ## Why the work is split this way
 
@@ -196,6 +196,12 @@ larger model is not thereby better at following a card to the letter. Write the 
 phase's design, under **Status**, calling each model by what it is (a 14-billion coder model, a
 35-billion general one): documents name no model, and the names are in the runs' records.
 
+Which models may build, review and coordinate at all, from a card or as an agent unit
+(`docs/plan/agent-units.md`), and whether the code may go to a model hosted outside the team's
+machines, is row PL-38 of `docs/decisions-for-review.md`. Until it is decided, the code goes only
+to the models the build already uses or to one on a machine the team controls, and the driver
+sends a card to another machine only with `--allow-remote`.
+
 ### An agent tool instead
 
 A model that calls tools reliably can do a card through an agent tool. Give it
@@ -289,8 +295,12 @@ A test that passes with the rule removed protects nothing.
 2. Run the card's tests. They must fail on the assertion that names the rule.
 3. Restore the file.
 
-Script it when a unit has many: reverse the fix's source hunks in a scratch worktree and run the
-tests the change added.
+Script it when a unit has many. A bites file lists, for each rule, the text that takes it out and
+the tests that must then fail (its shape is in `docs/plan/templates/unit-brief.md`, "Bites file"),
+and `node tools/bites.mjs <bites.json> <worktree> [id...]` runs it in a clean worktree: it counts a
+bite only when the tests fail on an assertion, and reads a load error, a hook error or nothing
+failing as a FAIL. For a fix, reverse its source hunks in a scratch worktree and run the tests the
+change added.
 
 ## Where things are
 
@@ -304,6 +314,11 @@ tests the change added.
 | A phase's design | `docs/design/phase-<n>-<name>.md` and the files it links |
 | Recipes for recurring work | `docs/plan/patterns/` |
 | A phase's cards | `docs/plan/phase-<n>-<name>/cards/`, indexed in that folder's `README.md` |
+| How a phase is built by agent units, and the roles in it | `docs/plan/agent-units.md`; where each role starts: `AGENTS.md` |
+| The briefs of the agent-unit method, as templates | `docs/plan/templates/` |
+| Rules every unit follows, learned in the build | `docs/plan/standing-rules.md` |
+| A phase built by agent units: each unit's state, branch and brief | `docs/plan/phase-<n>-<name>/README.md`, with briefs drafted ahead in its `units/` |
+| The bite runner | `tools/bites.mjs` |
 
 ## When the plan and the code disagree
 

@@ -15,6 +15,8 @@ session can pick it up.
 | Choices that need a person | `docs/decisions-for-review.md`: each one by who decides, with the default built, a recommendation, what a later change costs and where it lives. Reviewed once the MVP (phases 5 to 10) is built. |
 | Compliance mapping | `docs/compliance/` |
 | Task cards for a small model, and the recipes they point to | `docs/plan/` (start with its `README.md`) |
+| How a phase is built by agent units: the roles, the loop with its commands, surviving a stop | `docs/plan/agent-units.md`; the briefs' templates are in `docs/plan/templates/` |
+| Rules every unit follows, learned in the build | `docs/plan/standing-rules.md` |
 | Deployment setup (accounts, secrets) | `docs/setup.md` |
 
 When the code and these documents disagree, find out which is right, fix the other, and say so in
@@ -147,6 +149,9 @@ point. A test that compares an `order by` on text with a list built in code orde
    evidence, update the compliance docs and the PR description.
 
 ## Running units with helper agents
+
+The full method, with the briefs' templates and how a stopped agent is continued, is in
+`docs/plan/agent-units.md`. The rules below hold in it.
 
 - One agent per unit, each in its own git worktree, told to `git reset --hard <PR branch>` first
   (a new worktree may start from `main`).
