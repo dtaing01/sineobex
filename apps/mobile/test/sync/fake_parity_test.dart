@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cryptography/cryptography.dart' show Ed25519;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/api/generated/api.dart';
 import 'package:sineobex_field/api/transport.dart';
@@ -702,6 +703,86 @@ void main() {
     expect(server.records[problem['recordId']], isNotNull);
     expect(server.receipts[id]!.status, 'accepted');
   });
+
+  // services/api/test/sync.test.ts holds the same case (review finding N-1). A change the chart holds is
+  // held again when its push was taken, the answer never reached the phone, its person was removed
+  // and the phone hands it over: the decide route answers its accept 409 already_applied, writes
+  // nothing and leaves it held (review.ts decideQuarantine, PL-36's marker). acceptHeld decided it
+  // accepted instead, and for another value handed over under its ID opened a review against the
+  // change's own write and put that value's hash on its receipt.
+  test(
+    'an accept of a handed-over change the chart already holds answers already_applied and writes nothing',
+    () async {
+      final keys = await Ed25519().newKeyPair();
+      await server.handle(alex, team, 'POST', '/v1/devices', {
+        'deviceId': 'dev-alex',
+        'platform': 'android',
+        'appVersion': 'test',
+        'publicKey': base64Url.encode((await keys.extractPublicKey()).bytes),
+      });
+      final charted = [
+        for (var i = 0; i < 2; i++)
+          change(
+            entityPatient,
+            'set',
+            'Demo: Oak Street lot',
+            recordId: server.seedPatient(usualArea: 'Demo: Elm Street underpass'),
+            field: 'usualArea',
+            baseVersion: 1,
+          ),
+      ];
+      expect(
+        [for (final r in results(await push(alex, 'dev-alex', charted))) (r['status'], r['serverVersion'])],
+        [('accepted', 2), ('accepted', 2)],
+      );
+      (Object?, int, String?) area(Map<String, Object?> c) {
+        final f = server.records[c['recordId']]!.fields['usualArea']!;
+        return (f.value, f.version, f.changeId);
+      }
+
+      final before = charted.map(area).toList();
+      server.removedUsers.add(alex);
+
+      // The phone never heard: it hands the first over as it sent it, and the second under another
+      // value, as a fault would.
+      final [same, taken] = charted;
+      final other = {...taken, 'value': 'Demo: south lot', 'valueHash': valueHash('Demo: south lot')};
+      final payload = {
+        'purpose': 'quarantine',
+        'deviceId': 'dev-alex',
+        'changes': [same, other],
+      };
+      final signature = await Ed25519().sign(utf8.encode(canonicalJson(payload)), keyPair: keys);
+      final handed = await server.handle(alex, team, 'POST', '/v1/devices/dev-alex/quarantine', {
+        'payload': payload,
+        'signature': base64Url.encode(signature.bytes),
+      });
+      expect(results(handed! as Map<String, Object?>), [
+        {'changeId': same['changeId'], 'status': 'quarantined', 'hash': same['valueHash']},
+        {'changeId': other['changeId'], 'status': 'quarantined', 'hash': other['valueHash']},
+      ]);
+      final applied = throwsA(
+        isA<ApiException>().having((e) => (e.status, e.code, e.message), 'answer', (
+          409,
+          'already_applied',
+          'This change already reached the chart.',
+        )),
+      );
+      for (final c in [same, other]) {
+        final id = c['changeId']! as String;
+        expect(() => server.acceptHeld(id, by: admin), applied);
+        // Still held, and not decided; its receipt is the push's.
+        expect([server.quarantine.containsKey(id), server.rejectedHeld.contains(id)], [true, false], reason: id);
+        expect(
+          [server.receipts[id]!.status, server.receipts[id]!.hash],
+          ['accepted', valueHash('Demo: Oak Street lot')],
+        );
+      }
+      // Nothing reached the chart a second time, and no review was opened.
+      expect(charted.map(area).toList(), before);
+      expect([server.reviews, server.notices], [isEmpty, isEmpty]);
+    },
+  );
 
   // services/api/test/sync.test.ts holds the same case, and sync-orders.test.ts and
   // sync-patient-alerts.test.ts (as the phase 6 groups below do) the same for an order and an alert.
