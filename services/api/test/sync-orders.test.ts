@@ -677,6 +677,54 @@ describe('phase 6 sync: orders', () => {
     expect(await row(later.recordId)).toMatchObject({ itemVersion: 1, reviewFlags: ['allergy_unchecked'] });
   });
 
+  it('flags by the item’s Medical mark at the order’s version, not as the team holds it now', async () => {
+    const bag = await newBag('Demo: marks bag');
+    const body = {
+      name: 'Demo: wound kit',
+      categoryId: presetId('order_category.supplies'),
+      unit: 'each',
+      medical: false,
+      captureLot: false,
+      result: null,
+    };
+    const kit = await insertPreset(h, t.teamId, 'item', body, t.adminId);
+    named.push(kit.id, 'wound kit');
+    // Marked Medical at version 2 (review finding A-8): Kim's credential charts no Medical, so her
+    // order at version 2 is flagged, and her order at version 1, sent from an older copy, is not.
+    await editDirect(h, t.teamId, kit.id, { ...body, medical: true }, t.adminId);
+    const atOne = await order(kim, valueOf(visitPlain, kit.id, { locationId: bag }));
+    const atTwo = await order(kim, valueOf(visitPlain, kit.id, { locationId: bag, itemVersion: 2 }));
+    expect(await kim.send(atOne, atTwo)).toEqual([
+      taken(atOne),
+      taken(atTwo, { flags: ['needs_medical_credential'] }),
+    ]);
+    expect((await row(atOne.recordId))!.reviewFlags).toEqual([]);
+  });
+
+  it('checks allergies by the item’s name as the team holds it now: renamed since to a word an allergy matches, the order is flagged', async () => {
+    const bag = await newBag('Demo: names bag');
+    const body = {
+      name: 'Demo: pain tablets',
+      categoryId: presetId('order_category.otc'),
+      unit: 'tablet',
+      medical: true,
+      captureLot: false,
+      result: null,
+    };
+    const tablets = await insertPreset(h, t.teamId, 'item', body, t.adminId);
+    named.push(tablets.id, 'pain tablets', 'ibuprofen tablets');
+    const fir = await createPatient(h, t.teamId, t.adminId, {
+      preferredName: 'Demo Fir',
+      allergies: [{ substance: 'Ibuprofen' }],
+    });
+    // Renamed since the phone's copy (review finding A-8): it found no match at version 1 and sent no
+    // override; the server reads the name the team holds now.
+    await editDirect(h, t.teamId, tablets.id, { ...body, name: 'Demo: ibuprofen tablets' }, t.adminId);
+    const made = await order(ana, valueOf(await visitOf(ana, fir.id), tablets.id, { locationId: bag }));
+    expect(await ana.send(made)).toEqual([taken(made, { flags: ['allergy_unchecked'] })]);
+    expect(await row(made.recordId)).toMatchObject({ itemVersion: 1, reviewFlags: ['allergy_unchecked'] });
+  });
+
   it('takes an archived item, bundle, map or bag, an older version and a finished visit, and stores a bundle, map or outing the team does not hold as none', async () => {
     const v1 = {
       name: 'Demo: wound wash',
@@ -1364,6 +1412,22 @@ describe('phase 6 sync: orders', () => {
       taken(unverified, { flags: ['needs_ordering_credential'] }),
       taken(beforeVisit, { flags: ['needs_ordering_credential'] }),
     ]);
+    // Each movement records whether the clock of the phone that sent its change was verified
+    // (review finding A-9): a dispense its order's, a void its own.
+    const voids = [
+      await voiding(lia, believed.recordId, { clockVerified: false }),
+      await voiding(lia, unverified.recordId),
+    ];
+    expect(await lia.send(...voids)).toEqual(voids.map((v) => taken(v)));
+    for (const [made, clocks] of [
+      [believed, [true, false]],
+      [unverified, [false, true]],
+    ] as const) {
+      expect((await movementsOf(made.recordId)).map((m) => [m.reason, m.clockVerified])).toEqual([
+        ['dispense', clocks[0]],
+        ['void', clocks[1]],
+      ]);
+    }
   });
 
   it('reads IDs sent in capitals as the database writes them', async () => {

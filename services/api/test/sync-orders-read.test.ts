@@ -453,6 +453,39 @@ describe('phase 6 sync: who reads an order or an alert', () => {
         expect(rows.map((r) => r.entityId)).toEqual(server.version === 0 ? [] : [orderId]);
       }
     });
+
+    it('sends a CHW credential nothing of a treatment item’s voided order when its held void is taken into history', async () => {
+      // Reads the treatment item's order (an attending credential, the sensitive key) and its void's
+      // reason (team.manage_users), so may accept a held void of it.
+      const boss = await sender(
+        [
+          'quarantine.review',
+          'team.manage_users',
+          'patients.view',
+          'patients.view_sensitive',
+          'encounters.chart',
+        ],
+        'boss@example.com',
+      );
+      const made = await order(ana, orderValue(treatment));
+      await taken(ana, made);
+      await taken(ana, await voiding(ana, made.recordId));
+      // Cal's credential charts no Medical: the records read hides a treatment item's order from her,
+      // and what the server sends her back reads her own credential (review finding A-7).
+      expect((await readAs(cal.token, 'encounter_order', [made.recordId])).records).toEqual([]);
+      const theirs = await voiding(cal, made.recordId, OTHER_VOID);
+      expect((await cal.send(theirs))[0]).toMatchObject({ reason: 'permission', quarantined: true });
+      const accepted = await decide(boss.token, (await itemOf(theirs)).id, 'accept');
+      expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+      const before = await auditMark(h);
+      const [retry] = await cal.send(theirs);
+      expect(retry).toMatchObject({ status: 'accepted', details: { outcome: 'history_only' } });
+      expect(retry!.server).toEqual({ value: null, version: 0, changedBy: null, changedAt: null });
+      const rows = await h.scratch.owner<{ entityId: string }[]>`
+        select entity_id as "entityId" from sineobex.audit_events
+        where action = 'patient.viewed' and id > ${before}::bigint and actor_user_id = ${cal.id}`;
+      expect(rows).toEqual([]);
+    });
   });
 
   describe('patient alerts', () => {

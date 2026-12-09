@@ -613,6 +613,50 @@ describe('a late dispense or void and a count', () => {
     const [alert] = await alertsOf(bag, item);
     expect(alert!.openedBy).toBe(voided.absorbedBy);
   });
+
+  it('follows a dispense dated before a not carried mark with the count that already held it', async () => {
+    const item = await newItem('Demo: splints');
+    const bag = await newBag('Demo: mark bag', []);
+    await count(bag, item, 3, 0, at(0));
+    // Taken off the bag in the portal: a count of 0 that takes out what was there (5.2).
+    await move({
+      bagId: bag,
+      itemId: item,
+      quantity: -3,
+      reason: 'not_carried',
+      counted: 0,
+      note: 'Demo: no longer carried',
+      receivedAt: at(2),
+    });
+    expect(await balanceOf(bag, item)).toEqual({ quantity: 0, carried: false });
+    const order = await orderOf({
+      itemId: item,
+      bagId: bag,
+      quantity: 1,
+      orderedAt: at(1),
+      receivedAt: at(3),
+    });
+    const late = await move({
+      bagId: bag,
+      itemId: item,
+      quantity: -1,
+      reason: 'dispense',
+      orderId: order,
+      at: at(1),
+      receivedAt: at(3),
+    });
+    // Both rows written, the dispense at its own time and the absorbed row at its receipt, and the
+    // line left where the mark set it, with nothing to warn of (review finding A-5).
+    const rows = await h.scratch.owner<{ id: string; reason: string; quantity: number; effectiveAt: Date }[]>`
+      select id, reason, quantity, effective_at as "effectiveAt" from sineobex.stock_movements
+      where team_id = ${teamId} and (id = ${late.id} or absorbs_movement_id = ${late.id}) order by reason`;
+    expect(rows).toEqual([
+      { id: late.absorbedBy, reason: 'count_absorbed', quantity: 1, effectiveAt: at(3) },
+      { id: late.id, reason: 'dispense', quantity: -1, effectiveAt: at(1) },
+    ]);
+    expect(await balanceOf(bag, item)).toEqual({ quantity: 0, carried: false });
+    expect(await openKinds(bag, item)).toEqual([]);
+  });
 });
 
 describe('the outing a movement is on', () => {
@@ -767,6 +811,57 @@ describe('another team’s rows (D146)', () => {
       );
       expect(given).toEqual({ outingId: null, absorbedBy: null });
     } finally {
+      await bypass.end();
+    }
+  });
+
+  it('reads a bag’s minimum by its own team’s settings, another team’s set the other way, with row-level security out of the way', async () => {
+    const bypass = bypassRowSecurity(h);
+    // Review finding A-6. The two teams' settings are each written last once, so a read that took
+    // whichever team's row came first would take the other team's in one of the two steps.
+    try {
+      const other = await createTeam(h, 'Minimums Team (demo)');
+      const otherAdmin = await memberWith(h, other, ['team.manage_presets'], { displayName: 'Noor (demo)' });
+      const email = `minimums-${randomUUID().slice(0, 8)}@example.com`;
+      const counter = await memberWith(h, teamId, ['inventory.manage', 'inventory.view'], {
+        email,
+        displayName: 'Sol (demo)',
+      });
+      const item = await newItem('Demo: masks');
+      const bag = await newBag('Demo: minimums bag', [{ itemId: item, min: 5 }]);
+      const scope = await bypass.scope(teamId, email);
+      const asBypass = (m: Pick<MovementInput, 'quantity' | 'reason'> & Partial<MovementInput>) =>
+        scope.tx((tx, audit) =>
+          writeMovement(tx, audit, {
+            teamId,
+            bagId: bag,
+            itemId: item,
+            at: null,
+            receivedAt: at(3),
+            recordedBy: counter.userId,
+            clockVerified: true,
+            deviceId: null,
+            changeId: null,
+            namedOuting: null,
+            ...m,
+          }),
+        );
+
+      // This team counts its minimums; the other team's settings, written after, count none.
+      const otherSettings = (await insertPreset(h, other, 'settings', settingsBody(false), otherAdmin.userId))
+        .id;
+      const counted = await asBypass({ quantity: 2, reason: 'setup_count', counted: 2 });
+      expect(counted).toMatchObject({ opened: ['below_minimum'], closed: [] });
+
+      // The other team turns its minimums on, then this team turns its own off: the reminder
+      // closes at the line's next movement, still below the bag's minimum.
+      await editDirect(h, other, otherSettings, settingsBody(true), otherAdmin.userId);
+      await setMinimumsOn(false);
+      const restocked = await asBypass({ quantity: 1, reason: 'restock_in' });
+      expect(restocked).toMatchObject({ opened: [], closed: ['below_minimum'] });
+      expect(await openKinds(bag, item)).toEqual([]);
+    } finally {
+      await setMinimumsOn(true);
       await bypass.end();
     }
   });
