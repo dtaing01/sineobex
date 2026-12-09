@@ -267,7 +267,11 @@ class _NoteFormState extends State<NoteForm> implements FormAnswers {
         for (final (i, s) in shown.indexed) ...[
           if (i > 0) const SizedBox(height: FieldSpace.s3),
           if (systems[s] case final system?) ...[
+            // Keyed by its first section, there while the system is (its sections show together):
+            // matched by kind, a system a sync brings in above would take this band's place, and
+            // the keyboard's focus on its Normal with it, so Enter would fill the other system.
             _SystemBand(
+              key: ValueKey('form.system.${s.section.id}'),
               name: system.name,
               normal: _normalButton(
                 'system ${system.name}',
@@ -399,6 +403,10 @@ class _Drawing {
   Widget _entry(BuildContext context, SectionNode s, String entry, String title) {
     void remove() => unawaited(form._remove(s.section, entry, title));
     return Semantics(
+      // Keyed by its ID: matched by kind, an entry a sync brings in above (added earlier on another
+      // phone) would take this one's place, and the keyboard's focus on its Remove or Normal with
+      // it, so Enter would act on the other entry.
+      key: ValueKey('form.entry.${s.section.id}.$entry'),
       container: true,
       explicitChildNodes: true,
       label: title,
@@ -699,7 +707,7 @@ List<_System> _systemsOf(PathModel model) {
 
 /// The band above a system's sections: its name, and its Normal.
 class _SystemBand extends StatelessWidget {
-  const _SystemBand({required this.name, required this.normal});
+  const _SystemBand({super.key, required this.name, required this.normal});
   final String name;
   final Widget normal;
 
