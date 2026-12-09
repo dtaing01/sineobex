@@ -145,7 +145,8 @@ import 'test_note_types.dart';
 /// Program Admin rejects telling its sender `order_not_applied`, naming the patient of its visit, or
 /// none when the team's chart does not hold one; the read rule ([_orderRead]) in the sync read and a
 /// value sent back, the void's reason only to its author and Program Admins; another team's order
-/// missing; and each order its own receipt instant. A test counts a line as I2's count route will
+/// missing, and another team's visit or note, as its parents, missing too (review finding B-1); and
+/// each order its own receipt instant. A test counts a line as I2's count route will
 /// ([countLine]). Not mirrored: the team lock and the audit events (`order.created`, `order.flagged`,
 /// `order.allergy_override`, `order.voided`, `inventory.alert_opened` and `inventory.alert_closed`);
 /// outings, which the fake holds none of until the field bundle brings them, so every order's outing
@@ -165,11 +166,14 @@ import 'test_note_types.dart';
 /// value sent back, a marked alert only to its author and the sensitive projection; a held alert or
 /// end a Program Admin rejects telling its sender `patient_alert_not_applied`, naming its patient,
 /// or none when the team's chart does not hold them ([_orderOrAlertNotApplied]). Another
-/// team's alert, and its patient, are missing, as another team's record and parent are for every
-/// entity ([_set], [_exists]). Not mirrored: the team lock, the audit events (`patient_alert.created`
-/// and `patient_alert.ended`), the chart's alerts and the review queue; and an alert under the ID of
-/// another team's, which the fake answers `record_exists` where the API's key refuses it
-/// (`server_constraint`).
+/// team's alert, and its patient, are missing, as another team's record and parent are wherever the
+/// test server keeps a record's team ([_inTeam], [_set], [_exists]): a patient, a visit, a note, a flag
+/// change, an order and an alert. Not mirrored: the team lock, the audit events
+/// (`patient_alert.created` and `patient_alert.ended`), the chart's alerts and the review queue; an
+/// alert under the ID of another team's, which the fake answers `record_exists` where the API's key
+/// refuses it (`server_constraint`); and the team of a problem and of what hangs off a note (a
+/// sign-off, an addendum, a correction), which keep none here, so another team's is found where the
+/// API finds none.
 class FakeSyncServer {
   FakeSyncServer({required this.now});
 
@@ -1218,7 +1222,8 @@ class FakeSyncServer {
   static String _when(Map<String, Object?> c) => c['correctedTime'] as String? ?? c['deviceTime']! as String;
 
   /// Whether [p] is a record [teamId] holds: another team's is one it lacks, as the API reads every
-  /// parent in the transaction's team (D146).
+  /// parent in the transaction's team (D146), wherever the test server keeps a record's team
+  /// ([_inTeam]: a patient, a visit and a note among parents).
   bool _exists(ParentRef p, String? teamId) {
     if (p.entity == entityIdLink) return idLinks.containsKey(p.id);
     final r = records[p.id];
@@ -1374,8 +1379,13 @@ class FakeSyncServer {
       ..storedAt = heldAt[c['changeId']] ?? _receiptNow()
       ..madeAt = _receiptNow();
     // A patient is its team's (patients.team_id), whose chart no other team reads; a seed's, unless it
-    // names one, the test's own ([_inTeam]).
+    // names one, the test's own ([_inTeam]). A visit and a note are the team's they were made in, as an
+    // order and an alert are, so another team's is a parent and a record this one lacks (review finding
+    // B-1); a seed's, unless it names one, the test's own.
     if (rules.entity == entityPatient) record.teamId = actor.teamId?.toLowerCase();
+    if (rules.entity == entityEncounter || rules.entity == entityNote) {
+      record.teamId = (actor.teamId ?? homeTeam)?.toLowerCase();
+    }
     for (final MapEntry(:key, :value) in initial.entries) {
       _history(record, key, 1, value, null, 'created', actor, c);
     }
@@ -3635,11 +3645,12 @@ class FakeSyncServer {
       .where((r) => r.entity == entityPatient && r.status == 'active' && _inTeam(r, teamId))
       .map((r) => r.id);
 
-  /// Whether [r] is [teamId]'s, as row-level security keeps it: a patient's and a flag change's own
-  /// team; a patient seeded without one, the test's own ([homeTeam]); anything else, which keeps no
-  /// team here, any team's.
+  /// Whether [r] is [teamId]'s, as row-level security keeps it: a patient's, a visit's, a note's, a
+  /// flag change's, an order's and an alert's own team; a patient, a visit or a note seeded without one,
+  /// the test's own ([homeTeam]); anything else, which keeps no team here (a problem, what hangs off a
+  /// note), any team's.
   bool _inTeam(FakeRecord r, String teamId) {
-    final team = r.teamId ?? (r.entity == entityPatient ? homeTeam : null);
+    final team = r.teamId ?? (const {entityPatient, entityEncounter, entityNote}.contains(r.entity) ? homeTeam : null);
     return team == null || team == teamId.toLowerCase();
   }
 
@@ -4723,10 +4734,10 @@ class FakeSyncServer {
   // ---- reads ----
 
   /// POST /v1/sync/records (routes/sync.ts requireRead, review.ts fetchRecords): each kind of record
-  /// needs its read permission, refused for the whole request; another team's flag change is missing,
-  /// as row-level security keeps it; a sensitive problem, or its note, is missing to a role without
-  /// patients.view_sensitive; a note leaves out what the reader may not see, and what hangs off a
-  /// note goes with it (lifecycle 6.4). Each read is logged: a visit's as encounter.viewed, a note's
+  /// needs its read permission, refused for the whole request; another team's record is missing, as
+  /// row-level security keeps it ([_inTeam]); a sensitive problem, or its note, is missing to a role
+  /// without patients.view_sensitive; a note leaves out what the reader may not see, and what hangs off
+  /// a note goes with it (lifecycle 6.4). Each read is logged: a visit's as encounter.viewed, a note's
   /// and what hangs off it as note.viewed, anything else as a view of the patient (review finding P8).
   Map<String, Object?> _fetch(String userId, String teamId, Map<String, Object?> b) {
     final refs = (b['records']! as List<Object?>).cast<Map<String, Object?>>();
@@ -4742,8 +4753,7 @@ class FakeSyncServer {
       // Looked up as the database compares a UUID, whatever case it was asked in; missing as asked.
       final r = records[(ref['id'] as String?)?.toLowerCase()];
       // A record of another team is none of this one's, as row-level security keeps it (review
-      // finding MR-4). Only a flag change and a patient keep their team here, a seeded patient the
-      // test's own unless it names one ([_inTeam]); a seed's other records name none.
+      // findings MR-4, B-1), wherever the test server keeps a record's team ([_inTeam]).
       final ours = r != null && _inTeam(r, teamId);
       final shown = !ours || r.entity != ref['entity'] ? null : _asRead(userId, teamId, perms, r);
       if (shown == null) {

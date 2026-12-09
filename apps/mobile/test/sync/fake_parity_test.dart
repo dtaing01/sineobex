@@ -265,6 +265,297 @@ void main() {
     });
   });
 
+  // services/api/test/sync.test.ts holds these cases, 'the API’s own team filter, on a connection that
+  // bypasses row-level security' (D146): another team's chart is none of this team's, through a push or
+  // the records read. The test server keeps a team on a patient, a visit, a note, a flag change, an
+  // order and an alert (review finding B-1 for the visit and the note), so these cases name those it
+  // keeps one on; the flag changes' group reads another team's flag change so.
+  group('another team’s chart', () {
+    const otherTeam = '6b2a1d3f-9c8e-4f7b-8d4c-2e3f4a5b6c7d';
+    late String theirPatient;
+    late String theirVisit;
+    late String theirNote;
+    late String theirOrder;
+    late String theirAlert;
+
+    setUp(() async {
+      await register(alex, 'dev-alex');
+      server.permissions[alex] = {...FakeSyncServer.healthcareStaff, 'team.manage_users'};
+      final theirPresets = givePlatformPresets(server, otherTeam);
+      theirPatient = server.seedPatient(preferredName: 'Demo Wren', team: otherTeam);
+      theirVisit = server.seed(entityEncounter, {'kind': 'medical', 'patientId': theirPatient}, team: otherTeam);
+      theirNote = server.seed(entityNote, {
+        'encounterId': theirVisit,
+        'noteTypeKey': testNote.key,
+        'noteTypeVersion': testNote.version,
+        'data': const {'care.plan': 'Demo: water and socks'},
+      }, team: otherTeam);
+      server.finishNote(theirNote);
+      theirOrder = server.seed(entityOrder, {
+        'encounterId': theirVisit,
+        'itemId': theirPresets['item.gauze'],
+        'itemVersion': 1,
+        'quantity': 1,
+        'locationId': null,
+        'outingId': null,
+        'source': 'manual',
+        'bundleId': null,
+        'bundleVersion': null,
+        'mapId': null,
+        'noteId': null,
+        'labResult': null,
+        'lot': null,
+        'expiry': null,
+        'allergyOverride': null,
+      }, team: otherTeam);
+      theirAlert = server.seed(entityPatientAlert, {
+        'patientId': theirPatient,
+        'kind': 'safety',
+        'text': 'Demo: dog in the tent',
+        'sensitive': false,
+      }, team: otherTeam);
+    });
+
+    /// Their records as the server holds them: each field's value and version, and the record's state.
+    List<Object?> theirRecords() => [
+      for (final id in [theirPatient, theirVisit, theirNote, theirOrder, theirAlert])
+        if (server.records[id] case final r?)
+          [
+            r.status,
+            {
+              for (final MapEntry(:key, :value) in r.fields.entries) key: [value.value, value.version],
+            },
+            jsonEncode(r.attributes),
+          ],
+    ];
+
+    // The API reads each record by its ID in the team, as a parent (not locked) and as the record a set
+    // changes (locked): every change naming their visit or their note as a parent, of every kind that
+    // names one, is a stale reference to a missing one, and a set of either a missing record.
+    for (final entity in [entityEncounter, entityNote]) {
+      test('loads another team’s $entity as no record of the team’s, locked or not', () async {
+        final presets = givePlatformPresets(server, team);
+        final ourPatient = server.seedPatient(preferredName: 'Demo Fern');
+        final ourVisit = server.seed(entityEncounter, {'kind': 'medical', 'patientId': ourPatient}, by: alex);
+        final ourProblem = server.seed(entityProblem, {
+          'patientId': ourPatient,
+          'title': 'Demo: cough',
+          'status': 'new',
+        }, by: alex);
+        Map<String, Object?> order(String encounterId, [Map<String, Object?> more = const {}]) =>
+            change(entityOrder, 'create', {
+              'encounterId': encounterId,
+              'itemId': presets['item.gauze'],
+              'itemVersion': 1,
+              'quantity': 1,
+              'locationId': null,
+              'outingId': null,
+              'source': 'manual',
+              'bundleId': null,
+              'bundleVersion': null,
+              'mapId': null,
+              'noteId': null,
+              'labResult': null,
+              'lot': null,
+              'expiry': null,
+              'allergyOverride': null,
+              ...more,
+            });
+        final naming = entity == entityEncounter
+            ? [
+                change(entityNote, 'create', {
+                  'encounterId': theirVisit,
+                  'noteTypeKey': testNote.key,
+                  'noteTypeVersion': testNote.version,
+                  'data': const {'care.plan': 'Demo: socks given'},
+                }),
+                change(entityAllergy, 'create', {
+                  'patientId': ourPatient,
+                  'substance': 'Demo: latex',
+                  'encounterId': theirVisit,
+                }),
+                change(entityProblem, 'create', {
+                  'patientId': ourPatient,
+                  'title': 'Demo: cellulitis, left shin',
+                  'status': 'new',
+                  'encounterId': theirVisit,
+                }),
+                change(entityProblemNote, 'create', {
+                  'problemId': ourProblem,
+                  'text': 'Demo: better today',
+                  'encounterId': theirVisit,
+                }),
+                change(entityAddendum, 'create', {
+                  'encounterId': theirVisit,
+                  'noteId': null,
+                  'text': 'Demo: called back',
+                  'signoffId': null,
+                }),
+                change(entityReferral, 'create', {
+                  'patientId': ourPatient,
+                  'referredOn': '2026-10-20',
+                  'details': 'Demo: dental clinic on Main St',
+                  'encounterId': theirVisit,
+                }),
+                order(theirVisit),
+                change(
+                  entityProblem,
+                  'set',
+                  {'status': 'ongoing', 'encounterId': theirVisit},
+                  recordId: ourProblem,
+                  field: 'status',
+                  baseVersion: 1,
+                ),
+              ]
+            : [
+                change(entitySignoff, 'create', {
+                  'noteId': theirNote,
+                  'act': 'complete',
+                  'contentHash': noteContentHash(
+                    noteId: theirNote,
+                    encounterId: theirVisit,
+                    patientId: theirPatient,
+                    summary: null,
+                    definition: NoteTypeDef.fromJson(server.noteTypes[(testNote.key, testNote.version)]!),
+                    answers: const {'care.plan': 'Demo: water and socks'},
+                  ),
+                  'claimedCredential': null,
+                  'statementVersion': 'complete-2026-11',
+                }),
+                change(entityAddendum, 'create', {
+                  'encounterId': ourVisit,
+                  'noteId': theirNote,
+                  'text': 'Demo: called back',
+                  'signoffId': null,
+                }),
+                change(entityCorrection, 'create', {
+                  'noteId': theirNote,
+                  'changes': [
+                    {'field': 'data.care.plan', 'newValue': 'Demo: water, socks and a blanket', 'baseVersion': 1},
+                  ],
+                  'reason': 'Demo: the wrong field was picked',
+                  'requestedByPatient': false,
+                  'declined': false,
+                  'claimedCredential': null,
+                  'signoffId': null,
+                }),
+                order(ourVisit, {
+                  'source': 'mapping',
+                  'mapId': presets['field_supply_map.wound_care_dressing_applied'],
+                  'noteId': theirNote,
+                }),
+              ];
+        final set = entity == entityEncounter
+            ? change(
+                entityEncounter,
+                'set',
+                'Demo: not ours to write',
+                recordId: theirVisit,
+                field: 'summary',
+                baseVersion: 1,
+              )
+            : change(
+                entityNote,
+                'set',
+                'Demo: not ours to write',
+                recordId: theirNote,
+                field: 'data.care.plan',
+                baseVersion: 1,
+              );
+        final before = theirRecords();
+        final count = server.records.length;
+        final answers = results(await push(alex, 'dev-alex', [...naming, set]));
+        expect(
+          [
+            for (final r in answers) [r['status'], r['reason'], (r['details'] as Map?)?['problem']],
+          ],
+          [
+            for (final _ in naming) ['rejected', 'stale_reference', '${entity}_missing'],
+            ['rejected', 'stale_reference', 'record_missing'],
+          ],
+        );
+        expect(server.records, hasLength(count));
+        expect(theirRecords(), before);
+        expect([
+          for (final m in server.movements)
+            if (m.teamId == team) m,
+        ], isEmpty);
+      });
+    }
+
+    test('a push changes nothing of another team’s chart: a set of their records, a void of their order, an end of '
+        'their alert and a sign-off of their note are stale references', () async {
+      final before = theirRecords();
+      final movements = server.movements.length;
+      final changes = [
+        change(
+          entityEncounter,
+          'set',
+          'Demo: not ours to write',
+          recordId: theirVisit,
+          field: 'summary',
+          baseVersion: 1,
+        ),
+        change(
+          entityPatient,
+          'set',
+          'Demo: not ours to name',
+          recordId: theirPatient,
+          field: 'preferredName',
+          baseVersion: 1,
+        ),
+        // A create whose parent is their note: the parent check reads it in the team.
+        change(entitySignoff, 'create', {
+          'noteId': theirNote,
+          'act': 'complete',
+          'contentHash': noteContentHash(
+            noteId: theirNote,
+            encounterId: theirVisit,
+            patientId: theirPatient,
+            summary: null,
+            definition: NoteTypeDef.fromJson(server.noteTypes[(testNote.key, testNote.version)]!),
+            answers: const {'care.plan': 'Demo: water and socks'},
+          ),
+          'claimedCredential': null,
+          'statementVersion': 'complete-2026-11',
+        }),
+        // A void of their order: it would give their stock back.
+        change(entityOrder, 'set', {'reason': 'Demo: not ours to void'}, recordId: theirOrder, field: 'voided'),
+        change(entityPatientAlert, 'set', {'reason': 'Demo: not ours to end'}, recordId: theirAlert, field: 'ended'),
+      ];
+      final answers = results(await push(alex, 'dev-alex', changes));
+      expect(
+        [
+          for (final r in answers) [r['status'], r['reason'], (r['details'] as Map?)?['problem']],
+        ],
+        [
+          ['rejected', 'stale_reference', 'record_missing'],
+          ['rejected', 'stale_reference', 'record_missing'],
+          ['rejected', 'stale_reference', 'encounter_note_missing'],
+          ['rejected', 'stale_reference', 'record_missing'],
+          ['rejected', 'stale_reference', 'record_missing'],
+        ],
+      );
+      expect(theirRecords(), before);
+      expect(server.movements, hasLength(movements));
+    });
+
+    test('the records read fetches none of another team’s records: each is missing, and nothing is logged', () async {
+      final logged = server.serverAudit.length;
+      final refs = [
+        {'entity': entityPatient, 'id': theirPatient},
+        {'entity': entityEncounter, 'id': theirVisit},
+        {'entity': entityNote, 'id': theirNote},
+        {'entity': entityOrder, 'id': theirOrder},
+        {'entity': entityPatientAlert, 'id': theirAlert},
+      ];
+      final read =
+          (await server.handle(alex, team, 'POST', '/v1/sync/records', {'records': refs}))! as Map<String, Object?>;
+      expect([read['records'], read['missing']], [isEmpty, refs]);
+      expect(server.serverAudit, hasLength(logged));
+    });
+  });
+
   test('a card conflict tells every member who manages the team’s people, naming the valid card', () async {
     server.permissions[admin] = {...FakeSyncServer.healthcareStaff, 'team.manage_users'};
     const gone = 'ad000000-0000-4000-8000-0000000000ae';
@@ -8012,6 +8303,92 @@ void main() {
         ],
       );
     });
+
+    // services/api/test/sync-orders.test.ts holds the same case on a connection that bypasses
+    // row-level security, where only the API's own SQL keeps to the team (review finding B-1 for the
+    // visit and the note). The test server holds no outings: theirs is one the team does not hold.
+    test(
+      'finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note',
+      () async {
+        final theirs = givePlatformPresets(server, otherTeam);
+        final theirBag = server.addPreset(otherTeam, 'bag', {'name': 'Demo: their bag', 'minimums': <Object?>[]});
+        final theirVisit = server.seed(entityEncounter, {'kind': 'medical'}, team: otherTeam);
+        final theirNote = server.seed(entityNote, {
+          'encounterId': theirVisit,
+          'noteTypeKey': testNote.key,
+          'noteTypeVersion': testNote.version,
+          'data': const {'care.plan': 'Demo: water and socks'},
+        }, team: otherTeam);
+        final bag = newBag('Demo: bypass bag');
+        final note = noteOn(visitPlain, data: const {'care.plan': 'Demo: socks given'});
+        final borrowed = server.addPreset(
+          team,
+          'item',
+          itemBody('Demo: borrowed item', {'categoryId': theirs['order_category.otc']}),
+        );
+        final changes = [
+          order(valueOf(visitPlain, theirs['item.gauze']!, {'locationId': bag})),
+          order(valueOf(visitPlain, gauze(), {'locationId': theirBag})),
+          order(valueOf(visitPlain, borrowed, {'locationId': bag})),
+          order(
+            valueOf(visitPlain, gauze(), {
+              'locationId': bag,
+              'source': 'bundle',
+              'bundleId': theirs['bundle.basic_wound_care'],
+              'bundleVersion': 1,
+            }),
+          ),
+          order(
+            valueOf(visitPlain, gauze(), {
+              'locationId': bag,
+              'source': 'mapping',
+              'mapId': theirs['field_supply_map.wound_care_dressing_applied'],
+              'noteId': note,
+            }),
+          ),
+          order(valueOf(visitPlain, gauze(), {'locationId': bag, 'outingId': uuid()})),
+          order(valueOf(theirVisit, gauze(), {'locationId': bag})),
+          // Our visit and our map, with their note.
+          order(
+            valueOf(visitPlain, gauze(), {
+              'locationId': bag,
+              'source': 'mapping',
+              'mapId': presets['field_supply_map.wound_care_dressing_applied'],
+              'noteId': theirNote,
+            }),
+          ),
+        ];
+        expect(await send(alex, changes), [
+          refusedAs('validation', {'problem': 'unknown_item'}),
+          refusedAs('validation', {'problem': 'unknown_bag'}),
+          refusedAs('validation', {'problem': 'definition_error'}),
+          taken(changes[3]),
+          taken(changes[4]),
+          taken(changes[5]),
+          refusedAs('stale_reference', {'problem': 'encounter_missing'}),
+          refusedAs('stale_reference', {'problem': 'encounter_note_missing'}),
+        ]);
+        expect(
+          server.records[idOf(changes[3])]!.attributes,
+          allOf(containsPair('bundleId', null), containsPair('bundleVersion', null)),
+        );
+        expect(
+          server.records[idOf(changes[4])]!.attributes,
+          allOf(containsPair('mapId', null), containsPair('noteId', note)),
+        );
+        expect(server.records[idOf(changes[5])]!.attributes, containsPair('outingId', null));
+        // Nothing is written for an order naming their visit or their note: no row, no dispense.
+        for (final c in changes.sublist(6)) {
+          expect(server.records[idOf(c)], isNull);
+          expect(movementsOf(idOf(c)), isEmpty);
+        }
+        // Their bag and their stock moved nothing.
+        expect([
+          for (final m in server.movements)
+            if (m.teamId == otherTeam) m.reason,
+        ], isEmpty);
+      },
+    );
 
     // services/api/test/sync-orders.test.ts holds the same case on a connection that bypasses
     // row-level security, where only heldCreate's SQL keeps to the team.
