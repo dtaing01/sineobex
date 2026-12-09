@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/forms/action_field.dart';
 import 'package:sineobex_field/features/forms/choice_field.dart';
@@ -426,6 +427,33 @@ void main() {
         answers,
         'sec.grid.a_other',
       );
+    });
+
+    testWidgets('a conflict that comes in on the choice, above the Other text’s, leaves the keyboard on the '
+        'Other text’s choice', (tester) async {
+      final chosen = <String>[];
+      AnswerConflict conflict(String at, Object theirs) =>
+          AnswerConflict(theirs: theirs, by: ConflictBy.teammate, onChoose: (_) async => chosen.add(at));
+      final answers = TestAnswers({'sec.pick': 'other', 'sec.pick_other': 'Demo: a whistle'})
+        ..conflicts['sec.pick_other'] = conflict('sec.pick_other', 'Demo: a squeak');
+      await pumpField(
+        tester,
+        answering(
+          answers,
+          () => FieldHost(field: fieldOf(pick()), path: 'sec.pick', answers: answers, today: formsDay),
+        ),
+      );
+      final keep = Focus.of(tester.element(find.text('Keep theirs')))..requestFocus();
+      await tester.pump();
+      // A sync brings the teammate's choice too: its conflict goes in above the Other text's.
+      answers.conflicts['sec.pick'] = conflict('sec.pick', 'clear');
+      answers.change('sec.pick', 'other');
+      await tester.pumpAndSettle();
+      expect(find.text('Keep theirs'), findsNWidgets(2));
+      expect(keep.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(chosen, ['sec.pick_other']);
     });
   });
 
