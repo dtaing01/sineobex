@@ -161,7 +161,11 @@ Future<void> pumpField(WidgetTester tester, Widget child, {Run? run, Size? size}
         debugShowCheckedModeBanner: false,
         home: Scaffold(
           appBar: AppBar(title: const Text('Demo form')),
-          body: ListView(padding: const EdgeInsets.all(FieldSpace.s4), children: [child]),
+          // Its one row keyed, as expectGuidelines asks of every list's row the app makes.
+          body: ListView(
+            padding: const EdgeInsets.all(FieldSpace.s4),
+            children: [KeyedSubtree(key: const ValueKey('pumpField.child'), child: child)],
+          ),
         ),
       ),
     ),

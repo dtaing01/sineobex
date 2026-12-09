@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/api/generated/api.dart';
@@ -169,12 +170,148 @@ class _FixedTheme extends ThemeChoice {
   FieldTheme? build() => theme;
 }
 
-/// Tap targets, labels and text contrast on whatever is on screen now.
+/// Tap targets, labels and text contrast on whatever is on screen now, and every Tab stop in a
+/// list's row kept by the row's key ([expectRowsKeyed]).
 Future<void> expectGuidelines(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   await expectLater(tester, meetsGuideline(textContrastGuideline));
+  expectRowsKeyed();
+}
+
+/// Every Tab stop built now in a row of a list the app made sits in a row its list finds by the
+/// row's key. A list matches unkeyed rows by place: a line that goes in above a row gives the row's
+/// place to another widget, and the row is built again, dropped, or handed another record, so the
+/// focus a keyboard left on its control goes elsewhere, its TalkBack node with it. A keyed row moves
+/// down with its control. The key that counts is on the list's own child (the widget in
+/// `children:`, or the one a builder returns), and a builder list finds a row by its key only
+/// through its index callback (`findChildIndexCallback`, or `findItemIndexCallback` on
+/// `ListView.separated`).
+///
+/// Every such row, whether or not anything goes in above it today: what comes and goes above a row
+/// changes as screens do. One rule leaves out Flutter's own lists (the date picker's grids, a
+/// dropdown's menu, Autocomplete's options): a list counts only when a widget the app made lies
+/// between it and the stop. Widget creation tracking, which `flutter test` turns on, says where each
+/// widget was made.
+void expectRowsKeyed() {
+  expect(
+    WidgetInspectorService.instance.isWidgetCreationTracked(),
+    isTrue,
+    reason: 'run with widget creation tracking (flutter test does): it tells the app’s lists from Flutter’s',
+  );
+  final problems = <String>{};
+  for (final node in FocusManager.instance.rootScope.traversalDescendants) {
+    final stop = node.context;
+    if (node is FocusScopeNode || stop is! Element) continue;
+    var below = stop;
+    Element? appMade = debugIsWidgetLocalCreation(stop.widget) ? stop : null;
+    stop.visitAncestorElements((e) {
+      if (e is SliverMultiBoxAdaptorElement && appMade != null) {
+        final problem = _rowProblem(e, below, appMade!);
+        if (problem != null) {
+          problems.add(
+            'The Tab stop ${_stopName(stop)} sits in row ${_rowIndex(below)} (${_madeAt(appMade!)}) of the list '
+            '${_madeAt(_listOwner(e))}: $problem.',
+          );
+        }
+      }
+      if (debugIsWidgetLocalCreation(e.widget)) appMade = e;
+      below = e;
+      return true;
+    });
+  }
+  if (problems.isNotEmpty) fail(problems.join('\n'));
+}
+
+/// Rows left unkeyed on purpose, as `<the row's widget> in <its list's file>`, each with why.
+const _leftUnkeyed = {
+  // The Referrals sheet's form, below the lines a referral adds or marks: keyed, it would move with
+  // them, and Flutter gives a moved row it hasn't laid out yet no place, so its Details box showing
+  // its caret then throws (the comment at the row says more).
+  '_AddReferral in lib/features/encounters/referrals_sheet.dart',
+};
+
+/// Why [list] can't find [row] (the app's [appRow] in it) by its key once a line goes in above it,
+/// or null when it can.
+String? _rowProblem(SliverMultiBoxAdaptorElement list, Element row, Element appRow) {
+  final key = row.widget.key;
+  if (key == null) {
+    return _leftUnkeyed.contains('${appRow.widget.runtimeType} in ${_madeIn(_listOwner(list))}')
+        ? null
+        : 'the row has no key';
+  }
+  final delegate = (list.widget as SliverMultiBoxAdaptorWidget).delegate;
+  final found = delegate.findIndexByKey(key);
+  if (found == null) {
+    return delegate is SliverChildBuilderDelegate
+        ? 'the list has no index callback to find a row by its key'
+        : 'the list can’t find the row by its key';
+  }
+  if (found != _rowIndex(row)) return 'another row of the list has the same key (found at row $found)';
+  return null;
+}
+
+int? _rowIndex(Element row) => (row.renderObject?.parentData as SliverMultiBoxAdaptorParentData?)?.index;
+
+/// The widget the app made [list] with: the sliver itself in a `CustomScrollView`, or the scroll view
+/// round it (a `ListView`), past the ring's group inside that.
+Element _listOwner(Element list) {
+  if (debugIsWidgetLocalCreation(list.widget)) return list;
+  var owner = list;
+  var scrollable = false;
+  list.visitAncestorElements((e) {
+    owner = e;
+    scrollable = scrollable || e.widget is Scrollable;
+    return !(scrollable && debugIsWidgetLocalCreation(e.widget));
+  });
+  return owner;
+}
+
+/// [e]'s widget and where the app made it, as `Type (lib/…/file.dart:line)`.
+String _madeAt(Element e) {
+  final location = _creationOf(e);
+  final type = e.widget.runtimeType;
+  return location == null ? '$type' : '$type (${_madeIn(e)}:${location['line']})';
+}
+
+/// The file the app made [e]'s widget in, from `apps/mobile/` on (`lib/…/file.dart`), or null.
+String? _madeIn(Element e) {
+  final location = _creationOf(e);
+  if (location == null) return null;
+  final file = Uri.parse(location['file']! as String).path;
+  final at = file.lastIndexOf('/apps/mobile/');
+  return at < 0 ? file : file.substring(at + '/apps/mobile/'.length);
+}
+
+Map<Object?, Object?>? _creationOf(Element e) {
+  final json = e.toDiagnosticsNode().toJsonMap(
+    InspectorSerializationDelegate(service: WidgetInspectorService.instance, subtreeDepth: 0),
+  );
+  final location = json['creationLocation'];
+  return location is Map ? location : null;
+}
+
+/// A stop named by its field's label or its words, never what is typed in it.
+String _stopName(Element stop) {
+  String? label;
+  var depth = 0;
+  stop.visitAncestorElements((e) {
+    final w = e.widget;
+    if (w is InputDecorator) label = w.decoration.labelText ?? w.decoration.hintText;
+    return label == null && ++depth < 12;
+  });
+  if (label != null) return 'field “$label”';
+  final words = <String>[];
+  void collect(Element e) {
+    final w = e.widget;
+    if (w is RichText) words.add(w.text.toPlainText());
+    e.visitChildren(collect);
+  }
+
+  collect(stop);
+  final text = words.join(' ').replaceAll('\n', ' ').trim();
+  return '“${text.length > 50 ? '${text.substring(0, 50)}…' : text}”';
 }
 
 Future<void> enter(WidgetTester tester, String label, String text) async {
