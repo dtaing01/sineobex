@@ -233,13 +233,18 @@ class _TimelineSectionState extends ConsumerState<TimelineSection> with Automati
               child: Text(view.rows.isEmpty ? noTimeline : noTimelineFiltered, style: text.bodyLarge),
             ),
           for (final row in rows) ...[
+            // Keyed by their IDs: matched by kind, a visit or referral a sync brings in above (newer,
+            // recorded on another phone) would take this row's place, and the keyboard's focus on it
+            // with it, so Enter would open the other one.
             switch (row) {
               TimelineVisitRow() => _VisitRow(
+                key: ValueKey('timeline.visit.${row.encounterId}'),
                 row: row,
                 focusNode: row.encounterId == _firstNew ? _firstNewFocus : null,
                 onOpen: () => unawaited(context.push(visitLocation(row.encounterId))),
               ),
               TimelineReferralRow(:final referral) => _ReferralRow(
+                key: ValueKey('timeline.referral.${referral.id}'),
                 referral: referral,
                 onOpen: () => unawaited(showReferrals(context, _s, patientId: widget.patientId)),
               ),
@@ -326,7 +331,7 @@ class _RowCard extends StatelessWidget {
 /// A visit's row (9.1): its date, its kind, "Waiting to send" while something done here waits, and
 /// its notes as chips, each with its state in words.
 class _VisitRow extends StatelessWidget {
-  const _VisitRow({required this.row, required this.onOpen, this.focusNode});
+  const _VisitRow({super.key, required this.row, required this.onOpen, this.focusNode});
   final TimelineVisitRow row;
   final VoidCallback onOpen;
   final FocusNode? focusNode;
@@ -393,7 +398,7 @@ class _VisitRow extends StatelessWidget {
 /// A referral's row (7, 9.1): its date and details, who recorded it, "At a visit", and where it is;
 /// struck through once entered in error.
 class _ReferralRow extends StatelessWidget {
-  const _ReferralRow({required this.referral, required this.onOpen});
+  const _ReferralRow({super.key, required this.referral, required this.onOpen});
   final ReferralView referral;
   final VoidCallback onOpen;
 
