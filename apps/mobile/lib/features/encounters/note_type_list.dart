@@ -109,6 +109,7 @@ class _NoteTypeListState extends ConsumerState<NoteTypeList> {
         if (_problem != null) ...[ErrorMessage(_problem!), const SizedBox(height: FieldSpace.s3)],
         for (final type in offered) ...[
           _TypeRow(
+            key: ValueKey('noteTypes.${type.key}'),
             type: type,
             hasDraft: drafts.contains(type.key),
             onTap: _busy ? null : () => unawaited(_add(type)),
@@ -128,7 +129,7 @@ class _NoteTypeListState extends ConsumerState<NoteTypeList> {
 /// One note type: a button reading its title, and, when the visit has a draft of it, the line that
 /// says the draft opens and **Add another**.
 class _TypeRow extends StatelessWidget {
-  const _TypeRow({required this.type, required this.hasDraft, required this.onTap, required this.onAnother});
+  const _TypeRow({super.key, required this.type, required this.hasDraft, required this.onTap, required this.onAnother});
   final NoteTypeDef type;
   final bool hasDraft;
   final VoidCallback? onTap;
@@ -236,7 +237,7 @@ class _NoteTypesState extends ConsumerState<_NoteTypes> with VisitReading<_NoteT
             padding: const EdgeInsets.fromLTRB(FieldSpace.s4, 0, FieldSpace.s4, FieldSpace.s4),
             children: [
               const SectionHeading(chooseNoteTypeHeading),
-              NoteTypeList(services: services, visit: visit!, replace: true),
+              NoteTypeList(key: const ValueKey('noteTypes.list'), services: services, visit: visit!, replace: true),
             ],
           ),
     ),

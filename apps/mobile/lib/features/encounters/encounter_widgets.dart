@@ -409,14 +409,23 @@ class _PatientFinderState extends ConsumerState<PatientFinder> {
           ),
         for (final p in hits) ...[
           const SizedBox(height: FieldSpace.s2),
-          PatientRow(patient: p, today: today, onTap: () => widget.onChosen(p)),
+          PatientRow(
+            key: ValueKey('finder.${p.patientId}'),
+            patient: p,
+            today: today,
+            onTap: () => widget.onChosen(p),
+          ),
         ],
         if (run != null && run.truncated) ...[
           const SizedBox(height: FieldSpace.s2),
           if (run.more)
             Text(narrowSearch, style: Theme.of(context).textTheme.bodyLarge)
           else
-            WideButton(label: showMoreAction, onPressed: _searching ? null : () => unawaited(_search(more: true))),
+            WideButton(
+              key: const ValueKey('finder.more'),
+              label: showMoreAction,
+              onPressed: _searching ? null : () => unawaited(_search(more: true)),
+            ),
         ],
       ],
     );
@@ -444,7 +453,11 @@ Future<FoundPatient?> choosePatient(BuildContext context, PatientServices patien
                 const SizedBox(height: FieldSpace.s2),
                 Text(line, style: Theme.of(context).textTheme.bodyLarge),
                 const SizedBox(height: FieldSpace.s3),
-                PatientFinder(patients: patients, onChosen: (p) => Navigator.of(context).pop(p)),
+                PatientFinder(
+                  key: const ValueKey('choosePatient.finder'),
+                  patients: patients,
+                  onChosen: (p) => Navigator.of(context).pop(p),
+                ),
               ],
             ),
           ),

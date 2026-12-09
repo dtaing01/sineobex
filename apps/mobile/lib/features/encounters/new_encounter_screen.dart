@@ -191,6 +191,7 @@ class _NewEncounterState extends ConsumerState<_NewEncounter> {
         const NoticeMessage(noPatientRecords)
       else
         PatientFinder(
+          key: const ValueKey('newEncounter.finder'),
           patients: patients,
           onChosen: (p) => _chose(p.patientId, name: listName(p)),
         ),
@@ -198,6 +199,7 @@ class _NewEncounterState extends ConsumerState<_NewEncounter> {
       if (patients?.mayEdit ?? false) ...[
         // The intake comes back here with the new patient when it saves: the visit goes on at Where.
         ChoiceTile(
+          key: const ValueKey('newEncounter.newPatient'),
           icon: LucideIcons.userPlus,
           label: newPatientAction,
           line: newPatientLine,
@@ -205,7 +207,13 @@ class _NewEncounterState extends ConsumerState<_NewEncounter> {
         ),
         const SizedBox(height: FieldSpace.s3),
       ],
-      ChoiceTile(icon: LucideIcons.userX, label: noPatientAction, line: noPatientLine, onTap: () => _chose(null)),
+      ChoiceTile(
+        key: const ValueKey('newEncounter.noPatient'),
+        icon: LucideIcons.userX,
+        label: noPatientAction,
+        line: noPatientLine,
+        onTap: () => _chose(null),
+      ),
     ];
   }
 
@@ -215,6 +223,7 @@ class _NewEncounterState extends ConsumerState<_NewEncounter> {
     final who = id == null ? noPatientText : forPatientText(_chosenName ?? visitPatientName(_s.store, id));
     return [
       Wrap(
+        key: const ValueKey('newEncounter.who'),
         spacing: FieldSpace.s2,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -239,6 +248,7 @@ class _NewEncounterState extends ConsumerState<_NewEncounter> {
     return [
       ..._whoLine(),
       PhiField(
+        key: const ValueKey('newEncounter.place'),
         name: 'locationText',
         label: whereLabel,
         helper: whereHelper,
@@ -248,11 +258,17 @@ class _NewEncounterState extends ConsumerState<_NewEncounter> {
         onSubmitted: (_) => last ? _start(VisitKind.nonMedical) : _goTo(_Step.kind),
       ),
       const SizedBox(height: FieldSpace.s3),
-      LocationField(location: _location, enabled: !_busy, finding: last ? findingBeforeStart : findingLocation),
+      LocationField(
+        key: const ValueKey('newEncounter.location'),
+        location: _location,
+        enabled: !_busy,
+        finding: last ? findingBeforeStart : findingLocation,
+      ),
       const SizedBox(height: FieldSpace.s4),
       if (_error != null) ...[ErrorMessage(_error!), const SizedBox(height: FieldSpace.s3)],
       // A person not asked the kind starts a Non-Medical visit here (6.2).
       BusyButton(
+        key: const ValueKey('newEncounter.next'),
         label: last ? startVisitAction : nextAction,
         busy: _busy,
         onPressed: () => last ? _start(VisitKind.nonMedical) : _goTo(_Step.kind),
@@ -267,11 +283,16 @@ class _NewEncounterState extends ConsumerState<_NewEncounter> {
       ErrorMessage(_error!),
       const SizedBox(height: FieldSpace.s2),
       if (_needsPatient) ...[
-        WideButton(label: choosePatientAction, icon: LucideIcons.userSearch, onPressed: () => _goTo(_Step.who)),
+        WideButton(
+          key: const ValueKey('newEncounter.choosePatient'),
+          label: choosePatientAction,
+          icon: LucideIcons.userSearch,
+          onPressed: () => _goTo(_Step.who),
+        ),
         const SizedBox(height: FieldSpace.s2),
       ],
       const SizedBox(height: FieldSpace.s2),
     ],
-    KindChoice(enabled: !_busy, onChosen: _start),
+    KindChoice(key: const ValueKey('newEncounter.kind'), enabled: !_busy, onChosen: _start),
   ];
 }
