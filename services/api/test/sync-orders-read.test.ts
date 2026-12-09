@@ -598,13 +598,19 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       const ended = await ending(ana, marked);
       await taken(ana, ended);
       const kept = { status: 'accepted', details: { outcome: 'history_only' } };
-      // Anyone who charts may end an alert; a second end is kept in history.
+      // Anyone who charts and may read an alert may end it; a second end is kept in history.
       const byCal = await ending(cal, marked, 'Demo: Cal looked again');
       expect((await cal.send(byCal))[0]).toMatchObject({
         ...kept,
         server: { value: { reason: END_REASON }, version: 1, changedBy: ana.id },
       });
+      // An end from a sender the alert is hidden from is held (patient-alert.ts mayChange). A Program
+      // Admin accepts it into history, and the same change sent again tells its sender nothing of the
+      // alert.
       const byDee = await ending(dee, marked, 'Demo: Dee looked again');
+      expect((await dee.send(byDee))[0]).toMatchObject({ reason: 'permission', quarantined: true });
+      const accepted = await decide(t.adminToken, (await itemOf(byDee)).id, 'accept');
+      expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
       const [answer] = await dee.send(byDee);
       expect(answer).toMatchObject(kept);
       expect(answer!.server).toEqual({ value: null, version: 0, changedBy: null, changedAt: null });
