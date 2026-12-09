@@ -60,6 +60,7 @@ Future<String?> showAddReferral(
           padding: const EdgeInsets.fromLTRB(FieldSpace.s4, 0, FieldSpace.s4, FieldSpace.s4),
           children: [
             _AddReferral(
+              key: const ValueKey('addReferral.form'),
               services: services,
               patientId: patientId,
               encounterId: encounterId,
@@ -209,11 +210,15 @@ class _ReferralsSheetState extends ConsumerState<_ReferralsSheet> {
               if (referrals.isEmpty) Text(noReferrals, style: text.bodyLarge),
               for (final r in referrals)
                 _ReferralLine(
+                  key: ValueKey('referrals.${r.id}'),
                   referral: r,
                   onEnterInError: _s.referrals.mayEnterInError(r) ? () => unawaited(_enterInError(r)) : null,
                 ),
               if (_s.referrals.mayAdd) ...[
                 const Divider(height: FieldSpace.s6),
+                // Unkeyed, though a line said above builds it anew: keyed, it would move with the line,
+                // and a moved row past what the list lays out has no offset yet, so its Details box
+                // showing its caret (the focus coming back to it) throws in Flutter's getOffsetToReveal.
                 _AddReferral(
                   services: _s,
                   patientId: widget.patientId,
@@ -250,7 +255,7 @@ List<String> referralFacts(ReferralView r) => [
 /// One referral of the sheet: its date, its details (struck through once entered in error), who
 /// recorded it and where it is, then **Entered in error** where the person may mark it.
 class _ReferralLine extends StatelessWidget {
-  const _ReferralLine({required this.referral, required this.onEnterInError});
+  const _ReferralLine({super.key, required this.referral, required this.onEnterInError});
   final ReferralView referral;
   final VoidCallback? onEnterInError;
 
@@ -318,7 +323,13 @@ class _ReferralLine extends StatelessWidget {
 /// **Add referral**'s date and details, and its button: [onAdded] takes the new referral's ID. The
 /// form starts again empty after each, so the Referrals sheet stays open on its list.
 class _AddReferral extends ConsumerStatefulWidget {
-  const _AddReferral({required this.services, required this.patientId, required this.onAdded, this.encounterId});
+  const _AddReferral({
+    super.key,
+    required this.services,
+    required this.patientId,
+    required this.onAdded,
+    this.encounterId,
+  });
   final EncounterServices services;
   final String patientId;
   final String? encounterId;
@@ -467,6 +478,7 @@ Future<DateTime?> askReferralDate(BuildContext context, EncounterServices servic
             padding: const EdgeInsets.fromLTRB(FieldSpace.s4, 0, FieldSpace.s4, FieldSpace.s4),
             children: [
               DialogGateScope(
+                key: const ValueKey('referralDate.form'),
                 services: services,
                 child: _ReferralDateForm(today: today),
               ),

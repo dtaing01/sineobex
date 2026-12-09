@@ -494,6 +494,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
           for (final a in visit.addenda) ...[_addendum(context, a), const SizedBox(height: FieldSpace.s2)],
           if (repo.mayAddVisitAddendum(visit))
             _SpokenButton(
+              key: const ValueKey('visit.addVisitAddendum'),
               label: addAddendumAction,
               spoken: addVisitAddendumSpoken,
               icon: LucideIcons.messageSquarePlus,
@@ -508,6 +509,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
         ],
         if (services.user.charts)
           _SpokenButton(
+            key: const ValueKey('visit.changeNotes'),
             label: addOrRemoveNotesAction,
             spoken: addOrRemoveNotesAction,
             icon: LucideIcons.listPlus,
@@ -631,6 +633,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
     final handoff = mine != null && offersHandoff(mine);
     // One node for the note, so what is in it is read in its order, under its title.
     return Semantics(
+      key: ValueKey('visit.note.${note.noteId}'),
       container: true,
       explicitChildNodes: true,
       child: Container(
@@ -672,6 +675,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
             const SizedBox(height: FieldSpace.s3),
             if (draftElsewhere) ...[
               _SpokenButton(
+                key: const ValueKey('visit.note.openServerDraft'),
                 label: openNoteAction,
                 spoken: openNoteSpoken(title),
                 icon: LucideIcons.squarePen,
@@ -681,6 +685,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
             ],
             if (note.editable)
               _SpokenButton(
+                key: const ValueKey('visit.note.open'),
                 label: openNoteAction,
                 spoken: openNoteSpoken(title),
                 icon: LucideIcons.squarePen,
@@ -688,6 +693,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
               )
             else if (read != null)
               NoteReadView(
+                key: const ValueKey('visit.note.read'),
                 model: read,
                 itemAction: correct ? (item) => _correctButton(note, item, _labelsOf(item)) : null,
               )
@@ -702,6 +708,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
             if (handoff) ...[
               const SizedBox(height: FieldSpace.s3),
               _SpokenButton(
+                key: const ValueKey('visit.note.handoff'),
                 label: showHandoffAction,
                 spoken: showHandoffAction,
                 icon: LucideIcons.clipboardList,
@@ -711,6 +718,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
             if (repo.mayAddAddendum(note)) ...[
               const SizedBox(height: FieldSpace.s3),
               _SpokenButton(
+                key: const ValueKey('visit.note.addAddendum'),
                 label: addAddendumAction,
                 spoken: addAddendumSpoken(title),
                 icon: LucideIcons.messageSquarePlus,
@@ -720,6 +728,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
             if (repo.mayReopen(note.noteId)) ...[
               const SizedBox(height: FieldSpace.s2),
               _SpokenButton(
+                key: const ValueKey('visit.note.reopen'),
                 label: reopenAction,
                 spoken: reopenSpoken(title),
                 icon: LucideIcons.undo2,
@@ -864,6 +873,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
     for (final r in _madeAt)
       switch (r) {
         ReferralMadeAt(:final referral) => _RecordRow(
+          key: ValueKey('visit.record.referral.${r.id}'),
           text: referralMadeText(_day(referral.referredOn), referral.details),
           onAnotherChart: r.onAnotherChart,
           enteredInError: referral.enteredInError != null,
@@ -871,18 +881,21 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
           onOpen: () => unawaited(showReferrals(context, services, patientId: referral.patientId)),
         ),
         ProblemMadeAt(:final problem) => _RecordRow(
+          key: ValueKey('visit.record.problem.${r.id}'),
           text: problemMadeText(problem.title),
           onAnotherChart: r.onAnotherChart,
           enteredInError: problem.enteredInError != null,
           onOpen: () => _open('/patients/${problem.patientId}/problems/${problem.id}'),
         ),
         AllergyMadeAt(:final allergy, :final patientId) => _RecordRow(
+          key: ValueKey('visit.record.patient_allergy.${r.id}'),
           text: allergyMadeText(allergy.substance),
           onAnotherChart: r.onAnotherChart,
           enteredInError: allergy.enteredInErrorReason != null,
           onOpen: () => _open('/patients/$patientId'),
         ),
         ProblemNoteMadeAt(:final note, :final problemId, :final problemTitle, :final patientId) => _RecordRow(
+          key: ValueKey('visit.record.problem_note.${r.id}'),
           text: problemNoteMadeText(problemTitle, note.text),
           onAnotherChart: r.onAnotherChart,
           enteredInError: false,
@@ -925,6 +938,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
     };
     if (line.isEmpty) return null;
     return _RecordRow(
+      key: ValueKey('visit.record.${r.entity.wire}.${r.id}'),
       text: line,
       onAnotherChart: moved,
       enteredInError: error,
@@ -957,6 +971,7 @@ class _VisitState extends ConsumerState<_Visit> with VisitReading<_Visit> {
     // A visit read from the server was read with signal; one read here needs it to be read there.
     final offline = plan.readOnline && _syncing.snapshot.offline;
     return Padding(
+      key: ValueKey('visit.${plan.act.name}'),
       padding: const EdgeInsets.only(top: FieldSpace.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1040,6 +1055,7 @@ class _TrailEntry extends StatelessWidget {
 /// another chart now" and "Entered in error" in words.
 class _RecordRow extends StatelessWidget {
   const _RecordRow({
+    super.key,
     required this.text,
     required this.onAnotherChart,
     required this.enteredInError,
@@ -1123,7 +1139,13 @@ class _RecordRow extends StatelessWidget {
 
 /// A wide button whose spoken name says what it acts on, its visible words first.
 class _SpokenButton extends StatelessWidget {
-  const _SpokenButton({required this.label, required this.spoken, required this.icon, required this.onPressed});
+  const _SpokenButton({
+    super.key,
+    required this.label,
+    required this.spoken,
+    required this.icon,
+    required this.onPressed,
+  });
   final String label;
   final String spoken;
   final IconData icon;

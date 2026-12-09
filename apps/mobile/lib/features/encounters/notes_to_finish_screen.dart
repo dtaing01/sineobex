@@ -182,7 +182,11 @@ class _NotesToFinishState extends ConsumerState<_NotesToFinish> {
             if (!list.online) ...[const NoticeMessage(onlyThisPhone), const SizedBox(height: FieldSpace.s3)],
             if (list.rows.isEmpty) Text(noNotesToFinish, style: text.bodyLarge),
             for (final row in list.rows) ...[
-              _NoteRow(row: row, onOpen: _opening ? null : () => unawaited(_open(row))),
+              _NoteRow(
+                key: ValueKey('finish.${row.noteId}'),
+                row: row,
+                onOpen: _opening ? null : () => unawaited(_open(row)),
+              ),
               // Under the row tapped, in sight of it: at the head of a long list it would be heard
               // but not seen (review SAX-11).
               if (_problem != null && _problemAt == row.noteId) ...[
@@ -205,7 +209,7 @@ class _NotesToFinishState extends ConsumerState<_NotesToFinish> {
 /// One note to finish: the patient by preferred name, the note type, when the visit started, and
 /// "Older than a day", "On this phone only" or "Opens with a connection" where they apply.
 class _NoteRow extends StatelessWidget {
-  const _NoteRow({required this.row, required this.onOpen});
+  const _NoteRow({super.key, required this.row, required this.onOpen});
   final NoteToFinishRow row;
   final VoidCallback? onOpen;
 

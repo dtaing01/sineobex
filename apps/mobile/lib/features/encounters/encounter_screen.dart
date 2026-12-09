@@ -142,6 +142,7 @@ class _EncounterState extends ConsumerState<_Encounter> with VisitReading<_Encou
         if (offersSwitchToMedical(services, visit)) ...[
           const SizedBox(height: FieldSpace.s3),
           WideButton(
+            key: const ValueKey('encounter.switchToMedical'),
             label: switchToMedicalAction,
             icon: LucideIcons.stethoscope,
             onPressed: () => unawaited(_switch(visit)),
@@ -151,12 +152,18 @@ class _EncounterState extends ConsumerState<_Encounter> with VisitReading<_Encou
 
         // ---- the notes ----
         if (visit.notes.isEmpty) ...[
-          Focus(focusNode: _typesFocus, skipTraversal: true, child: const SectionHeading(chooseNoteTypeHeading)),
-          NoteTypeList(services: services, visit: visit),
+          Focus(
+            key: const ValueKey('encounter.typesHeading'),
+            focusNode: _typesFocus,
+            skipTraversal: true,
+            child: const SectionHeading(chooseNoteTypeHeading),
+          ),
+          NoteTypeList(key: const ValueKey('encounter.noteTypes'), services: services, visit: visit),
         ] else ...[
           const SectionHeading(notesHeading),
           for (final note in visit.notes) ...[
             _NoteRow(
+              key: ValueKey('encounter.note.${note.noteId}'),
               note: note,
               onOpen: () => unawaited(context.push(noteLocation(note.noteId))),
               onRemove: note.actsAsAuthor && note.editable ? () => unawaited(_remove(note)) : null,
@@ -167,6 +174,7 @@ class _EncounterState extends ConsumerState<_Encounter> with VisitReading<_Encou
           // The button's own node: focus sent here lands on the button, ringed from the keyboard,
           // where Enter presses it (IF-ring's report, item 3).
           WideButton(
+            key: const ValueKey('encounter.addNoteType'),
             label: addAnotherNoteType,
             icon: LucideIcons.plus,
             focusNode: _addFocus,
@@ -183,7 +191,7 @@ enum _NoteAction { remove }
 /// One note of the visit, collapsed to its recap line: a button that opens it, and, for a draft the
 /// person may remove, a menu with **Remove this note**.
 class _NoteRow extends StatelessWidget {
-  const _NoteRow({required this.note, required this.onOpen, required this.onRemove});
+  const _NoteRow({super.key, required this.note, required this.onOpen, required this.onRemove});
   final NoteView note;
   final VoidCallback onOpen;
   final VoidCallback? onRemove;

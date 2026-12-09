@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
 import 'package:sineobex_field/encounters/rules.dart' show NoteStatus;
 import 'package:sineobex_field/sync/entities.dart' show entityNote;
 import 'package:sineobex_field/features/encounters/visit_screen.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, expectWhole, focusWithin, focused, tabInto;
 import 'encounter_kit.dart';
 
 /// The visit (lifecycle 9.7; cards L5-visit-envelope and L5-visit-trail): the envelope, each note's
@@ -185,6 +187,91 @@ void main() {
     expect(store.noteState(v.general)!.status, NoteStatus.draft);
     expectNoteOpened(tester, v.general);
   });
+
+  // Routes whose answer puts a line or a row above the control that opened them (the fifth ring
+  // round's list): the visit's rows and the controls in a note's block are keyed, so the control
+  // keeps its element, and the focus comes back to the same node, ringed, TalkBack's with it
+  // (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    testWidgets('Reopen refused, from the keyboard: back from the question, the focus is on Reopen under the '
+        'refusal, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      await asCredential(tester, h, 'student');
+      final v = await finishedVisit(tester, h);
+      await openVisitScreen(tester, v.visit);
+      final reopen = find.bySemanticsLabel('Reopen General / primary care');
+      await tabInto(tester, reopen);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(reopen);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Reopen this note?'), findsOneWidget);
+      // The clock found wrong while the question is open: the reopening is refused at the note.
+      h.server.offline = false;
+      h.serverAhead = const Duration(hours: 2);
+      await tester.runAsync(() => h.sync.checkClock(fresh: true));
+      await tabInto(tester, find.widgetWithText(FilledButton, 'Reopen'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(h.sync.store!.noteState(v.general)!.status, NoteStatus.completed);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(reopen), isTrue, reason: focused());
+      expectRinged(tester, 'Reopen');
+      final after = tester.getSemantics(reopen);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      final refusal = find.text('Charting is paused until the phone’s clock is right.');
+      // At 200% text the refusal is taller than what shows above the button: the ring keeps the
+      // button whole, and the refusal shows as much as fits.
+      if (run.scale == 1) expectWhole(tester, 'the refusal', refusal);
+      expect(refusal, findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('Add or remove notes from the keyboard: back from the encounter page with a note added above the '
+        'button, the focus is on it, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      final social = await chart(tester, h, visit, 'social_needs', {
+        'needs.needs': ['food'],
+      });
+      await openNote(tester, social);
+      await tapOn(tester, find.widgetWithText(OutlinedButton, 'Save & Close'));
+      await openVisitScreen(tester, visit);
+      final change = find.bySemanticsLabel('Add or remove notes');
+      await tabInto(tester, change);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(change);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(location(tester), '/encounters/$visit');
+      // A note added there, then Android's back key: the visit reads its notes again.
+      await chart(tester, h, visit, 'outreach', {'outreach.type': 'wellness_check'});
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(location(tester), visitLocation(visit));
+      expect(find.text('Outreach', skipOffstage: false), findsWidgets);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      if (run.scale > 1) {
+        // At 200% text the button's row, moved down by its key as the visit read its notes again,
+        // lies past what the list lays out. Flutter gives a moved row no place until the list lays
+        // it out (`SliverMultiBoxAdaptorElement.performRebuild` clears its offset), and the ring
+        // keeps in sight only a control with a place: the focus is on the button, unseen, until the
+        // list is scrolled to it. The unit's report has the probe.
+        expect(focusWithin(find.bySemanticsLabel('Add or remove notes', skipOffstage: false)), isTrue);
+        handle.dispose();
+        return;
+      }
+      expect(focusWithin(change), isTrue, reason: focused());
+      expectRinged(tester, 'Add or remove notes');
+      final after = tester.getSemantics(change);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+  }
 
   testWidgets('after Save & Close, the visit reached from the timeline offers Add or remove notes: the encounter '
       'screen, with Add another note type and Switch to Medical', (tester) async {

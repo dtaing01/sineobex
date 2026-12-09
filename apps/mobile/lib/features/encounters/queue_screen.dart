@@ -144,12 +144,17 @@ class _QueueState extends ConsumerState<_Queue> {
             if (_problem case final problem?) ...[
               Semantics(key: ValueKey('queue.problem.$_tries'), liveRegion: true, child: NoticeMessage(problem)),
               const SizedBox(height: FieldSpace.s3),
-              WideButton(label: tryAgainAction, onPressed: _asking ? null : () => unawaited(_ask())),
+              WideButton(
+                key: const ValueKey('queue.tryAgain'),
+                label: tryAgainAction,
+                onPressed: _asking ? null : () => unawaited(_ask()),
+              ),
             ] else if (rows!.isEmpty)
               Text(noVisitsWaiting, style: text.bodyLarge)
             else
               for (final row in rows) ...[
                 _QueueRow(
+                  key: ValueKey('queue.${row.encounterId}'),
                   row: row,
                   act: widget.act,
                   me: _s.user.userId,
@@ -173,7 +178,14 @@ class _QueueState extends ConsumerState<_Queue> {
 /// with who signed or attested it before a correction sent it back, and why the person can't act on
 /// it where they can't.
 class _QueueRow extends StatelessWidget {
-  const _QueueRow({required this.row, required this.act, required this.me, required this.titles, required this.onOpen});
+  const _QueueRow({
+    super.key,
+    required this.row,
+    required this.act,
+    required this.me,
+    required this.titles,
+    required this.onOpen,
+  });
   final QueueRow row;
   final SecondAct act;
   final String me;

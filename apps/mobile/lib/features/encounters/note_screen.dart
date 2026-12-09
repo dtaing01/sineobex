@@ -453,6 +453,7 @@ class _NoteState extends ConsumerState<_Note> {
   }
 
   Widget _actions(NoteView note) => Column(
+    key: const ValueKey('note.actions'),
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -501,6 +502,7 @@ class _NoteState extends ConsumerState<_Note> {
           if (!note.editable) ...[const NoticeMessage(readOnlyNote), const SizedBox(height: FieldSpace.s3)],
           // The form's dialogs (an entry's Remove, the problem coming back) close with this store.
           DialogGateScope(
+            key: const ValueKey('note.form'),
             services: _s,
             child: ProblemListScope(
               handler: _problemOffer,

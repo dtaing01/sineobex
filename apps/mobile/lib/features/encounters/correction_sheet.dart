@@ -240,6 +240,7 @@ class _CorrectionState extends State<_Correction> {
               const SizedBox(height: FieldSpace.s3),
               if (!_choosing)
                 WideButton(
+                  key: const ValueKey('correction.another'),
                   label: correctAnotherAction,
                   icon: LucideIcons.plus,
                   focusNode: _anotherFocus,
@@ -249,12 +250,17 @@ class _CorrectionState extends State<_Correction> {
                 Semantics(header: true, child: Text(whichAnswerHeading, style: text.titleMedium)),
                 for (final i in others) ...[
                   const SizedBox(height: FieldSpace.s2),
-                  WideButton(label: i.labels.join(', '), onPressed: () => _add(i.path)),
+                  WideButton(
+                    key: ValueKey('correction.choose.${i.path}'),
+                    label: i.labels.join(', '),
+                    onPressed: () => _add(i.path),
+                  ),
                 ],
               ],
             ],
             const SizedBox(height: FieldSpace.s4),
             PhiField(
+              key: const ValueKey('correction.reason'),
               name: 'correctionReason',
               label: correctionReasonLabel,
               controller: _reason,
@@ -269,6 +275,7 @@ class _CorrectionState extends State<_Correction> {
             Text(charactersText(count(_reason.text.runes.length), count(correctionReasonMax)), style: text.bodyMedium),
             const SizedBox(height: FieldSpace.s2),
             SwitchListTile(
+              key: const ValueKey('correction.patientAsked'),
               contentPadding: EdgeInsets.zero,
               title: const Text(patientAskedLabel),
               value: _patientAsked,
@@ -311,6 +318,7 @@ class _CorrectionState extends State<_Correction> {
     final c = context.field;
     final labels = _labels(path);
     return Container(
+      key: ValueKey('correction.answer.$path'),
       padding: const EdgeInsets.all(FieldSpace.s3),
       decoration: BoxDecoration(
         border: Border.all(color: c.line),

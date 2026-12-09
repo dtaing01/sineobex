@@ -6,6 +6,7 @@ import 'package:sineobex_field/design/widgets/focus_ring.dart' show FocusRing;
 import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
 import 'package:sineobex_field/features/encounters/note_type_list.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import 'encounter_kit.dart';
 
 /// The encounter screen (lifecycle 9.3, 9.4; cards L5-encounter-screen and L5-kind): the visit's
@@ -194,6 +195,93 @@ void main() {
     expect(onServer['data.needs.needs']?.value, isNull);
     handle.dispose();
   });
+
+  // Routes whose answer puts a row above the control that opened them (the fifth ring round's list).
+  // The rows are keyed, so the control keeps its element: the focus comes back to the same node,
+  // ringed, and TalkBack's node with it (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    testWidgets('Add another note type from the keyboard: back from the new note, whose row went in above the '
+        'button, the focus is on the button, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      await chart(tester, h, visit, 'social_needs', {
+        'needs.needs': ['food'],
+      });
+      await openVisit(tester, visit);
+      final add = find.widgetWithText(OutlinedButton, 'Add another note type');
+      await tabInto(tester, add);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(add);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(NoteTypesScreen), findsOneWidget);
+      await tabInto(tester, find.widgetWithText(InkWell, 'Outreach').first);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      // The new note's form, answered so the visit lists it, then Android's back key.
+      final note = location(tester).split('/').last;
+      h.encounters.repository.saveAnswer(note, 'outreach.type', 'wellness_check');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(location(tester), '/encounters/$visit');
+      expect(find.byKey(ValueKey('encounter.note.$note')), findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      if (run.scale > 1) {
+        // At 200% text the button's row, moved down a row by its key while the note's page covered
+        // the list, lies past what the list lays out when it shows again. Flutter gives a moved row
+        // no place until the list lays it out (`SliverMultiBoxAdaptorElement.performRebuild` clears
+        // its offset), and the ring keeps in sight only a control with a place: the focus is on the
+        // button, unseen, until the list is scrolled to it. The unit's report has the probe.
+        expect(focusWithin(find.widgetWithText(OutlinedButton, 'Add another note type', skipOffstage: false)), isTrue);
+        handle.dispose();
+        return;
+      }
+      expect(focusWithin(add), isTrue, reason: focused());
+      expectRinged(tester, 'Add another note type');
+      final after = tester.getSemantics(add);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+
+    testWidgets('Remove this note refused, from the keyboard: back from the question, the focus is on the note’s '
+        'menu under the refusal, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final visit = startVisit(h, kind: VisitKind.nonMedical);
+      final social = await chart(tester, h, visit, 'social_needs', {
+        'needs.needs': ['food'],
+      });
+      await openVisit(tester, visit);
+      final more = find.byTooltip('More for Social needs');
+      await tabInto(tester, more);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(more);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      await tabInto(tester, find.widgetWithText(InkWell, 'Remove this note'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Remove this note?'), findsOneWidget);
+      // The clock found wrong while the question is open: the removal is refused above the notes.
+      h.server.offline = false;
+      h.serverAhead = const Duration(hours: 2);
+      await tester.runAsync(() => h.sync.checkClock(fresh: true));
+      await tabInto(tester, find.widgetWithText(FilledButton, 'Remove'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Charting is paused until the phone’s clock is right.'), findsOneWidget);
+      expect(answersOf(h, social)['needs.needs'], ['food']);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(more), isTrue, reason: focused());
+      expectRinged(tester, 'More for Social needs');
+      final after = tester.getSemantics(more);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+  }
 
   testWidgets('Remove this note shows the domain layer’s refusal and changes nothing', (tester) async {
     final h = await signInToChart(tester);
