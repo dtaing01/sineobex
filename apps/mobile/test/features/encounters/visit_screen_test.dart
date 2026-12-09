@@ -229,6 +229,71 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('Add addendum from the keyboard: back from the sheet with the addendum added above the button, '
+        'the focus is on it, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final v = await finishedVisit(tester, h);
+      await openVisitScreen(tester, v.visit);
+      final add = find.bySemanticsLabel('Add addendum to General / primary care');
+      await tabInto(tester, add);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(add);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('To General / primary care'), findsOneWidget);
+      await revealInSheet(tester, find.byKey(const ValueKey('phi.addendum')));
+      await tester.enterText(find.byKey(const ValueKey('phi.addendum')), 'Demo: the swab came back clear');
+      await tester.pump();
+      await tabInto(tester, find.descendant(of: find.byType(BottomSheet), matching: find.byType(FilledButton)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+      // The addendum went in under the note's signature, above the button.
+      expect(
+        tester.getTopLeft(find.text('Demo: the swab came back clear', skipOffstage: false)).dy,
+        lessThan(tester.getTopLeft(add).dy),
+      );
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(add), isTrue, reason: focused());
+      expectRinged(tester, 'Add addendum');
+      final after = tester.getSemantics(add);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+
+    testWidgets('Open the note from the keyboard: back from the note’s page with a line added to its recap above '
+        'the button, the focus is on it, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final visit = startVisit(h);
+      final general = await chart(tester, h, visit, 'general_primary_care', {'reason.concern': 'Demo: cough'});
+      await openVisitScreen(tester, visit);
+      final open = find.bySemanticsLabel('Open the note, General / primary care');
+      await tabInto(tester, open);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(open);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expectNoteOpened(tester, general);
+      // A section answered there, then Android's back key: the visit reads its notes again.
+      h.encounters.repository.saveAnswer(general, 'hpi.narrative', 'Demo: two days of it');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(location(tester), visitLocation(visit));
+      final line = find.textContaining('Demo: two days of it', skipOffstage: false);
+      expect(line, findsOneWidget);
+      expect(tester.getTopLeft(line).dy, lessThan(tester.getTopLeft(open).dy));
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(open), isTrue, reason: focused());
+      expectRinged(tester, 'Open the note');
+      final after = tester.getSemantics(open);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+
     testWidgets('Add or remove notes from the keyboard: back from the encounter page with a note added above the '
         'button, the focus is on it, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
       final handle = tester.ensureSemantics();
