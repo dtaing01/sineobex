@@ -1470,6 +1470,110 @@ describe('phase 6 sync: orders', () => {
     }
   });
 
+  // Which outing an order's movements are on (5.2): the dispense on the outing the server finds at the
+  // order's time, the one the order names when it is among them, and the void on its dispense's,
+  // whoever voids it and whenever (review finding A-4), so an outing's record of what it used holds
+  // both or neither. Every time is built from the harness's clock.
+  describe('the outing an order’s movements are on', () => {
+    const HOUR = 3_600_000;
+    /** The harness's UTC midnight, plus `hours`. */
+    const atHour = (hours: number) =>
+      new Date(
+        Date.parse(`${h.clock.now.toISOString().slice(0, 10)}T00:00:00.000Z`) + hours * HOUR,
+      ).toISOString();
+    /** The harness's UTC date, plus `days`. */
+    const dayOf = (days: number) => atHour(24 * days).slice(0, 10);
+
+    /** An outing of the team on `serviceDate`, led by the first of its members, taking `bags`. */
+    async function newOuting(serviceDate: string, members: string[], bags: string[]) {
+      const id = randomUUID();
+      const sql = h.scratch.owner;
+      await sql`
+        insert into sineobex.bag_outings (id, team_id, service_date, lead_user_id)
+        values (${id}, ${t.teamId}, ${serviceDate}, ${members[0]!})`;
+      for (const userId of members)
+        await sql`
+          insert into sineobex.bag_outing_members (team_id, outing_id, user_id)
+          values (${t.teamId}, ${id}, ${userId})`;
+      for (const [position, bagId] of bags.entries())
+        await sql`
+          insert into sineobex.bag_outing_bags (team_id, outing_id, location_id, service_date, position)
+          values (${t.teamId}, ${id}, ${bagId}, ${serviceDate}, ${position})`;
+      return id;
+    }
+
+    /** A bag with its location, made by a count two days before any order here. */
+    async function bagOut(name: string) {
+      const bag = await newBag(name);
+      await countLine(bag, gauze(), 20, new Date(atHour(-48)));
+      return bag;
+    }
+
+    const outingsOf = async (orderId: string) =>
+      (await movementsOf(orderId)).map((m) => [m.reason, m.outingId, m.recordedBy]);
+
+    it('puts a dispense on the outing its order names when two take its bag at its time, and its void with it', async () => {
+      const bag = await bagOut('Demo: two runs bag');
+      const today = await newOuting(dayOf(0), [t.adminId], [bag]);
+      const tomorrow = await newOuting(dayOf(1), [t.adminId], [bag]);
+      // 30 hours past today's UTC midnight, both windows hold the order's time: unnamed, it is on the
+      // earlier run's, today's.
+      const unnamed = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag }), {
+        deviceTime: atHour(30),
+      });
+      const made = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag, outingId: tomorrow }), {
+        deviceTime: atHour(30),
+      });
+      expect(await ana.send(unnamed, made)).toEqual([taken(unnamed), taken(made)]);
+      const voided = await voiding(ana, made.recordId, { deviceTime: atHour(31) });
+      expect(await ana.send(voided)).toEqual([taken(voided)]);
+      expect((await row(made.recordId))!.outingId).toBe(tomorrow);
+      expect(await outingsOf(unnamed.recordId)).toEqual([['dispense', today, ana.id]]);
+      expect(await outingsOf(made.recordId)).toEqual([
+        ['dispense', tomorrow, ana.id],
+        ['void', tomorrow, ana.id],
+      ]);
+    });
+
+    it('puts a void sent when another outing’s window holds its time on its dispense’s outing', async () => {
+      const bag = await bagOut('Demo: next day bag');
+      const today = await newOuting(dayOf(0), [t.adminId], [bag]);
+      await newOuting(dayOf(1), [t.adminId], [bag]);
+      // Given at 15:00, which only today's window holds; removed the next afternoon, when today's run
+      // is over and tomorrow's is under way with the same bag.
+      const made = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag }), {
+        deviceTime: atHour(15),
+      });
+      expect(await ana.send(made)).toEqual([taken(made)]);
+      const voided = await voiding(ana, made.recordId, { deviceTime: atHour(40) });
+      expect(await ana.send(voided)).toEqual([taken(voided)]);
+      const [dispense, back] = await movementsOf(made.recordId);
+      expect([dispense!.effectiveAt, back!.effectiveAt]).toEqual([
+        new Date(atHour(15)),
+        new Date(atHour(40)),
+      ]);
+      expect(await outingsOf(made.recordId)).toEqual([
+        ['dispense', today, ana.id],
+        ['void', today, ana.id],
+      ]);
+    });
+
+    it('puts a void by another member, held and accepted, on its dispense’s outing at team stock, recorded by the voider', async () => {
+      // Lou alone is on today's run: team stock's dispense is found on its author's. Kim is on none.
+      const lou = await clinician(h, t, 'lou@example.com', 'Lou (demo)', 'attending');
+      const today = await newOuting(dayOf(0), [lou.id], []);
+      const made = await order(lou, valueOf(visitPlain, gauze()), { deviceTime: atHour(15) });
+      expect(await lou.send(made)).toEqual([taken(made)]);
+      const theirs = await voiding(kim, made.recordId, { deviceTime: atHour(16) });
+      expect(await kim.send(theirs)).toEqual([heldFor(theirs)]);
+      expect((await decide((await itemOf(theirs)).id, 'accept')).status).toBe(200);
+      expect(await outingsOf(made.recordId)).toEqual([
+        ['dispense', today, lou.id],
+        ['void', today, kim.id],
+      ]);
+    });
+  });
+
   describe('on a connection that bypasses row-level security', () => {
     let bypass: Bypass;
     let other: Awaited<ReturnType<typeof secondTeam>>;

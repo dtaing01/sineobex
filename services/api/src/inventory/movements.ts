@@ -58,7 +58,10 @@ export interface MovementInput {
   clockVerified: boolean;
   deviceId: string | null;
   changeId: string | null;
-  /** The outing the phone chose: it only picks among the outings the server finds (outingOf). */
+  /**
+   * The outing the phone chose: it only picks among the outings the server finds (outingOf). A void
+   * is on its dispense's outing whatever it names, so for a void this only finds its count_absorbed's.
+   */
   namedOuting: string | null;
 }
 
@@ -160,6 +163,17 @@ async function outingFor(
   return outingOf({ at, named: named?.toLowerCase() ?? null, outings });
 }
 
+/**
+ * The outing an order's dispense is on (5.2), which its void is on too: none when the dispense is on
+ * none. The order's ID is the order's own key, so it names one order of this team or none.
+ */
+async function dispenseOuting(tx: Tx, teamId: string, orderId: string | null): Promise<string | null> {
+  const [dispense] = await tx<{ outingId: string | null }[]>`
+    select outing_id from sineobex.stock_movements
+    where team_id = ${teamId} and order_id = ${orderId}::uuid and reason = 'dispense'`;
+  return dispense?.outingId ?? null;
+}
+
 interface MovementRow {
   teamId: string;
   locationId: string;
@@ -199,8 +213,9 @@ async function insertMovement(tx: Tx, m: MovementRow): Promise<string> {
 
 /**
  * Writes one movement and what follows from it (5.2), under the team lock, in the caller's
- * transaction: the location on its first movement, the movement on the outing the server finds,
- * then, for a dispense or a void dated before a count of its line, the `count_absorbed` row that
+ * transaction: the location on its first movement, the movement on the outing the server finds (a
+ * void on its dispense's), then, for a dispense or a void dated before a count of its line, the
+ * `count_absorbed` row that
  * gives back what the count already held, and last the line's alerts where its balance now stands.
  * A movement is dated by its own time, never later than its receipt; one with no time of its own,
  * by the receipt.
@@ -226,7 +241,12 @@ export async function writeMovement(tx: Tx, audit: AuditFn, m: MovementInput): P
     note: null,
     actId: null,
   };
-  const outingId = await outingFor(tx, m.teamId, on, effectiveAt, m.namedOuting);
+  // A void gives back what its dispense took on the outing the dispense is on, whoever voids it and
+  // whenever (review finding A-4): an outing's record of what it used holds both or neither.
+  const outingId =
+    m.reason === 'void'
+      ? await dispenseOuting(tx, m.teamId, m.orderId ?? null)
+      : await outingFor(tx, m.teamId, on, effectiveAt, m.namedOuting);
   const id = await insertMovement(tx, {
     ...row,
     quantity: m.quantity,

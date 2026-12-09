@@ -439,7 +439,9 @@ export const orderRules: EntityRules<Value> = {
     source: s.rec.attributes.source,
     flags: s.rec.attributes.flags,
   }),
-  // The void gives the stock back where it was taken, dated by the void's time, in its transaction.
+  // The void gives the stock back where it was taken, dated by the void's time, in its transaction,
+  // on the outing its dispense is on (the movement writer finds it); its order's outing only names
+  // the outing of the count_absorbed that may follow it.
   async afterWrite(s) {
     const order = voidOf(s.rec);
     const [voided] = await s.tx<{ voidedAt: Date }[]>`
