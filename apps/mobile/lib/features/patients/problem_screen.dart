@@ -367,7 +367,12 @@ class _StatusGroup extends StatelessWidget {
       children: [
         for (final s in problemStatusLabels.keys)
           if (s == status || moves.contains(s))
+            // Keyed by its status. The rows come and go as the status moves: matched by kind, a move
+            // to Ongoing gave Move to Ongoing's row, and the keyboard's focus on it, to Move to
+            // Resolved, and the same move synced from another phone dropped the focus on Move to
+            // Resolved.
             Semantics(
+              key: ValueKey('problem.status.$s'),
               inMutuallyExclusiveGroup: true,
               checked: s == status,
               enabled: moves.contains(s),

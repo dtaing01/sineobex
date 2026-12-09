@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/api/generated/api.dart' show FetchChartsReason;
 import 'package:sineobex_field/features/patients/problem_screen.dart';
 import 'package:sineobex_field/presets/preset_store.dart';
 import 'package:sineobex_field/sync/local_store.dart';
@@ -65,6 +66,60 @@ void main() {
       handle.dispose();
     });
   }
+
+  // The status rows come and go as the status moves. Matched by kind, a move to Ongoing synced from
+  // another phone gave Move to Ongoing's row to Move to Resolved and dropped the row the keyboard was
+  // on, and its focus with it; each row is keyed by its status.
+  testWidgets('a move to Ongoing synced from another phone, the keyboard on Move to Resolved, leaves it there', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final h = await signIn(tester);
+    seedP1(h.server);
+    final cough = h.server.seed(entityProblem, {'patientId': p1Id, 'title': 'Demo: cough', 'status': 'new'});
+    await syncAndRefresh(tester, h);
+    await go(tester, '/patients/$p1Id');
+    await tapOn(tester, find.bySemanticsLabel(RegExp(r'^Demo: cough, New')));
+    final resolved = find.bySemanticsLabel('Move to Resolved');
+    await tabInto(tester, resolved);
+    final node = FocusManager.instance.primaryFocus;
+    final before = tester.getSemantics(resolved).id;
+
+    h.server.serverEdit(cough, 'status', {'status': 'ongoing', 'encounterId': null}, by: 'seed-user');
+    // The chart's refresh, as a sync with signal runs it.
+    await tester.runAsync(() => h.patients.charts.fetch([p1Id], reason: FetchChartsReason.refresh));
+    await settle(tester);
+    expect(find.bySemanticsLabel('Ongoing, current status'), findsOneWidget);
+    expect(find.bySemanticsLabel('Move to Ongoing'), findsNothing);
+    expect(FocusManager.instance.primaryFocus, same(node), reason: focused());
+    expect(focusWithin(resolved), isTrue, reason: focused());
+    expectRinged(tester, 'Move to Resolved');
+    expect(tester.getSemantics(resolved).id, before, reason: 'the same TalkBack node');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.text('Mark as Resolved?'), findsOneWidget);
+    handle.dispose();
+  });
+
+  // The person's own move, the same way: TalkBack's node stays on the row moved to, now the current
+  // status, where matched by kind the row read Move to Resolved. (The keyboard's focus leaves the row,
+  // which is no Tab stop once it is the current status: the unit's report has where it goes.)
+  testWidgets('a move to Ongoing leaves TalkBack’s node on its row, now the current status', (tester) async {
+    final handle = tester.ensureSemantics();
+    final h = await signIn(tester);
+    seedP1(h.server);
+    h.server.seed(entityProblem, {'patientId': p1Id, 'title': 'Demo: cough', 'status': 'new'});
+    await syncAndRefresh(tester, h);
+    await go(tester, '/patients/$p1Id');
+    await tapOn(tester, find.bySemanticsLabel(RegExp(r'^Demo: cough, New')));
+    final before = tester.getSemantics(find.bySemanticsLabel('Move to Ongoing')).id;
+    await tapOn(tester, find.bySemanticsLabel('Move to Ongoing'));
+    final now = find.bySemanticsLabel('Ongoing, current status');
+    expect(now, findsOneWidget);
+    expect(tester.getSemantics(now).id, before, reason: 'the same TalkBack node');
+    expect(tester.getSemantics(find.bySemanticsLabel('Move to Resolved')).id, isNot(before));
+    handle.dispose();
+  });
 
   // Routes whose answer puts a line above the control that opened them (the fifth ring round's list):
   // the phone's clock is found wrong while the question is open, so the change is refused, the refusal
