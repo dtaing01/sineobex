@@ -372,6 +372,7 @@ class _FlagSheetState extends ConsumerState<FlagSheet> {
                   if (held) ...[
                     const SizedBox(height: FieldSpace.s2),
                     Align(
+                      key: const ValueKey('flags.chooseLevel'),
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton(
                         onPressed: () => unawaited(_chooseLevel(now)),
@@ -395,6 +396,7 @@ class _FlagSheetState extends ConsumerState<FlagSheet> {
                   if (held) ...[
                     const SizedBox(height: FieldSpace.s2),
                     Align(
+                      key: const ValueKey('flags.chooseConditions'),
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton(
                         onPressed: () => unawaited(_chooseConditions(now)),
@@ -402,7 +404,11 @@ class _FlagSheetState extends ConsumerState<FlagSheet> {
                       ),
                     ),
                     const SizedBox(height: FieldSpace.s4),
-                    FlagReasonBox(controller: _reason, onChanged: (_) => setState(() {})),
+                    FlagReasonBox(
+                      key: const ValueKey('flags.reason'),
+                      controller: _reason,
+                      onChanged: (_) => setState(() {}),
+                    ),
                   ],
 
                   // ---- the history ----
@@ -412,6 +418,7 @@ class _FlagSheetState extends ConsumerState<FlagSheet> {
                   if (now.history.isEmpty) Text('No changes on this phone.', style: text.bodyLarge),
                   for (final change in now.history)
                     _HistoryRow(
+                      key: ValueKey('flags.history.${change.changeId}'),
                       change: change,
                       me: _s.userId,
                       today: today,
@@ -526,7 +533,13 @@ class FlagReasonBox extends StatelessWidget {
 /// why; "Waiting to send" or "Sent for review" while it is; then **Entered in error** where the
 /// person may mark it.
 class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.change, required this.me, required this.today, required this.onEnterInError});
+  const _HistoryRow({
+    super.key,
+    required this.change,
+    required this.me,
+    required this.today,
+    required this.onEnterInError,
+  });
   final FlagChangeView change;
   final String me;
   final DateTime today;

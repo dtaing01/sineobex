@@ -249,6 +249,7 @@ class _ProblemState extends ConsumerState<_Problem> {
               // ---- status ----
               const SectionHeading('Status'),
               _StatusGroup(
+                key: const ValueKey('problem.status'),
                 status: p.status,
                 moves: mayChart ? p.moves : const [],
                 onMove: (to) => unawaited(_move(p, to)),
@@ -256,6 +257,7 @@ class _ProblemState extends ConsumerState<_Problem> {
               if (mayChart && p.open) ...[
                 const SizedBox(height: FieldSpace.s2),
                 WideButton(
+                  key: const ValueKey('problem.stillOpen'),
                   label: p.status == 'ongoing' ? 'Still ongoing' : 'Still new',
                   icon: LucideIcons.check,
                   onPressed: () => _do('Status confirmed for today', () => _s.problems.confirmStatus(p.id)),
@@ -268,7 +270,11 @@ class _ProblemState extends ConsumerState<_Problem> {
               ],
               if (mayChart && p.status == 'resolved') ...[
                 const SizedBox(height: FieldSpace.s2),
-                WideButton(label: 'Still has this?', onPressed: () => unawaited(_stillHasThis(p))),
+                WideButton(
+                  key: const ValueKey('problem.stillHasThis'),
+                  label: 'Still has this?',
+                  onPressed: () => unawaited(_stillHasThis(p)),
+                ),
               ],
               if (sync.snapshot.clock.paused && mayChart)
                 Padding(
@@ -280,6 +286,7 @@ class _ProblemState extends ConsumerState<_Problem> {
               const SectionHeading('Add note'),
               if (mayChart) ...[
                 ListenableBuilder(
+                  key: const ValueKey('problem.note'),
                   listenable: _note,
                   builder: (context, _) {
                     final n = _note.text.length;
@@ -329,6 +336,7 @@ class _ProblemState extends ConsumerState<_Problem> {
               if (mayChart && p.enteredInError == null) ...[
                 const SizedBox(height: FieldSpace.s5),
                 WideButton(
+                  key: const ValueKey('problem.enteredInError'),
                   label: 'Entered in error',
                   icon: LucideIcons.ban,
                   onPressed: () => unawaited(_enteredInError(p)),
@@ -345,7 +353,7 @@ class _ProblemState extends ConsumerState<_Problem> {
 
 /// The status as a radio group: the current one selected, only forward moves enabled.
 class _StatusGroup extends StatelessWidget {
-  const _StatusGroup({required this.status, required this.moves, required this.onMove});
+  const _StatusGroup({super.key, required this.status, required this.moves, required this.onMove});
   final String status;
   final List<String> moves;
   final ValueChanged<String> onMove;

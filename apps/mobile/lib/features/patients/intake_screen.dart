@@ -973,6 +973,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
                       ..._birthSection(today),
                       if (_match case final run?)
                         DuplicatePanel(
+                          key: const ValueKey('intake.duplicates'),
                           run: run,
                           dismissed: _dismissed,
                           today: today,
@@ -1068,6 +1069,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       ),
       const SizedBox(height: FieldSpace.s3),
       RadioChips<_Consent>(
+        key: const ValueKey('intake.consent'),
         label: 'Do they agree?',
         options: const {
           _Consent.agrees: 'Agrees',
@@ -1080,6 +1082,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       if (_consent == _Consent.agrees) ...[
         const SizedBox(height: FieldSpace.s3),
         RadioChips<String>(
+          key: const ValueKey('intake.consentMethod'),
           label: 'How',
           options: const {'verbal': 'Said yes', 'written': 'Signed a form'},
           selected: _method,
@@ -1089,6 +1092,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       if (_consent == _Consent.unable) ...[
         const SizedBox(height: FieldSpace.s3),
         RadioChips<UnableReason>(
+          key: const ValueKey('intake.unableReason'),
           label: 'Why not now?',
           options: {for (final r in UnableReason.values) r: r.label},
           selected: _unable,
@@ -1107,6 +1111,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
         ),
         const SizedBox(height: FieldSpace.s3),
         WideButton(
+          key: const ValueKey('intake.closeWithoutSaving'),
           label: 'Close without saving',
           onPressed: () {
             _finish(discard: true);
@@ -1117,6 +1122,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       if (_consent != _Consent.declines) ...[
         const SizedBox(height: FieldSpace.s4),
         RadioChips<PrivacyNoticeDecision>(
+          key: const ValueKey('intake.notice'),
           label: 'Privacy notice',
           options: const {
             PrivacyNoticeDecision.acknowledged: 'They took it',
@@ -1133,6 +1139,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
           // drawn as one but made of two, such as a thumbs-up with a skin tone, counts twice), so the
           // box never takes a reason Create would then refuse.
           PhiField(
+            key: const ValueKey('intake.noticeReason'),
             name: 'noticeReason',
             label: 'Why not?',
             controller: _noticeReason,
@@ -1221,6 +1228,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       // It only hears the field lose focus: never a stop of its own, which Tab would ring as the field
       // with typing going nowhere (review B, SB-2).
       Focus(
+        key: const ValueKey('intake.preferred'),
         canRequestFocus: false,
         skipTraversal: true,
         onFocusChange: (has) {
@@ -1252,6 +1260,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       const SizedBox(height: FieldSpace.s2),
       for (final a in _existingAliases)
         _ListItem(
+          key: ValueKey('intake.alias.${a.view.id}'),
           text: a.removal == null ? a.view.alias : '${a.view.alias} (removed: ${a.removal})',
           action: a.removal == null ? 'Remove' : 'Keep',
           spoken: a.removal == null ? 'Remove street name ${a.view.alias}' : 'Keep street name ${a.view.alias}',
@@ -1259,6 +1268,8 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
         ),
       for (final (i, a) in _aliases.indexed)
         _ListItem(
+          // By place, as its Remove button's focus node is: two street names may read the same.
+          key: ValueKey('intake.newAlias.$i'),
           text: a,
           action: 'Remove',
           spoken: 'Remove street name $a',
@@ -1269,6 +1280,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
           },
         ),
       Row(
+        key: const ValueKey('intake.aliasInput'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
@@ -1297,6 +1309,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       ],
       // As round "What do they go by?": it only hears the legal names lose focus.
       Focus(
+        key: const ValueKey('intake.legal'),
         canRequestFocus: false,
         skipTraversal: true,
         onFocusChange: (has) {
@@ -1356,6 +1369,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
           const SizedBox(height: FieldSpace.s2),
         ],
         BirthField(
+          key: const ValueKey('intake.birth'),
           today: today,
           initial: _birth,
           focusNode: _birthFocus,
@@ -1389,6 +1403,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
   List<Widget> _lookSection() => [
     const SectionHeading('What they look like'),
     PhiField(
+      key: const ValueKey('intake.descriptor'),
       name: 'visualDescriptor',
       label: 'What they look like',
       controller: _descriptor,
@@ -1404,6 +1419,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
     ),
     const SizedBox(height: FieldSpace.s3),
     PhiField(
+      key: const ValueKey('intake.area'),
       name: 'usualArea',
       label: 'Usually found',
       controller: _area,
@@ -1422,6 +1438,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       const Text(_needsFull)
     else ...[
       RadioChips<String>(
+        key: const ValueKey('intake.living'),
         options: livingSituationLabels,
         selected: _living,
         spoken: (v, on) => v == 'other' && on ? 'Other, text box below' : livingSituationLabels[v]!,
@@ -1433,6 +1450,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       if (_living == 'other') ...[
         const SizedBox(height: FieldSpace.s3),
         PhiField(
+          key: const ValueKey('intake.livingOther'),
           name: 'livingOther',
           label: 'Other living situation',
           controller: _livingOther,
@@ -1448,6 +1466,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       const Text(_needsFull)
     else
       DropdownButtonFormField<String?>(
+        key: const ValueKey('intake.language'),
         initialValue: _language,
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Preferred language'),
@@ -1478,6 +1497,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
           ),
         ),
       RadioChips<_Allergies>(
+        key: const ValueKey('intake.allergyScreen'),
         options: {
           if (listed.isEmpty && _allergies.isEmpty) _Allergies.notAsked: 'Not asked yet',
           if (listed.isEmpty && _allergies.isEmpty) _Allergies.noneKnown: 'No known allergies',
@@ -1489,6 +1509,8 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
       ),
       for (final (i, a) in _allergies.indexed)
         _ListItem(
+          // By place, as its Remove button's focus node is.
+          key: ValueKey('intake.newAllergy.$i'),
           text: [
             a.substance,
             if (a.category != null) allergyCategoryLabels[a.category],
@@ -1502,9 +1524,16 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
         ),
       if (_allergyScreen == _Allergies.adding) ...[
         const SizedBox(height: FieldSpace.s3),
-        PhiField(name: 'allergySubstance', label: 'Allergic to', controller: _substance, focusNode: _substanceFocus),
+        PhiField(
+          key: const ValueKey('intake.substance'),
+          name: 'allergySubstance',
+          label: 'Allergic to',
+          controller: _substance,
+          focusNode: _substanceFocus,
+        ),
         const SizedBox(height: FieldSpace.s3),
         RadioChips<String>(
+          key: const ValueKey('intake.allergyKind'),
           label: 'Kind',
           options: allergyCategoryLabels,
           selected: _category,
@@ -1512,6 +1541,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
         ),
         const SizedBox(height: FieldSpace.s3),
         RadioChips<String>(
+          key: const ValueKey('intake.allergySeverity'),
           label: 'How bad',
           options: allergySeverityLabels,
           selected: _severity,
@@ -1519,6 +1549,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
         ),
         const SizedBox(height: FieldSpace.s3),
         PhiField(
+          key: const ValueKey('intake.allergyReaction'),
           name: 'allergyReaction',
           label: 'Reaction (optional)',
           controller: _reaction,
@@ -1526,7 +1557,12 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
           capitalization: TextCapitalization.sentences,
         ),
         const SizedBox(height: FieldSpace.s2),
-        WideButton(label: 'Add this allergy', icon: LucideIcons.plus, onPressed: _addAllergy),
+        WideButton(
+          key: const ValueKey('intake.addAllergy'),
+          label: 'Add this allergy',
+          icon: LucideIcons.plus,
+          onPressed: _addAllergy,
+        ),
       ],
     ];
   }
@@ -1541,6 +1577,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
   // with a required reason, and no condition flags (PRD main 944 lists "priority flag"): intake stays
   // short, and a condition is set from the chart once the person is registered.
   Widget _riskLevelSection(bool paused) => ListenableBuilder(
+    key: const ValueKey('intake.riskLevel'),
     listenable: _s,
     builder: (context, _) {
       final text = Theme.of(context).textTheme;
@@ -1585,6 +1622,7 @@ class _IntakeFormState extends ConsumerState<_IntakeForm> {
   List<Widget> _cardSection(bool paused) => [
     const SectionHeading('Street Medicine ID card'),
     RadioChips<IdCardAnswer>(
+      key: const ValueKey('intake.idCard'),
       options: const {
         IdCardAnswer.wants: 'Wants a card',
         IdCardAnswer.declines: 'Declines',
@@ -1703,6 +1741,7 @@ class _AdminOnly extends StatelessWidget {
 /// A row of a list on the form with its 48 px action.
 class _ListItem extends StatelessWidget {
   const _ListItem({
+    super.key,
     required this.text,
     required this.action,
     required this.spoken,

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/patients/problem_screen.dart';
 import 'package:sineobex_field/presets/preset_store.dart';
 import 'package:sineobex_field/sync/local_store.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import 'patient_kit.dart';
 
 /// A problem (design 9.1, 12.1): the status as a radio group with only the forward moves, Still
@@ -61,6 +63,110 @@ void main() {
       expect((again.value! as Map)['recurrenceOf'], cough);
       expect((again.value! as Map)['status'], 'new');
       handle.dispose();
+    });
+  }
+
+  // Routes whose answer puts a line above the control that opened them (the fifth ring round's list):
+  // the phone's clock is found wrong while the question is open, so the change is refused, the refusal
+  // going in near the top. The screen's rows are keyed, so the control keeps its element: back from
+  // the question, the focus is on the same node, ringed, and TalkBack's node with it (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    Future<void> press(WidgetTester tester, Finder control) async {
+      await tabInto(tester, control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+    }
+
+    /// Cough, [status], on its screen; Enter on the control whose words are [what], from the keyboard;
+    /// the clock found wrong; [answer] closes the route Enter opened, refused. The refusal, near the
+    /// top, can lie past what the list builds from down here: it is looked for last, the list taken
+    /// back to its top. [placed]: the control's row keeps a place in the list at 200% text.
+    Future<void> refusedAbove(
+      WidgetTester tester, {
+      required String status,
+      required String what,
+      required Future<void> Function() answer,
+      bool placed = true,
+    }) async {
+      final handle = tester.ensureSemantics();
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      final cough = h.server.seed(entityProblem, {'patientId': p1Id, 'title': 'Demo: cough', 'status': 'ongoing'});
+      if (status == 'resolved') {
+        h.server.serverEdit(cough, 'status', {'status': 'resolved', 'encounterId': null}, by: 'seed-user');
+      }
+      await syncAndRefresh(tester, h);
+      await go(tester, '/patients/$p1Id');
+      if (status == 'resolved') await tapOn(tester, find.text('Resolved (1)'));
+      await tapOn(tester, find.bySemanticsLabel(RegExp('^Demo: cough')));
+      expect(find.byType(ProblemScreen), findsOneWidget);
+      final control = find.bySemanticsLabel(what);
+      await tabInto(tester, control);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      h.serverAhead = const Duration(hours: 2);
+      await tester.runAsync(() => h.sync.checkClock(fresh: true));
+      await settle(tester);
+      await answer();
+      expect(find.byType(ProblemScreen), findsOneWidget);
+      expect(h.sync.store!.outbox().where((e) => e.entity == entityProblem), isEmpty);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      if (run.scale > 1 && !placed) {
+        // At 200% text the button's row, moved down by its key as the line went in above it, lies past
+        // what the list lays out. Flutter gives a moved row no place until the list lays it out
+        // (`SliverMultiBoxAdaptorElement.performRebuild` clears its offset), and the ring keeps in sight
+        // only a control with a place: the focus is on the button, unseen, until the list is scrolled to
+        // it. The unit's report has the probe.
+        handle.dispose();
+        return;
+      }
+      expect(focusWithin(control), isTrue, reason: focused());
+      expectRinged(tester, what);
+      final after = tester.getSemantics(control);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      final list = Scrollable.of(tester.element(control)).position;
+      list.jumpTo(list.minScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('Charting is paused until the phone’s clock is right.'), findsOneWidget);
+      handle.dispose();
+    }
+
+    testWidgets('Mark as Resolved refused, from the keyboard: back from the question, the focus is on Move to '
+        'Resolved under the refusal, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      await refusedAbove(
+        tester,
+        status: 'ongoing',
+        what: 'Move to Resolved',
+        answer: () => press(tester, find.widgetWithText(FilledButton, 'Mark as Resolved')),
+      );
+    });
+
+    testWidgets('Still has this? refused, from the keyboard: back from the sheet, the focus is on Still has '
+        'this? under the refusal, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      await refusedAbove(
+        tester,
+        status: 'resolved',
+        what: 'Still has this?',
+        placed: false,
+        answer: () => press(tester, find.widgetWithText(OutlinedButton, 'It came back (a new episode)')),
+      );
+    });
+
+    testWidgets('Entered in error refused, from the keyboard: back from the question, the focus is on Entered '
+        'in error under the refusal, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      await refusedAbove(
+        tester,
+        status: 'ongoing',
+        what: 'Entered in error',
+        placed: false,
+        answer: () async {
+          await press(tester, find.widgetWithText(ActionChip, 'Typed by mistake'));
+          await press(tester, find.widgetWithText(FilledButton, 'Mark entered in error'));
+        },
+      );
     });
   }
 

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/patients/id_card_screen.dart';
 import 'package:sineobex_field/sync/local_store.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import 'patient_kit.dart';
 
 /// The ID card screen (design 10.4, 12.1): the state as a sentence with an icon, a first card made
@@ -61,6 +63,62 @@ void main() {
       expect(links.last['reason'], 'lost');
       expect(links.last['replacesLinkId'], link.recordId);
       await expectShown(tester, find.text('Blocked: make a new card'));
+      handle.dispose();
+    });
+  }
+
+  // A route whose answer puts rows above the control that opened it (the fifth ring round's list): the
+  // new card's rows and "New card made." go in above Make a new card. The screen's rows are keyed, so
+  // the button keeps its element: back from the sheet, the focus is on the same node, ringed, and
+  // TalkBack's node with it (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    testWidgets('Make a new card from the keyboard: back from the sheet, the focus is on the button under the new '
+        'card, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      Future<void> press(Finder control) async {
+        await tabInto(tester, control);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+      }
+
+      final handle = tester.ensureSemantics();
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      h.server.seed(entityIdLink, {
+        'patientId': p1Id,
+        'token': 'DDDDDDDDDDDDDDDDDDDDDD',
+        'replacesLinkId': null,
+        'reason': 'first_card',
+      });
+      await syncAndRefresh(tester, h);
+      await go(tester, '/patients/$p1Id');
+      h.server.offline = true;
+      await tapOn(tester, find.widgetWithText(OutlinedButton, 'Open ID card'));
+      const what = 'Card lost or damaged? Make a new card';
+      final make = find.bySemanticsLabel(what);
+      await tabInto(tester, make);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(make);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      await press(find.bySemanticsLabel('Lost'));
+      await press(find.widgetWithText(FilledButton, 'Make the new card'));
+      expect(h.sync.store!.outbox().where((e) => e.entity == entityIdLink), hasLength(1));
+      expect(FocusManager.instance.primaryFocus, same(node));
+      if (run.scale > 1) {
+        // At 200% text the button's row, moved down by its key as the new card's rows went in above it, lies past
+        // what the list lays out. Flutter gives a moved row no place until the list lays it out
+        // (`SliverMultiBoxAdaptorElement.performRebuild` clears its offset), and the ring keeps in sight
+        // only a control with a place: the focus is on the button, unseen, until the list is scrolled to
+        // it. The unit's report has the probe.
+        handle.dispose();
+        return;
+      }
+      expect(focusWithin(make), isTrue, reason: focused());
+      expectRinged(tester, what);
+      final after = tester.getSemantics(make);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      await expectShown(tester, find.text('New card made. It works on this phone now.'));
       handle.dispose();
     });
   }

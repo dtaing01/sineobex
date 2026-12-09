@@ -132,7 +132,10 @@ class _IdCardState extends ConsumerState<_IdCard> {
           return ListView(
             padding: const EdgeInsets.all(FieldSpace.s4),
             children: [
-              for (final n in notices) ...[_noticeMessage(v, n, today, mayEdit), const SizedBox(height: FieldSpace.s3)],
+              for (final n in notices) ...[
+                KeyedSubtree(key: ValueKey('idCard.notice.${n.id}'), child: _noticeMessage(v, n, today, mayEdit)),
+                const SizedBox(height: FieldSpace.s3),
+              ],
               if (_problem != null) ...[ErrorMessage(_problem!), const SizedBox(height: FieldSpace.s3)],
               const SectionHeading('Cards that open this chart'),
               if (working.length > 1) ...[
@@ -146,6 +149,7 @@ class _IdCardState extends ConsumerState<_IdCard> {
               ],
               for (final card in working) ...[
                 _CardState(
+                  key: ValueKey('idCard.card.${card.id}'),
                   card: card,
                   today: today,
                   onCopy: mayEdit && card.copyable ? () => unawaited(_copy(card)) : null,
@@ -174,6 +178,7 @@ class _IdCardState extends ConsumerState<_IdCard> {
                     child: Text('Cards can be made once the phone’s clock is right.', style: text.bodyLarge),
                   ),
                 WideButton(
+                  key: const ValueKey('idCard.make'),
                   label: working.isEmpty && v.cards.isEmpty ? 'Make a card' : 'Card lost or damaged? Make a new card',
                   icon: LucideIcons.idCard,
                   filled: working.isEmpty,
@@ -190,7 +195,7 @@ class _IdCardState extends ConsumerState<_IdCard> {
               if (others.isNotEmpty) ...[
                 const SectionHeading('Earlier cards'),
                 for (final card in others) ...[
-                  _CardState(card: card, today: today, onCopy: null),
+                  _CardState(key: ValueKey('idCard.earlier.${card.id}'), card: card, today: today, onCopy: null),
                   const SizedBox(height: FieldSpace.s2),
                 ],
               ],
@@ -250,7 +255,7 @@ const _cardNoticeKinds = {noticeCardSuperseded, noticeCardKept, noticeCardConfli
 
 /// One card as a sentence with an icon (design 10.4 step 1).
 class _CardState extends StatelessWidget {
-  const _CardState({required this.card, required this.today, required this.onCopy});
+  const _CardState({super.key, required this.card, required this.today, required this.onCopy});
   final IdCard card;
   final DateTime today;
   final VoidCallback? onCopy;
