@@ -99,10 +99,19 @@ class _DuplicatePanelState extends State<DuplicatePanel> {
         ],
         const SizedBox(height: FieldSpace.s2),
         for (final p in candidates) ...[
+          // Keyed by the patient: matched by kind, a candidate a later check puts above (Tab from the
+          // birth field lands here while that check runs) would take this card's place, and the
+          // keyboard's focus on its This is them with it, so Enter would choose the other person.
           if (dismissed.contains(p.patientId))
-            _Folded(patient: p, focusNode: undo(p), onUndo: () => _swap(undo(p), notThem(p), () => widget.onUndo(p)))
+            _Folded(
+              key: ValueKey('duplicates.folded.${p.patientId}'),
+              patient: p,
+              focusNode: undo(p),
+              onUndo: () => _swap(undo(p), notThem(p), () => widget.onUndo(p)),
+            )
           else
             _Candidate(
+              key: ValueKey('duplicates.candidate.${p.patientId}'),
               patient: p,
               today: widget.today,
               notThemFocus: notThem(p),
@@ -118,6 +127,7 @@ class _DuplicatePanelState extends State<DuplicatePanel> {
 
 class _Candidate extends StatelessWidget {
   const _Candidate({
+    super.key,
     required this.patient,
     required this.today,
     required this.notThemFocus,
@@ -212,7 +222,7 @@ class _Candidate extends StatelessWidget {
 
 /// A dismissed card, folded to one line: "Not Del · Undo".
 class _Folded extends StatelessWidget {
-  const _Folded({required this.patient, required this.focusNode, required this.onUndo});
+  const _Folded({super.key, required this.patient, required this.focusNode, required this.onUndo});
   final FoundPatient patient;
   final FocusNode focusNode;
   final VoidCallback onUndo;

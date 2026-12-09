@@ -3,16 +3,20 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/api/generated/api.dart' show MatchBand;
 import 'package:sineobex_field/design/widgets/focus_ring.dart' show FocusRing;
 import 'package:sineobex_field/features/patients/flag_sheet.dart'
     show chooseConditionsAction, chooseRiskLevelAction, noRiskLevelText;
+import 'package:sineobex_field/features/patients/duplicate_panel.dart' show DuplicatePanel;
 import 'package:sineobex_field/features/patients/intake_screen.dart' show IntakeScreen;
 import 'package:sineobex_field/features/patients/patient_screen.dart';
 import 'package:sineobex_field/patients/patient_repository.dart' show PatientRepository;
+import 'package:sineobex_field/patients/patient_search.dart' show FoundPatient, ListSource, MatchRun;
 import 'package:sineobex_field/presets/preset_store.dart';
 import 'package:sineobex_field/sync/entities.dart' show entityFlagChange;
 import 'package:sineobex_field/sync/local_store.dart';
 
+import '../forms/forms_test_helpers.dart' show pumpField;
 import 'patient_kit.dart';
 
 /// New patient (design 11, 8.1, 12.1), offline as in 13.1 step 5: consent as a radio group, the
@@ -308,6 +312,47 @@ void main() {
     final dismissed = ((create.value! as Map)['matchCheck']! as Map)['dismissed']! as List;
     expect(dismissed.toSet(), {p1Id, other});
     expect(find.byType(PatientScreen), findsOneWidget);
+  });
+
+  // The check runs as the birth field loses focus, and Tab from it lands in the panel the last check
+  // left: a candidate the new check puts first takes the top card's place, not the keyboard's focus.
+  testWidgets('a candidate a later check puts above the card the keyboard is on leaves the keyboard on it', (
+    tester,
+  ) async {
+    FoundPatient found(String id, String name) =>
+        FoundPatient(patientId: id, score: 0.9, band: MatchBand.likely, reasons: const [], preferredName: name);
+    MatchRun runOf(List<FoundPatient> candidates) =>
+        MatchRun(checkId: 'demo-check', candidates: candidates, source: ListSource.phone);
+    var run = runOf([found('demo-ash', 'Demo Ash')]);
+    final chosen = <String>[];
+    late StateSetter rerun;
+    await pumpField(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          rerun = setState;
+          return DuplicatePanel(
+            run: run,
+            dismissed: const {},
+            today: DateTime(2026, 10, 20),
+            now: DateTime(2026, 10, 20, 15),
+            onThisIsThem: (p) => chosen.add(p.preferredName!),
+            onNotThem: (_) {},
+            onUndo: (_) {},
+          );
+        },
+      ),
+    );
+    final ash = Focus.of(tester.element(find.text('This is them')))..requestFocus();
+    await tester.pump();
+    rerun(() => run = runOf([found('demo-birch', 'Demo Birch'), found('demo-ash', 'Demo Ash')]));
+    await tester.pumpAndSettle();
+    expect(find.text('This is them'), findsNWidgets(2));
+    expect(Focus.of(tester.element(find.text('This is them').last)), same(ash));
+    expect(ash.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(chosen, ['Demo Ash']);
   });
 
   group('focus follows what replaces a control that goes', () {
