@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/forms/action_field.dart';
 import 'package:sineobex_field/features/forms/field_host.dart';
+import 'package:sineobex_field/features/forms/note_form.dart' show ExpandOffer, NoteForm;
 import 'package:sineobex_field/forms/recap.dart';
 
 import 'forms_test_helpers.dart';
@@ -518,5 +520,102 @@ void main() {
     expect(find.text('Demo: Friday'), findsOneWidget);
     expect(answers.changes, isEmpty);
     handle.dispose();
+  });
+
+  // What a sync brings in above the control the keyboard is on leaves the keyboard there: matched by
+  // kind, the control's place would go to what came, or be built anew without the focus.
+  group('what comes in above keeps the keyboard where it is', () {
+    testWidgets('a labelled group whose condition a sync meets, above the group the keyboard is in', (tester) async {
+      Map<String, Object?> group(String id, String inner, {Map<String, Object?>? showWhen}) => {
+        'id': id,
+        'kind': 'group',
+        'layout': 'stack',
+        'label': 'Demo: $id group',
+        'showWhen': ?showWhen,
+        'fields': [
+          {'id': inner, 'kind': 'text', 'label': 'Demo: $inner', 'lines': 'one', 'maxLength': 20},
+        ],
+      };
+      final answers = await pumpForm(
+        tester,
+        definitionOf([
+          {
+            'id': 'look',
+            'title': 'Demo: look',
+            'fields': [
+              {'id': 'seen', 'kind': 'flag', 'label': 'Demo: seen'},
+              group('first', 'a', showWhen: {'field': 'look.seen', 'filled': true}),
+              group('second', 'b'),
+            ],
+          },
+        ]),
+      );
+      FocusNode boxOf(String path) => tester
+          .widget<EditableText>(find.descendant(of: fieldHost(path), matching: find.byType(EditableText)))
+          .focusNode;
+      final b = boxOf('look.second.b')..requestFocus();
+      await tester.pump();
+      // A teammate's tick: the first group's condition holds, and it goes in above.
+      answers.change('look.seen', true);
+      await tester.pumpAndSettle();
+      expect(find.text('Demo: first group'), findsOneWidget);
+      expect(boxOf('look.second.b'), same(b));
+      expect(b.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a grid row a sync picks above the row the keyboard is in', (tester) async {
+      final answers = await pumpForm(
+        tester,
+        hidden,
+        values: {
+          'visit.seen': true,
+          'visit.nodes': ['groin'],
+        },
+      );
+      FocusNode cellOf(String row) => Focus.of(
+        tester.element(find.descendant(of: fieldHost('visit.node_findings.$row'), matching: find.byType(Text)).first),
+      );
+      final groin = cellOf('groin')..requestFocus();
+      await tester.pump();
+      // A teammate picks the neck, which comes before the groin: its row goes in above.
+      answers.change('visit.nodes', ['neck', 'groin']);
+      await tester.pumpAndSettle();
+      expect(fieldHost('visit.node_findings.neck'), findsOneWidget);
+      expect(cellOf('groin'), same(groin));
+      expect(groin.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('an Expand a read after a sync offers above the one the keyboard is on', (tester) async {
+      final answers = TestAnswers();
+      final pressed = <String>[];
+      ExpandOffer offer(String into) => ExpandOffer(into: into, onPressed: () => pressed.add(into));
+      var offers = [offer('Demo: wound care')];
+      await pumpField(
+        tester,
+        answering(
+          answers,
+          () => NoteForm(
+            definition: demo,
+            answers: answers.values,
+            onChanged: answers.change,
+            today: formsDay,
+            expand: (_) => offers,
+          ),
+        ),
+      );
+      FocusNode expandOf(String into) => Focus.of(tester.element(find.text('Expand into $into')));
+      final wound = expandOf('Demo: wound care')..requestFocus();
+      await tester.pump();
+      // The note read again offers another type, which goes in above.
+      offers = [offer('Demo: general care'), offer('Demo: wound care')];
+      answers.change('visit.length', '4');
+      await tester.pumpAndSettle();
+      expect(find.text('Expand into Demo: general care'), findsOneWidget);
+      expect(expandOf('Demo: wound care'), same(wound));
+      expect(wound.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(pressed, ['Demo: wound care']);
+    });
   });
 }
