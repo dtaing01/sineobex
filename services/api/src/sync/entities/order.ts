@@ -193,6 +193,8 @@ export const orderRules: EntityRules<Value> = {
   permission: () => 'encounters.chart',
   // PLAN-OPEN (BM-94): who may remove (void) an order? Its author. A void by anyone else is held for a
   // Program Admin (decide holds a refused permission), whose accept applies it as its sender made it.
+  // PLAN-OPEN (BM-107): who decides a Program Admin's void of another member's order in a team whose
+  // only reviewer is that admin? Nobody: no one decides their own change, so it waits for a second.
   mayChange: (actor, rec) => rec.authorUserId === actor.authorId || actor.approvedBy !== null,
   // Every change of a visit's records applies one after the other, and a movement takes the team's
   // lock first (D32).
@@ -421,6 +423,9 @@ export const orderRules: EntityRules<Value> = {
     const { reason } = value as { reason: string };
     // Dated by the void's own time, held to its receipt and never before its order's, so a phone
     // clock behind the one that placed it never dates the stock it gives back before the stock left.
+    // PLAN-OPEN (BM-106): does a void after a count of its bag give the item back? Yes: a count
+    // between the order and its void does not absorb the void, which is right for a line charted on
+    // the wrong patient and charted again, and one too many for an order never given.
     const receipt = await receiptOf(tx, rec.teamId, meta.changeId);
     const rows = await tx<{ version: number }[]>`
       update sineobex.encounter_orders

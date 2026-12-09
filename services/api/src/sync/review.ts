@@ -229,6 +229,10 @@ export async function listQuarantine(scope: TeamScope, { status, userId, afterId
  * from every reviewer (shownChange), so it is listed so, for anyone to reject: left out, it would
  * wait for good and its sender would never be told. What else a reviewer may not read is listed
  * without its value, a mark's reason and a void's among them.
+ *
+ * PLAN-OPEN (BM-108): who decides a held order or alert no reviewer in the team may read? Nobody:
+ * it is left out for each of them, so a team with no reviewer who may read a treatment item's order
+ * (one with a credential that charts Medical) keeps it waiting, and its sender is never told.
  */
 async function leftOut(
   tx: Tx,
