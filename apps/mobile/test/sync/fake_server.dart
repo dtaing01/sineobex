@@ -167,7 +167,8 @@ import 'test_note_types.dart';
 /// the value through the phone's registry, its patient its one parent, held behind a held create as
 /// any parent is; a late create naming a merged patient stored as sent; recorded at the change's own
 /// time, as an allergy is (D35), and the team's ([_create]); `ended` set once, with a reason, by
-/// anyone who charts, a second kept in history; the read rule ([_alertShown]) in the sync read and a
+/// anyone who charts and may read the alert, a second kept in history, and held from anyone else for
+/// a reviewer who may read it (H1); the read rule ([_alertShown]) in the sync read, an end and a
 /// value sent back, a marked alert only to its author and the sensitive projection; each alert read as
 /// an order is ([_rowSnapshot]); a held alert or end a Program Admin rejects telling its sender
 /// `patient_alert_not_applied`, naming its patient, or none when the team's chart does not hold them
@@ -1720,6 +1721,13 @@ class FakeSyncServer {
     if (rules.entity == entityFlagChange &&
         (_flagHidden(actor.permissions, _flagHead(named.teamId, named.attributes['flagId'])) ||
             (named.author != actor.userId && !actor.permissions.contains('team.manage_users')))) {
+      return _rejected('permission');
+    }
+    // An alert is ended only by a sender who may read it, its author always (patient-alert.ts
+    // mayChange, H1): one marked sensitive is held from anyone else with no sensitive projection, for
+    // a reviewer who may read it, as a hidden flag's change is (D137). An accept's actor holds the
+    // whole catalog, so it passes.
+    if (rules.entity == entityPatientAlert && !_alertShown(actor.userId, actor.permissions, named)) {
       return _rejected('permission');
     }
     // An order is voided by its author; anyone else's void is held for a Program Admin, whose accept

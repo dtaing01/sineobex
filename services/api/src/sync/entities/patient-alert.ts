@@ -1,6 +1,7 @@
 import type { z } from '@hono/zod-openapi';
 import type { PatientAlertKind } from '../../alerts/banners.ts';
 import type { Tx } from '../../db/database.ts';
+import { alertShown, storedAlert } from '../read-rules.ts';
 import { bookkeeping, storeCreate, type EntityRules, type FieldMeta, type StoredRecord } from '../records.ts';
 import { receiptOf } from './order.ts';
 import { PatientAlertCreate, Retraction, valueParents } from './values.ts';
@@ -96,8 +97,13 @@ export const patientAlertRules: EntityRules<Value> = {
   auditPrefix: 'patient_alert',
   // PLAN-OPEN (BM-96): who adds and ends a patient alert? Whoever charts (encounters.chart), online
   // or offline, ending one with a reason, whoever added it. A sender without the key is held for a
-  // Program Admin, as any change is.
+  // Program Admin, as any change is. An end from a sender the alert is hidden from is held for a
+  // reviewer who may read it, as a hidden flag's change is (D137).
   permission: () => 'encounters.chart',
+  // Only from a sender who may read the alert (alertShown): its author always may (CO-18), and an
+  // accept carries the whole catalog, so it passes.
+  mayChange: (actor, rec) =>
+    alertShown({ userId: actor.authorId, permissions: actor.permissions }, storedAlert(rec)),
   // A patient-side record (D32).
   takesTeamLock: () => true,
   create: PatientAlertCreate,

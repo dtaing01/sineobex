@@ -26,5 +26,43 @@
         "name": "an accept of a handed-over change the chart already holds answers already_applied and writes nothing"
       }
     ]
+  },
+  {
+    "id": "h1-api-maychange",
+    "note": "H1 (I1b's open question 1): an end from a sender the alert is hidden from is held (patient-alert.ts mayChange)",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "    alertShown({ userId: actor.authorId, permissions: actor.permissions }, storedAlert(rec)),\n",
+    "new": "    true || alertShown({ userId: actor.authorId, permissions: actor.permissions }, storedAlert(rec)),\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "an end from a sender a sensitive alert is hidden from is held, and applied on a reviewer’s accept"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "sends an end kept in history back only as the sender may read the alert"
+      }
+    ]
+  },
+  {
+    "id": "h1-fake-alert-hidden",
+    "note": "H1: the test server holds an end from a sender the alert is hidden from, as patient-alert.ts mayChange does",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (rules.entity == entityPatientAlert && !_alertShown(actor.userId, actor.permissions, named)) {\n",
+    "new": "    if (rules.entity == entityPatientAlert && !_alertShown(actor.userId, actor.permissions, named) && false) {\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "an end from a sender a sensitive alert is hidden from is held, and applied on a reviewer’s accept"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "sends an end kept in history back only as the sender may read the alert"
+      }
+    ]
   }
 ]
