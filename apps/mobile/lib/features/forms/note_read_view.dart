@@ -39,15 +39,17 @@ class NoteReadView extends StatelessWidget {
           if (i > 0) const SizedBox(height: FieldSpace.s5),
           Semantics(header: true, child: Text(section.title, style: text.titleLarge)),
           const SizedBox(height: FieldSpace.s2),
+          // Each list of answers keyed, as each answer is: a correction can give an answer where there
+          // was none, and with it a section or an entry, above the Correct the keyboard is on.
           if (section.entries case final entries?)
             for (final entry in entries) ...[
               const SizedBox(height: FieldSpace.s2),
               Semantics(header: true, child: Text(entry.title, style: text.titleMedium)),
               const SizedBox(height: FieldSpace.s1),
-              _Items(items: entry.items, action: itemAction),
+              _Items(key: ValueKey(('read.entry', section.id, entry.id)), items: entry.items, action: itemAction),
             ]
           else
-            _Items(items: section.items, action: itemAction),
+            _Items(key: ValueKey(('read.section', section.id)), items: section.items, action: itemAction),
         ],
       ],
     );
@@ -55,7 +57,7 @@ class NoteReadView extends StatelessWidget {
 }
 
 class _Items extends StatelessWidget {
-  const _Items({required this.items, required this.action});
+  const _Items({super.key, required this.items, required this.action});
   final List<ReadItem> items;
   final Widget? Function(ReadItem item)? action;
 
@@ -67,7 +69,10 @@ class _Items extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final item in items)
+          // Keyed: an answer that goes in above, matched by kind, would take this one's place, and the
+          // Correct the keyboard is on with it.
           Container(
+            key: ValueKey(('read.item', item.path)),
             padding: const EdgeInsets.symmetric(vertical: FieldSpace.s2),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: c.line)),

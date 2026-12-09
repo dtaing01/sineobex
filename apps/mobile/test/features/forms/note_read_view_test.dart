@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/forms/note_read_view.dart';
 import 'package:sineobex_field/features/patients/patient_labels.dart' show longDate;
@@ -222,6 +223,74 @@ void main() {
   forEachRun('a note with nothing recorded says so', (tester, run) async {
     await pumpField(tester, NoteReadView(model: modelOf(caseNamed('no answer'))), run: run);
     expect(find.text(NoteReadView.nothing), findsOneWidget);
+    await expectFieldOk(tester);
+  });
+
+  // A correction can give an answer where there was none (on this phone, or on another and read
+  // again after a sync): it goes in at its place, with its entry or its section if it is their first,
+  // above the Correct the keyboard may be on. That Correct keeps the keyboard, and Enter presses it
+  // (IF-keep).
+  testWidgets('an answer, an entry or a section a correction brings in above the Correct the keyboard is on '
+      'leaves the keyboard on that Correct', (tester) async {
+    final pressed = <String>[];
+    final model = ValueNotifier(
+      readModel(definitions['visit']!, {'vitals.pulse': 80, 'vitals.weight': 60, 'plan.notes': 'Demo: rest'}, const []),
+    );
+    addTearDown(model.dispose);
+    await pumpField(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: model,
+        builder: (context, m, _) => NoteReadView(
+          model: m,
+          itemAction: (item) =>
+              TextButton(onPressed: () => pressed.add(item.path), child: Text('Correct ${item.path}')),
+        ),
+      ),
+    );
+    FocusNode correctOf(String path) => Focus.of(tester.element(find.text('Correct $path')));
+
+    /// With the keyboard on [path]'s Correct, the note is read again with [answers] of [definition]:
+    /// [above] goes in above it, and the keyboard stays on [path]'s Correct.
+    Future<void> keeps(String path, String above, String definition, Map<String, Object?> answers) async {
+      final node = correctOf(path)..requestFocus();
+      await tester.pump();
+      model.value = readModel(definitions[definition]!, answers, const []);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('Correct $above')).dy,
+        lessThan(tester.getTopLeft(find.text('Correct $path')).dy),
+        reason: '$above goes in above $path',
+      );
+      expect(correctOf(path), same(node), reason: path);
+      expect(node.hasPrimaryFocus, isTrue, reason: path);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(pressed.last, path);
+    }
+
+    // An answer in the same section.
+    final visit = {'vitals.pulse': 80, 'vitals.temp': 37, 'vitals.weight': 60, 'plan.notes': 'Demo: rest'};
+    await keeps('vitals.weight', 'vitals.temp', 'visit', visit);
+    // A section, between two.
+    await keeps('plan.notes', 'meds.given', 'visit', {
+      ...visit,
+      'meds.given': ['ibuprofen'],
+    });
+    // An entry of a repeating section, before the others.
+    final wounds = {
+      'wounds.eaaaaaa1.entryAt': '2026-03-01T11:00:00Z',
+      'wounds.eaaaaaa1.type': 'abscess',
+      'wounds.ebbbbbb2.entryAt': '2026-03-01T10:00:00Z',
+      'wounds.ebbbbbb2.type': 'abscess',
+      'wounds.ecccccc3.entryAt': '2026-03-01T09:00:00Z',
+    };
+    model.value = readModel(definitions['wound']!, wounds, const []);
+    await tester.pumpAndSettle();
+    await keeps('wounds.ebbbbbb2.type', 'wounds.ecccccc3.type', 'wound', {
+      ...wounds,
+      'wounds.ecccccc3.type': 'abscess',
+    });
     await expectFieldOk(tester);
   });
 }
