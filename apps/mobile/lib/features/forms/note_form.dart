@@ -346,8 +346,15 @@ class _Drawing {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final offer in offers) ...[
-          _Expand(part: s.section.title, offer: offer),
+        for (final (i, offer) in offers.indexed) ...[
+          // Keyed by the type it expands into (its title, and which of that title it is): matched by
+          // kind, an Expand a read after a sync brings in above would take this one's place, its busy
+          // state and the keyboard's focus with it, so Enter would expand into the other type.
+          _Expand(
+            key: ValueKey(('form.expand', offer.into, offers.take(i).where((o) => o.into == offer.into).length)),
+            part: s.section.title,
+            offer: offer,
+          ),
           const SizedBox(height: FieldSpace.s4),
         ],
         body,
@@ -555,6 +562,10 @@ class _Drawing {
     final collapsed = (f is GroupDef && f.collapsed) || (f is GridDef && f.collapsed);
     if (collapsed) return body;
     return Builder(
+      // Keyed as the group or grid in it is: matched by kind, a labelled group or grid whose condition
+      // a sync meets, coming in above, would take this one's place, and the group or grid in it would
+      // be built anew, without the keyboard's focus.
+      key: body.key,
       builder: (context) {
         final text = Theme.of(context).textTheme;
         return Column(
@@ -727,7 +738,7 @@ class _SystemBand extends StatelessWidget {
 /// note type it goes into, and under it what it does. The words wrap at large text and on a narrow
 /// phone.
 class _Expand extends StatefulWidget {
-  const _Expand({required this.part, required this.offer});
+  const _Expand({super.key, required this.part, required this.offer});
   final String part;
   final ExpandOffer offer;
 

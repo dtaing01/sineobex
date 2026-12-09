@@ -80,7 +80,9 @@ class _GridFieldState extends State<GridField> {
         children: [
           for (final (i, row) in widget.rows.indexed) ...[
             if (i > 0) Divider(height: FieldSpace.s5, color: context.field.line),
-            _Row(row: row, sides: sides, cell: widget.cell),
+            // Keyed by its option: matched by kind, a row a sync picks above (its option before this
+            // one's) would take this row's place, and the cell the keyboard is in would be built anew.
+            _Row(key: ValueKey('grid.row.${row.code}'), row: row, sides: sides, cell: widget.cell),
           ],
         ],
       );
@@ -99,7 +101,7 @@ class _GridFieldState extends State<GridField> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.row, required this.sides, required this.cell});
+  const _Row({super.key, required this.row, required this.sides, required this.cell});
   final OptionDef row;
   final List<String?> sides;
   final GridCellBuilder cell;
