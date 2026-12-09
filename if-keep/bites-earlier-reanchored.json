@@ -1,0 +1,30 @@
+[
+  {
+    "id": "r2-preferred-wrapper",
+    "file": "apps/mobile/lib/features/patients/intake_screen.dart",
+    "old": "      Focus(\n        key: const ValueKey('intake.preferred'),\n        canRequestFocus: false,\n        skipTraversal: true,\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+    "new": "      Focus(\n        key: const ValueKey('intake.preferred'),\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/patients/intake_screen_test.dart",
+        "name": "Tab through New patient stops in each name field, never on a box round one"
+      }
+    ],
+    "from": "w2fix-r6/bites-earlier.json, re-anchored by IF-keep (the key intake.preferred went in on its Focus)"
+  },
+  {
+    "id": "r4-add-node",
+    "file": "apps/mobile/lib/features/encounters/encounter_screen.dart",
+    "old": "          WideButton(\n            key: const ValueKey('encounter.addNoteType'),\n            label: addAnotherNoteType,\n            icon: LucideIcons.plus,\n            focusNode: _addFocus,\n            onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n          ),",
+    "new": "          Focus(\n            key: const ValueKey('encounter.addNoteType'),\n            focusNode: _addFocus,\n            skipTraversal: true,\n            child: WideButton(\n              label: addAnotherNoteType,\n              icon: LucideIcons.plus,\n              onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n            ),\n          ),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/encounter_screen_test.dart",
+        "name": "from the keyboard, the Add button that Remove this note leaves focus on is ringed and Enter presses it"
+      }
+    ],
+    "from": "w2fix-r6/bites-earlier.json, re-anchored by IF-keep (the key encounter.addNoteType went in on its WideButton; the mutation keeps it on the row)"
+  }
+]

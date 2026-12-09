@@ -1,0 +1,50 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-ifkeep-ver/apps/mobile/test/design/zz_verify_more_test.dart
+00:00 +0: REF a second referral added from the keyboard: where the focus is
+PROBE REF add 1: referrals 1; same focus node: true; on Add referral: true; focus: InkWell "Add referral"; ringed
+PROBE REF add 2: referrals 2; same focus node: false; on Add referral: false; focus: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: dental clinic / Recorde"; NOT ringed (Expected: not null |   Actual: <null> | add 2: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: dental clinic / Recorde" is ringed)
+PROBE REF add 3: referrals 3; same focus node: false; on Add referral: false; focus: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: dental clinic / Recorde"; NOT ringed (Expected: not null |   Actual: <null> | add 3: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: dental clinic / Recorde" is ringed)
+00:02 +1: REF details typed, a referral a sync brings goes in above the form
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following StateError was thrown running a test:
+Bad state: No element
+
+When the exception was thrown, this was the stack:
+#0      Iterable.first (dart:core/iterable.dart:663:7)
+#1      _FirstFinderMixin.filter (package:flutter_test/src/finders.dart:1383:28)
+#3      Iterable.single (dart:core/iterable.dart:694:13)
+#4      WidgetController.widget (package:flutter_test/src/controller.dart:828:30)
+#5      main.<anonymous closure> (file:///home/user/sineobex/.claude/worktrees/p6-ifkeep-ver/apps/mobile/test/design/zz_verify_more_test.dart:89:80)
+<asynchronous suspension>
+#6      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#7      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 2 frames from dart:async-patch and package:stack_trace)
+
+The test description was:
+  REF details typed, a referral a sync brings goes in above the form
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +1 -1: REF details typed, a referral a sync brings goes in above the form [E]
+  Test failed. See exception logs above.
+  The test description was: REF details typed, a referral a sync brings goes in above the form
+  
+00:04 +1 -1: BUSY Unlock with a wrong PIN, from the keyboard
+PROBE BUSY unlock: refusal shown 1; same node: true; on Unlock: true; focus: InkWell "Unlock"
+00:05 +2 -1: ROUTE Still has this? refused, from the keyboard (day)
+PROBE ROUTE Still has this? (day): same node: true; on it: true; ringed; TalkBack before 158 after 158
+00:06 +3 -1: ROUTE Still has this? refused, from the keyboard (day, 200% text)
+PROBE ROUTE Still has this? (day, 200% text): same node: true; on it: false; NOT ringed (Expected: true |   Actual: <false> | Still has this?: InkWell "Still has this?" at Rect.fromLTRB(NaN, NaN, NaN, NaN), only Rect.fromLTRB(0.0, 337.5, 390.0, 844.0) of it can show); TalkBack before 142 after (none)
+00:07 +4 -1: COLUMN a real bottom sheet, a line in above and another below the focused button at once (unkeyed)
+PROBE COLUMN (unkeyed): same node: false; on middle: false; focus: _FocusScopeWithExternalFocusNode "Demo sheet / Demo: a line said above / Demo middle /  / Dem"
+00:07 +5 -1: COLUMN a real bottom sheet, a line in above and another below the focused button at once (keyed)
+PROBE COLUMN (keyed): same node: true; on middle: true; focus: InkWell "Demo middle"
+00:07 +6 -1: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-ifkeep-ver/apps/mobile/test/design/zz_verify_more_test.dart: REF details typed, a referral a sync brings goes in above the form
+exit 1

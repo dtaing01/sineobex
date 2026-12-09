@@ -1,0 +1,55 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-ifkeep-ver/apps/mobile/test/design/zz_verify_step1_test.dart
+00:00 +0: v1 Choose a PIN: Save PIN, the PINs differ (day)
+PROBE PIN Save PIN (day): focus before: InkWell "Save PIN"; after: InkWell "Save PIN"; same node: true; on the control: true; ringed; TalkBack before: node 48 "Save PIN"; after: node 48 "Save PIN"; node 48 now: "Save PIN"
+00:01 +1: v1 Sign in: Continue, nothing typed (day)
+PROBE SIGNIN Continue (day): focus before: InkWell "Continue"; after: InkWell "Continue"; same node: true; on the control: true; ringed; TalkBack before: node 17 "Continue"; after: node 17 "Continue"; node 17 now: "Continue"
+00:01 +2: v1 Unlock: Unlock, no PIN typed (day)
+PROBE UNLOCK Unlock (day): focus before: InkWell "Unlock"; after: InkWell "Unlock"; same node: true; on the control: true; ringed; TalkBack before: node 96 "Unlock"; after: node 96 "Unlock"; node 96 now: "Unlock"
+PROBE   UNLOCK line shown: 1
+00:02 +3: v1 Add problem: Add with no status (day)
+PROBE ADDPROBLEM Add problem (day): focus before: InkWell "Add problem"; after: InkWell "Add problem"; same node: true; on the control: true; ringed; TalkBack before: node 169 "Add problem"; after: node 169 "Add problem"; node 169 now: "Add problem"
+00:04 +4: v1 Summary: a sync brings a teammate’s change, keyboard on Save & Close (day)
+PROBE SUMMARY Save & Close, a sync (day): focus before: InkWell "Save & Close"; after: InkWell "Save & Close"; same node: true; on the control: true; ringed; TalkBack before: node 114 "Save & Close"; after: node 114 "Save & Close"; node 114 now: "Save & Close"
+PROBE   SUMMARY notice shown: 1
+00:04 +5: v1 Summary: a sync brings a teammate’s change, keyboard on Add referral (day)
+PROBE SUMMARY Add referral, a sync (day): focus before: InkWell " / Add referral"; after: InkWell " / Add referral"; same node: true; on the control: true; ringed; TalkBack before: node 106 "Add referral"; after: node 106 "Add referral"; node 106 now: "Add referral"
+PROBE   SUMMARY notice shown: 1
+00:05 +6: v1 Choose a PIN: Save PIN, the PINs differ (day, 200% text)
+PROBE PIN Save PIN (day, 200% text): focus before: InkWell "Save PIN"; after: InkWell "Save PIN"; same node: true; on the control: true; ringed; TalkBack before: node 65 "Save PIN"; after: node 65 "Save PIN"; node 65 now: "Save PIN"
+00:05 +7: v1 Sign in: Continue, nothing typed (day, 200% text)
+PROBE SIGNIN Continue (day, 200% text): focus before: InkWell "Continue"; after: InkWell "Continue"; same node: true; on the control: true; NOT ringed (Expected: true |   Actual: <false> | SIGNIN Continue (day, 200% text): InkWell "Continue" at Rect.fromLTRB(NaN, NaN, NaN, NaN), only Rect.fromLTRB(0.0, 337.5, 390.0, 844.0) of it can show); TalkBack before: node 20 "Continue"; after: node 20 "Continue"; node 20 now: (gone)
+00:05 +8: v1 Unlock: Unlock, no PIN typed (day, 200% text)
+PROBE UNLOCK Unlock (day, 200% text): focus before: InkWell "Unlock"; after: InkWell "Unlock"; same node: true; on the control: true; ringed; TalkBack before: node 96 "Unlock"; after: node 96 "Unlock"; node 96 now: "Unlock"
+PROBE   UNLOCK line shown: 1
+00:06 +9: v1 Add problem: Add with no status (day, 200% text)
+PROBE ADDPROBLEM Add problem (day, 200% text): focus before: InkWell "Add problem"; after: InkWell "Add problem"; same node: true; on the control: true; ringed; TalkBack before: node 167 "Add problem"; after: node 167 "Add problem"; node 167 now: "Add problem"
+00:07 +10: v1 Summary: a sync brings a teammate’s change, keyboard on Save & Close (day, 200% text)
+PROBE SUMMARY Save & Close, a sync (day, 200% text): focus before: InkWell "Save & Close"; after: InkWell "Save & Close"; same node: true; on the control: true; ringed; TalkBack before: node 124 "Save & Close"; after: node 124 "Save & Close"; node 124 now: "Save & Close"
+PROBE   SUMMARY notice shown: 0
+00:07 +11: v1 Summary: a sync brings a teammate’s change, keyboard on Add referral (day, 200% text)
+PROBE SUMMARY Add referral, a sync (day, 200% text): focus before: InkWell " / Add referral"; after: InkWell " / Add referral"; same node: true; on the control: true; ringed; TalkBack before: node 107 "Add referral"; after: node 107 "Add referral"; node 107 now: "Add referral"
+PROBE   SUMMARY notice shown: 1
+00:08 +12: v1 Choose a PIN: Save PIN, the PINs differ (day, 320 wide)
+PROBE PIN Save PIN (day, 320 wide): focus before: InkWell "Save PIN"; after: InkWell "Save PIN"; same node: true; on the control: true; ringed; TalkBack before: node 48 "Save PIN"; after: node 48 "Save PIN"; node 48 now: "Save PIN"
+00:08 +13: v1 Sign in: Continue, nothing typed (day, 320 wide)
+PROBE SIGNIN Continue (day, 320 wide): focus before: InkWell "Continue"; after: InkWell "Continue"; same node: true; on the control: true; ringed; TalkBack before: node 17 "Continue"; after: node 17 "Continue"; node 17 now: "Continue"
+00:08 +14: v1 Unlock: Unlock, no PIN typed (day, 320 wide)
+PROBE UNLOCK Unlock (day, 320 wide): focus before: InkWell "Unlock"; after: InkWell "Unlock"; same node: true; on the control: true; ringed; TalkBack before: node 96 "Unlock"; after: node 96 "Unlock"; node 96 now: "Unlock"
+PROBE   UNLOCK line shown: 1
+00:09 +15: v1 Add problem: Add with no status (day, 320 wide)
+PROBE ADDPROBLEM Add problem (day, 320 wide): focus before: InkWell "Add problem"; after: InkWell "Add problem"; same node: true; on the control: true; ringed; TalkBack before: node 164 "Add problem"; after: node 164 "Add problem"; node 164 now: "Add problem"
+00:09 +16: v1 Summary: a sync brings a teammate’s change, keyboard on Save & Close (day, 320 wide)
+PROBE SUMMARY Save & Close, a sync (day, 320 wide): focus before: InkWell "Save & Close"; after: InkWell "Save & Close"; same node: true; on the control: true; ringed; TalkBack before: node 116 "Save & Close"; after: node 116 "Save & Close"; node 116 now: "Save & Close"
+PROBE   SUMMARY notice shown: 1
+00:10 +17: v1 Summary: a sync brings a teammate’s change, keyboard on Add referral (day, 320 wide)
+PROBE SUMMARY Add referral, a sync (day, 320 wide): focus before: InkWell " / Add referral"; after: InkWell " / Add referral"; same node: true; on the control: true; ringed; TalkBack before: node 107 "Add referral"; after: node 107 "Add referral"; node 107 now: "Add referral"
+PROBE   SUMMARY notice shown: 1
+00:11 +18: v1 Problem: the person’s own Move to Ongoing, from the keyboard
+PROBE OWNMOVE before: InkWell " / Move to Ongoing"; after: InkWell ""; in the app bar: true; on Move to Resolved: false; ringed; node 148 now: "Ongoing, current status"; current: 1
+PROBE OWNMOVE second Enter: focus _FocusScopeWithExternalFocusNode "Last seen Oct 22 /  / Encounter /  / Referral /  / Edit /"; problem screen still shown: 0; dialog: 0
+00:11 +19: All tests passed!
+exit 0

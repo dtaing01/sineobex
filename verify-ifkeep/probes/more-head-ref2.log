@@ -1,0 +1,10 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-ifkeep-ver/apps/mobile/test/design/zz_verify_more_test.dart
+00:00 +0: REF details typed, a referral a sync brings goes in above the form
+PROBE REF2 before: focus Focus [field: Details] ""; details hold: "Demo: typed before the sync"
+PROBE REF2 after: lines 2; same focus node: false; focus: _FocusScopeWithExternalFocusNode "Referrals / October 11, 2026 / Demo: clinic c1 / Recorded by"; details hold: ""
+00:02 +1: All tests passed!
+exit 0

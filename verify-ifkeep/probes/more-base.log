@@ -1,0 +1,24 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-ifkeep-ver-base/apps/mobile/test/design/zz_verify_more_test.dart
+00:00 +0: REF a second referral added from the keyboard: where the focus is
+PROBE REF add 1: referrals 1; same focus node: true; on Add referral: true; focus: InkWell "Add referral"; ringed
+PROBE REF add 2: referrals 2; same focus node: false; on Add referral: false; focus: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: shelter intake / Record"; NOT ringed (Expected: not null |   Actual: <null> | add 2: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: shelter intake / Record" is ringed)
+PROBE REF add 3: referrals 3; same focus node: false; on Add referral: false; focus: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: shelter intake / Record"; NOT ringed (Expected: not null |   Actual: <null> | add 3: _FocusScopeWithExternalFocusNode "Referrals / October 22, 2026 / Demo: shelter intake / Record" is ringed)
+00:03 +1: REF details typed, a referral a sync brings goes in above the form
+PROBE REF2 before: focus Focus [field: Details] ""; details hold: "Demo: typed before the sync"
+PROBE REF2 after: lines 2; same focus node: false; focus: _FocusScopeWithExternalFocusNode "Referrals / October 11, 2026 / Demo: clinic c1 / Recorded by"; details hold: ""
+00:04 +2: BUSY Unlock with a wrong PIN, from the keyboard
+PROBE BUSY unlock: refusal shown 1; same node: false; on Unlock: false; focus: Focus [field: PIN] ""
+00:04 +3: ROUTE Still has this? refused, from the keyboard (day)
+PROBE ROUTE Still has this? (day): same node: false; on it: false; ringed; TalkBack before 159 after 190
+00:05 +4: ROUTE Still has this? refused, from the keyboard (day, 200% text)
+PROBE ROUTE Still has this? (day, 200% text): same node: false; on it: false; ringed; TalkBack before 143 after (none)
+00:07 +5: COLUMN a real bottom sheet, a line in above and another below the focused button at once (unkeyed)
+PROBE COLUMN (unkeyed): same node: false; on middle: false; focus: _FocusScopeWithExternalFocusNode "Demo sheet / Demo: a line said above / Demo middle /  / Dem"
+00:07 +6: COLUMN a real bottom sheet, a line in above and another below the focused button at once (keyed)
+PROBE COLUMN (keyed): same node: true; on middle: true; focus: InkWell "Demo middle"
+00:07 +7: All tests passed!
+exit 0

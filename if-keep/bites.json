@@ -1,0 +1,597 @@
+[
+ {
+  "id": "k-tiles-keepalive",
+  "file": "apps/mobile/lib/features/encounters/home_tiles.dart",
+  "old": "  bool get wantKeepAlive => true;",
+  "new": "  bool get wantKeepAlive => false;",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/tab_order_test.dart",
+    "name": "Home, from the bar (day, 200% text)"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/queue_screen_test.dart",
+    "name": "at 200% text, scrolled far past and back, the tiles show at once and the server is asked no more often"
+   }
+  ]
+ },
+ {
+  "id": "k-pin-save",
+  "file": "apps/mobile/lib/features/lock/lock_screens.dart",
+  "old": "BusyButton(key: const ValueKey('pin.save'), ",
+  "new": "BusyButton(",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/app_flow_test.dart",
+    "name": "Save PIN, the two PINs differ (day)"
+   }
+  ]
+ },
+ {
+  "id": "k-signin-continue",
+  "file": "apps/mobile/lib/features/sign_in/sign_in_screens.dart",
+  "old": "BusyButton(key: const ValueKey('signIn.continue'), ",
+  "new": "BusyButton(",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/app_flow_test.dart",
+    "name": "Continue, nothing typed (day)"
+   }
+  ]
+ },
+ {
+  "id": "k-add-problem",
+  "file": "apps/mobile/lib/features/patients/add_problem_screen.dart",
+  "old": "              key: const ValueKey('addProblem.add'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/add_problem_screen_test.dart",
+    "name": "Add problem pressed from the keyboard with no status"
+   }
+  ]
+ },
+ {
+  "id": "k-summary-save-and-close",
+  "file": "apps/mobile/lib/features/encounters/summary_screen.dart",
+  "old": "          key: const ValueKey('summary.saveAndClose'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/summary_screen_test.dart",
+    "name": "a sync bringing in a teammate’s change while the keyboard is on Save & Close"
+   }
+  ]
+ },
+ {
+  "id": "k-addendum-add",
+  "file": "apps/mobile/lib/features/encounters/addendum_sheet.dart",
+  "old": "              key: const ValueKey('addendum.add'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/addendum_sheet_test.dart",
+    "name": "Add addendum pressed from the keyboard with nothing written"
+   }
+  ]
+ },
+ {
+  "id": "k-chart-problem-rows",
+  "file": "apps/mobile/lib/features/patients/patient_screen.dart",
+  "old": "              _ProblemRow(\n                key: ValueKey('chart.problem.${p.id}'),\n",
+  "new": "              _ProblemRow(\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/patient_screen_test.dart",
+    "name": "a problem going in above the one the keyboard is on leaves the keyboard on it (day)"
+   }
+  ]
+ },
+ {
+  "id": "k-chart-street-names",
+  "file": "apps/mobile/lib/features/patients/patient_screen.dart",
+  "old": "          key: const ValueKey('chart.streetNames'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/patient_screen_test.dart",
+    "name": "Add street name refused"
+   }
+  ]
+ },
+ {
+  "id": "k-chart-allergies",
+  "file": "apps/mobile/lib/features/patients/patient_screen.dart",
+  "old": "          key: const ValueKey('chart.allergies'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/patient_screen_test.dart",
+    "name": "Add allergy refused"
+   }
+  ]
+ },
+ {
+  "id": "k-problem-status",
+  "file": "apps/mobile/lib/features/patients/problem_screen.dart",
+  "old": "                key: const ValueKey('problem.status'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/problem_screen_test.dart",
+    "name": "Mark as Resolved refused"
+   }
+  ]
+ },
+ {
+  "id": "k-problem-still-has-this",
+  "file": "apps/mobile/lib/features/patients/problem_screen.dart",
+  "old": "                  key: const ValueKey('problem.stillHasThis'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/problem_screen_test.dart",
+    "name": "Still has this? refused"
+   }
+  ]
+ },
+ {
+  "id": "k-problem-entered-in-error",
+  "file": "apps/mobile/lib/features/patients/problem_screen.dart",
+  "old": "                  key: const ValueKey('problem.enteredInError'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/problem_screen_test.dart",
+    "name": "Entered in error refused"
+   }
+  ]
+ },
+ {
+  "id": "k-idcard-make",
+  "file": "apps/mobile/lib/features/patients/id_card_screen.dart",
+  "old": "                  key: const ValueKey('idCard.make'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/id_card_screen_test.dart",
+    "name": "Make a new card from the keyboard"
+   }
+  ]
+ },
+ {
+  "id": "k-flags-choose-level",
+  "file": "apps/mobile/lib/features/patients/flag_sheet.dart",
+  "old": "                      key: const ValueKey('flags.chooseLevel'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/flag_sheet_test.dart",
+    "name": "offline: a risk level and a condition chosen, a reason, Save; it says so and focus returns (day)"
+   }
+  ]
+ },
+ {
+  "id": "k-intake-alias",
+  "file": "apps/mobile/lib/features/patients/intake_screen.dart",
+  "old": "          key: ValueKey('intake.alias.${a.view.id}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/intake_screen_edit_test.dart",
+    "name": "Remove on a street name the chart holds"
+   }
+  ]
+ },
+ {
+  "id": "k-picker-hit",
+  "file": "apps/mobile/lib/features/patients/patient_picker.dart",
+  "old": "                key: ValueKey('picker.hit.${p.patientId}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/patient_picker_test.dart",
+    "name": "with a patient found, the sheet passes a screen’s checks"
+   }
+  ]
+ },
+ {
+  "id": "k-patients-hit",
+  "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+  "old": "                            key: ValueKey('patients.hit.${p.patientId}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/patients_screen_test.dart",
+    "name": "a misspelled street name finds Del offline, audited, with no legal name (day)"
+   }
+  ]
+ },
+ {
+  "id": "k-home-tiles",
+  "file": "apps/mobile/lib/features/encounters/home_tiles.dart",
+  "old": "          key: const ValueKey('home.notesToFinish'),\n          icon: LucideIcons.squarePen,\n          title: notesToFinishText(notes, overdue),\n          warn: overdue > 0,\n          onOpen: () => unawaited(context.push(notesToFinishLocation)),\n        ),\n      if (tiles.showsCosign)\n        _Tile(\n          key: const ValueKey('home.cosign'),\n          icon: LucideIcons.penLine,\n          title: cosignQueueTitle,\n          subtitle: waiting(tiles.cosignWaiting),\n          count: tiles.cosignWaiting,\n          onOpen: () => unawaited(context.push(queueLocation(SecondAct.cosign))),\n        ),\n      if (tiles.showsAttestation)\n        _Tile(\n          key: const ValueKey('home.attestation'),\n",
+  "new": "          icon: LucideIcons.squarePen,\n          title: notesToFinishText(notes, overdue),\n          warn: overdue > 0,\n          onOpen: () => unawaited(context.push(notesToFinishLocation)),\n        ),\n      if (tiles.showsCosign)\n        _Tile(\n          icon: LucideIcons.penLine,\n          title: cosignQueueTitle,\n          subtitle: waiting(tiles.cosignWaiting),\n          count: tiles.cosignWaiting,\n          onOpen: () => unawaited(context.push(queueLocation(SecondAct.cosign))),\n        ),\n      if (tiles.showsAttestation)\n        _Tile(\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/queue_screen_test.dart",
+    "name": "Notes to finish coming in above the co-sign tile"
+   }
+  ]
+ },
+ {
+  "id": "k-encounter-add-note-type",
+  "file": "apps/mobile/lib/features/encounters/encounter_screen.dart",
+  "old": "            key: const ValueKey('encounter.addNoteType'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/encounter_screen_test.dart",
+    "name": "Add another note type from the keyboard"
+   }
+  ]
+ },
+ {
+  "id": "k-encounter-note-rows",
+  "file": "apps/mobile/lib/features/encounters/encounter_screen.dart",
+  "old": "              key: ValueKey('encounter.note.${note.noteId}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/encounter_screen_test.dart",
+    "name": "Remove this note refused"
+   }
+  ]
+ },
+ {
+  "id": "k-visit-change-notes",
+  "file": "apps/mobile/lib/features/encounters/visit_screen.dart",
+  "old": "            key: const ValueKey('visit.changeNotes'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/visit_screen_test.dart",
+    "name": "Add or remove notes from the keyboard"
+   }
+  ]
+ },
+ {
+  "id": "k-attention-notice",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "                key: ValueKey('attention.notice.${n.id}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_test.dart",
+    "name": "a refusal a sync brings goes in above the notice the keyboard is on"
+   }
+  ]
+ },
+ {
+  "id": "k-attention-index-callback",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "                  findItemIndexCallback: (key) {\n                    final i = cards.indexWhere((c) => c.key == key);\n                    return i < 0 ? null : i;\n                  },\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/needs_attention_test.dart",
+    "name": "a refusal a sync brings goes in above the notice the keyboard is on"
+   }
+  ]
+ },
+ {
+  "id": "k-choose-flag",
+  "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+  "old": "                    key: const ValueKey('chooseFlag.choices'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/needs_attention_patients_test.dart",
+    "name": "Choose a flag: its tier’s flags, the reason shown and editable; sent again, it settles (day)"
+   }
+  ]
+ },
+ {
+  "id": "r-guidelines-call",
+  "file": "apps/mobile/test/helpers/app_harness.dart",
+  "old": "  await expectLater(tester, meetsGuideline(textContrastGuideline));\n  expectRowsKeyed();\n",
+  "new": "  await expectLater(tester, meetsGuideline(textContrastGuideline));\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/row_keys_test.dart",
+    "name": "every screen’s guidelines hold it: expectGuidelines fails the same row"
+   }
+  ]
+ },
+ {
+  "id": "r-flutter-lists",
+  "file": "apps/mobile/test/helpers/app_harness.dart",
+  "old": "      if (debugIsWidgetLocalCreation(e.widget)) appMade = e;\n",
+  "new": "      appMade = e;\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/row_keys_test.dart",
+    "name": "Flutter’s own lists are left out"
+   }
+  ]
+ },
+ {
+  "id": "r-index-callback",
+  "file": "apps/mobile/test/helpers/app_harness.dart",
+  "old": "  final found = delegate.findIndexByKey(key);\n",
+  "new": "  final found = delegate is SliverChildBuilderDelegate ? _rowIndex(row) : delegate.findIndexByKey(key);\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/row_keys_test.dart",
+    "name": "a builder list fails without an index callback"
+   }
+  ]
+ },
+ {
+  "id": "r-same-key",
+  "file": "apps/mobile/test/helpers/app_harness.dart",
+  "old": "  if (found != _rowIndex(row)) return 'another row of the list has the same key (found at row $found)';\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/row_keys_test.dart",
+    "name": "two rows with one key fail"
+   }
+  ]
+ },
+ {
+  "id": "r-outer-list",
+  "file": "apps/mobile/test/helpers/app_harness.dart",
+  "old": "      below = e;\n      return true;\n",
+  "new": "      below = e;\n      return e is! SliverMultiBoxAdaptorElement;\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/design/row_keys_test.dart",
+    "name": "a stop nested in a keyed row of a list inside an unkeyed row of another"
+   }
+  ]
+ },
+ {
+  "id": "r-left-unkeyed",
+  "file": "apps/mobile/test/helpers/app_harness.dart",
+  "old": "  '_AddReferral in lib/features/encounters/referrals_sheet.dart',\n",
+  "new": "  '_AddReferral in lib/features/encounters/referrals_sheet.dart (none)',\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/referrals_sheet_test.dart",
+    "name": "the referrals, Add referral, and Entered in error (day)"
+   }
+  ]
+ },
+ {
+  "id": "k-host-conflict",
+  "file": "apps/mobile/lib/features/forms/field_host.dart",
+  "old": "                key: ValueKey('host.conflict.${shown[i]}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/field_host_test.dart",
+    "name": "a conflict that comes in on the choice, above the Other text’s, leaves the keyboard on the Other text’s choice"
+   }
+  ]
+ },
+ {
+  "id": "k-form-system-band",
+  "file": "apps/mobile/lib/features/forms/note_form.dart",
+  "old": "              key: ValueKey('form.system.${s.section.id}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_form_normal_test.dart",
+    "name": "a system that comes in above the one the keyboard is on leaves the keyboard on its Normal"
+   }
+  ]
+ },
+ {
+  "id": "k-form-entry",
+  "file": "apps/mobile/lib/features/forms/note_form.dart",
+  "old": "      key: ValueKey('form.entry.${s.section.id}.$entry'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_form_entries_test.dart",
+    "name": "an entry that comes in above the one the keyboard is on leaves the keyboard on its Remove"
+   }
+  ]
+ },
+ {
+  "id": "k-timeline-visit",
+  "file": "apps/mobile/lib/features/encounters/timeline_section.dart",
+  "old": "                key: ValueKey('timeline.visit.${row.encounterId}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/profile_timeline_test.dart",
+    "name": "a visit a sync brings in above the row the keyboard is on leaves the keyboard on that row"
+   }
+  ]
+ },
+ {
+  "id": "k-timeline-referral",
+  "file": "apps/mobile/lib/features/encounters/timeline_section.dart",
+  "old": "                key: ValueKey('timeline.referral.${referral.id}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/encounters/profile_timeline_test.dart",
+    "name": "a referral a sync brings in above the referral the keyboard is on leaves the keyboard on it"
+   }
+  ]
+ },
+ {
+  "id": "k-form-labelled",
+  "file": "apps/mobile/lib/features/forms/note_form.dart",
+  "old": "      key: body.key,\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_form_test.dart",
+    "name": "a labelled group whose condition a sync meets, above the group the keyboard is in"
+   }
+  ]
+ },
+ {
+  "id": "k-grid-row",
+  "file": "apps/mobile/lib/features/forms/grid_field.dart",
+  "old": "            _Row(key: ValueKey('grid.row.${row.code}'), row: row, sides: sides, cell: widget.cell),\n",
+  "new": "            _Row(row: row, sides: sides, cell: widget.cell),\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_form_test.dart",
+    "name": "a grid row a sync picks above the row the keyboard is in"
+   }
+  ]
+ },
+ {
+  "id": "k-form-expand",
+  "file": "apps/mobile/lib/features/forms/note_form.dart",
+  "old": "            key: ValueKey(('form.expand', offer.into, offers.take(i).where((o) => o.into == offer.into).length)),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_form_test.dart",
+    "name": "an Expand a read after a sync offers above the one the keyboard is on"
+   }
+  ]
+ },
+ {
+  "id": "k-duplicates-candidate",
+  "file": "apps/mobile/lib/features/patients/duplicate_panel.dart",
+  "old": "              key: ValueKey('duplicates.candidate.${p.patientId}'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/intake_screen_test.dart",
+    "name": "a candidate a later check puts above the card the keyboard is on leaves the keyboard on it"
+   }
+  ]
+ },
+ {
+  "id": "k-patients-filters",
+  "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+  "old": "            key: const ValueKey('patients.filter.risk'),\n            focusNode: _node('risk'),\n            avatar: const Icon(LucideIcons.flag, size: 18),\n            label: const Text(riskLevelLabel),\n            tooltip: 'Find patients by risk level',\n            onPressed: () => unawaited(_chooseRiskLevel()),\n          ),\n      if (conditions.isNotEmpty)\n        ActionChip(\n          key: const ValueKey('patients.filter.conditions'),\n",
+  "new": "            focusNode: _node('risk'),\n            avatar: const Icon(LucideIcons.flag, size: 18),\n            label: const Text(riskLevelLabel),\n            tooltip: 'Find patients by risk level',\n            onPressed: () => unawaited(_chooseRiskLevel()),\n          ),\n      if (conditions.isNotEmpty)\n        ActionChip(\n",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/patients_screen_test.dart",
+    "name": "the team’s first risk level, synced while the keyboard is on Conditions, leaves it on Conditions"
+   }
+  ]
+ },
+ {
+  "id": "k-problem-status-rows",
+  "file": "apps/mobile/lib/features/patients/problem_screen.dart",
+  "old": "              key: ValueKey('problem.status.$s'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/problem_screen_test.dart",
+    "name": "a move to Ongoing synced from another phone, the keyboard on Move to Resolved, leaves it there"
+   },
+   {
+    "runner": "flutter",
+    "file": "test/features/patients/problem_screen_test.dart",
+    "name": "a move to Ongoing leaves TalkBack’s node on its row, now the current status"
+   }
+  ]
+ },
+ {
+  "id": "k-choice-other",
+  "file": "apps/mobile/lib/features/forms/choice_field.dart",
+  "old": "              key: const ValueKey('choice.other'),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/choice_field_test.dart",
+    "name": "a refused pick’s line, coming and going above the box the keyboard is in, leaves the keyboard and what is typed there"
+   }
+  ]
+ },
+ {
+  "id": "k-read-item",
+  "file": "apps/mobile/lib/features/forms/note_read_view.dart",
+  "old": "            key: ValueKey(('read.item', item.path)),\n",
+  "new": "",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_read_view_test.dart",
+    "name": "an answer, an entry or a section a correction brings in above the Correct the keyboard is on leaves the keyboard on that Correct"
+   }
+  ]
+ },
+ {
+  "id": "k-read-section",
+  "file": "apps/mobile/lib/features/forms/note_read_view.dart",
+  "old": "_Items(key: ValueKey(('read.section', section.id)), items: section.items, action: itemAction),",
+  "new": "_Items(items: section.items, action: itemAction),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_read_view_test.dart",
+    "name": "an answer, an entry or a section a correction brings in above the Correct the keyboard is on leaves the keyboard on that Correct"
+   }
+  ]
+ },
+ {
+  "id": "k-read-entry",
+  "file": "apps/mobile/lib/features/forms/note_read_view.dart",
+  "old": "_Items(key: ValueKey(('read.entry', section.id, entry.id)), items: entry.items, action: itemAction),",
+  "new": "_Items(items: entry.items, action: itemAction),",
+  "tests": [
+   {
+    "runner": "flutter",
+    "file": "test/features/forms/note_read_view_test.dart",
+    "name": "an answer, an entry or a section a correction brings in above the Correct the keyboard is on leaves the keyboard on that Correct"
+   }
+  ]
+ }
+]

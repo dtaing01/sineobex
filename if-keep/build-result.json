@@ -1,0 +1,192 @@
+{
+ "reportPath": "<scratch>/p6/reports/if-keep.md",
+ "head": "035df99f694b26b4906b3da4252a97a60f9cf0c0",
+ "commits": [
+  {
+   "sha": "f74007f19f59fb430474f575ec8a54bf0b759400",
+   "subject": "Key the sign-in and lock screens' rows so a refusal keeps the focus"
+  },
+  {
+   "sha": "37d3fa6e2f225ec9ede305b9a4b9fec2fcfd5345",
+   "subject": "Key Add problem's rows so its refusal keeps the focus on the button"
+  },
+  {
+   "sha": "775b3eedb2f3ebb864585b4e7807e35589b5f20c",
+   "subject": "Keep Home's visit tiles alive and key Home's rows"
+  },
+  {
+   "sha": "8360604bf87f454012e56a036d274c6cab9376fe",
+   "subject": "Key the chart's rows so a problem going in above keeps the focus"
+  },
+  {
+   "sha": "5613f74808458f2fabfd64fd51d2c24c9f0786b1",
+   "subject": "Key the summary's rows so a sync's notice keeps the focus on Save & Close"
+  },
+  {
+   "sha": "7037c79701bbc6d7203f90e09b112e52854c72dc",
+   "subject": "Key the addendum sheet's rows so its refusal keeps the focus on Add addendum"
+  },
+  {
+   "sha": "201ca208c2c192fd0b3148e4a977252a9e2c92e8",
+   "subject": "Key the visit screens' rows so a line or row going in above keeps the focus"
+  },
+  {
+   "sha": "56ade3f6eaa3eaf803d8beacf80196f624891b11",
+   "subject": "Key Needs attention's cards and let its list find them by their keys"
+  },
+  {
+   "sha": "e6b2e2337dde0d1cbdfdd30c4e3330d0db9c8a53",
+   "subject": "Key the patient screens' rows so a route's answer above keeps the focus"
+  },
+  {
+   "sha": "2ceb6f82f1a4f2a699e1e0550842d3881345d6d5",
+   "subject": "Key the Choose a flag sheet's rows"
+  },
+  {
+   "sha": "37cda52c7d07ba2a93719951c92507ce77008f1e",
+   "subject": "Check on every screen that a list's Tab stops sit in rows it finds by their keys"
+  },
+  {
+   "sha": "e9cd3a7a92161384bdecf279710e2ee584565f5c",
+   "subject": "Key the patient picker's rows and check the sheet as a screen is checked"
+  },
+  {
+   "sha": "877e608e83906a74b23d44d88cc99f561bc812d9",
+   "subject": "Check the visit's Add addendum and Open the note routes keep the focus on their buttons"
+  },
+  {
+   "sha": "642e8d28e795cebc90e153e5054eb3210b0ab7e5",
+   "subject": "Hold the row key check inside expectGuidelines with a case of its own"
+  },
+  {
+   "sha": "284a140b68d7a22fa7da8845a6157e612f16e5ce",
+   "subject": "Find the Needs attention case's notice by its words, not its key"
+  },
+  {
+   "sha": "bf2ff828d989e296bb33790eacb674b61779a44f",
+   "subject": "Run Edit details' screen checks in the street name case, with its row built"
+  },
+  {
+   "sha": "48de820306c845e458e6def6478498398ded6416",
+   "subject": "Format the patient finder's row as the formatter wants it"
+  },
+  {
+   "sha": "d04fbcfae39e1b754b4b0fcac129dc0029b101df",
+   "subject": "Key the field host's conflict choices so one coming in above keeps the focus"
+  },
+  {
+   "sha": "0f562e5ef121c6a77d4d3e5bd16fb1308cb7992a",
+   "subject": "Key the note form's system bands and entries so one coming in above keeps the focus"
+  },
+  {
+   "sha": "e81d513a55095d1033164e14f8be04360e6aca8a",
+   "subject": "Key the timeline's visit and referral rows so one coming in above keeps the focus"
+  },
+  {
+   "sha": "00f8c09213143ff3f8fd65d55609b5ca41893ae9",
+   "subject": "Key the form's labelled groups, a grid's rows and its Expand offers so one coming in above keeps the focus"
+  },
+  {
+   "sha": "7325a4620e2499cc4306ac8b117558a906d28423",
+   "subject": "Check a referral coming in above keeps the keyboard on the timeline's referral row"
+  },
+  {
+   "sha": "05f0e70134e53d0d47a6d31021751f122b846e13",
+   "subject": "Key the duplicate panel's cards so a candidate a later check puts above keeps the focus"
+  },
+  {
+   "sha": "ab800d18daffaf57774e39106a97a9c1e868d749",
+   "subject": "Key the patient list's filter choosers so a risk level synced in keeps the focus on Conditions"
+  },
+  {
+   "sha": "61f931f808aaae2e2d60541e36dafca59506c5ae",
+   "subject": "Key the problem screen's status rows so a move keeps the focus and TalkBack's node on its row"
+  },
+  {
+   "sha": "e627b1db79ceaa0a885b9acd326546e0239d94d8",
+   "subject": "Key a choice's Other box so a refused pick's line above it keeps the keyboard in the box"
+  },
+  {
+   "sha": "dae218264a21e24120b9b7142acc85a57d2af95b",
+   "subject": "Key the note's read view so an answer a correction brings in above keeps the keyboard on its Correct"
+  },
+  {
+   "sha": "035df99f694b26b4906b3da4252a97a60f9cf0c0",
+   "subject": "Check the visit's Correct keeps the keyboard when its sheet closes with the correction saved"
+  }
+ ],
+ "cards": [
+  {
+   "id": "step-1",
+   "status": "done",
+   "summary": "Shown at base e4b9c56 by a probe, from the keyboard, in Day, 200% text and 320 px alike. Probe: <scratch>/p6/if-keep/probes/ifkeep_show_test.dart. Log: <scratch>/p6/if-keep/probes/show-base.saved.log (12 cases, exit 0).\n\nWhere the focus went:\n- Choose a PIN's Save PIN, with two PINs that differ: to New PIN. TalkBack's node for the button changed from 56 to 62.\n- Add problem with no status: to Choose on the calendar (170 to 184).\n- The addendum sheet's Add addendum with nothing written: to the Addendum field (147 to 152).\n- The summary's Save & Close, when a sync brings 'This note changed. Read it again.' above it: to Complete (115 to 124).\n\nCause: a list matches unkeyed rows by place. A line going in above gives the button's place to another widget, so the button's row is rebuilt or dropped, and a keyed row moving down takes its place.\n\nA second probe shows a control's own state handed to another record (<scratch>/p6/if-keep/probes/handover-base.log). On the chart, the focus node and TalkBack node 115 of 'Demo: cough' end up on 'Demo: abscess', and Enter opens the other problem.",
+   "tests": "Each case runs in Day, 200% text and 320 px (runs.first, runs[3], runs[4]). It checks that the focus node is the same, that the ring shows (expectRinged), and that TalkBack's node and label are the same.\n- app_flow_test.dart: 'Save PIN, the two PINs differ'\n- add_problem_screen_test.dart: 'Add problem pressed from the keyboard with no status keeps the focus, ringed, and its TalkBack…'\n- addendum_sheet_test.dart: 'Add addendum pressed from the keyboard with nothing written keeps the focus, ringed, and its…'\n- summary_screen_test.dart: 'a sync bringing in a teammate’s change while the keyboard is on Save & Close leaves the focus…'",
+   "bite": "k-pin-save, k-add-problem, k-addendum-add and k-summary-save-and-close each take out one key. Each test then fails on a TestFailure ('Expected: true / Actual: <false>', with the focus on another control).",
+   "departure": "None. The probes stay in the scratch directory and are not committed."
+  },
+  {
+   "id": "step-2",
+   "status": "done",
+   "summary": "Every place where a line or row can go in above a Tab stop, under lib/features and lib/design/widgets, has a verdict.\n\n- **Lists.** Every ListView and SliverList, by screen (<scratch>/p6/if-keep/audit/lists-enc.txt, <scratch>/p6/if-keep/audit/lists-pat.txt). The table gives what comes and goes, the controls after it and the keys. Every row is now keyed except the one named exemption. The only builder list, Needs attention's ListView.separated, got findItemIndexCallback.\n- **Columns.** 51 listed (<scratch>/p6/if-keep/audit/columns-final.txt); 25 have something that changes above a control. In each, the control is keyed, or the unkeyed control it relies on is last or the only one of its kind, or the changes come from one fixed value.\n- **for-loops in children lists.** 65 (<scratch>/p6/if-keep/audit/forparents.txt). 20 are ListView rows, which the check holds. Of the other 45:\n  - 14 keyed by this unit;\n  - 3 keyed already, or through their fields' keys;\n  - 10 with no Tab stop among their items;\n  - 16 fixed while the screen is open, or by the definition (group_field.dart:115 FieldsInRow only while no row group has a conditional field; see open questions);\n  - 2 judged low risk.\n- **Wraps and Rows with controls.** 12 sites (<scratch>/p6/if-keep/audit/others-final.txt).\n- **Busy flags.** 15 `_busy ? null` sites in 10 handlers. The correction sheet already checks first. note_type_list's _add checks only after the online Red flags read. The others are refused by their read or write itself, so they stay as they are.\n\nState handed over beyond focus, shown first and then keyed:\n- the chart's problem rows (the probe in step 1);\n- a choice's Other box: NoteTextField was remade, its typed text flushed and the soft keyboard dropped (choice.other, e627b1d);\n- the note's read view: a correction's new answer, entry or section above sent the keyboard to another answer's Correct (dae2182).",
+   "tests": "- row_keys_test.dart:313 'a Column keeps an unkeyed control through one change at either end, not through two at once': the both-ends claim.\n- The check run after every frame of the whole phone suite at 05f0e70 (+4569 pass): 689 lines, all from synthetic lists in design tests, none from a list the app makes.\n- choice_field_test.dart: 'a refused pick’s line, coming and going above the box the keyboard is in, leaves the keyboard…'\n- note_read_view_test.dart: 'an answer, an entry or a section a correction brings in above the Correct the keyboard is on…'",
+   "bite": "Each fails on a TestFailure ('Expected: same instance as FocusNode…'):\n- k-choice-other;\n- k-read-item, k-read-section and k-read-entry;\n- k-attention-index-callback (the builder list's callback taken out).",
+   "departure": "Found late. The Column pass looked only for a control among a Column's own children, so it missed controls passed in by callback: the read view's Correct, which comes through itemAction. A pass over every for-loop found them, and dae2182 keyed them. Nothing at run time checks Columns the way expectRowsKeyed checks lists (open question)."
+  },
+  {
+   "id": "step-3",
+   "status": "done",
+   "summary": "The fix:\n- Keys only, on each list's own child, named <screen>.<control> or by record ID, in 32 files under lib/features (none in lib/design/widgets).\n- One index callback: Needs attention's findItemIndexCallback.\n- Home's tiles keep alive (step 6).\n\nNo key changes what a screen shows, Tab's order or TalkBack's: the walks and both semantics probes are the same at base and at the head.\n\nThe Referrals sheet's Add referral form (_AddReferral) stays unkeyed. Keyed, it would move with the lines a referral adds. At 200% text Flutter gives a moved row it hasn't laid out a null layoutOffset (SliverMultiBoxAdaptorElement.performRebuild), and the focused Details box then throws a _TypeError at viewport.dart:1098 when it shows its caret. Shown on a synthetic list (<scratch>/p6/if-keep/probes/keepalive-move.log) and frame by frame on the sheet (<scratch>/p6/if-keep/probes/referrals-frames.log). So, as at base, a line going in above the form still takes its focus and its typed Details.",
+   "tests": "The cases in steps 1 and 5. Every screen's own checks now hold the keys through expectGuidelines.",
+   "bite": "All 45 in <scratch>/p6/if-keep/bites.json. Each of the 39 k-* bites takes out one key, the index callback or the keep-alive.",
+   "departure": "The addendum's empty check was not moved before its busy flag, although the brief named it. The repository's check (lib/encounters/note_actions.dart:73, private `_addendumEmpty`) runs before its first await. So the refusal arrives in a microtask, before any frame draws the button busy, and the button never gives up the focus. What moved the focus at base was the refusal's line above the button, and the key addendum.add fixes that (the case runs in Day, 200% and 320). Moving the check would copy the repository's private words into the screen and change nothing today.\n\nAlso, the Add referral form is left unkeyed, as the check's one named exemption."
+  },
+  {
+   "id": "step-4",
+   "status": "done",
+   "summary": "expectGuidelines (apps/mobile/test/helpers/app_harness.dart) now calls the new public `void expectRowsKeyed()`. Its failure names the stop, the row (widget and file:line) and the list.\n\nThe rules:\n- **Children lists.** A Tab stop's row needs a key of its own, not a key inside an unkeyed Padding, and no other row may have the same key.\n- **Builder lists.** The row needs a key, and the delegate needs an index callback.\n- **Nested lists.** A stop in a keyed row of an inner list, inside an unkeyed row of an outer list, fails on the outer row.\n- **Flutter's own lists** are left out: a list counts only when a widget the app made (debugIsWidgetLocalCreation) lies between the list and the stop. This leaves out the date picker's grids and menus.\n- **One exemption**, by name and with its reason: `_AddReferral in lib/features/encounters/referrals_sheet.dart`.\n\nIt is strict, as the brief asks. A sweep after every frame of the whole suite found no list the app makes that fails it. The one synthetic page in an existing test that it failed is pumpField's list (apps/mobile/test/features/forms/forms_test_helpers.dart), whose one row is now keyed 'pumpField.child'.",
+   "tests": "apps/mobile/test/design/row_keys_test.dart.\n\nGroup 'the check':\n- 'a Tab stop in an unkeyed row of a children list fails, naming the stop and the list'\n- 'every screen’s guidelines hold it: expectGuidelines fails the same row'\n- 'the same row with a key passes'\n- 'a button keyed inside an unkeyed Padding fails: the key that counts is the row’s own'\n- 'a builder list fails without an index callback, keyed rows or not, and passes with one'\n- 'two rows with one key fail: the list finds the first by it'\n- 'a stop nested in a keyed row of a list inside an unkeyed row of another fails on the outer'\n- 'Flutter’s own lists are left out: the date picker’s year grid and its days'\n\nGroup 'why: a line or a record that goes in above a row':\n- a line above the button, keyed and unkeyed;\n- rows of one kind with a record above;\n- the Column's both-ends case;\n- 'a press from the keyboard reaches the keyed button after the line goes in'.",
+   "bite": "All bite: r-guidelines-call, r-flutter-lists, r-index-callback, r-same-key, r-outer-list and r-left-unkeyed. Five screens' keys bite through the check's own words: k-flags-choose-level, k-intake-alias, k-picker-hit, k-patients-hit and k-choose-flag.",
+   "departure": "None. The pumpField key sits in a shared helper outside the screen tests, as step 4 allows for a synthetic page the check fails."
+  },
+  {
+   "id": "step-5",
+   "status": "done",
+   "summary": "Every case also runs its screen's own checks.\n\n**The step-1 screens**, in Day, 200% text and 320 px, checking the focus, the ring and TalkBack's node and label: Save PIN, Add problem, Add addendum, and the summary's sync case.\n\n**Every route on the fifth round's list**, from the keyboard, in Day and 200% text:\n- Chart: Change flags with both choosers (flag_sheet_test), Add street name, Add allergy.\n- Problem: Mark as Resolved, Still has this?, Entered in error.\n- ID card: Make a new card.\n- Visit: Reopen, Add addendum, Open the note, Add or remove notes, Correct (035df99).\n- Encounter: Add another note type, Remove this note.\n- Edit details: Remove on a street name.\n- The Referrals sheet's Entered in error removes its own button, so there is nothing to keep.\n\n**Sync and record cases**, in Day (some also 200% and 320 px):\n- a problem going in above the one the keyboard is on (also 200% and 320 px);\n- a problem's status move synced in;\n- TalkBack's node after a status move;\n- a refusal going in above Needs attention's notice (also 200%);\n- Notes to finish coming in above the co-sign tile;\n- a visit or referral coming in on the timeline;\n- a risk level synced in on Patients;\n- a duplicate candidate a later check puts above.\n\n**Form cases**, in Day: a conflict's choices, an entry, a system band, a labelled group, a grid row, an Expand, a refused pick's line, and a correction's answer, entry or section.\n\n**Sign in's Continue**, nothing typed, in Day and 320 px.",
+   "tests": "The screens' test files under apps/mobile/test/features/:\n- app_flow_test, add_problem_screen_test, addendum_sheet_test, summary_screen_test;\n- patient_screen_test, flag_sheet_test, problem_screen_test, id_card_screen_test;\n- visit_screen_test, encounter_screen_test, needs_attention_test, queue_screen_test, profile_timeline_test;\n- intake_screen_edit_test, intake_screen_test, patients_screen_test, patient_picker_test;\n- forms: choice_field, field_host, note_form, note_form_entries, note_form_normal, note_read_view.\n\nThe whole phone suite passes at the head: +4576 ~29.",
+   "bite": "Each step-1 case, and most route and sync cases, has a k-* bite that fails on an assertion. Four visit route cases have no bite of their own: Reopen, Add addendum, Open the note and Correct. Correct needed no key, because what a correction adds lands below the note.",
+   "departure": "Three 200% runs check the focus only, not the ring or TalkBack's node:\n- encounter_screen_test: Add another note type;\n- visit_screen_test: Add or remove notes;\n- needs_attention_test: the notice.\n\nIn each, the keyed row moves past what the list lays out. Flutter gives it a null layoutOffset, so the ring has no place to show. The control's rect is fine before and NaN after:\n- <scratch>/p6/if-keep/cont/enc-routes-probe.log\n- <scratch>/p6/if-keep/cont/visit-routes-probe.log\n- <scratch>/p6/if-keep/cont/attention-probe.log\n\nThe brief says this part is the ring's ('that is the ring's, not yours'), so it is reported with each screen and probe. Sign in's Continue, an extra case beyond step 1's screens, has no 200% run for the same reason (comment at app_flow_test.dart:169-171); the focus stays on Continue."
+  },
+  {
+   "id": "step-6",
+   "status": "done",
+   "summary": "_TilesState (apps/mobile/lib/features/encounters/home_tiles.dart) now uses AutomaticKeepAliveClientMixin (wantKeepAlive true, super.build). Home is a ListView(children:), so the tiles keep their element and their last answer while Home is open, and the server is asked no more often. I chose this over keeping the answer outside the element because it is three lines and keeps the state where it was.\n\nThe tiles are keyed home.notesToFinish, home.cosign and home.attestation. Home at 200% text is back in tab_order_test's round group: every stop once a round, both ways.",
+   "tests": "- tab_order_test.dart: 'Home, from the bar (day, 200% text)', in the round group.\n- queue_screen_test.dart: 'at 200% text, scrolled far past and back, the tiles show at once and the server is asked no more often'.",
+   "bite": "k-tiles-keepalive (wantKeepAlive => false) fails both tests on a TestFailure. The round's expected list starting 'NavigationDestination \"Home\"' and ending 'InkWell \"Sign out\"' no longer matches, and the tiles test finds 0 widgets with the text \"2 visits\".",
+   "departure": "None."
+  }
+ ],
+ "checks": "Everything below is at the head 035df99f694b26b4906b3da4252a97a60f9cf0c0. The worktree is clean, and the backup branch claude/p6-wip-if-keep is at the same SHA.\n\n**Suites, each under the lock**\n- Whole phone suite: exit 0 at 22:24 UTC.\n  - Command: `flock ci.lock sh -c 'cd apps/mobile && tool/format_check.sh && flutter analyze --fatal-infos && flutter test'`\n  - Format: 'Formatted 332 files (0 changed)'. Analyze: 'No issues found!'. Tests: '+4576 ~29: All tests passed!' in 10:22.\n  - Log: <scratch>/p6/if-keep/suite-final4.log\n- tools/live-sync.sh: exit 0. Each file said 'All tests passed!': live_api_test +12, live_patients_test +9, live_domain_test +6, live_encounters_test +1, live_presets_test +1. Log: <scratch>/p6/if-keep/live-sync-final.log\n- An earlier run at 05f0e70 (<scratch>/p6/if-keep/suite-final3.log) was cut off when its session stopped. Its 'Bad state: Cannot add event while adding stream' lines come from the runner shutting down, not from a failing test.\n\n**Common checks, each exit 0**\n- pnpm -s lint\n- pnpm -s format:check ('All matched files use Prettier code style!')\n- pnpm -s typecheck\n- node tools/phi-guard.mjs ('PHI guard: 1232 files clean')\n- node tools/card-check.mjs ('Task card check: 3 cards clean')\n- node tools/decisions-check.mjs ('359 markers clean, 99 naming their row and 260 by rule')\n- git diff --check e4b9c56..HEAD\n- `gitleaks git --redact --exit-code 1 --log-opts='e4b9c56..HEAD' .` ('no leaks found'), run after every commit, the last at 035df99.\n\n**Bites: 45 of 45 bite, in 47 test runs**\n- Bites file: <scratch>/p6/if-keep/bites.json\n- Table (each bite's line taken out, its tests and what they said): <scratch>/p6/if-keep/bites-table-final.md\n- 42 ran at e627b1d. k-read-item, k-read-section and k-read-entry ran at dae2182. 035df99 only adds a test.\n- Runner: <scratch>/p6/if-keep/tools/runbite3.py. It works in archive copies of the head, applies each bite alone and restores the file byte for byte. A bite counts only when the test exits non-zero, every exception is a TestFailure, and nothing failed to compile or load. tools/bites.mjs isn't in the tree at this base, and it needs a git worktree.\n- Earlier units' bites on files this unit changed: 24 of 24 bite (30 runs) at e627b1d (<scratch>/p6/if-keep/bites-earlier-final.out). None of them names a file that dae2182 or 035df99 changed.\n- Two earlier bites had this unit's key added on their 'old' line: r4-add-node (encounter.addNoteType) and r2-preferred-wrapper (intake.preferred). Both are re-anchored with the key and bite at the head (<scratch>/p6/if-keep/bites-earlier-reanchored.json).\n\n**What kept working (base against dae2182, whose code the head has unchanged)**\n- Tab's walks (verify_r_order_test, exit 0, +50): 90 of 90 are the same once the key each line prints is stripped (<scratch>/p6/if-keep/co/walkdiff-dae-nokeys.txt).\n- verify_r_semantics_test (exit 0, +6): the same 164 SEM lines.\n- verify_r3_semantics_test: the same 291 SEM lines. It exits 1 (+10 -2) at base and at the head alike: the same two cases fail on the probe's own 'Bad state: No element'.\n\n**Not run**\nThe DB, API, forms and portal suites: nothing outside apps/mobile/ changed. 59 files changed (+2502 -93): 32 in lib/features (none in lib/design/widgets) and 27 in test.\n\n**The report file**\nThe harness refused this session's write of the whole report ('Subagents should return findings as text, not write report files'), and I did not get around the refusal. reportPath holds the earlier sessions' 123 lines:\n- the intro;\n- 'First: a control's own state is handed to another control';\n- 'Step 1: shown first, at base';\n- both 'Continued (Dec 9)' sections;\n- 'Found: a keyed row moved past what the list lays out has no place (Flutter), so the ring can't show it'.\n\nThis output carries the rest: each step in its card, these checks, the open questions and the stale design lines. The audit tables are in:\n- <scratch>/p6/if-keep/audit/lists-enc.txt\n- <scratch>/p6/if-keep/audit/lists-pat.txt\n- <scratch>/p6/if-keep/audit/columns-final.txt\n- <scratch>/p6/if-keep/audit/others-final.txt\n- <scratch>/p6/if-keep/audit/forparents.txt\n\n**What other units will meet**\n- expectGuidelines (apps/mobile/test/helpers/app_harness.dart) now ends with the public `void expectRowsKeyed()`. Any new screen or row with a Tab stop in an unkeyed list row fails its screen's checks. The fix is to key the list's own child by its role or record, and to give a builder list findChildIndexCallback or findItemIndexCallback.\n- pumpField's one row is keyed 'pumpField.child'.\n- home_tiles.dart's _TilesState keeps alive and its tiles are keyed, so I5-home's Supplies to restock tile needs a key of its own.\n- note_read_view.dart's private _Items now takes a key. Nothing public changed.\n- Nothing of I1a's or I1b's was touched.",
+ "openQuestions": [
+  "The Referrals sheet's Add referral form (_AddReferral, referrals_sheet.dart) needs a sliver of its own before it can be keyed safely: a CustomScrollView with the referrals in a SliverList and the form in a SliverToBoxAdapter. A Flutter fix would also do. Until then, a referral or the sheet's notice going in above the form takes its focus and its typed Details. This is more than a key: who does it, and when?",
+  "The ring's part of the Flutter limit (focus_ring.dart, IF-ring's file): when a focused control is kept alive in a list but has no place, because it moved past what the list lays out, the list should lay out toward the control's index before revealing it. Until then, at 200% text, no ring shows after Add another note type, Add or remove notes, Needs attention's notice or Sign in's Continue until the person scrolls.",
+  "Add another note type (note_type_list.dart _add) checks only after `await _redFlags.finished`, the online Red flags read. So its busy button gives up the focus before a refusal can come back. Checking first would change the screen's flow, so this isn't a key. Should it change?",
+  "After a problem's status move, the current status isn't a Tab stop, so the keyboard drops to Back. The keyed rows keep TalkBack's node on the row. Where the keyboard should land is a screen decision.",
+  "Should the addendum's empty check move before its busy flag anyway, in case the repository ever awaits before checking? Today it would change nothing.",
+  "Should Columns get a run-time check like expectRowsKeyed? The Column audit is by hand, and it missed controls passed in by callback (the read view, found late). Without such a check, an edited Column can bring the fault back with no test failing.",
+  "Out of this unit's scope: grid_field.dart switches between Column and Row at a width and remakes its cells. group_field.dart's FieldsInRow wraps each field in an unkeyed SizedBox, which is safe only while no row group has a conditional field. None of the five shipped row groups has one, and the portal doesn't author showWhen. If one ever did, a field appearing earlier in the row would remake every field after it. Keying each SizedBox by its child's key would close this.",
+  "Two for-loops are left unkeyed as low risk. intake_screen.dart:1671 (the things to fix) changes only at Save, where the focus is. problem_field.dart:344 (_Match) changes as the box above it is typed in, or once when the code list loads."
+ ],
+ "outsideTestsChanged": [
+  "apps/mobile/test/helpers/app_harness.dart",
+  "apps/mobile/test/features/forms/forms_test_helpers.dart",
+  "apps/mobile/test/design/tab_order_test.dart"
+ ],
+ "staleDesignLines": [
+  "docs/design/phase-6-orders-inventory-alerts.md:13 (Status) says 'Left: IF-keep (wave 3)…'. IF-keep is built at 035df99 (28 commits).",
+  "docs/design/phase-6-orders-inventory-alerts.md:309 (IF-ring's known limits) should add two things. First, a keyed row moved past what its list lays out has no place until it is laid out, so the ring can't show it: three 200% route and sync cases, and Sign in's Continue. Second, a focused text field in such a row throws when EditableText reveals its caret (viewport.dart:1098), which is why the Referrals sheet's Add referral form stays unkeyed.",
+  "docs/design/phase-6-orders-inventory-alerts.md:616 (every phone screen's checks) should add that a Tab stop in a list's row must sit in a row keyed by its role or record, and that a builder list needs an index callback. expectGuidelines now holds this through expectRowsKeyed().",
+  "docs/design/phase-6-orders-inventory-alerts.md:837 (shared files): app_harness.dart's edit landed in IF-keep's own commits (37cda52, 642e8d2), with one named exemption. forms_test_helpers.dart (pumpField's row keyed) and tab_order_test.dart (Home's 200% run) were changed too.",
+  "docs/design/phase-6-orders-inventory-alerts.md:897 (13.4, IF-keep's row) says ListView(children:) only. As built: the check also covers builder lists (with index callbacks) and nested lists; Columns, Wraps, Rows and for-loops were audited by hand and keyed; there is one exemption; the step-1 cases run in Day, 200% and 320, and the routes in Day and 200%, with three 200% runs checking the focus only. The row also lacks Home's tiles' keep-alive (step 6).",
+  "docs/design/phase-6-orders-inventory-alerts.md:627 and :998 (I5-home's Supplies to restock tile): the tile goes in among Home's keyed, kept-alive tiles, so it needs a key of its own or expectRowsKeyed fails Home."
+ ]
+}
