@@ -1,0 +1,2170 @@
+[
+  {
+    "id": "mv-absorbs",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "if (count?.at && absorbs({ movementAt: effectiveAt, countsAt: [count.at] })) {",
+    "new": "if (count?.at && !absorbs({ movementAt: effectiveAt, countsAt: [count.at] })) {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "a late dispense or void and a count"
+      }
+    ]
+  },
+  {
+    "id": "mv-member-outing-team",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "where o.team_id = ${teamId} and m.user_id = ${on.member}",
+    "new": "where m.user_id = ${on.member}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "another team"
+      }
+    ]
+  },
+  {
+    "id": "mv-location-select-team",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "select id from sineobex.stock_locations where team_id = ${teamId} and bag_id = ${bagId}`",
+    "new": "select id from sineobex.stock_locations where bag_id = ${bagId}`",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "another team"
+      }
+    ]
+  },
+  {
+    "id": "mv-location-insert-team",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "where p.team_id = ${teamId} and p.id = ${bagId} and p.kind = 'bag'",
+    "new": "where p.id = ${bagId} and p.kind = 'bag'",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "another team"
+      }
+    ]
+  },
+  {
+    "id": "mv-alert-event-names-item",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "      entityId: alert!.id,\n      details: { alertId: alert!.id, kind, balance: balance!.quantity },",
+    "new": "      entityId: alert!.id,\n      details: { alertId: alert!.id, kind, balance: balance!.quantity, itemId: line.itemId },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "names the alert, its kind and the balance"
+      }
+    ]
+  },
+  {
+    "id": "mv-lock-first",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "  await lockTeamWrites(tx, m.teamId);\n  const locationId = await ensureLocation(tx, m.teamId, m.bagId);",
+    "new": "  const locationId = await ensureLocation(tx, m.teamId, m.bagId);\n  await lockTeamWrites(tx, m.teamId);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "takes the team lock"
+      }
+    ]
+  },
+  {
+    "id": "mv-minimums-off",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "if (!settings || !bodyOf('settings', settings.body).bagMinimumsOn) return null;",
+    "new": "if (!settings) return null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "only while the team’s minimums are on"
+      }
+    ]
+  },
+  {
+    "id": "mv-not-carried-minimum",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "line.bagId === null || !balance!.carried",
+    "new": "line.bagId === null",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "never held as not carried"
+      }
+    ]
+  },
+  {
+    "id": "ord-maychange-author",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "mayChange: (actor, rec) => rec.authorUserId === actor.authorId || actor.approvedBy !== null,",
+    "new": "mayChange: () => true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "a void by anyone else waits"
+      }
+    ]
+  },
+  {
+    "id": "ord-item-team",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "    where p.team_id = ${teamId} and p.id = ${itemId}`;",
+    "new": "    where p.id = ${itemId}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "finds nothing of another team"
+      }
+    ]
+  },
+  {
+    "id": "ord-holds-team",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "? await tx`select 1 from sineobex.team_presets where team_id = ${teamId} and id = ${id} and kind = ${kind}`",
+    "new": "? await tx`select 1 from sineobex.team_presets where id = ${id} and kind = ${kind}`",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "finds nothing of another team"
+      }
+    ]
+  },
+  {
+    "id": "ord-holds-version-team",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "where p.team_id = ${teamId} and p.id = ${id} and p.kind = ${kind} and v.version = ${version}`;",
+    "new": "where p.id = ${id} and p.kind = ${kind} and v.version = ${version}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "finds nothing of another team"
+      }
+    ]
+  },
+  {
+    "id": "ord-category-team",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "where p.team_id = ${teamId} and p.id = ${categoryId} and p.kind = 'order_category'`;",
+    "new": "where p.id = ${categoryId} and p.kind = 'order_category'`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "finds nothing of another team"
+      }
+    ]
+  },
+  {
+    "id": "ord-outing-team",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "select id from sineobex.bag_outings where team_id = ${team} and id = ${v.outingId}`;",
+    "new": "select id from sineobex.bag_outings where id = ${v.outingId}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "finds nothing of another team"
+      }
+    ]
+  },
+  {
+    "id": "ord-load-team",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "      where o.team_id = ${teamId} and o.id = ${id}\n",
+    "new": "      where o.id = ${id}\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "loads another team.s encounter_order"
+      }
+    ]
+  },
+  {
+    "id": "ord-flags-in-row",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "${reviewFlags}::text[], ${at > receipt",
+    "new": "${[]}::text[], ${at > receipt",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "flags, never refuses"
+      }
+    ]
+  },
+  {
+    "id": "ord-override-logged",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "        if (v.allergyOverride) {",
+    "new": "        if (v.allergyOverride && reviewFlags.length > 0) {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "re-checks allergies over the patient"
+      }
+    ]
+  },
+  {
+    "id": "ord-override-no-reason",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "reasonLength: [...v.allergyOverride.reason].length,",
+    "new": "reasonLength: [...v.allergyOverride.reason].length, reason: v.allergyOverride.reason,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "re-checks allergies over the patient"
+      }
+    ]
+  },
+  {
+    "id": "ord-created-no-item",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "auditDetails: { quantity: v.quantity, source: v.source, flags: reviewFlags },",
+    "new": "auditDetails: { quantity: v.quantity, source: v.source, flags: reviewFlags, itemId },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "takes a valid order"
+      }
+    ]
+  },
+  {
+    "id": "ord-voided-no-bag",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "    quantity: s.rec.attributes.quantity,\n",
+    "new": "    quantity: s.rec.attributes.quantity,\n    locationId: s.rec.attributes.locationId,\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "a void by its author gives the stock back"
+      }
+    ]
+  },
+  {
+    "id": "ord-void-not-before-order",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "voided_at = greatest(ordered_at, least(${meta.at}::timestamptz, ${receipt}::timestamptz)),",
+    "new": "voided_at = least(${meta.at}::timestamptz, ${receipt}::timestamptz),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "dates a void by its own time"
+      }
+    ]
+  },
+  {
+    "id": "ord-receipt-held",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "where team_id = ${teamId} and change_id = ${changeId}::uuid), now()) as at`;",
+    "new": "where false), now()) as at`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "holds an order from a role lowered"
+      }
+    ]
+  },
+  {
+    "id": "ord-credential-at-time",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "laterChanges: await credentialChangesAfter(tx, team, actor.authorId, at),",
+    "new": "laterChanges: [],",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "PL-30"
+      }
+    ]
+  },
+  {
+    "id": "ord-not-before-visit",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "notBefore: (await visitReceivedAt(tx, team, visit)).toISOString(),",
+    "new": "notBefore: new Date(0).toISOString(),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "PL-30"
+      }
+    ]
+  },
+  {
+    "id": "ord-allergy-words-now",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "allergenTerms: item.head.allergenTerms ?? [],",
+    "new": "allergenTerms: item.ordered.allergenTerms ?? [],",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "passes over an allergy entered in error"
+      }
+    ]
+  },
+  {
+    "id": "ord-allergy-group",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "    where a.team_id = ${teamId} and me.id = ${patientId}\n",
+    "new": "    where a.team_id = ${teamId} and me.id = ${patientId} and a.patient_id = me.id\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "re-checks allergies over the patient"
+      }
+    ]
+  },
+  {
+    "id": "ord-team-lock",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "  takesTeamLock: () => true,",
+    "new": "  takesTeamLock: () => false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "write lock before anything else"
+      }
+    ]
+  },
+  {
+    "id": "ord-unknown-bag",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "    if (locationId !== null && !(await holds(tx, team, 'bag', locationId))) return invalid('unknown_bag');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "refuses an item or a bag"
+      }
+    ]
+  },
+  {
+    "id": "ord-note-other-visit",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "      if (note.attributes.encounterId !== visit.id) return invalid('note_other_visit');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "refuses an item or a bag"
+      }
+    ]
+  },
+  {
+    "id": "ord-registry-lazy",
+    "file": "services/api/src/sync/entities/index.ts",
+    "old": "  get patient() {\n    return patientRules as EntityRules;\n  },",
+    "new": "  patient: patientRules as EntityRules,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-registry.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "alrt-load-team",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "    where a.team_id = ${teamId} and a.id = ${id}",
+    "new": "    where a.id = ${id}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "loads another team.s patient_alert"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "finds nothing of another team"
+      }
+    ]
+  },
+  {
+    "id": "alrt-exists-team",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "          select 1 from sineobex.patient_alerts where team_id = ${input.teamId} and id = ${input.id}`;",
+    "new": "          select 1 from sineobex.patient_alerts where id = ${input.id}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "finds nothing of another team"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "an order.s or an alert.s ID another team holds"
+      }
+    ]
+  },
+  {
+    "id": "ord-exists-team",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "          select 1 from sineobex.encounter_orders where team_id = ${input.teamId} and id = ${input.id}`;",
+    "new": "          select 1 from sineobex.encounter_orders where id = ${input.id}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "an order.s or an alert.s ID another team holds"
+      }
+    ]
+  },
+  {
+    "id": "alrt-permission",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "  permission: () => 'encounters.chart',",
+    "new": "  permission: () => 'patients.view',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "a member without encounters.chart"
+      }
+    ]
+  },
+  {
+    "id": "alrt-team-lock",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "  takesTeamLock: () => true,",
+    "new": "  takesTeamLock: () => false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "write lock before anything else"
+      }
+    ]
+  },
+  {
+    "id": "alrt-created-kind-only",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "      auditDetails: alertDetails(v.kind),",
+    "new": "      auditDetails: { ...alertDetails(v.kind), sensitive: v.sensitive },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "a sensitive alert is stored marked"
+      }
+    ]
+  },
+  {
+    "id": "alrt-ended-no-reason",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "  writeDetails: (s) => alertDetails(s.rec.attributes.kind),",
+    "new": "  writeDetails: (s) => ({ ...alertDetails(s.rec.attributes.kind), reason: (s.value as { reason: string }).reason }),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "is ended once"
+      }
+    ]
+  },
+  {
+    "id": "alrt-received-held",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "            ${actor.approvedBy}::uuid, ${await receiptOf(tx, input.teamId, c.changeId)})`;",
+    "new": "            ${actor.approvedBy}::uuid, now())`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "a patient the server lacks"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "a member without encounters.chart"
+      }
+    ]
+  },
+  {
+    "id": "alrt-recorded-at",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "            ${input.authorUserId}, ${input.at}, ${input.clockVerified},",
+    "new": "            ${input.authorUserId}, now(), ${input.clockVerified},",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "is taken from anyone who charts"
+      }
+    ]
+  },
+  {
+    "id": "alrt-ended-at",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "ended_by = ${meta.by}, ended_at = ${meta.at},",
+    "new": "ended_by = ${meta.by}, ended_at = now(),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-patient-alerts.test.ts",
+        "name": "is ended once"
+      }
+    ]
+  },
+  {
+    "id": "rd-need-order",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "    case 'note_correction':\n    case 'encounter_order':\n      return { permission: 'encounters.chart' };",
+    "new": "    case 'note_correction':\n      return { permission: 'encounters.chart' };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "refuses the order read to the CHW"
+      }
+    ]
+  },
+  {
+    "id": "rd-marks-head",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "let marks = stricter(marksOf(bodyOf('item', item.ordered)), marksOf(bodyOf('item', item.head)));",
+    "new": "let marks = marksOf(bodyOf('item', item.ordered));",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-marks-ordered",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "let marks = stricter(marksOf(bodyOf('item', item.ordered)), marksOf(bodyOf('item', item.head)));",
+    "new": "let marks = marksOf(bodyOf('item', item.head));",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-bundle",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "if (order.bundleId === null || order.bundleVersion === null) return marks;",
+    "new": "return marks;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lists, hides and leaves out"
+      }
+    ]
+  },
+  {
+    "id": "rd-note",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "order.noteId === null ? null : { readable: await noteReadable(tx, reader, teamId, order.noteId) },",
+    "new": "null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lists, hides and leaves out"
+      }
+    ]
+  },
+  {
+    "id": "rd-view-sensitive",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "viewSensitive: permissions.has('patients.view_sensitive'),",
+    "new": "viewSensitive: true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-charts-medical",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "chartsMedical: CAPABILITIES[reader.credential].chartMedical,",
+    "new": "chartsMedical: true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lets a reviewer the rules show them"
+      }
+    ]
+  },
+  {
+    "id": "rd-can-view",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "canViewPatients: permissions.has('patients.view'),",
+    "new": "canViewPatients: true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-reads-medical",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "readsMedical: ACCESS_RULES.mayViewProblems(permissions),",
+    "new": "readsMedical: false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-program-admin",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "isProgramAdmin: permissions.has('team.manage_users'),",
+    "new": "isProgramAdmin: false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "carries its reason only"
+      }
+    ]
+  },
+  {
+    "id": "rd-void-reason",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "if (order.values.voided === null || read.voidReasonShown) return order;",
+    "new": "return order;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "carries its reason only"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "sends a void kept in history back"
+      }
+    ]
+  },
+  {
+    "id": "rd-author-first",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "if (isAuthor) return { visible: true, voidReasonShown: order.voided, marks: null };",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-marks-unread",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "if (err instanceof DefinitionError) return { visible: false, voidReasonShown: false, marks: null };",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-alert-author",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "isAuthor: alert.authorUserId === reader.userId,",
+    "new": "isAuthor: false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the alerts the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-alert-projection",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "sensitiveProjection: projectionFor(reader.permissions, 'portal').sensitive,",
+    "new": "sensitiveProjection: true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the alerts the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-marks-item-team",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "where p.team_id = ${teamId} and p.id = ${order.itemId} and p.kind = 'item'`;",
+    "new": "where p.id = ${order.itemId} and p.kind = 'item'`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "bundle and the bundle"
+      }
+    ]
+  },
+  {
+    "id": "rd-marks-bundle-team",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "where p.team_id = ${teamId} and p.id = ${order.bundleId} and p.kind = 'bundle'`;",
+    "new": "where p.id = ${order.bundleId} and p.kind = 'bundle'`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "bundle and the bundle"
+      }
+    ]
+  },
+  {
+    "id": "rd-marks-heads-team",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "where p.team_id = ${teamId} and p.id = any(${listed}::uuid[]) and p.kind = 'item'`;",
+    "new": "where p.id = any(${listed}::uuid[]) and p.kind = 'item'`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "bundle and the bundle"
+      }
+    ]
+  },
+  {
+    "id": "rd-asread-order",
+    "file": "services/api/src/sync/review.ts",
+    "old": "        case 'encounter_order':\n          return orderShown(tx, scopeReader(scope), record);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the orders the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rd-asread-alert",
+    "file": "services/api/src/sync/review.ts",
+    "old": "        case 'patient_alert':\n          return alertShown(scopeReader(scope), storedAlert(record)) ? record : null;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "the alerts the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "rv-left-out-order",
+    "file": "services/api/src/sync/review.ts",
+    "old": "return !read.visible && read.marks !== null && read.marks.sensitivity !== 'none';",
+    "new": "return false;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lists, hides and leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "names in its people filter"
+      }
+    ]
+  },
+  {
+    "id": "rv-left-out-alert",
+    "file": "services/api/src/sync/review.ts",
+    "old": "return held !== null && held.sensitive && !alertShown(scopeReader(scope), held);",
+    "new": "return false;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lists, hides and leaves out"
+      }
+    ]
+  },
+  {
+    "id": "rv-shown-order",
+    "file": "services/api/src/sync/review.ts",
+    "old": "if (!read?.visible || (r.op === 'set' && !read.voidReasonShown)) return null;",
+    "new": "if (r.op === 'set' && !read?.voidReasonShown) return null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lists, hides and leaves out"
+      }
+    ]
+  },
+  {
+    "id": "rv-shown-void",
+    "file": "services/api/src/sync/review.ts",
+    "old": "if (!read?.visible || (r.op === 'set' && !read.voidReasonShown)) return null;",
+    "new": "if (!read?.visible) return null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lists, hides and leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lets a reviewer the rules show them"
+      }
+    ]
+  },
+  {
+    "id": "rv-shown-alert",
+    "file": "services/api/src/sync/review.ts",
+    "old": "return held && alertShown(scopeReader(scope), held) ? shown : null;",
+    "new": "return shown;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "lists, hides and leaves out"
+      }
+    ]
+  },
+  {
+    "id": "rv-held-create-team",
+    "file": "services/api/src/sync/review.ts",
+    "old": "where team_id = ${teamId} and entity = ${entity} and op = 'create' and record_id = ${recordId}",
+    "new": "where entity = ${entity} and op = 'create' and record_id = ${recordId}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "held void"
+      }
+    ]
+  },
+  {
+    "id": "rv-notice-call",
+    "file": "services/api/src/sync/review.ts",
+    "old": "      await orderOrAlertNotApplied(tx, scope.team.teamId, item);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "tells the sender of a rejected"
+      }
+    ]
+  },
+  {
+    "id": "rv-notice-patient-team",
+    "file": "services/api/src/sync/review.ts",
+    "old": "select id from sineobex.patients where id = ${named} and team_id = ${teamId}`;\n  return patient?.id ?? null;",
+    "new": "select id from sineobex.patients where id = ${named}`;\n  return patient?.id ?? null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "held void"
+      }
+    ],
+    "note": "Re-pointed at I1b's landing (e6b6005): the fix round's F2 (df9f114) moved the notice's patient read into patientOnChart, which keeps the team filter. Was: the read inside orderOrAlertNotApplied."
+  },
+  {
+    "id": "rv-notice-alert-none",
+    "file": "services/api/src/sync/review.ts",
+    "old": "  if (!patient && item.entity === 'patient_alert') return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "held void"
+      }
+    ],
+    "retired": "Retired at I1b's landing (e6b6005): the rule it held, that a rejected held alert whose patient the chart does not hold tells nobody, was review A's finding A-1, and the fix round's F2 (df9f114) took it out. f2-api-alert-no-patient (bites/i1b-fix.json) holds the rule that replaced it: the sender is told, naming no patient."
+  },
+  {
+    "id": "rv-people",
+    "file": "services/api/src/sync/review.ts",
+    "old": "where q.entity in ('encounter_order', 'patient_alert')) ho on true",
+    "new": "where false) ho on true",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "names in its people filter"
+      }
+    ]
+  },
+  {
+    "id": "ap-field-order",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "  if (record.entity === 'encounter_order') {\n    const shown = await orderShown(tx, await senderReader(tx, sender), record);\n    return shown ? fieldState(shown, field) : NOTHING_SHOWN;\n  }\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "sends a void kept in history back"
+      }
+    ]
+  },
+  {
+    "id": "ap-field-alert",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "  if (record.entity === 'patient_alert') {\n    const reader = { userId: sender.authorId, permissions: sender.permissions };\n    return alertShown(reader, storedAlert(record)) ? fieldState(record, field) : NOTHING_SHOWN;\n  }\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "sends an end kept in history back"
+      }
+    ]
+  },
+  {
+    "id": "ph-order-note-parent",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "parents: (v) => _refs([(entityEncounter, v['encounterId']), (entityNote, v['noteId'])]),",
+    "new": "parents: (v) => _refs([(entityEncounter, v['encounterId'])]),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "a line a field supply map suggested"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "and the note a mapping fired on"
+      }
+    ]
+  },
+  {
+    "id": "ph-order-pause",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    category: 'inventory',\n    pausesWithClock: true,",
+    "new": "    category: 'inventory',\n    pausesWithClock: false,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "the clock pause covers"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an alert waits under its patient"
+      }
+    ]
+  },
+  {
+    "id": "ph-alert-pause",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    entity: entityPatientAlert,\n    category: 'patients',\n    pausesWithClock: false,",
+    "new": "    entity: entityPatientAlert,\n    category: 'patients',\n    pausesWithClock: true,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "the clock pause covers"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an alert waits under its patient"
+      }
+    ]
+  },
+  {
+    "id": "ph-order-category",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    category: 'inventory',",
+    "new": "    category: 'encounters',",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "categories group the unsynced summary"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an order made here waits under"
+      }
+    ]
+  },
+  {
+    "id": "ph-order-patient-via",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    patientVia: (v) => _via(entityEncounter, v['encounterId']),\n  ),\n  // Phase 6 (design 4.4, 6.2)",
+    "new": "  ),\n  // Phase 6 (design 4.4, 6.2)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an order made here waits under"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "its void waits under"
+      }
+    ]
+  },
+  {
+    "id": "ph-alert-patient",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    entityFlagChange ||\n    entityPatientAlert => value['patientId'] as String?,",
+    "new": "    entityFlagChange => value['patientId'] as String?,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an alert waits under its patient"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an alert names its patient"
+      }
+    ]
+  },
+  {
+    "id": "ph-status-voided",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    if (field == 'voided' && entity == entityOrder) return 'voided';\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "its void waits under"
+      }
+    ]
+  },
+  {
+    "id": "ph-status-ended",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    if (field == 'ended' && entity == entityPatientAlert) return 'ended';\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an alert waits under its patient"
+      }
+    ]
+  },
+  {
+    "id": "ph-file-under-order",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "'SELECT id, entity, attributes_json, patient_id FROM records WHERE entity IN (?, ?, ?, ?)',\n      [entitySignoff, entityAddendum, entityCorrection, entityOrder],",
+    "new": "'SELECT id, entity, attributes_json, patient_id FROM records WHERE entity IN (?, ?, ?)',\n      [entitySignoff, entityAddendum, entityCorrection],",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "one made at a visit with no patient goes under"
+      }
+    ]
+  },
+  {
+    "id": "ph-bundle-refine",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    if ((v['bundleId'] == null) != (v['bundleVersion'] == null)) issues.add(_at(path, 'bundleVersion'));\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "refuses a bundle line without its version"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an order fails at the paths"
+      }
+    ]
+  },
+  {
+    "id": "ph-map-refine",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    if ((v['mapId'] == null) != (v['noteId'] == null)) issues.add(_at(path, 'noteId'));\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "refuses a mapped line without its note"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an order fails at the paths"
+      }
+    ]
+  },
+  {
+    "id": "ph-allergy-twice",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "      refine: (ids) => {for (final id in ids) (id! as String).toLowerCase()}.length == ids.length,",
+    "new": "      refine: (ids) => true,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "refuses an override naming one allergy twice"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an order fails at the paths"
+      }
+    ]
+  },
+  {
+    "id": "ph-allergy-lower",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "      refine: (ids) => {for (final id in ids) (id! as String).toLowerCase()}.length == ids.length,",
+    "new": "      refine: (ids) => {for (final id in ids) id! as String}.length == ids.length,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "refuses an override naming one allergy twice in two cases"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "an order fails at the paths"
+      }
+    ]
+  },
+  {
+    "id": "ph-order-permission",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    fields: {'voided': (_retraction, FieldClass.setOnce)},\n    permission: (_, _) => _chart,",
+    "new": "    fields: {'voided': (_retraction, FieldClass.setOnce)},\n    permission: (_, _) => _edit,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "each change needs the catalog key"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "each with one field set once"
+      }
+    ]
+  },
+  {
+    "id": "ph-alert-permission",
+    "file": "apps/mobile/lib/sync/entities.dart",
+    "old": "    // or offline, ending one with a reason, as the server's entity says.\n    permission: (_, _) => _chart,",
+    "new": "    // or offline, ending one with a reason, as the server's entity says.\n    permission: (op, _) => op == 'create' ? _chart : _edit,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "each change needs the catalog key"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/patients/entities_test.dart",
+        "name": "each with one field set once"
+      }
+    ]
+  },
+  {
+    "id": "ph-label-category",
+    "file": "apps/mobile/lib/features/sync/sync_labels.dart",
+    "old": "  'inventory' => 'Encounter inventory',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/sync_labels_test.dart",
+        "name": "every outbox category has a name"
+      }
+    ]
+  },
+  {
+    "id": "ph-label-order",
+    "file": "apps/mobile/lib/features/sync/sync_labels.dart",
+    "old": "  'encounter_order' => 'Order',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/sync_labels_test.dart",
+        "name": "every kind of record has a heading"
+      }
+    ]
+  },
+  {
+    "id": "ph-label-alert",
+    "file": "apps/mobile/lib/features/sync/sync_labels.dart",
+    "old": "  'patient_alert' => 'Patient alert',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/sync_labels_test.dart",
+        "name": "every kind of record has a heading"
+      }
+    ]
+  },
+  {
+    "id": "ldb-v6-step",
+    "file": "apps/mobile/lib/sync/local_db.dart",
+    "old": "    if (version < 6 && target >= 6) _step(db, _v6, 6);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "a new file is made with the bundle"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "a version 5 file opens with its work kept and no bundle"
+      }
+    ]
+  },
+  {
+    "id": "ldb-v6-one-row",
+    "file": "apps/mobile/lib/sync/local_db.dart",
+    "old": "  id            INTEGER PRIMARY KEY CHECK (id = 1),\n",
+    "new": "  id            INTEGER PRIMARY KEY,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "the bundle is one row, which the next pull replaces"
+      }
+    ]
+  },
+  {
+    "id": "ls-clear-bundle",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "        ..execute(\"DELETE FROM kv WHERE key LIKE '$presetsKvPrefix%'\")\n        ..execute('DELETE FROM inventory_bundle');\n",
+    "new": "        ..execute(\"DELETE FROM kv WHERE key LIKE '$presetsKvPrefix%'\");\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_store_test.dart",
+        "name": "a sign-out that keeps work keeps an unsynced order, its visit and an unsynced alert, and takes the bundle"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_store_test.dart",
+        "name": "the bundle goes in clearServerData"
+      }
+    ]
+  },
+  {
+    "id": "ls-flags-hook",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "      if (e.entity == entityOrder && e.op == 'create') _keepOrderFlags(e, details);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_store_test.dart",
+        "name": "an order’s receipt keeps its flags, with the order, until the server’s record brings them"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_store_test.dart",
+        "name": "nothing of an order or an alert is written to kv or the team index"
+      }
+    ]
+  },
+  {
+    "id": "ls-flags-server-first",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "    final flags = fromServer is List ? fromServer : (kept == null ? const <Object?>[] : jsonDecode(kept) as List);\n",
+    "new": "    final flags = kept != null ? jsonDecode(kept) as List : (fromServer is List ? fromServer : const <Object?>[]);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_store_test.dart",
+        "name": "an order’s receipt keeps its flags, with the order, until the server’s record brings them"
+      }
+    ]
+  },
+  {
+    "id": "ls-flags-none-kept",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "    if (flags is! List || flags.isEmpty) return;\n",
+    "new": "    if (flags is! List) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_store_test.dart",
+        "name": "a receipt that names no flags keeps nothing"
+      }
+    ]
+  },
+  {
+    "id": "ls-flags-not-kv",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "    keepForReceipt(\n      e.recordId,\n      keptOrderFlags,\n      jsonEncode([\n",
+    "new": "    setKv(\n      'orderFlags.${e.recordId}',\n      jsonEncode([\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_store_test.dart",
+        "name": "nothing of an order or an alert is written to kv or the team index"
+      }
+    ]
+  },
+  {
+    "id": "rv-void-notice",
+    "file": "services/api/src/sync/review.ts",
+    "old": "      await orderOrAlertNotApplied(tx, scope.team.teamId, item);\n",
+    "new": "      if (item.op === 'create') await orderOrAlertNotApplied(tx, scope.team.teamId, item);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "tells the sender of a rejected order or alert"
+      }
+    ]
+  },
+  {
+    "id": "fake-void-author",
+    "old": "    if (rules.entity == entityOrder && named.author != actor.userId && actor.approvedBy == null) {",
+    "new": "    if (rules.entity == entityOrder && named.author == null) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a void by anyone else waits for a Program Admin"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-absorbs-never",
+    "old": "      countsAt.any((count) => count.millisecondsSinceEpoch > movementAt.millisecondsSinceEpoch);",
+    "new": "      countsAt.any((count) => count.millisecondsSinceEpoch < 0);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a held order a count came after is absorbed when it is accepted"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-absorbs-tie",
+    "old": "      countsAt.any((count) => count.millisecondsSinceEpoch > movementAt.millisecondsSinceEpoch);",
+    "new": "      countsAt.any((count) => count.millisecondsSinceEpoch >= movementAt.millisecondsSinceEpoch);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-absorbs-call",
+    "old": "      if (absorbs(movementAt: effectiveAt, countsAt: countsAt)) {",
+    "new": "      if (countsAt.isEmpty && absorbs(movementAt: effectiveAt, countsAt: countsAt)) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a held order a count came after is absorbed when it is accepted"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-flags-order",
+    "old": "      for (final flag in ReviewFlag.values)\n",
+    "new": "      for (final flag in ReviewFlag.values.reversed)\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "flags, never refuses, an item the credential may not give"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-void-hidden-reason",
+    "old": "    if (order.fields['voided']?.value == null || read.voidReasonShown) return shown;",
+    "new": "    return shown;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "carries its reason only to its author and to holders of team.manage_users"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-order-not-applied",
+    "old": "    _orderOrAlertNotApplied(changeId);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "tells the sender of a rejected order or alert, naming its patient"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-order-not-applied-patient",
+    "old": "    _notApplied(changeId, userId, kind, entity! as String, recordId, _patientOnChart(named, teamId));",
+    "new": "    _notApplied(changeId, userId, kind, entity! as String, recordId, null);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "tells the sender of a rejected order or alert, naming its patient"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "note": "Re-pointed at I1b's landing (e6b6005): the fix round's F2 and F3 (df9f114) moved the notice into _notApplied, shared with the flag change's, so the order's and the alert's patient is now taken out where _orderOrAlertNotApplied passes it. Was: the _notify call."
+  },
+  {
+    "id": "fake-alert-under",
+    "old": "    bool under(String kind) => kind == 'negative' ? after < 0 : minimum != null && after < minimum;",
+    "new": "    bool under(String kind) => kind == 'negative' ? after < 0 : minimum != null && after <= minimum;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-ordered-at",
+    "old": "        final orderedAt = made.isAfter(receipt) ? receipt : made;",
+    "new": "        final orderedAt = made;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "dates an order by its own time, never after its receipt"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-void-time-floor",
+    "old": "      at: held.isBefore(orderedAt) ? orderedAt : held,",
+    "new": "      at: held,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "dates a void by its own time, never before its order’s nor after its receipt"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-allergy-group",
+    "old": "_ofGroup(entityAllergy, canonicalOf(patient));",
+    "new": "[for (final r in records.values) if (r.entity == entityAllergy && r.patientId == patient) r];",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "re-checks allergies over the patient’s merged group"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-allergy-eie",
+    "old": "active: a.status != 'entered_in_error'),",
+    "new": "active: true),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "passes over an allergy entered in error, and reads a word added to the item since"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-head-terms",
+    "old": "          itemName: head.name,\n          allergenTerms: head.allergenTerms,",
+    "new": "          itemName: ordered.name,\n          allergenTerms: ordered.allergenTerms,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "passes over an allergy entered in error, and reads a word added to the item since"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-unknown-item",
+    "old": "    if (item == null) return refused('unknown_item');",
+    "new": "    if (item == null) throw _DefinitionError();",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "refuses an item or a bag the team does not hold, a result the item does not take"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-unknown-bag",
+    "old": "    if (locationId != null && _presetOf(team, locationId, 'bag') == null) return refused('unknown_bag');",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "refuses an item or a bag the team does not hold, a result the item does not take"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-order-problem",
+    "old": "    if (problem != null) return refused(problem.code);",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "refuses an item or a bag the team does not hold, a result the item does not take"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-note-other-visit",
+    "old": "    if (noteId != null && records[noteId]!.attributes['encounterId'] != visit.id) return refused('note_other_visit');",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "refuses an item or a bag the team does not hold, a result the item does not take"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-bundle-kept",
+    "old": "    final keepsBundle = _presetOf(team, bundleId, 'bundle')?.versions.containsKey(v['bundleVersion']) ?? false;",
+    "new": "    final keepsBundle = bundleId != null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "takes an archived item, bundle, map or bag, an older version and a finished visit"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-map-kept",
+    "old": "    final keepsMap = _presetOf(team, mapId, 'field_supply_map') != null;",
+    "new": "    final keepsMap = mapId != null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "takes an archived item, bundle, map or bag, an older version and a finished visit"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-signed-under",
+    "old": "    final under = _signedUnderFor(actor, c, notBefore: visit.storedAt ?? visit.createdAt);",
+    "new": "    final under = _signedUnderFor(actor, c, notBefore: DateTime.utc(2000));",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "PL-30: reads the credential held at the order’s time"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-category-definition",
+    "old": "    if (category == null) throw _DefinitionError();\n    final behaviour",
+    "new": "    if (category == null) return refused('unknown_item');\n    final behaviour",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a version the team does not hold, a body that does not parse or a category it does not hold"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-read-marks-head",
+    "old": "      marksOf(_bodyAt<ItemBody>(item, item.currentVersion)),\n",
+    "new": "      marksOf(_bodyAt<ItemBody>(item, order['itemVersion']! as int)),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "the orders the rule shows them, and reports the rest missing"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-read-bundle-items",
+    "old": "      marks = stricter(marks, marksOf(_bodyAt<ItemBody>(listedItem, listedItem.currentVersion)));\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "the orders the rule shows them, and reports the rest missing"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-read-from-note",
+    "old": "      fromNote: noteId == null ? null : (readable: _noteAsRead(userId, perms, records[noteId]) != null),",
+    "new": "      fromNote: null,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "the orders the rule shows them, and reports the rest missing"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-read-definition",
+    "old": "    } on _DefinitionError {\n      return (visible: false, voidReasonShown: false);",
+    "new": "    } on _DefinitionError {\n      return (visible: true, voidReasonShown: false);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "the orders the rule shows them, and reports the rest missing"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-read-admin",
+    "old": "      isProgramAdmin: perms.contains('team.manage_users'),\n      canViewPatients",
+    "new": "      isProgramAdmin: false,\n      canViewPatients",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "carries its reason only to its author and to holders of team.manage_users"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-dispense-sign",
+    "old": "          quantity: -(v['quantity']! as int),",
+    "new": "          quantity: v['quantity']! as int,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "takes a valid order at its own time: its row, one dispense"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-void-moves",
+    "old": "    if (s.rec.entity == entityOrder && s.field == 'voided') _voidMoves(s);",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a void by its author gives the stock back once"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-flags-notice",
+    "old": "        if (order.flags.isNotEmpty) _notify(actor.userId, 'order_flagged', entityOrder, recordId);",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "flags, never refuses, an item the credential may not give"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-flags-details",
+    "old": "        if (order.flags.isNotEmpty) details = {'flags': order.flags};",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "flags, never refuses, an item the credential may not give"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-current-minimum-off",
+    "old": "    if (settings == null || !_bodyAt<SettingsBody>(settings, settings.currentVersion).bagMinimumsOn) return null;",
+    "new": "    if (settings == null) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "opens the restock reminder only while the team’s minimums are on"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-balance-carried",
+    "old": "    final minimum = bagId == null || !balance.carried ? null : _currentMinimum(teamId, bagId, itemId);",
+    "new": "    final minimum = bagId == null ? null : _currentMinimum(teamId, bagId, itemId);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "reads an item the bag never held as not carried, and opens only its negative alert"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-carried-first",
+    "old": "          ? !const {'dispense', 'void', 'count_absorbed', 'not_carried'}.contains(m.reason)",
+    "new": "          ? true",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "reads an item the bag never held as not carried, and opens only its negative alert"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "fake-receipt-dispense",
+    "old": "          at: orderedAt,\n          receivedAt: receipt,",
+    "new": "          at: orderedAt,\n          receivedAt: now(),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "receives each order of a push at its own instant, its dispense with it"
+      }
+    ],
+    "file": "apps/mobile/test/sync/fake_server.dart"
+  },
+  {
+    "id": "api-ordered-at-cap",
+    "file": "services/api/src/sync/entities/order.ts",
+    "old": "${at > receipt ? receipt : at}",
+    "new": "${at}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders.test.ts",
+        "name": "dates an order by its own time, never after its receipt"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-shown-mark",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    sensitive: alert.attributes['sensitive'] != false,\n  );",
+    "new": "    sensitive: false,\n  );",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "gives a member who charts with no sensitive key the alerts the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-shown-author",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "patientAlertShown(\n    isAuthor: alert.author == userId,",
+    "new": "patientAlertShown(\n    isAuthor: false,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "gives a member who charts with no sensitive key the alerts the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-projection",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    sensitiveProjection: mayViewProblems(perms) && perms.contains('patients.view_sensitive'),\n    sensitive: alert",
+    "new": "    sensitiveProjection: perms.contains('patients.view_sensitive'),\n    sensitive: alert",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "gives a member with the sensitive key who reads no problems the alerts the rule shows them"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-answer-hidden",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (rec.entity == entityPatientAlert && !_alertShown(userId, perms, rec)) return _nothingShown;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "sends an end kept in history back only as the sender may read the alert"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-read-hidden",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        return _alertShown(userId, perms, r) ? _rowSnapshot(r, 'ended') : null;",
+    "new": "        return _rowSnapshot(r, 'ended');",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "gives a member who charts with no sensitive key the alerts the rule shows them"
+      }
+    ],
+    "note": "Re-pointed at I1b's landing (e6b6005): the fix round's G3 (0019815) reads an alert through _rowSnapshot, in one line with its read rule. Was: the rule's own line before the snapshot."
+  },
+  {
+    "id": "fake-alert-read-version",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    'version': 1 + (r.fields[field]?.version ?? 0),\n    'createdAt'",
+    "new": "    'version': 1,\n    'createdAt'",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "reads an alert at its row’s version"
+      }
+    ],
+    "note": "Re-pointed at I1b's landing (e6b6005): the fix round's G3 (0019815) moved an alert's version into _rowSnapshot, which an order's read shares (g3-fake-row-version takes the line out; this one holds the alert's case to version 1)."
+  },
+  {
+    "id": "fake-alert-read-created",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    'version': 1 + (r.fields[field]?.version ?? 0),\n    'createdAt': _isoMs(r.storedAt ?? r.createdAt),",
+    "new": "    'version': 1 + (r.fields[field]?.version ?? 0),\n    'createdAt': _isoMs(r.createdAt),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "reads an alert at its row’s version"
+      }
+    ],
+    "note": "Re-pointed at I1b's landing (e6b6005): the fix round's G3 (0019815) moved an alert's createdAt into _rowSnapshot, which an order's read shares."
+  },
+  {
+    "id": "fake-alert-snapshot-fields",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "                  entityPatientAlert => const ['ended'],\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "reads an alert at its row’s version"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-recorded-at",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            'recordedAt': _isoMs(DateTime.parse(at)),\n            'clockVerified': c['clockVerified'] == true,",
+    "new": "            'recordedAt': _isoMs(_receiptNow()),\n            'clockVerified': c['clockVerified'] == true,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "is taken from anyone who charts, at its own time"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      case entityPatientAlert:\n        record.teamId = (actor.teamId ?? homeTeam)!.toLowerCase();\n",
+    "new": "      case entityPatientAlert:\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "phase 6: patient alerts (design 6.2) the records read fetches none of another team’s records"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "is taken from anyone who charts, at its own time"
+      }
+    ],
+    "note": "Test re-pointed at I1b's landing (e6b6005): the fix round's G5 (591c0c6) named the parity case as its API twin."
+  },
+  {
+    "id": "fake-alert-ended-status",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      case (entityPatientAlert, 'ended'):\n        rec.status = 'ended';\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "is ended once, with a reason, by anyone who charts"
+      }
+    ]
+  },
+  {
+    "id": "fake-set-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (named == null || named.entity != rules.entity || (actor.teamId != null && !_inTeam(named, actor.teamId!))) {",
+    "new": "    if (named == null || named.entity != rules.entity) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID"
+      }
+    ],
+    "note": "Test re-pointed at I1b's landing (e6b6005): the fix round's G5 (591c0c6) named the parity case as its API twin."
+  },
+  {
+    "id": "fake-exists-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    return r?.entity == p.entity && (teamId == null || _inTeam(r!, teamId));",
+    "new": "    return r?.entity == p.entity;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID"
+      }
+    ],
+    "note": "Test re-pointed at I1b's landing (e6b6005): the fix round's G5 (591c0c6) named the parity case as its API twin."
+  },
+  {
+    "id": "fake-alert-not-applied-kind",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      entityPatientAlert => 'patient_alert_not_applied',",
+    "new": "      entityPatientAlert => null,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "tells the sender of a rejected order or alert"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "tells the sender of a rejected end"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-no-patient",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (patientId == null && entity == entityPatientAlert) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "tells the sender of a rejected end"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "reads a rejected alert’s patient in the team only"
+      }
+    ],
+    "retired": "Retired at I1b's landing (e6b6005): the rule it held, the test server's early return that told nobody of a rejected held alert whose patient the chart does not hold, was review A's finding A-1, and the fix round's F2 (df9f114) took it out. f2-fake-alert-no-patient (bites/i1b-fix.json) holds the rule that replaced it."
+  },
+  {
+    "id": "fake-alert-patient-stored",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    final named = ours ? stored!.patientId : null;",
+    "new": "    final String? named = ours ? null : null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "tells the sender of a rejected end"
+      }
+    ]
+  },
+  {
+    "id": "fake-alert-patient-held-create",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      return _uuidIn(_latestHeldCreate(teamId, entityPatientAlert, recordId), 'patientId');",
+    "new": "      return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "tells the sender of a rejected end"
+      }
+    ]
+  },
+  {
+    "id": "api-alert-projection",
+    "file": "services/api/src/sync/read-rules.ts",
+    "old": "    sensitiveProjection: projectionFor(reader.permissions, 'portal').sensitive,",
+    "new": "    sensitiveProjection: reader.permissions.has('patients.view_sensitive'),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "gives a member with the sensitive key who reads no problems",
+        "cwd": "services/api"
+      }
+    ]
+  },
+  {
+    "id": "api-alert-held-create",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "    v_held_create := 'patient_alert';",
+    "new": "    v_held_create := null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "tells the sender of a rejected end",
+        "cwd": "services/api"
+      }
+    ]
+  },
+  {
+    "id": "api-alert-version",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "    version: r.version,",
+    "new": "    version: 1,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "reads an alert at its row’s version",
+        "cwd": "services/api"
+      }
+    ]
+  },
+  {
+    "id": "api-alert-created-at",
+    "file": "services/api/src/sync/entities/patient-alert.ts",
+    "old": "    createdAt: r.receivedAt,",
+    "new": "    createdAt: r.recordedAt,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync-orders-read.test.ts",
+        "name": "reads an alert at its row’s version",
+        "cwd": "services/api"
+      }
+    ]
+  }
+]
