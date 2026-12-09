@@ -1,0 +1,75 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-ver/apps/mobile/test/zz_ver/notices_no_patient_probe_test.dart
+00:00 +0: three not-applied notices naming no patient, of records this phone never held (day)
+card "Something changed after it synced.": [Got it]
+card "Something changed after it synced.": [Got it]
+card "A flag change you made wasn’t applied. Open the patient to check their flags.": [Got it]
+00:07 +1: three not-applied notices naming no patient, of records this phone never held (night)
+card "Something changed after it synced.": [Got it]
+card "Something changed after it synced.": [Got it]
+card "A flag change you made wasn’t applied. Open the patient to check their flags.": [Got it]
+00:12 +2: three not-applied notices naming no patient, of records this phone never held (contrast)
+card "Something changed after it synced.": [Got it]
+card "Something changed after it synced.": [Got it]
+card "A flag change you made wasn’t applied. Open the patient to check their flags.": [Got it]
+00:16 +3: three not-applied notices naming no patient, of records this phone never held (day, 200% text)
+card "Something changed after it synced.": [Got it]
+card "Something changed after it synced.": [Got it]
+card "A flag change you made wasn’t applied. Open the patient to check their flags.": [Got it]
+00:20 +4: three not-applied notices naming no patient, of records this phone never held (day, 320 wide)
+card "Something changed after it synced.": [Got it]
+card "Something changed after it synced.": [Got it]
+card "A flag change you made wasn’t applied. Open the patient to check their flags.": [Got it]
+00:23 +5: the sending phone: an alert and a risk level held behind its held patient, rejected; then the patient
+intake held: permission
+alert held: awaiting_review; risk held: awaiting_review
+server notices: [(patient_alert_not_applied, null), (flag_change_not_applied, null)]
+local notices: [(patient_alert_not_applied, true), (flag_change_not_applied, true)]
+local patient record held: true
+buttons (patient still waiting): [Open the chart, Got it, Open patient, Got it]
+local patient record held after its create was rejected: true
+server holds the patient: false
+buttons (patient rejected): [Open the chart, Got it, Open patient, Got it]
+opened: PatientScreen 1
+00:24 +6: All tests passed!

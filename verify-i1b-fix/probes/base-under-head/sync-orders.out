@@ -1,0 +1,71 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver-base/services/api
+
+ ❯ test/sync-orders.test.ts (36 tests | 2 failed) 2778ms
+       × puts a void sent when another outing’s window holds its time on its dispense’s outing 46ms
+       × puts a void by another member, held and accepted, on its dispense’s outing at team stock, recorded by the voider 50ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync-orders.test.ts > phase 6 sync: orders > the outing an order’s movements are on > puts a void sent when another outing’s window holds its time on its dispense’s outing
+AssertionError: expected [ [ 'dispense', …(2) ], …(1) ] to deeply equal [ [ 'dispense', …(2) ], …(1) ]
+
+- Expected
++ Received
+
+@@ -4,9 +4,9 @@
+      "73882f12-6ca3-4ed1-afe9-0042f6b9e151",
+      "244db4f7-8335-4ebc-919b-dcde0b496128",
+    ],
+    [
+      "void",
+-     "73882f12-6ca3-4ed1-afe9-0042f6b9e151",
++     "0959f844-6257-4ec8-922c-d4f566c527ee",
+      "244db4f7-8335-4ebc-919b-dcde0b496128",
+    ],
+  ]
+
+ ❯ test/sync-orders.test.ts:1649:46
+    1647|         new Date(atHour(40)),
+    1648|       ]);
+    1649|       expect(await outingsOf(made.recordId)).toEqual([
+       |                                              ^
+    1650|         ['dispense', today, ana.id],
+    1651|         ['void', today, ana.id],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/sync-orders.test.ts > phase 6 sync: orders > the outing an order’s movements are on > puts a void by another member, held and accepted, on its dispense’s outing at team stock, recorded by the voider
+AssertionError: expected [ [ 'dispense', …(2) ], …(1) ] to deeply equal [ [ 'dispense', …(2) ], …(1) ]
+
+- Expected
++ Received
+
+@@ -4,9 +4,9 @@
+      "950d39e9-11be-4bf9-ba6c-ebc78bc4fd0a",
+      "98b85b63-7713-40a7-847b-a57415741ec1",
+    ],
+    [
+      "void",
+-     "950d39e9-11be-4bf9-ba6c-ebc78bc4fd0a",
++     null,
+      "7302f58b-e78f-4176-9740-9dfa6594fff7",
+    ],
+  ]
+
+ ❯ test/sync-orders.test.ts:1664:46
+    1662|       expect(await kim.send(theirs)).toEqual([heldFor(theirs)]);
+    1663|       expect((await decide((await itemOf(theirs)).id, 'accept')).statu…
+    1664|       expect(await outingsOf(made.recordId)).toEqual([
+       |                                              ^
+    1665|         ['dispense', today, lou.id],
+    1666|         ['void', today, kim.id],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 34 passed (36)
+   Start at  17:59:36
+   Duration  4.32s (transform 1.03s, setup 0ms, import 1.45s, tests 2.78s, environment 0ms)
+

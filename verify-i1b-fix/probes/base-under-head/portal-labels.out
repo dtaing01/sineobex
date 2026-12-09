@@ -1,0 +1,50 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver-base/apps/portal
+
+ ❯ src/lib/labels.test.ts (2 tests | 2 failed) 7ms
+     × names every entity a phone can send in words, never by its code 5ms
+     × names an order and a patient alert in the phone’s words 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/lib/labels.test.ts > a synced record’s name on the portal > names every entity a phone can send in words, never by its code
+AssertionError: encounter_order: expected 'encounter_order' to match /^[A-Za-z][A-Za-z -]*$/
+
+- Expected:
+/^[A-Za-z][A-Za-z -]*$/
+
++ Received:
+"encounter_order"
+
+ ❯ src/lib/labels.test.ts:17:75
+     15|     const entities = spec.components.schemas.ChangeEntity.enum;
+     16|     expect(entities).toContain('encounter_order');
+     17|     for (const entity of entities) expect(syncEntityNoun(entity), enti…
+       |                                                                           ^
+     18|   });
+     19|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/lib/labels.test.ts > a synced record’s name on the portal > names an order and a patient alert in the phone’s words
+AssertionError: expected 'encounter_order' to be 'order' // Object.is equality
+
+Expected: "order"
+Received: "encounter_order"
+
+ ❯ src/lib/labels.test.ts:21:47
+     19|
+     20|   it('names an order and a patient alert in the phone’s words', () => {
+     21|     expect(syncEntityNoun('encounter_order')).toBe('order');
+       |                                               ^
+     22|     expect(syncEntityLabel('encounter_order')).toBe('Order');
+     23|     expect(syncEntityNoun('patient_alert')).toBe('patient alert');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  18:00:38
+   Duration  168ms (transform 35ms, setup 0ms, import 49ms, tests 7ms, environment 0ms)
+

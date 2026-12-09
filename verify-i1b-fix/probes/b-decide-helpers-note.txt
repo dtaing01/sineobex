@@ -1,0 +1,4 @@
+Review B's decide_helpers_probe_test.dart at 2c30207: its three cases were written against 1509c5f's shapes and now fail as the
+brief's G6 asks: case 1 (never held) throws StateError "acceptHeld: the test server holds no change <id> for review" where it
+asserted TypeError; case 2 (accepted twice) throws StateError "acceptHeld: change <id> already reached the chart"; case 3
+(accept after reject) throws ApiException(409, already_decided) where it read a returned map. See b-decide_helpers_probe-head.out.

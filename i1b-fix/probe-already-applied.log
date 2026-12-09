@@ -1,0 +1,85 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b/apps/mobile/test/sync/probe_already_applied_test.dart
+00:00 +0: probe: accepting a hand-over of a change the chart already holds: the same value (the answer lost)
+hand-over answered: [{changeId: f0f00000-0000-4000-8000-000000000001, status: quarantined, hash: 92f539550f179d97a7888ef6c37b0cb4dd4dd787841d995018baf17ec7fdbfa7}]
+held: true, receipt: accepted
+acceptHeld answered: {status: accepted, serverVersion: 2}; usualArea now "Demo: Oak Street lot" at version 2 (was 2); still held: false; receipt now: accepted
+00:00 +0 -1: probe: accepting a hand-over of a change the chart already holds: the same value (the answer lost) [E]
+  Expected: <Instance of 'ApiException'> with `code`: 'already_applied'
+    Actual: {'status': 'accepted', 'serverVersion': 2}
+     Which: is not an instance of 'ApiException'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/sync/probe_already_applied_test.dart 100:7     main.<fn>
+  
+00:00 +0 -1: probe: accepting a hand-over of a change the chart already holds: another value under its ID (PL-36’s fault)
+hand-over answered: [{changeId: f0f00000-0000-4000-8000-000000000001, status: quarantined, hash: 4ac0001e5b5ae11a1f03e322838c8e77b2cc8cd942d1092746f17f2cd3416c76}]
+held: true, receipt: accepted
+acceptHeld answered: {status: accepted, serverVersion: 2, server: {value: Demo: Oak Street lot, version: 2, changedBy: a0000000-0000-4000-8000-00000000000a, changedAt: 2026-10-22T15:00:00.000Z}, details: {outcome: kept_both, reviewId: 30d21c23-290d-4bc4-a833-34d5bc3025e4}}; usualArea now "Demo: Oak Street lot" at version 2 (was 2); still held: false; receipt now: accepted
+00:00 +0 -2: probe: accepting a hand-over of a change the chart already holds: another value under its ID (PL-36’s fault) [E]
+  Expected: <Instance of 'ApiException'> with `code`: 'already_applied'
+    Actual: {
+              'status': 'accepted',
+              'serverVersion': 2,
+              'server': {
+                'value': 'Demo: Oak Street lot',
+                'version': 2,
+                'changedBy': 'a0000000-0000-4000-8000-00000000000a',
+                'changedAt': '2026-10-22T15:00:00.000Z'
+              },
+              'details': {'outcome': 'kept_both', 'reviewId': '30d21c23-290d-4bc4-a833-34d5bc3025e4'}
+            }
+     Which: is not an instance of 'ApiException'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/sync/probe_already_applied_test.dart 100:7     main.<fn>
+  
+00:00 +0 -2: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-i1b/apps/mobile/test/sync/probe_already_applied_test.dart: probe: accepting a hand-over of a change the chart already holds: another value under its ID (PL-36’s fault)
+  /home/user/sineobex/.claude/worktrees/p6-i1b/apps/mobile/test/sync/probe_already_applied_test.dart: probe: accepting a hand-over of a change the chart already holds: the same value (the answer lost)
+probe exit 1

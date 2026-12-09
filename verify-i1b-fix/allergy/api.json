@@ -1,0 +1,1786 @@
+[
+ {
+  "name": "an item named as the allergy",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "the allergy is a run of whole words in the item's name",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "the item's name is a run of whole words in the allergy",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "part of a word is no match",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "an allergy word on the item matches what its name does not",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "an allergy word that is a run of words in the allergy",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a plural is another word",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "an abbreviation is another word: a PCN allergy against Penicillin V 500 mg",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "an item's allergy word PCN matches a PCN allergy",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "accents, case and punctuation are dropped",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "words must come in order",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "words with another between them are no run",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "the check reads words, not meaning: a latex allergy stops latex-free gloves",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a side shorter than 3 characters is no run of another",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "an allergy word shorter than 3 characters is no run of the allergy",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "a side shorter than 3 characters matches when equal",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "an allergy entered in error never matches",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "the matching allergies of several, sorted",
+  "vector": 2,
+  "pure": 2,
+  "expectedCount": 2,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 2,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 4,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": 3,
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "katakana written the same matches, read as written",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a Cyrillic substance is a run of whole words in a longer item name, case aside",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a Cyrillic allergy word on a Latin-named item matches",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Greek in capitals matches small letters ending in final sigma, with no accent",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "the same Greek word with and without its tonos is two words, a limit the check keeps",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "Arabic with and without its harakat matches, the marks dropped",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a Chinese word inside a longer run, written without spaces, is no match",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "the same Chinese word given as an allergy word matches",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a two-letter word in another script matches when equal",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a two-letter word in another script is no run of another",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "astral capitals match their small letters (Deseret U+10400 to U+10402 and U+10428 to U+1042A)",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Cherokee capitals match their small letters (U+13A0 to U+13A2 and U+AB70 to U+AB72), a case pair the two sides' platforms read differently",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a two-letter astral word is no run of a longer astral text: code points are counted, not units",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "a substance of symbols or emoji only reads as nothing and matches nothing",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 2,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ },
+ {
+  "name": "a name mixing Latin and Cyrillic matches the Cyrillic word in it",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "an accent on the allergy alone: the normalized reading still decides, a match",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "an accent on the item's name alone: the normalized reading still decides, a match",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a soft hyphen inside a word, as in a name pasted from a page: read as nothing too, so the word still stops",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a zero width space inside a word: read as nothing too, a match",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a word joiner inside the allergy's word: read as nothing too, a match",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a zero width space between two words still parts them as written, so the run of words matches",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a Persian word written with a zero width non-joiner meets its spelling with a space",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a Persian word written with a zero width non-joiner meets its spelling written joined",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a symbol glued to a word is a space as written, so the word still stops",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "the same drug at another dose written as a fraction: the fractions are spaces as written, a match",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "a number the normalization reads as letters is a space as written: Factor Ⅷ is stopped by a Factor Ⅸ allergy, a limit the check keeps (BM-91)",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "words that differ only in their vowel signs are one word, the marks dropped: a limit the check keeps (BM-91)",
+  "vector": 1,
+  "pure": 1,
+  "expectedCount": 1,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   },
+   {
+    "label": "override the expected",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": 1,
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": [
+     "allergy_unchecked"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no allergies, no match",
+  "vector": 0,
+  "pure": 0,
+  "expectedCount": 0,
+  "answers": [
+   {
+    "label": "no override",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override the expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override every allergy",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   },
+   {
+    "label": "override all but the first expected",
+    "sent": "none",
+    "status": "accepted",
+    "reason": null,
+    "flags": []
+   }
+  ]
+ }
+]

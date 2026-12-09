@@ -1,0 +1,32 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver/services/api
+
+stdout | test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > an order (at a visit held behind the patient)
+{"visitOnChart":false,"visitItem":"pending"}
+
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > an order (at a visit held behind the patient) 161ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > an alert 120ms
+stdout | test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > a flag change held while its patient waits, the patient accepted first: its accept applies it (no notice)
+{"riskItemAfterPatientAccept":"pending"}
+
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > a flag change (intake’s risk level) 114ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > a flag change held while its patient waits, the patient accepted first: its accept applies it (no notice) 80ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a second held change of the same record, rejected after the first notice was read: a second notice > an order’s void 90ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a second held change of the same record, rejected after the first notice was read: a second notice > an alert’s end 81ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a second held change of the same record, rejected after the first notice was read: a second notice > a flag change’s mark 85ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a record’s create and its void, end or mark held together and rejected together: one notice > an order and its void (create rejected first) 50ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a record’s create and its void, end or mark held together and rejected together: one notice > an alert and its end (create rejected first) 45ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a record’s create and its void, end or mark held together and rejected together: one notice > a flag change and its mark (create rejected first) 48ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a record’s create and its void, end or mark held together and rejected together: one notice > an order and its void (second rejected first) 56ms
+stdout | test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > edges of the since-held clause (a notice written since this change was held, read or not, stops it) > two voids of one order held from two phones before any reject: the first rejected, its notice read, then the second rejected
+{"twoVoidsHeldBeforeAnyReject":[{"userId":"92159020-0006-468d-84fe-f3bee7095314","kind":"order_not_applied","entity":"encounter_order","patientId":"7e0b95e2-f910-4755-b6ed-d6c235aa01b3","read":true}]}
+
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a record’s create and its void, end or mark held together and rejected together: one notice > an alert and its end (second rejected first) 55ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a record’s create and its void, end or mark held together and rejected together: one notice > a flag change and its mark (second rejected first) 41ms
+ ✓ test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > edges of the since-held clause (a notice written since this change was held, read or not, stops it) > two voids of one order held from two phones before any reject: the first rejected, its notice read, then the second rejected 86ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  18:12:43
+   Duration  3.85s (transform 1.26s, setup 0ms, import 1.81s, tests 1.91s, environment 0ms)
+

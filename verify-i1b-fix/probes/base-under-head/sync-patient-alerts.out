@@ -1,0 +1,40 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver-base/services/api
+
+ ❯ test/sync-patient-alerts.test.ts (13 tests | 1 failed) 1567ms
+     × a held alert rejected while its patient’s create still waits tells its sender, naming no patient, and the patient accepted after adds nothing 46ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync-patient-alerts.test.ts > phase 6 sync: patient alerts > a held alert rejected while its patient’s create still waits tells its sender, naming no patient, and the patient accepted after adds nothing
+AssertionError: expected [] to deeply equal [ { …(4) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "entity": "patient_alert",
+-     "kind": "patient_alert_not_applied",
+-     "patientId": null,
+-     "userId": "8d59a737-f667-4630-afab-74895de9ad38",
+-   },
+- ]
++ []
+
+ ❯ test/sync-patient-alerts.test.ts:418:47
+    416|       { userId: rae.id, kind: 'patient_alert_not_applied', entity: 'pa…
+    417|     ];
+    418|     expect(await noticesAbout(made.recordId)).toEqual(told);
+       |                                               ^
+    419|     // The patient reaches the chart after; the alert never does, and …
+    420|     expect((await decide((await itemOf(intake)).id, 'accept')).status)…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  17:59:41
+   Duration  3.20s (transform 1.08s, setup 0ms, import 1.53s, tests 1.57s, environment 0ms)
+

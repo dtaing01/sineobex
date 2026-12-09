@@ -1,0 +1,26 @@
+cases 24 24
+  0 matched (pure)  Russian yo and ye are two letters (BM-91 limit)
+  1 matched (pure)  Russian yo written the same matches
+  0 matched (pure)  a short i typed as i and a combining breve is another letter (BM-91 limit)
+  1 matched (pure)  a Latin e acute typed as e and a combining acute matches
+  0 matched (pure)  Thai inside a longer run written without spaces is no match
+  1 matched (pure)  Thai given as an allergy word matches
+  1 matched (pure)  fullwidth Latin capitals
+  1 matched (pure)  Turkish dotted capital I
+  1 matched (pure)  Turkish dotless small i
+  0 matched (pure)  superscript digits
+  1 matched (pure)  a left-to-right mark inside a Hebrew word
+  1 matched (pure)  a variation selector after a letter
+  1 matched (pure)  a tag character inside a word
+  1 matched (pure)  a byte order mark inside a word
+  1 matched (pure)  a next line character between words
+  1 matched (pure)  Devanagari with a nukta
+  1 matched (pure)  Korean Hangul syllables
+  0 matched (pure)  Korean in conjoining jamo against syllables
+  1 matched (pure)  an emoji glued to a word
+  1 matched (pure)  Armenian capitals
+  1 matched (pure)  Georgian Mtavruli capitals (pinned)
+  1 matched (pure)  ligature fi
+  1 matched (pure)  German sharp s and its capital
+  2 matched (pure)  three allergies, one in error, two matched by words
+differences: 0

@@ -1,0 +1,48 @@
+cases 46 46
+  1 matched (pure)  an item named as the allergy
+  1 matched (pure)  the allergy is a run of whole words in the item's name
+  1 matched (pure)  the item's name is a run of whole words in the allergy
+  0 matched (pure)  part of a word is no match
+  1 matched (pure)  an allergy word on the item matches what its name does not
+  1 matched (pure)  an allergy word that is a run of words in the allergy
+  0 matched (pure)  a plural is another word
+  0 matched (pure)  an abbreviation is another word: a PCN allergy against Penicillin V 500 mg
+  1 matched (pure)  an item's allergy word PCN matches a PCN allergy
+  1 matched (pure)  accents, case and punctuation are dropped
+  0 matched (pure)  words must come in order
+  0 matched (pure)  words with another between them are no run
+  1 matched (pure)  the check reads words, not meaning: a latex allergy stops latex-free gloves
+  0 matched (pure)  a side shorter than 3 characters is no run of another
+  0 matched (pure)  an allergy word shorter than 3 characters is no run of the allergy
+  1 matched (pure)  a side shorter than 3 characters matches when equal
+  0 matched (pure)  an allergy entered in error never matches
+  2 matched (pure)  the matching allergies of several, sorted
+  1 matched (pure)  katakana written the same matches, read as written
+  1 matched (pure)  a Cyrillic substance is a run of whole words in a longer item name, case aside
+  1 matched (pure)  a Cyrillic allergy word on a Latin-named item matches
+  1 matched (pure)  Greek in capitals matches small letters ending in final sigma, with no accent
+  0 matched (pure)  the same Greek word with and without its tonos is two words, a limit the check k
+  1 matched (pure)  Arabic with and without its harakat matches, the marks dropped
+  0 matched (pure)  a Chinese word inside a longer run, written without spaces, is no match
+  1 matched (pure)  the same Chinese word given as an allergy word matches
+  1 matched (pure)  a two-letter word in another script matches when equal
+  0 matched (pure)  a two-letter word in another script is no run of another
+  1 matched (pure)  astral capitals match their small letters (Deseret U+10400 to U+10402 and U+1042
+  1 matched (pure)  Cherokee capitals match their small letters (U+13A0 to U+13A2 and U+AB70 to U+AB
+  0 matched (pure)  a two-letter astral word is no run of a longer astral text: code points are coun
+  0 matched (pure)  a substance of symbols or emoji only reads as nothing and matches nothing
+  1 matched (pure)  a name mixing Latin and Cyrillic matches the Cyrillic word in it
+  1 matched (pure)  an accent on the allergy alone: the normalized reading still decides, a match
+  1 matched (pure)  an accent on the item's name alone: the normalized reading still decides, a matc
+  1 matched (pure)  a soft hyphen inside a word, as in a name pasted from a page: read as nothing to
+  1 matched (pure)  a zero width space inside a word: read as nothing too, a match
+  1 matched (pure)  a word joiner inside the allergy's word: read as nothing too, a match
+  1 matched (pure)  a zero width space between two words still parts them as written, so the run of 
+  1 matched (pure)  a Persian word written with a zero width non-joiner meets its spelling with a sp
+  1 matched (pure)  a Persian word written with a zero width non-joiner meets its spelling written j
+  1 matched (pure)  a symbol glued to a word is a space as written, so the word still stops
+  1 matched (pure)  the same drug at another dose written as a fraction: the fractions are spaces as
+  1 matched (pure)  a number the normalization reads as letters is a space as written: Factor Ⅷ is s
+  1 matched (pure)  words that differ only in their vowel signs are one word, the marks dropped: a l
+  0 matched (pure)  no allergies, no match
+differences: 0

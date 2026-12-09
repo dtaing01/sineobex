@@ -1,0 +1,381 @@
+{
+ "cases": {
+  "allergyMatches": [
+   {
+    "name": "Russian yo and ye are two letters (BM-91 limit)",
+    "input": {
+     "itemName": "Мед натуральный",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "мёд",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Russian yo written the same matches",
+    "input": {
+     "itemName": "Мёд натуральный",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "МЁД",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "a short i typed as i and a combining breve is another letter (BM-91 limit)",
+    "input": {
+     "itemName": "Йод раствор",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "йод",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "a Latin e acute typed as e and a combining acute matches",
+    "input": {
+     "itemName": "Pénicilline G",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "Pénicilline",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Thai inside a longer run written without spaces is no match",
+    "input": {
+     "itemName": "ยาพาราเซตามอล",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "พาราเซตามอล",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Thai given as an allergy word matches",
+    "input": {
+     "itemName": "ยาพาราเซตามอล",
+     "allergenTerms": [
+      "พาราเซตามอล"
+     ],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "พาราเซตามอล",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "fullwidth Latin capitals",
+    "input": {
+     "itemName": "ＰＥＮＩＣＩＬＬＩＮ",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "penicillin",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Turkish dotted capital I",
+    "input": {
+     "itemName": "İbuprofen 200 mg",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "ibuprofen",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Turkish dotless small i",
+    "input": {
+     "itemName": "ıbuprofen 200 mg",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "ibuprofen",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "superscript digits",
+    "input": {
+     "itemName": "Vitamin B¹²",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "Vitamin B12",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "a left-to-right mark inside a Hebrew word",
+    "input": {
+     "itemName": "פניצי‎לין",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "פניצילין",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "a variation selector after a letter",
+    "input": {
+     "itemName": "Penicillin️ V",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "penicillin",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "a tag character inside a word",
+    "input": {
+     "itemName": "Amoxi󠁁cillin",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "amoxicillin",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "a byte order mark inside a word",
+    "input": {
+     "itemName": "Amoxi﻿cillin",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "amoxicillin",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "a next line character between words",
+    "input": {
+     "itemName": "Amoxicillin500 mg",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "amoxicillin 500",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Devanagari with a nukta",
+    "input": {
+     "itemName": "पेनिसिलिन",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "पेनिसि़लिन",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Korean Hangul syllables",
+    "input": {
+     "itemName": "페니실린 주사",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "페니실린",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Korean in conjoining jamo against syllables",
+    "input": {
+     "itemName": "페니실린",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "페니실린",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "an emoji glued to a word",
+    "input": {
+     "itemName": "Latex💊 gloves",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "latex",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Armenian capitals",
+    "input": {
+     "itemName": "ՊԵՆԻՑԻԼԻՆ",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "պենիցիլին",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "Georgian Mtavruli capitals (pinned)",
+    "input": {
+     "itemName": "ᲞᲔᲜᲘᲪᲘᲚᲘᲜᲘ",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "პენიცილინი",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "ligature fi",
+    "input": {
+     "itemName": "Peniﬁcillin",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "penificillin",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "German sharp s and its capital",
+    "input": {
+     "itemName": "STRAẞE TABLET",
+     "allergenTerms": [],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "straße",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   },
+   {
+    "name": "three allergies, one in error, two matched by words",
+    "input": {
+     "itemName": "Co-amoxiclav",
+     "allergenTerms": [
+      "penicillin",
+      "amoxicillin"
+     ],
+     "allergies": [
+      {
+       "id": "00000000-0000-4000-8000-0000000000d1",
+       "substance": "Penicillin",
+       "status": "active"
+      },
+      {
+       "id": "00000000-0000-4000-8000-0000000000d2",
+       "substance": "Amoxicillin",
+       "status": "entered_in_error"
+      },
+      {
+       "id": "00000000-0000-4000-8000-0000000000d3",
+       "substance": "amoxicillin",
+       "status": "active"
+      }
+     ]
+    },
+    "expected": null
+   }
+  ]
+ }
+}

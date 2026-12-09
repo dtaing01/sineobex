@@ -1,0 +1,127 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver-base/services/api
+
+ ❯ test/sync-flag-change.test.ts (29 tests | 4 failed) 2428ms
+       × a change held after its sender read the notice of the same record is told of again; nothing more while one is unread 65ms
+       × a held patient create and its held risk level, both rejected, in either order: both rejects succeed, and the risk level’s sender is told, naming no patient 63ms
+       × a held change naming another team’s patient, rejected, tells its sender, naming no patient 122ms
+       × a held risk level whose patient’s create was rejected: its accept is refused and tells nobody, and its reject tells its sender, naming no patient 74ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync-flag-change.test.ts > phase 5 sync: flag changes > a held change that will not reach the chart tells its sender > a change held after its sender read the notice of the same record is told of again; nothing more while one is unread
+AssertionError: expected [ { …(6) } ] to deeply equal [ ObjectContaining{…}, …(1) ]
+
+- Expected
++ Received
+
+@@ -5,11 +5,6 @@
+      "noteId": null,
+      "patientId": "b679c1ee-076e-44da-9864-a1009d549599",
+      "recordId": "c34d640d-2ca3-4374-bc36-e1ee9acfcd7b",
+      "userId": "7321df81-b300-4ee4-a776-0ca938d143af",
+    },
+-   ObjectContaining {
+-     "kind": "flag_change_not_applied",
+-     "patientId": "b679c1ee-076e-44da-9864-a1009d549599",
+-     "userId": "7321df81-b300-4ee4-a776-0ca938d143af",
+-   },
+  ]
+
+ ❯ test/sync-flag-change.test.ts:1172:51
+    1170|       await readNotice(bo, theirs.recordId);
+    1171|       await marks();
+    1172|       expect(await noticesAbout(theirs.recordId)).toEqual([
+       |                                                   ^
+    1173|         expect.objectContaining({ userId: bo.id, kind: 'flag_change_no…
+    1174|         expect.objectContaining({ userId: bo.id, kind: 'flag_change_no…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  test/sync-flag-change.test.ts > phase 5 sync: flag changes > a held change that will not reach the chart tells its sender > a held patient create and its held risk level, both rejected, in either order: both rejects succeed, and the risk level’s sender is told, naming no patient
+AssertionError: risk level first: expected [] to deeply equal [ { …(6) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "entity": "patient_flag_change",
+-     "kind": "flag_change_not_applied",
+-     "noteId": null,
+-     "patientId": null,
+-     "recordId": "0a6e4ed6-e3eb-49d5-a6ff-7135410b89a4",
+-     "userId": "1305dba8-2123-48ae-bfd5-13d183d092d0",
+-   },
+- ]
++ []
+
+ ❯ test/sync-flag-change.test.ts:1206:58
+    1204|         // The patient is on no chart to open, and naming them would f…
+    1205|         // key; the phone let go of the risk level all the same, so it…
+    1206|         expect(await noticesAbout(risk.recordId), order).toEqual([
+       |                                                          ^
+    1207|           {
+    1208|             userId: sue.id,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  test/sync-flag-change.test.ts > phase 5 sync: flag changes > a held change that will not reach the chart tells its sender > a held change naming another team’s patient, rejected, tells its sender, naming no patient
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "entity": "patient_flag_change",
+-     "kind": "flag_change_not_applied",
+-     "noteId": null,
+-     "patientId": null,
+-     "recordId": "f731874f-8bcb-4ca0-a8c8-e33e5a472c85",
+-     "userId": "7321df81-b300-4ee4-a776-0ca938d143af",
+-   },
+- ]
++ []
+
+ ❯ test/sync-flag-change.test.ts:1233:49
+    1231|       const decided = await decide((await itemOf(held))!.id, 'reject');
+    1232|       expect(decided.status, JSON.stringify(decided.body)).toBe(200);
+    1233|       expect(await noticesAbout(held.recordId)).toEqual([
+       |                                                 ^
+    1234|         {
+    1235|           userId: bo.id,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  test/sync-flag-change.test.ts > phase 5 sync: flag changes > a held change that will not reach the chart tells its sender > a held risk level whose patient’s create was rejected: its accept is refused and tells nobody, and its reject tells its sender, naming no patient
+AssertionError: expected [] to deeply equal [ ObjectContaining{…} ]
+
+- Expected
++ Received
+
+- [
+-   ObjectContaining {
+-     "kind": "flag_change_not_applied",
+-     "patientId": null,
+-     "userId": "13de5f00-e28c-4b2c-a9ab-723e7641d454",
+-   },
+- ]
++ []
+
+ ❯ test/sync-flag-change.test.ts:1270:49
+    1268|       await expectAudit(h, 'quarantine.accept_refused', { after: befor…
+    1269|       expect((await decide(item.id, 'reject')).status).toBe(200);
+    1270|       expect(await noticesAbout(risk.recordId)).toEqual([
+       |                                                 ^
+    1271|         expect.objectContaining({ userId: sue.id, kind: 'flag_change_n…
+    1272|       ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 25 passed (29)
+   Start at  17:59:28
+   Duration  3.91s (transform 958ms, setup 0ms, import 1.39s, tests 2.43s, environment 0ms)
+

@@ -1,0 +1,161 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver-base/services/api
+
+ ❯ test/zz-ver-notices.test.ts (14 tests | 5 failed) 1791ms
+       × an alert 69ms
+       × a flag change (intake’s risk level) 75ms
+       × an order’s void 76ms
+       × an alert’s end 61ms
+       × a flag change’s mark 96ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > an alert
+AssertionError: expected [] to deeply equal [ { …(5) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "entity": "patient_alert",
+-     "kind": "patient_alert_not_applied",
+-     "patientId": null,
+-     "read": false,
+-     "userId": "a59b3756-20f5-45a6-8a24-3316732a7a3f",
+-   },
+- ]
++ []
+
+ ❯ test/zz-ver-notices.test.ts:178:27
+    176|       await rejected(made);
+    177|       const afterReject = await noticesAbout(made.recordId);
+    178|       expect(afterReject).toEqual([
+       |                           ^
+    179|         { userId: rae.id, kind: 'patient_alert_not_applied', entity: '…
+    180|       ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > held behind its patient’s held create, rejected: one notice naming no patient, nothing more once the patient is accepted > a flag change (intake’s risk level)
+AssertionError: expected [] to deeply equal [ { …(5) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "entity": "patient_flag_change",
+-     "kind": "flag_change_not_applied",
+-     "patientId": null,
+-     "read": false,
+-     "userId": "45e9efc0-15f2-4ab3-bdb2-4e1eee641586",
+-   },
+- ]
++ []
+
+ ❯ test/zz-ver-notices.test.ts:193:27
+    191|       await rejected(risk);
+    192|       const afterReject = await noticesAbout(risk.recordId);
+    193|       expect(afterReject).toEqual([
+       |                           ^
+    194|         { userId: rae.id, kind: 'flag_change_not_applied', entity: 'pa…
+    195|       ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a second held change of the same record, rejected after the first notice was read: a second notice > an order’s void
+AssertionError: expected [ { …(5) } ] to deeply equal [ { …(5) }, { …(5) } ]
+
+- Expected
++ Received
+
+@@ -4,13 +4,6 @@
+      "kind": "order_not_applied",
+      "patientId": "c6608a88-5105-4a66-a1ae-26bf4e7a9fc0",
+      "read": true,
+      "userId": "755a00d1-eadd-420e-9280-fe98149721ca",
+    },
+-   {
+-     "entity": "encounter_order",
+-     "kind": "order_not_applied",
+-     "patientId": "c6608a88-5105-4a66-a1ae-26bf4e7a9fc0",
+-     "read": false,
+-     "userId": "755a00d1-eadd-420e-9280-fe98149721ca",
+-   },
+  ]
+
+ ❯ test/zz-ver-notices.test.ts:225:49
+    223|       expect((await ty.send(second))[0]).toMatchObject({ quarantined: …
+    224|       await rejected(second);
+    225|       expect(await noticesAbout(made.recordId)).toEqual([
+       |                                                 ^
+    226|         { userId: ty.id, kind: 'order_not_applied', entity: 'encounter…
+    227|         { userId: ty.id, kind: 'order_not_applied', entity: 'encounter…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a second held change of the same record, rejected after the first notice was read: a second notice > an alert’s end
+AssertionError: expected [ [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]
+
+- Expected
++ Received
+
+@@ -2,11 +2,6 @@
+    [
+      "3ccf8365-d6f1-451f-a72c-c5326f05333d",
+      "patient_alert_not_applied",
+      "c6608a88-5105-4a66-a1ae-26bf4e7a9fc0",
+    ],
+-   [
+-     "3ccf8365-d6f1-451f-a72c-c5326f05333d",
+-     "patient_alert_not_applied",
+-     "c6608a88-5105-4a66-a1ae-26bf4e7a9fc0",
+-   ],
+  ]
+
+ ❯ test/zz-ver-notices.test.ts:243:95
+    241|       expect((await kai.send(second))[0]).toMatchObject({ quarantined:…
+    242|       await rejected(second);
+    243|       expect((await noticesAbout(made.recordId)).map((n) => [n.userId,…
+       |                                                                                               ^
+    244|         [kai.id, 'patient_alert_not_applied', plain],
+    245|         [kai.id, 'patient_alert_not_applied', plain],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  test/zz-ver-notices.test.ts > verification probe: not-applied notices (F2, F3) > a second held change of the same record, rejected after the first notice was read: a second notice > a flag change’s mark
+AssertionError: expected [ [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]
+
+- Expected
++ Received
+
+@@ -2,11 +2,6 @@
+    [
+      "69e30918-2477-4592-a886-22e8bc6412a9",
+      "flag_change_not_applied",
+      "c6608a88-5105-4a66-a1ae-26bf4e7a9fc0",
+    ],
+-   [
+-     "69e30918-2477-4592-a886-22e8bc6412a9",
+-     "flag_change_not_applied",
+-     "c6608a88-5105-4a66-a1ae-26bf4e7a9fc0",
+-   ],
+  ]
+
+ ❯ test/zz-ver-notices.test.ts:261:97
+    259|       expect((await bo.send(second))[0]).toMatchObject({ quarantined: …
+    260|       await rejected(second);
+    261|       expect((await noticesAbout(theirs.recordId)).map((n) => [n.userI…
+       |                                                                                                 ^
+    262|         [bo.id, 'flag_change_not_applied', plain],
+    263|         [bo.id, 'flag_change_not_applied', plain],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 9 passed (14)
+   Start at  18:12:48
+   Duration  3.21s (transform 916ms, setup 0ms, import 1.32s, tests 1.79s, environment 0ms)
+

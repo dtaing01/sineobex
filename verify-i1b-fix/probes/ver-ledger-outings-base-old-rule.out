@@ -1,0 +1,242 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver-base/services/api
+
+ ❯ test/zz-ver-ledger.test.ts (9 tests | 7 failed) 2379ms
+     × seed 11 238ms
+     × seed 12 253ms
+     × seed 13 145ms
+     × seed 14 833ms
+     × a void by another member at team stock: on the dispense’s outing, not the voider’s 39ms
+     × a void sent on a later service date than its order, from a bag two outings take: on the dispense’s outing 35ms
+     × a void held behind its order’s held create: on the dispense’s outing once both are accepted 64ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/zz-ver-ledger.test.ts > verification probe: the ledger and its outings by a model of 5.2 and F4 > seed 11
+Error: seed 11, after 14: decide:
+order 9926bc2e void: outing d0613123-f272-427b-aae5-d8643d17a24b, model null
+--- steps:
+count team = 3 at 2026-12-09T18:06:43.496Z
+stu order 804c79c2 at bag q2 t2026-12-09T01:00:00.000Z named 849b8c33 -> accepted/
+stu void 804c79c2 (applied) t2026-12-09T00:59:00.000Z -> accepted/
+ana2 order 534dc153 at bag q2 t2026-12-09T10:00:00.000Z named undefined -> accepted/
+count bag = 5 at 2026-12-09T18:06:43.579Z
+stu order 0b0dc3f1 refused: rejected/unknown_bag
+stu order 0b0dc3f1 at bag q1 t2026-12-09T17:46:43.588Z named cc9a1802 -> accepted/
+count team = 5 at 2026-12-09T18:06:43.619Z
+ana1 order 34188928 at team q2 t2026-12-09T10:00:00.000Z named 569dad49 -> accepted/
+rae order 9926bc2e at team q2 t2026-12-07T18:00:00.000Z named undefined -> accepted/
+stu replay encounter_order/create -> rejected/validation
+count team = 3 at 2026-12-09T18:06:43.668Z
+stu order cccf3556 at team q1 t2026-12-09T17:46:43.668Z named undefined -> accepted/
+count bag = 3 at 2026-12-09T18:06:43.685Z
+ana1 void 9926bc2e (applied) t2026-12-09T18:06:43.691Z -> rejected/permission
+admin accept void of 9926bc2e (applied) -> 200 {"ok":true}
+ ❯ check test/zz-ver-ledger.test.ts:434:15
+    432|       if (bad.length) problems.push(`server_constraint/definition_erro…
+    433|       if (problems.length) {
+    434|         throw new Error(`seed ${seed}, after ${step}:\n${problems.join…
+       |               ^
+    435|       }
+    436|     }
+ ❯ Object.randomSteps test/zz-ver-ledger.test.ts:709:9
+ ❯ test/zz-ver-ledger.test.ts:734:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  test/zz-ver-ledger.test.ts > verification probe: the ledger and its outings by a model of 5.2 and F4 > seed 12
+Error: seed 12, after 19: void:
+order 7604b669 void: outing cd4d3179-5653-49e3-89eb-caf14f47dde7, model e3377cd7-d7a9-4255-ac07-527c9fd38808
+--- steps:
+count bag = 4 at 2026-12-09T18:06:43.732Z
+ana1 order 47c42aaf at bag q3 t2026-12-08T10:00:00.000Z named undefined -> accepted/
+count team = 0 at 2026-12-09T18:06:43.750Z
+rae lowered
+stu void 47c42aaf (applied) t2026-12-08T10:00:01.000Z -> rejected/permission
+admin accept void of 47c42aaf (applied) -> 200 {"ok":true}
+ana1 replay encounter_order/create -> accepted/
+ana1 order d4852f19 at bag q1 t2026-12-08T20:00:00.000Z named 4e93f189 -> accepted/
+ana1 order ade79071 refused: rejected/unknown_bag
+ana1 order ade79071 at bag q2 t2026-12-08T20:00:00.000Z named cd4d3179 -> accepted/
+ana1 order 7604b669 refused: rejected/unknown_bag
+ana1 order 7604b669 at bag q3 t2026-12-08T10:00:00.000Z named undefined -> accepted/
+count bag = 0 at 2026-12-09T18:06:43.841Z
+ana2 order 1a444856 at bag q3 t2026-12-07T18:00:00.000Z named 849b8c33 -> accepted/
+ana1 void ade79071 (applied) t2026-12-08T19:59:00.000Z -> accepted/
+stu order 337925b3 at bag q2 t2026-12-09T01:00:00.000Z named undefined -> accepted/
+stu order 1b0dae17 at bag q3 t2026-12-09T18:06:38.890Z named undefined -> accepted/
+count bag = 6 at 2026-12-09T18:06:43.916Z
+rae order 22eff873 at bag q3 t2026-12-07T18:00:00.000Z named undefined -> rejected/permission
+rae raised
+ana2 void 7604b669 (applied) t2026-12-09T18:06:43.963Z -> accepted/
+ ❯ check test/zz-ver-ledger.test.ts:434:15
+    432|       if (bad.length) problems.push(`server_constraint/definition_erro…
+    433|       if (problems.length) {
+    434|         throw new Error(`seed ${seed}, after ${step}:\n${problems.join…
+       |               ^
+    435|       }
+    436|     }
+ ❯ Object.randomSteps test/zz-ver-ledger.test.ts:709:9
+ ❯ test/zz-ver-ledger.test.ts:734:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  test/zz-ver-ledger.test.ts > verification probe: the ledger and its outings by a model of 5.2 and F4 > seed 13
+Error: seed 13, after 10: decide:
+order 1479f5bd void: outing 1f5eb695-d0c8-4cf9-ac50-dc1d543dfdf7, model d7f1e3c5-f9a7-4d46-8a82-5c04b4598c6d
+--- steps:
+count bag = 0 at 2026-12-09T18:06:43.984Z
+ana1 order 1479f5bd at bag q2 t2026-12-09T10:00:00.000Z named e83bda18 -> accepted/
+count bag = 1 at 2026-12-09T18:06:44.004Z
+count team = 4 at 2026-12-09T18:06:44.008Z
+stu order 4290af88 at bag q2 t2026-12-08T20:00:00.000Z named undefined -> accepted/
+ana2 order 5054143a at bag q1 t2026-12-08T20:00:00.000Z named abc66663 -> accepted/
+stu void 1479f5bd (applied) t2026-12-09T18:06:44.047Z -> rejected/permission
+count bag = 2 at 2026-12-09T18:06:44.061Z
+stu order d73efcb2 at bag q2 t2026-12-07T18:00:00.000Z named undefined -> accepted/
+ana1 order b5bf72fa at bag q3 t2026-12-07T18:00:00.000Z named undefined -> accepted/
+admin accept void of 1479f5bd (applied) -> 200 {"ok":true}
+ ❯ check test/zz-ver-ledger.test.ts:434:15
+    432|       if (bad.length) problems.push(`server_constraint/definition_erro…
+    433|       if (problems.length) {
+    434|         throw new Error(`seed ${seed}, after ${step}:\n${problems.join…
+       |               ^
+    435|       }
+    436|     }
+ ❯ Object.randomSteps test/zz-ver-ledger.test.ts:709:9
+ ❯ test/zz-ver-ledger.test.ts:734:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  test/zz-ver-ledger.test.ts > verification probe: the ledger and its outings by a model of 5.2 and F4 > seed 14
+Error: seed 14, after 47: void:
+order b01a1f32 void: outing e1fe94d9-c29f-441e-8c28-8b7b93d48453, model 21c8ee87-e93e-42fe-8941-decd8d351e2a
+--- steps:
+ana2 order 681d6900 at team q1 t2026-12-09T18:06:44.131Z named 5375b4e6 -> accepted/
+ana1 void 681d6900 (applied) t2026-12-09T18:05:44.131Z -> accepted/
+ana2 order b90d5148 at bag q3 t2026-12-07T18:00:00.000Z named aac1e509 -> accepted/
+count bag = 1 at 2026-12-09T18:06:44.175Z
+rae order 0ab74fdc at bag q3 t2026-12-09T17:46:44.175Z named af4046d2 -> accepted/
+ana1 order 04f7bf84 at bag q1 t2026-12-08T10:00:00.000Z named aac1e509 -> accepted/
+count team = 4 at 2026-12-09T18:06:44.213Z
+ana1 order 3f5b309e at team q2 t2026-12-09T18:06:39.213Z named 849b8c33 -> accepted/
+count bag = 5 at 2026-12-09T18:06:44.226Z
+ana2 order b01a1f32 at bag q1 t2026-12-09T01:00:00.000Z named 849b8c33 -> accepted/
+ana2 order 6cc715b9 at bag q2 t2026-12-07T18:00:00.000Z named 21c8ee87 -> accepted/
+ana1 void 0ab74fdc (applied) t2026-12-09T18:06:44.261Z -> rejected/permission
+rae order 8a3e43fa refused: rejected/unknown_bag
+rae order 8a3e43fa at team q2 t2026-12-09T10:00:00.000Z named 569dad49 -> accepted/
+stu void 0ab74fdc (applied) t2026-12-09T18:06:44.296Z -> rejected/permission
+count team = 3 at 2026-12-09T18:06:44.308Z
+rae order 2111ec0e at team q2 t2026-12-07T18:00:00.000Z named undefined -> accepted/
+count team = 0 at 2026-12-09T18:06:44.327Z
+rae lowered
+rae void 0ab74fdc (applied) t2026-12-09T18:06:44.350Z -> rejected/permission
+ana1 replay encounter_order/set -> rejected/permission
+ana2 order 1124823d at bag q3 t2026-12-09T17:46:44.370Z named 21c8ee87 -> accepted/
+count bag = 1 at 2026-12-09T18:06:44.386Z
+rae void 8a3e43fa (applied) t2026-12-09T09:59:00.000Z -> rejected/permission
+stu order f091a2f2 at team q3 t2026-12-08T20:00:00.000Z named 07bc2bd4 -> accepted/
+stu void 1124823d (applied) t2026-12-09T17:45:44.370Z -> rejected/permission
+rae order 86fa8903 at bag q3 t2026-12-09T17:46:44.436Z named undefined -> rejected/permission
+stu order 5a4bba83 at team q3 t2026-12-09T10:00:00.000Z named undefined -> accepted/
+ana2 void 6cc715b9 (applied) t2026-12-07T17:59:00.000Z -> accepted/
+ana2 replay encounter_order/create -> accepted/
+rae replay encounter_order/create -> accepted/
+ana2 order a8da8992 at bag q3 t2026-12-09T18:06:44.508Z named undefined -> accepted/
+admin accept void of 1124823d (applied) -> 200 {"ok":true}
+stu order 6f16f5f5 at bag q2 t2026-12-09T18:06:44.551Z named b845950a -> accepted/
+admin reject void of 0ab74fdc (applied) -> 200 {"ok":true}
+stu order 56665ea0 at bag q3 t2026-12-09T18:06:44.589Z named e1fe94d9 -> accepted/
+stu void 6f16f5f5 (applied) t2026-12-09T10:00:00.000Z -> accepted/
+count team = 4 at 2026-12-09T18:06:44.640Z
+stu order 6b0a88e5 refused: rejected/unknown_bag
+stu order 6b0a88e5 at bag q3 t2026-12-09T10:00:00.000Z named e1fe94d9 -> accepted/
+admin accept void of 0ab74fdc (applied) -> 200 {"ok":true}
+rae order 55fe9118 at bag q2 t2026-12-08T20:00:00.000Z named e1fe94d9 -> rejected/permission
+count bag = 5 at 2026-12-09T18:06:44.731Z
+ana1 order c4d057df at bag q1 t2026-12-09T18:06:44.731Z named undefined -> accepted/
+rae raised
+admin accept void of 8a3e43fa (applied) -> 200 {"ok":true}
+ana1 replay encounter_order/create -> accepted/
+stu order d1ba7f84 at team q2 t2026-12-09T10:00:00.000Z named 0fc70a40 -> accepted/
+count team = 0 at 2026-12-09T18:06:44.834Z
+ana2 void 6f16f5f5 (applied, voided) t2026-12-09T18:05:44.551Z -> rejected/permission
+ana2 void a8da8992 (applied) t2026-12-09T18:05:44.508Z -> accepted/
+count bag = 5 at 2026-12-09T18:06:44.893Z
+ana1 order 275092e2 at bag q1 t2026-12-09T01:00:00.000Z named f4f7ff67 -> accepted/
+ana2 void b01a1f32 (applied) t2026-12-09T18:06:44.920Z -> accepted/
+ ❯ check test/zz-ver-ledger.test.ts:434:15
+    432|       if (bad.length) problems.push(`server_constraint/definition_erro…
+    433|       if (problems.length) {
+    434|         throw new Error(`seed ${seed}, after ${step}:\n${problems.join…
+       |               ^
+    435|       }
+    436|     }
+ ❯ Object.randomSteps test/zz-ver-ledger.test.ts:709:9
+ ❯ test/zz-ver-ledger.test.ts:734:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  test/zz-ver-ledger.test.ts > verification probe: the ledger and its outings by a model of 5.2 and F4 > a void by another member at team stock: on the dispense’s outing, not the voider’s
+Error: seed 1001, after void accepted:
+order 644b7eae void: outing 569dad49-df77-4c44-a08f-9bae8efd79ed, model d0613123-f272-427b-aae5-d8643d17a24b
+--- steps:
+ana1 order 644b7eae at team q1 t2026-12-09T01:00:00.000Z named d0613123 -> accepted/
+stu void 644b7eae (applied) t2026-12-09T18:06:44.965Z -> rejected/permission
+admin accept void of 644b7eae (applied) -> 200 {"ok":true}
+ ❯ Object.check test/zz-ver-ledger.test.ts:434:15
+    432|       if (bad.length) problems.push(`server_constraint/definition_erro…
+    433|       if (problems.length) {
+    434|         throw new Error(`seed ${seed}, after ${step}:\n${problems.join…
+       |               ^
+    435|       }
+    436|     }
+ ❯ test/zz-ver-ledger.test.ts:756:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  test/zz-ver-ledger.test.ts > verification probe: the ledger and its outings by a model of 5.2 and F4 > a void sent on a later service date than its order, from a bag two outings take: on the dispense’s outing
+Error: seed 1002, after void:
+order 717e5462 void: outing 5e999718-c928-4904-a23b-7a287efee1e0, model 2a9d9cdd-1579-46de-aeb1-8b95d83c181c
+--- steps:
+ana1 order 717e5462 at bag q2 t2026-12-08T20:00:00.000Z named undefined -> accepted/
+ana1 void 717e5462 (applied) t2026-12-09T18:06:45.002Z -> accepted/
+ ❯ Object.check test/zz-ver-ledger.test.ts:434:15
+    432|       if (bad.length) problems.push(`server_constraint/definition_erro…
+    433|       if (problems.length) {
+    434|         throw new Error(`seed ${seed}, after ${step}:\n${problems.join…
+       |               ^
+    435|       }
+    436|     }
+ ❯ test/zz-ver-ledger.test.ts:772:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  test/zz-ver-ledger.test.ts > verification probe: the ledger and its outings by a model of 5.2 and F4 > a void held behind its order’s held create: on the dispense’s outing once both are accepted
+Error: seed 1004, after both accepted:
+order b04d5469 void: outing 5bc2d6f0-b4af-4932-a57b-f5f4618e12d3, model 2708788b-90cc-406f-8e51-96c14af87547
+--- steps:
+rae lowered
+rae order b04d5469 at bag q1 t2026-12-08T20:00:00.000Z named undefined -> rejected/permission
+rae raised
+rae void b04d5469 (held) t2026-12-09T18:06:45.078Z -> rejected/awaiting_review
+admin accept order of b04d5469 (held) -> 200 {"ok":true}
+admin accept void of b04d5469 (applied) -> 200 {"ok":true}
+ ❯ Object.check test/zz-ver-ledger.test.ts:434:15
+    432|       if (bad.length) problems.push(`server_constraint/definition_erro…
+    433|       if (problems.length) {
+    434|         throw new Error(`seed ${seed}, after ${step}:\n${problems.join…
+       |               ^
+    435|       }
+    436|     }
+ ❯ test/zz-ver-ledger.test.ts:808:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 2 passed (9)
+   Start at  18:06:41
+   Duration  3.96s (transform 1.03s, setup 0ms, import 1.49s, tests 2.38s, environment 0ms)
+

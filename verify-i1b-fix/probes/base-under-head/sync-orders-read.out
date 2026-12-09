@@ -1,0 +1,87 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver-base/services/api
+
+ ❯ test/sync-orders-read.test.ts (30 tests | 3 failed) 2066ms
+       × tells the sender of a rejected end, naming its alert’s patient, stored or held, and no patient for an end of no alert 31ms
+       × tells the sender of a void or an end held after they read the notice of the same record, and nothing more while one is unread or of a change held before it 44ms
+       × reads a held void’s order, and a rejected alert’s patient, in the team only 55ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync-orders-read.test.ts > phase 6 sync: who reads an order or an alert > the review queue > tells the sender of a rejected end, naming its alert’s patient, stored or held, and no patient for an end of no alert
+AssertionError: expected [] to deeply equal [ { …(4) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "entity": "patient_alert",
+-     "kind": "patient_alert_not_applied",
+-     "patientId": null,
+-     "userId": "65aa694d-fa2b-47fd-a8a4-bac1b753b7ca",
+-   },
+- ]
++ []
+
+ ❯ test/sync-orders-read.test.ts:851:56
+    849|       expect(await noticesAbout(waiting.recordId)).toEqual([told]);
+    850|       // What it was for cannot be told, and the phone let go of it al…
+    851|       expect(await noticesAbout(ends.ofNone.recordId)).toEqual([{ ...t…
+       |                                                        ^
+    852|       // Rejected after its end, the alert tells its sender nothing mo…
+    853|       expect((await decide(t.adminToken, (await itemOf(waiting)).id, '…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  test/sync-orders-read.test.ts > phase 6 sync: who reads an order or an alert > the review queue > tells the sender of a void or an end held after they read the notice of the same record, and nothing more while one is unread or of a change held before it
+AssertionError: Ty (demo): expected [ { …(4) } ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ test/sync-orders-read.test.ts:895:47
+    893|         await readAll(who, recordId);
+    894|         await rejected(who, await again());
+    895|         expect(await mine(), who.displayName).toHaveLength(2);
+       |                                               ^
+    896|       }
+    897|       // An order and its void held together, rejected one after the o…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  test/sync-orders-read.test.ts > phase 6 sync: who reads an order or an alert > each read names its team > reads a held void’s order, and a rejected alert’s patient, in the team only
+AssertionError: expected [] to deeply equal [ { …(4) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "entity": "patient_alert",
+-     "kind": "patient_alert_not_applied",
+-     "patientId": null,
+-     "userId": "3c7b26c7-9018-4f6b-a2b0-7a6e69b1270b",
+-   },
+- ]
++ []
+
+ ❯ test/sync-orders-read.test.ts:1003:55
+    1001|       );
+    1002|       expect(decided).toBe('decided');
+    1003|       expect(await noticesAbout(theirAlert.recordId)).toEqual([
+       |                                                       ^
+    1004|         { userId: max.id, kind: 'patient_alert_not_applied', entity: '…
+    1005|       ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 27 passed (30)
+   Start at  17:59:32
+   Duration  3.53s (transform 978ms, setup 0ms, import 1.37s, tests 2.07s, environment 0ms)
+

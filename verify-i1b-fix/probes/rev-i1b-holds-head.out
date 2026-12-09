@@ -1,0 +1,43 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-ver/services/api
+
+stdout | test/zz-ver-holds.test.ts > review probe: notices of rejected held work > a held alert rejected while its patient’s create is still held tells its sender (6.2)
+{"afterReject":[{"userId":"4221e218-dce8-4c7a-ba85-65d5dfec7aa4","kind":"patient_alert_not_applied","patientId":null}],"afterAccept":[{"userId":"4221e218-dce8-4c7a-ba85-65d5dfec7aa4","kind":"patient_alert_not_applied","patientId":null}]}
+
+ ❯ test/zz-ver-holds.test.ts (3 tests | 1 failed) 800ms
+     × a held alert rejected while its patient’s create is still held tells its sender (6.2) 86ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/zz-ver-holds.test.ts > review probe: notices of rejected held work > a held alert rejected while its patient’s create is still held tells its sender (6.2)
+AssertionError: expected [ { …(3) } ] to deeply equal [ { …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "kind": "patient_alert_not_applied",
+-     "patientId": Anything,
++     "patientId": null,
+      "userId": "4221e218-dce8-4c7a-ba85-65d5dfec7aa4",
+    },
+  ]
+
+ ❯ test/zz-ver-holds.test.ts:92:25
+     90|     const afterAccept = await noticesAbout(made.recordId);
+     91|     console.log(JSON.stringify({ afterReject, afterAccept }));
+     92|     expect(afterAccept).toEqual([
+       |                         ^
+     93|       { userId: rae.id, kind: 'patient_alert_not_applied', patientId: …
+     94|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  17:56:11
+   Duration  2.35s (transform 1.03s, setup 0ms, import 1.46s, tests 800ms, environment 0ms)
+
+exit 1

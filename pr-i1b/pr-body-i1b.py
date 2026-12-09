@@ -38,8 +38,8 @@ def swap(old, new):
 
 swap("Phase 6, orders, inventory and alerts, is being built: its first two waves and the first unit of "
      "its third have landed.**",
-     "Phase 6, orders, inventory and alerts, is being built: its first four waves have landed, but for "
-     "⟦the third wave's focus-keeping sweep (IF-keep), which is still in its fix round⟧.**")
+     "Phase 6, orders, inventory and alerts, is being built: its first four waves have landed, all but "
+     "the third wave's focus-keeping sweep (IF-keep), which is still being built.**")
 
 # Phase 5's "Where it is", in five lines.
 a = at('- **Where it is:** every unit is on this branch, and the phase is closed.')
@@ -108,9 +108,10 @@ wave4 = [
     "version 1 as made at the moment of the read, and decided an item no longer pending where the route "
     "refuses. The rest were tests and words: nine of the test server's rules and five of the server's had "
     "no test to fail without them, five parity cases bore no API case's name, and the test server's header "
-    "left out four things it does not mirror. ⟦Each is fixed, each fix with a test that fails without "
-    "it.⟧ ⟦H1: A question the build left open is now a rule: an end of a sensitive alert from someone who "
-    "may not read it is held for a reviewer who may, as a hidden flag's change is.⟧ "
+    "left out four things it does not mirror. All sixteen are fixed in one round, each rule they touch "
+    "with a test that fails without it. A second small round, running now, takes up a question the "
+    "build left open: an end of a sensitive alert from someone who may not read it, applied today, will "
+    "be held for a reviewer who may, as a hidden flag's change is. "
     f"{BITES} bites, re-run by script on the landed head, take out each rule and each fix one at a time, "
     f"and each makes a test fail on an assertion. {VERIFY}",
 ]

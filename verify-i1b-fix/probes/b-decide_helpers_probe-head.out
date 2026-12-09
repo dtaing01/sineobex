@@ -1,0 +1,94 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-ver/apps/mobile/test/zz_ver/decide_helpers_probe_test.dart
+00:00 +0: deciding a change it never held
+00:00 +0 -1: deciding a change it never held [E]
+  Expected: throws <Instance of 'TypeError'>
+    Actual: <Closure: () => Map<String, Object?>>
+     Which: threw StateError:<Bad state: acceptHeld: the test server holds no change 4d038a08-0de3-423b-8c5c-dd72a3b55ad6 for review>
+            stack test/sync/fake_server.dart 622:5                    FakeSyncServer._heldForDecision
+                  test/sync/fake_server.dart 634:15                   FakeSyncServer.acceptHeld
+                  test/zz_ver/decide_helpers_probe_test.dart 59:25    main.<fn>.<fn>
+                  package:matcher                                     expect
+                  package:flutter_test/src/widget_tester.dart 473:18  expect
+                  test/zz_ver/decide_helpers_probe_test.dart 59:5     main.<fn>
+                  
+            which is not an instance of 'TypeError'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/zz_ver/decide_helpers_probe_test.dart 59:5     main.<fn>
+  
+00:00 +0 -1: accepting a change twice
+00:00 +0 -2: accepting a change twice [E]
+  Expected: throws <Instance of 'TypeError'>
+    Actual: <Closure: () => Map<String, Object?>>
+     Which: threw StateError:<Bad state: acceptHeld: change cd45cea0-7d00-4bba-9202-9ceaf5742818 already reached the chart>
+            stack test/sync/fake_server.dart 622:5                    FakeSyncServer._heldForDecision
+                  test/sync/fake_server.dart 634:15                   FakeSyncServer.acceptHeld
+                  test/zz_ver/decide_helpers_probe_test.dart 66:25    main.<fn>.<fn>
+                  package:matcher                                     expect
+                  package:flutter_test/src/widget_tester.dart 473:18  expect
+                  test/zz_ver/decide_helpers_probe_test.dart 66:5     main.<fn>
+                  ===== asynchronous gap ===========================
+                  dart:async                                          _CustomZone.registerUnaryCallback
+                  test/zz_ver/decide_helpers_probe_test.dart 64:15    main.<fn>
+                  
+            which is not an instance of 'TypeError'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/zz_ver/decide_helpers_probe_test.dart 66:5     main.<fn>
+  
+00:00 +0 -2: accepting a change after rejecting it: the API answers 409 already_decided
+00:00 +0 -3: accepting a change after rejecting it: the API answers 409 already_decided [E]
+  ApiException(409, already_decided)
+  test/sync/fake_server.dart 636:7                  FakeSyncServer.acceptHeld
+  test/zz_ver/decide_helpers_probe_test.dart 72:28  main.<fn>
+  
+00:00 +0 -3: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-i1b-ver/apps/mobile/test/zz_ver/decide_helpers_probe_test.dart: accepting a change after rejecting it: the API answers 409 already_decided
+  /home/user/sineobex/.claude/worktrees/p6-i1b-ver/apps/mobile/test/zz_ver/decide_helpers_probe_test.dart: accepting a change twice
+  /home/user/sineobex/.claude/worktrees/p6-i1b-ver/apps/mobile/test/zz_ver/decide_helpers_probe_test.dart: deciding a change it never held

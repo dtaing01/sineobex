@@ -88,8 +88,19 @@ apply("`GET /v1/inventory/alerts?surface=phone` by `alertVisibleTo`; each read t
       "named as its API twin: a dispense on the outing `outingOf` picks (the order's `outingId` choosing "
       "when two hold its time), its void on its dispense's outing, a `count_absorbed` found at its "
       "receipt, a stock alert on its opener's outing (I1b's fix round, F4: the test server's header says "
-      "what it mirrors when outings come). ⟦The fix report's \"Lines for later units' cards\" for "
-      "I2-fake-reads, folded in here⟧")
+      "what it mirrors when outings come). The four API cases to twin are in `sync-orders.test.ts`'s "
+      "\"the outing an order’s movements are on\": \"puts a dispense on the outing its order names when "
+      "two take its bag at its time, and its void with it\", \"puts a void sent when another outing’s "
+      "window holds its time on its dispense’s outing\", \"puts a void by another member, held and "
+      "accepted, on its dispense’s outing at team stock, recorded by the voider\" and \"finds a late "
+      "void’s count_absorbed at its receipt, on the outing its order names when two hold that time\". "
+      "Every read the test server gains sends what the API sends, the row's version and times as "
+      "`_rowSnapshot` sends an order's and an alert's (review B's B-2), or its header says what it "
+      "leaves out; another team's rows are missing from it, visits and notes included (B-1). Add the "
+      "parity twin of `sync-orders-read.test.ts`'s \"sends a CHW credential nothing of a treatment "
+      "item’s voided order when its held void is taken into history\": the test server's `_orderRead` "
+      "reads the sender's own credential (`capabilities[credentialOf(userId)]`), and no parity case "
+      "holds it yet (review A's A-7).")
 
 # What I1a and I1b left: the void's outing and the count that does not absorb a void.
 apply("- One row a statement, and a row before any row that names it: the writer keeps that, so call it "
