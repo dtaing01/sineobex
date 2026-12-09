@@ -144,10 +144,13 @@ import 'test_note_types.dart';
 /// author, anyone else's held for a Program Admin, and a second kept in history; a held order or void a
 /// Program Admin rejects telling its sender `order_not_applied`, naming the patient of its visit, or
 /// none when the team's chart does not hold one; the read rule ([_orderRead]) in the sync read and a
-/// value sent back, the void's reason only to its author and Program Admins; another team's order
-/// missing, and another team's visit or note, as its parents, missing too (review finding B-1); and
-/// each order its own receipt instant. A test counts a line as I2's count route will
-/// ([countLine]). Not mirrored: the team lock and the audit events (`order.created`, `order.flagged`,
+/// value sent back, the void's reason only to its author and Program Admins; each order read at its
+/// row's version, made when the server first received it and updated at its last write
+/// ([_rowSnapshot]; review finding B-2), where most records here read at version 1, made and updated
+/// at the read's moment; another team's order missing, and another team's visit or note, as its
+/// parents, missing too (review finding B-1); and each order its own receipt instant. A test counts a
+/// line as I2's count route will ([countLine]). Not mirrored: the team lock and the audit events
+/// (`order.created`, `order.flagged`,
 /// `order.allergy_override`, `order.voided`, `inventory.alert_opened` and `inventory.alert_closed`);
 /// outings, which the fake holds none of until the field bundle brings them, so every order's outing
 /// is stored as none, as the API stores one the team does not hold, and every movement and alert is on
@@ -163,7 +166,8 @@ import 'test_note_types.dart';
 /// any parent is; a late create naming a merged patient stored as sent; recorded at the change's own
 /// time, as an allergy is (D35), and the team's ([_create]); `ended` set once, with a reason, by
 /// anyone who charts, a second kept in history; the read rule ([_alertShown]) in the sync read and a
-/// value sent back, a marked alert only to its author and the sensitive projection; a held alert or
+/// value sent back, a marked alert only to its author and the sensitive projection; each alert read as
+/// an order is ([_rowSnapshot]); a held alert or
 /// end a Program Admin rejects telling its sender `patient_alert_not_applied`, naming its patient,
 /// or none when the team's chart does not hold them ([_orderOrAlertNotApplied]). Another
 /// team's alert, and its patient, are missing, as another team's record and parent are wherever the
@@ -1377,7 +1381,8 @@ class FakeSyncServer {
     // admin's accept made it later. Its row is written now all the same (created_at).
     record
       ..storedAt = heldAt[c['changeId']] ?? _receiptNow()
-      ..madeAt = _receiptNow();
+      ..madeAt = _receiptNow()
+      ..writtenAt = record.madeAt;
     // A patient is its team's (patients.team_id), whose chart no other team reads; a seed's, unless it
     // names one, the test's own ([_inTeam]). A visit and a note are the team's they were made in, as an
     // order and an alert are, so another team's is a parent and a record this one lacks (review finding
@@ -1819,6 +1824,7 @@ class FakeSyncServer {
   /// One field write and what it decides about its record.
   void _write(FakeRecord rec, String field, Object? value, int version, String by, String at, String? changeId) {
     rec.fields[field] = FakeField(value, version, by, at, changeId);
+    rec.writtenAt = _receiptNow();
     switch ((rec.entity, field)) {
       case (entityAlias, 'removal'):
         rec.status = 'removed';
@@ -4646,7 +4652,7 @@ class FakeSyncServer {
   Map<String, Object?>? _orderShown(String userId, Set<String> perms, FakeRecord order) {
     final read = _orderRead(userId, perms, order);
     if (!read.visible) return null;
-    final shown = _readSnapshot(order);
+    final shown = _rowSnapshot(order, 'voided');
     if (order.fields['voided']?.value == null || read.voidReasonShown) return shown;
     return {
       ...shown,
@@ -4655,6 +4661,17 @@ class FakeSyncServer {
       },
     };
   }
+
+  /// An order or a patient alert as its load() gives it (order.ts, patient-alert.ts): at the row's
+  /// version, one more for each write of its one field, [field]; made when the server first received
+  /// it, a held one's hold time; and updated at its last write ([FakeRecord.writtenAt]), as the
+  /// row's trigger dates it (review finding B-2).
+  Map<String, Object?> _rowSnapshot(FakeRecord r, String field) => {
+    ..._readSnapshot(r),
+    'version': 1 + (r.fields[field]?.version ?? 0),
+    'createdAt': _isoMs(r.storedAt ?? r.createdAt),
+    'updatedAt': _isoMs(r.writtenAt ?? r.storedAt ?? r.createdAt),
+  };
 
   /// The UUID [key] names in [value], in lowercase, as as_uuid reads one: none for anything else, since
   /// a held value was never checked.
@@ -4949,15 +4966,9 @@ class FakeSyncServer {
       case entityOrder:
         return _orderShown(userId, perms, r);
       // A marked alert only to its author and the sensitive projection (read-rules.ts alertShown),
-      // absent to anyone else, never blanked; made when the server first received it, a held alert's
-      // hold time, and at the row's version.
+      // absent to anyone else, never blanked.
       case entityPatientAlert:
-        if (!_alertShown(userId, perms, r)) return null;
-        return {
-          ..._readSnapshot(r),
-          'version': 1 + (r.fields['ended']?.version ?? 0),
-          'createdAt': _isoMs(r.storedAt ?? r.createdAt),
-        };
+        return _alertShown(userId, perms, r) ? _rowSnapshot(r, 'ended') : null;
       // Who recorded it, by their name now: a referral keeps no name of its own (referral.ts load).
       case entityReferral:
         final read = _readSnapshot(r);
@@ -5446,6 +5457,12 @@ class FakeRecord {
   /// When the server wrote its row (created_at): at its create, or at the admin's accept of a held
   /// one. A note's snapshot gives it as its `createdAt`.
   DateTime? madeAt;
+
+  /// When the server last wrote its row (updated_at): at its create, or at the admin's accept of a
+  /// held one, then at each field write, each when the change that made it was received
+  /// ([FakeSyncServer._receiptNow]). An order's and a patient alert's snapshot gives it as its
+  /// `updatedAt`.
+  DateTime? writtenAt;
 
   /// The team a flag change or a patient was made in (patient_flag_changes.team_id, patients.team_id):
   /// a flag change's flag is read from that team's presets, as the team holds it now, and no other
