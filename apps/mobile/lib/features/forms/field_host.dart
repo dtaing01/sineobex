@@ -297,7 +297,11 @@ class FieldHost extends StatelessWidget {
           for (final (i, s) in states.indexed)
             if (s.conflict case final conflict?) ...[
               const SizedBox(height: FieldSpace.s2),
+              // Keyed by its answer's path: matched by kind, a conflict a sync brings on the answer
+              // above would take this one's place, and the keyboard's focus on its buttons with it,
+              // so Enter would choose for the other answer.
               _ConflictChoice(
+                key: ValueKey('host.conflict.${shown[i]}'),
                 field: shownAs(i),
                 mine: (conflict.mine ?? (value: s.value)).value,
                 conflict: conflict,
@@ -378,7 +382,13 @@ String answerText(FieldDef field, Object? value) {
 
 /// Phase 2's choice, on the field: both values side by side, and which to keep.
 class _ConflictChoice extends StatelessWidget {
-  const _ConflictChoice({required this.field, required this.mine, required this.conflict, required this.enabled});
+  const _ConflictChoice({
+    super.key,
+    required this.field,
+    required this.mine,
+    required this.conflict,
+    required this.enabled,
+  });
   final FieldDef field;
   final Object? mine;
   final AnswerConflict conflict;
