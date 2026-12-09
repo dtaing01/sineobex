@@ -1013,6 +1013,7 @@ class _ChooseFlagSheetState extends State<_ChooseFlagSheet> {
                   // text size.
                   Semantics(header: true, child: Text(chooseFlagAction, style: text.titleMedium)),
                   RadioGroup<String>(
+                    key: const ValueKey('chooseFlag.choices'),
                     groupValue: _flag,
                     onChanged: (v) => setState(() {
                       _flag = v;
@@ -1034,7 +1035,11 @@ class _ChooseFlagSheetState extends State<_ChooseFlagSheet> {
                       ],
                     ),
                   ),
-                  FlagReasonBox(controller: _reason, onChanged: (_) => setState(() {})),
+                  FlagReasonBox(
+                    key: const ValueKey('chooseFlag.reason'),
+                    controller: _reason,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 ],
               ),
             ),
