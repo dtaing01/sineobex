@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/forms/conditions.dart' show Answers;
 import 'package:sineobex_field/forms/normal.dart';
@@ -290,5 +292,30 @@ void main() {
   testWidgets('a read-only form offers no Normal', (tester) async {
     await pumpForm(tester, general, values: cardiac, openSection: 'heart', enabled: false);
     expect(find.text('All normal'), findsNothing);
+  });
+
+  testWidgets('a system that comes in above the one the keyboard is on leaves the keyboard on its Normal', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final answers = await pumpForm(tester, general, values: cardiac, openSection: 'reason');
+    FocusNode normalOf(String system) => Focus.of(
+      tester.element(
+        find.descendant(of: find.bySemanticsLabel('All normal, $system'), matching: find.text('All normal')),
+      ),
+    );
+    final normal = normalOf('Cardiac')..requestFocus();
+    await tester.pump();
+    // A sync brings a teammate's HEENT: its sections, and its Normal, go in above Cardiac's.
+    answers.change('exam.systems', ['heent', 'cardiovascular']);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('All normal, HEENT'), findsOneWidget);
+    expect(normalOf('Cardiac'), same(normal));
+    expect(normal.hasPrimaryFocus, isTrue);
+    final before = answers.changes.length;
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect({for (final (path, _) in answers.changes.skip(before)) path.split('.').first}, {'heart', 'cv_perfusion'});
+    handle.dispose();
   });
 }

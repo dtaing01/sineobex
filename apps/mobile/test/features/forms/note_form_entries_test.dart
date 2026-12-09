@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/design/tokens.dart';
 import 'package:sineobex_field/features/forms/note_form.dart';
@@ -177,6 +178,30 @@ void main() {
     );
     expect(find.text('Add test'), findsNothing);
     expect(find.text('A note holds at most 2. Remove one to add another.'), findsOneWidget);
+  });
+
+  testWidgets('an entry that comes in above the one the keyboard is on leaves the keyboard on its Remove', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    // The person's entry, added at 10:05.
+    final answers = await pumpForm(tester, demo, values: {'tests.$b.entryAt': '2026-11-17T10:05:00Z'});
+    FocusNode removeOf(String title) => Focus.of(
+      tester.element(find.descendant(of: find.bySemanticsLabel('Remove $title'), matching: find.text('Remove'))),
+    );
+    final remove = removeOf('Test 1')..requestFocus();
+    await tester.pump();
+    // A sync brings a teammate's entry added at 10:00: it goes in above, and the person's is Test 2.
+    answers.change('tests.$a.entryAt', '2026-11-17T10:00:00Z');
+    await tester.pumpAndSettle();
+    expect(find.text('Test 2'), findsOneWidget);
+    expect(removeOf('Test 2'), same(remove));
+    expect(remove.hasPrimaryFocus, isTrue);
+    final before = answers.changes.length;
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(answers.changes.skip(before).toList(), [('tests.$b.entryRemoved', true)]);
+    handle.dispose();
   });
 
   testWidgets('a read-only form offers neither Add nor Remove', (tester) async {
