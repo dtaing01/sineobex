@@ -91,6 +91,8 @@ void main() {
       // view's foot; the ring doesn't bring it back (no line went in above it, and the list didn't
       // move). That is the ring's to do: the unit's report has the probe.
       if (run.scale == 1) expectRinged(tester, 'Keep street name Smitty');
+      // The rows Edit details builds are keyed, the street name's by its id: the check fails one without.
+      await expectScreenOk(tester);
       handle.dispose();
     });
   }
