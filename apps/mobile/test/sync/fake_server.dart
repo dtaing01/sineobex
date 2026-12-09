@@ -612,11 +612,28 @@ class FakeSyncServer {
     }
   }
 
+  /// The change held for review a test decides ([acceptHeld], [rejectHeld]), as the decide route
+  /// finds its item (review.ts decideQuarantine, which answers 404 for one it does not hold): deciding
+  /// a change the test server never held, or one that already reached the chart (an accept takes it
+  /// out of [quarantine]), fails the test here, naming the change (review finding B-4).
+  Map<String, Object?> _heldForDecision(String helper, String changeId) {
+    if (quarantine[changeId] case final c?) return c;
+    throw StateError(
+      receipts[changeId]?.status == 'accepted'
+          ? '$helper: change $changeId already reached the chart'
+          : '$helper: the test server holds no change $changeId for review',
+    );
+  }
+
   /// A Program Admin ([by]) accepts a change held for review (review.ts decideQuarantine): applied
   /// with the whole catalog, approved by them, and the receipt the push got is replaced. Returns what
-  /// applying it answered.
+  /// applying it answered. A change a reviewer rejected is decided: the route answers 409
+  /// already_decided and applies nothing, and so does this (review finding B-4).
   Map<String, Object?> acceptHeld(String changeId, {String by = 'admin-user'}) {
-    final c = quarantine[changeId]!;
+    final c = _heldForDecision('acceptHeld', changeId);
+    if (rejectedHeld.contains(changeId)) {
+      throw const ApiException(409, 'already_decided', 'This record was already reviewed.');
+    }
     final h = held[changeId]!;
     final outcome = _asOneChange(
       () => _decide(
@@ -680,7 +697,10 @@ class FakeSyncServer {
   /// completing again, a held correction that it needs correcting again, and a held flag change, a
   /// held order or its void, and a held patient alert or its end, that it was not made.
   void rejectHeld(String changeId) {
-    final c = quarantine[changeId]!;
+    final c = _heldForDecision('rejectHeld', changeId);
+    if (rejectedHeld.contains(changeId)) {
+      throw const ApiException(409, 'already_decided', 'This record was already reviewed.');
+    }
     rejectedHeld.add(changeId);
     _signoffNotApplied(held[changeId]!.userId, c);
     _correctionNotApplied(held[changeId]!.userId, c);

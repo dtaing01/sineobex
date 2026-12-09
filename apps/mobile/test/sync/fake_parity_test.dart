@@ -655,6 +655,54 @@ void main() {
     expect(server.held[note['changeId']]!.waitsOn, problem['changeId']);
   });
 
+  // The test server's decision helpers stand in for the portal's decide route (review.ts
+  // decideQuarantine), which answers 409 already_decided to a second decision of an item, either way
+  // (services/api/test/sync.test.ts holds it for a reject after an accept in 'a change the person may
+  // no longer make goes to quarantine; an admin accepts it onto the chart'). Review finding B-4: an
+  // accept after a reject applied the change.
+  test('a held change rejected is decided: accepted or rejected again, it answers already_decided and applies '
+      'nothing', () async {
+    server.permissions[casey] = FakeSyncServer.chw;
+    await register(casey, 'dev-casey');
+    final p = server.seedPatient();
+    final problem = change(entityProblem, 'create', {'patientId': p, 'title': 'Cough', 'status': 'new'});
+    expect(results(await push(casey, 'dev-casey', [problem])).single['reason'], 'permission');
+    final id = problem['changeId']! as String;
+    server.rejectHeld(id);
+    final told = server.notices.length;
+    final decided = throwsA(isA<ApiException>().having((e) => (e.status, e.code), 'answer', (409, 'already_decided')));
+    expect(() => server.acceptHeld(id), decided);
+    expect(() => server.rejectHeld(id), decided);
+    // Still held and rejected: nothing reached the chart, and nobody was told again.
+    expect(server.records[problem['recordId']], isNull);
+    expect([server.quarantine.containsKey(id), server.rejectedHeld.contains(id)], [true, true]);
+    expect(server.receipts[id]?.status, isNot('accepted'));
+    expect(server.notices, hasLength(told));
+  });
+
+  // The test server's own, as the decide route answers 404 for an item it does not hold: a test that
+  // decides a change the test server never held, or one already on the chart, fails naming the change
+  // (review finding B-4), where it failed on a null check.
+  test('deciding a change the test server never held, or one already on the chart, fails naming it', () async {
+    server.permissions[casey] = FakeSyncServer.chw;
+    await register(casey, 'dev-casey');
+    final p = server.seedPatient();
+    final problem = change(entityProblem, 'create', {'patientId': p, 'title': 'Cough', 'status': 'new'});
+    expect(results(await push(casey, 'dev-casey', [problem])).single['reason'], 'permission');
+    final id = problem['changeId']! as String;
+    final never = uuid();
+    Matcher naming(String changeId, String what) =>
+        throwsA(isA<StateError>().having((e) => e.message, 'message', allOf(contains(changeId), contains(what))));
+    expect(() => server.acceptHeld(never), naming(never, 'holds no change'));
+    expect(() => server.rejectHeld(never), naming(never, 'holds no change'));
+    expect(server.acceptHeld(id)['status'], 'accepted');
+    expect(() => server.acceptHeld(id), naming(id, 'already reached the chart'));
+    expect(() => server.rejectHeld(id), naming(id, 'already reached the chart'));
+    // The accept stands.
+    expect(server.records[problem['recordId']], isNotNull);
+    expect(server.receipts[id]!.status, 'accepted');
+  });
+
   // services/api/test/sync.test.ts holds the same case, and sync-orders.test.ts and
   // sync-patient-alerts.test.ts (as the phase 6 groups below do) the same for an order and an alert.
   test('a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held', () async {
@@ -8879,8 +8927,11 @@ void main() {
         for (final name in ['alertOpen', 'alertMarked']) {
           expect(noticesAbout(idOf(holds[name]!)), [(dana, 'patient_alert_not_applied', plain)], reason: name);
         }
-        // Rejected again, or sent again, it tells them nothing more.
-        server.rejectHeld(held(holds['mapped']!));
+        // Rejected again, it is decided already (the decide route's 409) and tells them nothing more.
+        expect(
+          () => server.rejectHeld(held(holds['mapped']!)),
+          throwsA(isA<ApiException>().having((e) => e.code, 'code', 'already_decided')),
+        );
         expect(noticesAbout(idOf(holds['mapped']!)), hasLength(1));
         // The notice holds no text of what was held, and Dana's own list names it so.
         final listed = await as(dana).listNotices();
