@@ -1680,6 +1680,7 @@ describe('phase 6 sync: orders', () => {
     let theirBag: string;
     let theirOuting: string;
     let theirVisit: string;
+    let theirNote: string;
 
     beforeAll(async () => {
       other = await secondTeam(h, 'Riverside (demo)', 'riverside');
@@ -1698,14 +1699,25 @@ describe('phase 6 sync: orders', () => {
         op: 'create',
         value: { kind: 'medical' },
       });
-      const answer = await push(h, other.phone, other.token, other.teamId, [visit]);
-      expect(results(answer.body).map((r) => r.status)).toEqual(['accepted']);
+      const note = await other.phone.change({
+        entity: 'encounter_note',
+        op: 'create',
+        value: {
+          encounterId: visit.recordId,
+          noteTypeKey: TEST_NOTE_TYPES[0]!.key,
+          noteTypeVersion: TEST_NOTE_TYPES[0]!.version,
+          data: { 'care.plan': 'Demo: water and socks' },
+        },
+      });
+      const answer = await push(h, other.phone, other.token, other.teamId, [visit, note]);
+      expect(results(answer.body).map((r) => r.status)).toEqual(['accepted', 'accepted']);
       theirVisit = visit.recordId;
+      theirNote = note.recordId;
       bypass = bypassRowSecurity(h);
     });
     afterAll(() => bypass.end());
 
-    it('finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing or visit', async () => {
+    it('finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note', async () => {
       const scope = await bypass.scope(t.teamId, 'ana@example.com');
       const bag = await newBag('Demo: bypass bag');
       const note = await noteOn(ana, visitPlain, TEST_NOTE_TYPES[0]!, { 'care.plan': 'Demo: socks given' });
@@ -1748,6 +1760,16 @@ describe('phase 6 sync: orders', () => {
         ),
         await order(ana, valueOf(visitPlain, gauze(), { locationId: bag, outingId: theirOuting })),
         await order(ana, valueOf({ encounterId: theirVisit }, gauze(), { locationId: bag })),
+        // Our visit and our map, with their note: the order's parents are read in the team (missingParent).
+        await order(
+          ana,
+          valueOf(visitPlain, gauze(), {
+            locationId: bag,
+            source: 'mapping',
+            mapId: presetId('field_supply_map.wound_care_dressing_applied'),
+            noteId: theirNote,
+          }),
+        ),
       ];
       const answer = await pushOnBypass(scope, {
         deviceId: ana.phone.deviceId,
@@ -1771,6 +1793,7 @@ describe('phase 6 sync: orders', () => {
         ['accepted', null, null],
         ['accepted', null, null],
         ['rejected', 'stale_reference', 'encounter_missing'],
+        ['rejected', 'stale_reference', 'encounter_note_missing'],
       ]);
       expect(await row(changes[3]!.recordId)).toMatchObject({ bundleId: null, bundleVersion: null });
       expect(await row(changes[4]!.recordId)).toMatchObject({ mapId: null, noteId: note.noteId });
