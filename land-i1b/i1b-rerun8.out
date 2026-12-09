@@ -1,0 +1,22 @@
+Each test run's report and output: /tmp/bites-7yM3fD/<run>.json and <run>.log
+
+rv-notice-patient-team: ok
+  vitest test/sync-orders-read.test.ts -t "held void": bites (1/2 failed on an assertion) [run 1]
+fake-order-not-applied-patient: ok
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected order or alert, naming its patient": bites (1/1 failed on an assertion) [run 2]
+fake-alert-read-hidden: ok
+  flutter test/sync/fake_parity_test.dart -t "gives a member who charts with no sensitive key the alerts the rule shows them": bites (1/1 failed on an assertion) [run 3]
+fake-alert-read-version: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version": bites (1/1 failed on an assertion) [run 4]
+fake-alert-read-created: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version": bites (1/1 failed on an assertion) [run 5]
+fake-alert-team: ok
+  flutter test/sync/fake_parity_test.dart -t "phase 6: patient alerts (design 6.2) the records read fetches none of another team’s records": bites (1/1 failed on an assertion) [run 6]
+  flutter test/sync/fake_parity_test.dart -t "is taken from anyone who charts, at its own time": bites (1/1 failed on an assertion) [run 7]
+fake-set-team: ok
+  flutter test/sync/fake_parity_test.dart -t "finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID": bites (1/1 failed on an assertion) [run 8]
+fake-exists-team: ok
+  flutter test/sync/fake_parity_test.dart -t "finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID": bites (1/1 failed on an assertion) [run 9]
+
+8 bites run, 8 bite, 0 failed; 0 retired
+exit 0

@@ -1,0 +1,84 @@
+Each test run's report and output: /tmp/bites-WanH9Z/<run>.json and <run>.log
+
+x-count-stays: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (17/17 failed on an assertion) [run 1]
+x-end-keeps-retry: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (2/17 failed on an assertion) [run 2]
+x-no-wait: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (15/17 failed on an assertion) [run 3]
+  flutter test/sync/sync_controller_test.dart -t "a change whose answers keep naming another hash backs off alone": bites (1/1 failed on an assertion) [run 4]
+x-no-v5-step-narrow: ok
+  flutter test/sync/local_db_test.dart -t "a version 4 file opens with its changes kept, none counted and none backing off": bites (1/1 failed on an assertion) [run 5]
+  flutter test/sync/local_db_test.dart -t "a new file is made with the count, the kind of answer and the retry time": bites (1/1 failed on an assertion) [run 6]
+h-b9-threshold-4: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (2/17 failed on an assertion) [run 7]
+h-b11-no-fault-state: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (5/17 failed on an assertion) [run 8]
+s1-label: ok
+  flutter test/features/sync_labels_test.dart -t "a change whose ID the server holds for another change says so": bites (1/1 failed on an assertion) [run 9]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "promises no fix (day)": bites (1/1 failed on an assertion) [run 10]
+s4-kind-stored: ok
+  flutter test/sync/sync_scenarios_test.dart -t "three refusals of the hash it sent make it a sync fault": bites (1/1 failed on an assertion) [run 11]
+  flutter test/sync/sync_scenarios_test.dart -t "a refusal of the hash it sent is that kind of answer whatever else it carries": bites (1/1 failed on an assertion) [run 12]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 13]
+s4-label-words: ok
+  flutter test/features/sync_labels_test.dart: bites (1/9 failed on an assertion) [run 14]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 15]
+s1-api-entity: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 16]
+s1-api-record: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 17]
+  vitest test/sync.test.ts -t "a change held for review answers only itself": bites (1/1 failed on an assertion) [run 18]
+  vitest test/sync.test.ts -t "a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped": bites (1/1 failed on an assertion) [run 19]
+  vitest test/sync.test.ts -t "an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over": bites (1/1 failed on an assertion) [run 20]
+s1-api-op: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 21]
+s1-api-field: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 22]
+s1-api-lowercase: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 23]
+s1-api-push-receipt: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 24]
+s1-api-push-held: ok
+  vitest test/sync.test.ts -t "a change held for review answers only itself": bites (1/1 failed on an assertion) [run 25]
+s1-api-heldFor: ok
+  vitest test/sync.test.ts -t "a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped": bites (1/1 failed on an assertion) [run 26]
+s1-api-recordAudit: ok
+  vitest test/sync.test.ts -t "an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over": bites (1/1 failed on an assertion) [run 27]
+s1-fake-receipt: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a change under an ID the server holds for another record is refused, not confirmed, and says so": bites (1/1 failed on an assertion) [run 28]
+  flutter test/sync/fake_parity_test.dart -t "a receipt or a held change answers only its own change": bites (1/1 failed on an assertion) [run 29]
+s1-fake-held: ok
+  flutter test/sync/fake_parity_test.dart -t "a receipt or a held change answers only its own change": bites (1/1 failed on an assertion) [run 30]
+s1-fake-handover: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a hand-over under an ID the server holds for another record is not counted handed over": bites (1/1 failed on an assertion) [run 31]
+s1-fake-handover-audit: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a hand-over under an ID the server holds for another record is not counted handed over": bites (1/1 failed on an assertion) [run 32]
+s2-api-handover-hash: ok
+  vitest test/sync.test.ts -t "a hand-over of a change held under another value names the hash the server holds": bites (1/1 failed on an assertion) [run 33]
+s3-api-recorded-hash: ok
+  vitest test/sync.test.ts -t "an activity log entry the chain holds under another value is answered with the hash the server holds": bites (1/1 failed on an assertion) [run 34]
+s2-fake-handover-hash: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a sync fault the server holds for review under another value isn’t counted handed over at a removal": bites (1/1 failed on an assertion) [run 35]
+s3-fake-recorded-hash: ok
+  flutter test/sync/sync_scenarios_test.dart -t "an activity log sync fault the chain holds under another value isn’t counted handed over at a removal": bites (1/1 failed on an assertion) [run 36]
+s4-ended: ok
+  flutter test/sync/sync_scenarios_test.dart -t "its count is kept in the outbox across a restart": bites (1/1 failed on an assertion) [run 37]
+s4-migration-default: ok
+  flutter test/sync/local_db_test.dart -t "a version 4 file opens with its changes kept": bites (1/1 failed on an assertion) [run 38]
+s4-check: ok
+  flutter test/sync/local_db_test.dart -t "the kind of answer is one this app knows, or none": bites (1/1 failed on an assertion) [run 39]
+s6-pending: ok
+  flutter test/sync/sync_controller_test.dart -t "a sync fault folded into a conflict the person resolves on its field": bites (1/1 failed on an assertion) [run 40]
+h-b4-clock-guard: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 41]
+h-b5-stuck-create-releases: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 42]
+h-b7-no-own-backoff: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (15/17 failed on an assertion) [run 43]
+  flutter test/sync/sync_controller_test.dart -t "a change whose answers keep naming another hash backs off alone": bites (1/1 failed on an assertion) [run 44]
+h-b8-threshold-2: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 45]
+
+34 bites run, 34 bite, 0 failed; 0 retired; 158 left out, no file of theirs changed since 936b75fc71fcd62efbab52bad92fd1b4b9c1f145
+exit 0

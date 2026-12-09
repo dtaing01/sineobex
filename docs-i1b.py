@@ -22,6 +22,8 @@ import os, re, sys
 
 root = sys.argv[1]
 E = {k: os.environ[k] for k in ('DATE', 'BITES', 'B1', 'B2', 'NCOMMITS', 'NFIX', 'LANDED', 'UNIT', 'VERIFY')}
+# The documents name a commit by its short SHA, as every row before them does.
+E['LANDED'], E['UNIT'] = E['LANDED'][:7], E['UNIT'][:7]
 DATE = E['DATE']
 
 # Text that waits on the fix round's report or its verification is drafted between the two
@@ -179,7 +181,8 @@ apply(DESIGN, [
      f"## Status ({DATE}): waves 1 and 2 landed (I0-sweep, I0-split; I0-held, IF-ring), and I1 (I1a in "
      "wave 3, I1b in wave 4); IF-keep in flight, the rest not started\n"),
     ("| I1 Schema, rules and sync | In part. **I1a** landed alone in wave 3 (Dec 4)",
-     f"| I1 Schema, rules and sync | Done ({DATE}). **I1a** landed alone in wave 3 (Dec 4)"),
+     f"| I1 Schema, rules and sync | Done ({DATE}) but for I1b's second fix round, I1b-fix2, which lands "
+     "next. **I1a** landed alone in wave 3 (Dec 4)"),
     ("Migrations 0027 to 0031, each row tied to what it records; the three preset fields and the "
      "platform's six sensitivity marks; the pure functions on both sides with their five vector files "
      "(4, \"As built (I1a)\"). Left: **I1b** (wave 4) |",
@@ -228,7 +231,7 @@ i1b_built = (
     "keeps no outings (an order's `outingId` is stored as none) and makes "
     "counts with a test hook until I2's routes; it mirrors neither the team lock, the audit events, the "
     "chart's alerts nor the review queue's listing (6.3). What the fix round and its verification "
-    "left, each with its probe in the work branch's records (`reports/i1b-fix.md`, "
+    "left, named with their probes in the work branch's records (`reports/i1b-fix.md`, "
     "`verify-i1b-fix/verify.md`): the test server mirrors none of F4 until it holds outings, and no "
     "parity case holds its reading of the sender's own credential when it sends a value back (A-7's "
     "twin), both in I2's card; it applies an accept of a handed-over change the chart already holds, "
@@ -351,8 +354,8 @@ apply(POLICY, [
      "Only an order's author removes it; anyone else's removal is held for a Program Admin (BM-94). A "
      "patient alert is read with the chart, but one its author marked sensitive only with the sensitive "
      "projection or by its author (CO-18). Anyone who charts may end an alert, once, with a reason "
-     "(BM-96); as I1b lands, that includes an alert marked sensitive that is hidden from them, an end "
-     "its second fix round holds for a reviewer who may read the alert (the design's 6.4, \"As built "
+     "(BM-96). As I1b lands, that includes one marked sensitive that is hidden from them; its second "
+     "fix round holds such an end for a reviewer who may read the alert (the design's 6.4, \"As built "
      "(I1b)\"). The review queue leaves a held order or alert out for a "
      "reviewer who may not read it, as it does a hidden flag's change (D145), so a team needs a "
      "reviewer who may read each (BM-108).\n"
@@ -425,12 +428,22 @@ line_of(HANDOFF, '| IF-keep | 3 |', new=(
     "first commit | `units/if-keep.md`, as sent; the continuations' prefaces on the work branch |"))
 
 BITES_INDEX = 'docs/plan/phase-6-orders-inventory-alerts/bites/README.md'
+# The landing re-ran the earlier files with --changed-since 936b75f: 34 of wave 2's entries ran, none
+# of I1a's or the kit's.
+in_row(BITES_INDEX, '`i0-held-and-if-ring.json`', "and I1a changed none of their files |",
+       f"and I1a changed none of their files. At `{E['LANDED']}` ({DATE}), I1b's landed code head, the "
+       "34 whose files I1b changed all bit |")
+in_row(BITES_INDEX, '`i1a.json`', "and every entry's text is found there once |",
+       "and every entry's text is found there once. I1b changed none of their files |")
+in_row(BITES_INDEX, '`kit.json`', "all 44 bit |", "all 44 bit. I1b changed none of their files |")
 line_of(BITES_INDEX, '| `kit.json` |', after=(
     "| `i1b.json` | I1b: the two synced entities, the movement writer, the read rule, the phone's "
     f"registry and schema step, the test server's mirror | {E['B1']} | At `{E['LANDED']}` ({DATE}), its "
-    "landed code head: ⟦the run's outcome⟧ |\n"
+    "landed code head: the 153 that run all bit, 145 as first written and 8 once re-pointed at the fix "
+    "round's text (5) or at tests it renamed (3). The 2 retired are rules the fix round's F2 removed on "
+    "purpose. Each re-pointed or retired entry's `note` says why |\n"
     f"| `i1b-fix.json` | I1b's fix round: review A's cards F1 to F5, review B's G1 to G7 | {E['B2']} | At "
-    f"`{E['LANDED']}` ({DATE}): ⟦the run's outcome⟧ |"))
+    f"`{E['LANDED']}` ({DATE}): all {E['B2']} bit |"))
 
 # --- The standing rules I1b's reviews taught ---------------------------------------------------------
 
@@ -442,11 +455,11 @@ apply('docs/plan/standing-rules.md', [
      "  a record whose create its own sender sent is held behind that create only while the create is\n"
      "  held for review in the sender's team. A create a reviewer rejected, or one held in another team,\n"
      "  is a record the team does not hold: the change is refused as a stale reference naming what it\n"
-     "  lacks (`patient_missing`, `encounter_note_missing`, `record_missing`), and the\n"
-     "  phone keeps it for a fix. The test server reads as the API does: pending items of the sender's\n"
-     "  team, IDs compared lowercased. From I1b's review B, B-3 (G1 of its fix round). Held by\n"
-     "  `heldCreate` in `services/api/src/sync/apply.ts` and `_heldCreate` in\n"
-     "  `apps/mobile/test/sync/fake_server.dart`, with a case for each entity on both sides.\n"
+     "  lacks (`patient_missing`, `encounter_note_missing`, `record_missing`), and the phone keeps it\n"
+     "  for a fix. The test server reads as the API does: pending items of the sender's team, IDs\n"
+     "  compared lowercased. From I1b's review B, B-3 (G1 of its fix round). Held by `heldCreate` in\n"
+     "  `services/api/src/sync/apply.ts` and `_heldCreate` in `apps/mobile/test/sync/fake_server.dart`,\n"
+     "  with a case for each entity on both sides.\n"
      "- **One row a statement"),
     ("\n\n## Time\n",
      "\n"

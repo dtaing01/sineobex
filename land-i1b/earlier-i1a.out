@@ -1,0 +1,7 @@
+Each test run's report and output: /tmp/bites-HTMMyF/<run>.json and <run>.log
+
+0028-new-row-absorbed: retired (Retired by F7 (edd831f): cannot bite through separate statements. An absorbing row names a dispense or void of its own line (stock_movements_absorbs_its_line, and the guard's stock_movements_absorbs_o)
+0028-alert-outing-own-team: retired (Retired by F7 (edd831f): cannot bite. An alert whose opener is found in its team is refused unless its outing is the opener's (stock_alerts_outing_of_opener), and the opener's outing is held to the te)
+
+0 bites run, 0 bite, 0 failed; 2 retired; 379 left out, no file of theirs changed since 936b75fc71fcd62efbab52bad92fd1b4b9c1f145
+exit 0
