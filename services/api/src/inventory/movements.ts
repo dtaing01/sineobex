@@ -215,10 +215,9 @@ async function insertMovement(tx: Tx, m: MovementRow): Promise<string> {
  * Writes one movement and what follows from it (5.2), under the team lock, in the caller's
  * transaction: the location on its first movement, the movement on the outing the server finds (a
  * void on its dispense's), then, for a dispense or a void dated before a count of its line, the
- * `count_absorbed` row that
- * gives back what the count already held, and last the line's alerts where its balance now stands.
- * A movement is dated by its own time, never later than its receipt; one with no time of its own,
- * by the receipt.
+ * `count_absorbed` row that gives back what the count already held, and last the line's alerts where
+ * its balance now stands. A movement is dated by its own time, never later than its receipt; one with
+ * no time of its own, by the receipt.
  */
 export async function writeMovement(tx: Tx, audit: AuditFn, m: MovementInput): Promise<MovementWritten> {
   await lockTeamWrites(tx, m.teamId);
