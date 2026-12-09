@@ -110,6 +110,7 @@ class NeedsAttentionScreen extends ConsumerWidget {
           for (final e in frozen == null ? items : const <OutboxEntry>[])
             if (e.state == ChangeState.conflict && store != null && e.entity == entityProblem && e.field == 'status')
               _ProblemConflictCard(
+                key: ValueKey('attention.${e.changeId}'),
                 entry: e,
                 mine: store.myValue(e),
                 me: me,
@@ -132,6 +133,7 @@ class NeedsAttentionScreen extends ConsumerWidget {
               )
             else if (e.state == ChangeState.conflict && store != null)
               _ConflictCard(
+                key: ValueKey('attention.${e.changeId}'),
                 entry: e,
                 mine: store.myValue(e),
                 me: me,
@@ -150,6 +152,7 @@ class NeedsAttentionScreen extends ConsumerWidget {
               )
             else if (e.state == ChangeState.pending)
               _SyncFaultCard(
+                key: ValueKey('attention.${e.changeId}'),
                 entry: e,
                 encounters: encounters,
                 today: todayOf(ref),
@@ -159,7 +162,13 @@ class NeedsAttentionScreen extends ConsumerWidget {
                     : null,
               )
             else
-              _RejectionCard(entry: e, services: services, encounters: encounters, paused: snapshot.clock.paused),
+              _RejectionCard(
+                key: ValueKey('attention.${e.changeId}'),
+                entry: e,
+                services: services,
+                encounters: encounters,
+                paused: snapshot.clock.paused,
+              ),
           if (snapshot.held > 0 && frozen == null)
             Text(
               '${plural(snapshot.held, 'later change waits', 'later changes wait')} until these are resolved.',
@@ -169,6 +178,7 @@ class NeedsAttentionScreen extends ConsumerWidget {
             Semantics(header: true, child: Text('For your information', style: Theme.of(context).textTheme.titleLarge)),
             for (final n in notices)
               _NoticeCard(
+                key: ValueKey('attention.notice.${n.id}'),
                 notice: n,
                 // What the phone holds of a held flag change that wasn't applied words its notice (W1).
                 flagChange: n.kind == noticeFlagChangeNotApplied && n.recordId != null
@@ -195,6 +205,12 @@ class NeedsAttentionScreen extends ConsumerWidget {
                   itemCount: cards.length,
                   separatorBuilder: (_, _) => const SizedBox(height: FieldSpace.s4),
                   itemBuilder: (context, i) => cards[i],
+                  // A sync adds and clears cards: each finds its element again by its record's key,
+                  // wherever it now stands, so the focus on its buttons stays with it.
+                  findItemIndexCallback: (key) {
+                    final i = cards.indexWhere((c) => c.key == key);
+                    return i < 0 ? null : i;
+                  },
                 ),
         );
       },
@@ -301,6 +317,7 @@ String _headingOf(OutboxEntry e, EncounterServices? encounters) => encounters !=
 
 class _ConflictCard extends StatelessWidget {
   const _ConflictCard({
+    super.key,
     required this.entry,
     required this.mine,
     required this.me,
@@ -411,6 +428,7 @@ enum _ProblemChoice { keepResolved, cameBack, mistake }
 /// all keep Resolved; two also add a new entry. Each keeps the person's status in the history.
 class _ProblemConflictCard extends StatelessWidget {
   const _ProblemConflictCard({
+    super.key,
     required this.entry,
     required this.mine,
     required this.me,
@@ -480,7 +498,13 @@ class _ProblemConflictCard extends StatelessWidget {
 }
 
 class _RejectionCard extends ConsumerWidget {
-  const _RejectionCard({required this.entry, required this.services, required this.encounters, required this.paused});
+  const _RejectionCard({
+    super.key,
+    required this.entry,
+    required this.services,
+    required this.encounters,
+    required this.paused,
+  });
   final OutboxEntry entry;
   final PatientServices? services;
   final EncounterServices? encounters;
@@ -768,7 +792,13 @@ class _RejectionCard extends ConsumerWidget {
 /// chart when it has a patient, which moves the person and fixes nothing (review B, question 5). Nothing
 /// of the patient beyond what a rejection card shows. The card goes once an answer confirms it.
 class _SyncFaultCard extends StatelessWidget {
-  const _SyncFaultCard({required this.entry, required this.encounters, required this.today, this.onOpenChart});
+  const _SyncFaultCard({
+    super.key,
+    required this.entry,
+    required this.encounters,
+    required this.today,
+    this.onOpenChart,
+  });
   final OutboxEntry entry;
   final EncounterServices? encounters;
   final DateTime today;
@@ -834,6 +864,7 @@ class _RemoveRefusedNoteState extends State<_RemoveRefusedNote> {
 
 class _NoticeCard extends StatelessWidget {
   const _NoticeCard({
+    super.key,
     required this.notice,
     required this.flagChange,
     required this.onOpenNote,
@@ -1154,6 +1185,7 @@ Future<String?> _chooseVisit(BuildContext context, EncounterServices services, S
             for (final v in choices) ...[
               const SizedBox(height: FieldSpace.s2),
               ChoiceTile(
+                key: ValueKey('chooseVisit.${v.encounterId}'),
                 icon: v.kind == VisitKind.medical ? LucideIcons.stethoscope : LucideIcons.heartHandshake,
                 label: visitKindText(v.kind),
                 line: switch (v.startedAt) {
