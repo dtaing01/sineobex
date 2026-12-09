@@ -156,6 +156,32 @@ void main() {
     expect(auditEvents(store).skip(before), ['patient.viewed']);
   });
 
+  testWidgets('a visit a sync brings in above the row the keyboard is on leaves the keyboard on that row', (
+    tester,
+  ) async {
+    final h = await signInToChart(tester);
+    await cacheChart(tester, h, p1Id, timeline());
+    await go(tester, '/patients/$p1Id');
+    final signed = row('^October 20, 2026$at, Medical visit');
+    await reveal(tester, signed);
+    FocusNode nodeOf(Finder r) => Focus.of(tester.element(find.descendant(of: r, matching: find.byType(Text)).first));
+    final node = nodeOf(signed)..requestFocus();
+    await tester.pump();
+    // A sync brings a teammate's visit of October 21, the newest: its row goes in above.
+    const v3 = 'e0000000-0000-4000-8000-0000000000b7';
+    final synced = timeline();
+    ((synced['timeline']! as Map)['encounters']! as List).insert(0, timelineVisit(v3, '2026-10-21T15:00:00.000Z'));
+    await cacheChart(tester, h, p1Id, synced);
+    h.encounters.changed();
+    await settle(tester);
+    expect(row('^October 21, 2026$at, Medical visit'), findsOneWidget);
+    expect(nodeOf(signed), same(node));
+    expect(node.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(location(tester), '/encounters/$v1/visit');
+  });
+
   testWidgets('a chart opened from the team’s list shows the phone’s visits, and says the rest come with the '
       'full chart', (tester) async {
     final handle = tester.ensureSemantics();
