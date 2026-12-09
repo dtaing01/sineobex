@@ -1871,6 +1871,87 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       expect(stored.map((s) => s.action)).toEqual(['note.viewed']);
     });
 
+    it('an accept of a handed-over change the chart already holds answers already_applied and writes nothing', async () => {
+      // Review finding N-1: a change the chart holds is held again when its push was taken, the
+      // answer never reached the phone, its person was removed, and the phone hands it over
+      // (devices.ts uploadQuarantine holds it through apply.ts quarantine, which reads no receipt).
+      // The decide route refuses its accept (review.ts decideQuarantine, PL-36's marker), and
+      // another value's handed over under the change's ID, PL-36's fault: accepted, the one would
+      // be decided a second time and the other would open a review against the change's own write.
+      // Each item waits for a reviewer to reject it.
+      const tam = await addMember(h, t, 'tam@example.com', 'Tam (demo)');
+      const phone = await FakePhone.create();
+      await register(h, phone, tam.token, t.teamId);
+      const charted: Change[] = [];
+      for (let i = 0; i < 2; i++) {
+        const { id } = await createPatient(h, t.teamId, t.adminId, {
+          usualArea: 'Demo: Elm Street underpass',
+        });
+        charted.push(
+          await phone.change({
+            entity: 'patient',
+            recordId: id,
+            op: 'set',
+            field: 'usualArea',
+            value: 'Demo: Oak Street lot',
+            baseVersion: 1,
+          }),
+        );
+      }
+      expect(
+        results((await push(h, phone, tam.token, t.teamId, charted)).body).map((r) => [
+          r.status,
+          r.serverVersion,
+        ]),
+      ).toEqual([
+        ['accepted', 2],
+        ['accepted', 2],
+      ]);
+      const areas = () =>
+        h.scratch.owner<{ id: string; usualArea: string; version: unknown; meta: unknown }[]>`
+          select id, usual_area as "usualArea", field_versions->'usualArea' as version,
+                 field_meta->'usualArea' as meta
+          from sineobex.patients where id in ${h.scratch.owner(charted.map((c) => c.recordId))} order by id`;
+      const before = await areas();
+      expect(before.map((p) => [p.usualArea, p.version])).toEqual([
+        ['Demo: Oak Street lot', 2],
+        ['Demo: Oak Street lot', 2],
+      ]);
+      await remove(tam.membershipId);
+
+      // The phone never heard: it hands the first over as it sent it, and the second under another
+      // value, as a fault would.
+      const [same, taken] = charted as [Change, Change];
+      const other = { ...taken, value: 'Demo: south lot', valueHash: await valueHash('Demo: south lot') };
+      expect((await handOver(h, phone, [same, other])).body.results).toEqual([
+        { changeId: same.changeId, status: 'quarantined', hash: same.valueHash },
+        { changeId: other.changeId, status: 'quarantined', hash: other.valueHash },
+      ]);
+      for (const c of [same, other]) {
+        const [item] = await h.scratch.owner<{ id: string }[]>`
+          select id from sineobex.quarantine_items where change_id = ${c.changeId}`;
+        const events = await count('audit_events');
+        const accepted = await call(h, `/v1/team/quarantine/${item!.id}/decision`, {
+          method: 'POST',
+          token: t.adminToken,
+          teamId: t.teamId,
+          json: { decision: 'accept', reason: 'Demo: checked with the team' },
+        });
+        expect(
+          [
+            accepted.status,
+            accepted.body.error?.code,
+            (accepted.body.error as { message?: string })?.message,
+          ],
+          c.changeId,
+        ).toEqual([409, 'already_applied', 'This change already reached the chart.']);
+        // Nothing written: no event, the item still waits, and the chart is as the push left it.
+        expect(await count('audit_events')).toBe(events);
+        expect(await count('quarantine_items', `id = '${item!.id}' and status = 'pending'`)).toBe(1);
+      }
+      expect(await areas()).toEqual(before);
+    });
+
     it('an admin decision needs a recent sign-in', async () => {
       const stale = await h.tokenFor('admin@example.com', {
         authTime: new Date(h.clock.now.getTime() - 60 * 60_000),

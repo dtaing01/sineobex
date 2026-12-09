@@ -629,11 +629,19 @@ class FakeSyncServer {
   /// A Program Admin ([by]) accepts a change held for review (review.ts decideQuarantine): applied
   /// with the whole catalog, approved by them, and the receipt the push got is replaced. Returns what
   /// applying it answered. A change a reviewer rejected is decided: the route answers 409
-  /// already_decided and applies nothing, and so does this (review finding B-4).
+  /// already_decided and applies nothing, and so does this (review finding B-4). A change the chart
+  /// already holds, held again by a hand-over after its person's removal because the push's answer
+  /// never reached the phone, under the value it was taken with or another (PL-36's fault): the
+  /// route reads its receipt, after the item's status, and answers 409 already_applied when it was
+  /// accepted (decideQuarantine's `existing?.status === 'accepted'`, under PL-36's marker), applying
+  /// nothing and leaving it held, and so does this (review finding N-1).
   Map<String, Object?> acceptHeld(String changeId, {String by = 'admin-user'}) {
     final c = _heldForDecision('acceptHeld', changeId);
     if (rejectedHeld.contains(changeId)) {
       throw const ApiException(409, 'already_decided', 'This record was already reviewed.');
+    }
+    if (receipts[changeId]?.status == 'accepted') {
+      throw const ApiException(409, 'already_applied', 'This change already reached the chart.');
     }
     final h = held[changeId]!;
     final outcome = _asOneChange(
