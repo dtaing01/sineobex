@@ -17,6 +17,7 @@ void main() {
   final reasons = presetField('general_primary_care', 'reason.reasons') as ChoiceDef;
   final eom = presetField('general_primary_care', 'neuro.cranial_nerves.cn_iii_iv_vi') as ChoiceDef;
   final noTransport = presetField('red_flags_disposition', 'red_flags.no_transport_reason') as ChoiceDef;
+  final status = presetField('general_primary_care', 'general_appearance.status') as ChoiceDef;
   final dispositionDef = presetDefinition('red_flags_disposition');
   final eyesDef = presetDefinition('general_primary_care');
 
@@ -27,6 +28,7 @@ void main() {
     reasons: 'reason.reasons',
     eom: 'neuro.cranial_nerves.cn_iii_iv_vi',
     noTransport: 'red_flags.no_transport_reason',
+    status: 'general_appearance.status',
   }[f]!;
 
   /// Opens [field] with [answers] held as the form holds them: each change is drawn again.
@@ -481,6 +483,38 @@ void main() {
       await tapChip(tester, noTransport.options.firstWhere((o) => !o.other).label);
       expect(otherBox, findsNothing);
       expect(answers.changes.map((c) => c.$1), ['red_flags.no_transport_reason']);
+    });
+
+    // General primary care's Quick status: choose-many, with blocked pairs and an Other option.
+    testWidgets('a refused pick’s line, coming and going above the box the keyboard is in, leaves the keyboard '
+        'and what is typed there', (tester) async {
+      final statusBox = find.byKey(const ValueKey('phi.form.status_other'));
+      const line = 'Mild distress can’t be picked with No acute distress.';
+      final answers = await open(
+        tester,
+        status,
+        values: {
+          'general_appearance.status': ['no_acute_distress', 'other'],
+          'general_appearance.status_other': 'Demo: tired',
+        },
+      );
+      await tester.enterText(statusBox, 'Demo: tired, then');
+      final focus = tester.widget<TextField>(statusBox).focusNode!;
+      expect(focus.hasPrimaryFocus, isTrue);
+      // A touch on a chip leaves the keyboard in the box.
+      await tapChip(tester, 'Mild distress');
+      expect(find.text(line), findsOneWidget);
+      expect(tester.widget<TextField>(statusBox).focusNode, same(focus));
+      expect(FocusManager.instance.primaryFocus, same(focus));
+      expect(tester.widget<TextField>(statusBox).controller!.text, 'Demo: tired, then');
+      // Picked, the line goes.
+      await tapChip(tester, 'Pale');
+      expect(find.text(line), findsNothing);
+      expect(tester.widget<TextField>(statusBox).focusNode, same(focus));
+      expect(FocusManager.instance.primaryFocus, same(focus));
+      await tester.pump(typingPause);
+      expect(answers.values['general_appearance.status'], ['no_acute_distress', 'pale', 'other']);
+      expect(answers.values['general_appearance.status_other'], 'Demo: tired, then');
     });
   });
 

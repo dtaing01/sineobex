@@ -160,8 +160,12 @@ class _ChoiceFieldState extends State<ChoiceField> {
           ],
           if (otherText != null) ...[
             const SizedBox(height: FieldSpace.s3),
-            // Its own node: merged into the group, the box would be read as the field.
+            // Its own node: merged into the group, the box would be read as the field. Keyed: a
+            // refused pick's line comes and goes above it while the keyboard is in it (a tap on a
+            // chip leaves the focus where it is); matched by kind, the line took the box's place and
+            // the box, made again, dropped the keyboard.
             Semantics(
+              key: const ValueKey('choice.other'),
               container: true,
               child: NoteTextField(
                 field: otherText,
