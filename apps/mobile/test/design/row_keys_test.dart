@@ -98,6 +98,27 @@ void main() {
       expect(said, contains('the row has no key'));
     });
 
+    testWidgets('every screen’s guidelines hold it: expectGuidelines fails the same row', (tester) async {
+      final handle = tester.ensureSemantics();
+      await page(
+        tester,
+        ListView(
+          children: [
+            const Text('Demo: a heading'),
+            OutlinedButton(onPressed: () {}, child: const Text('Demo: save')),
+          ],
+        ),
+      );
+      String? said;
+      try {
+        await expectGuidelines(tester);
+      } on TestFailure catch (e) {
+        said = e.message;
+      }
+      expect(said, contains('The Tab stop “Demo: save” sits in row 1'));
+      handle.dispose();
+    });
+
     testWidgets('the same row with a key passes', (tester) async {
       await page(
         tester,
