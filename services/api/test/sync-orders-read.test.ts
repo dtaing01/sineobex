@@ -422,6 +422,40 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       }
     });
 
+    it('reads an order at its row’s version, made when the server received it, with its void', async () => {
+      const made = await order(ana, orderValue(gauze()));
+      await taken(ana, made);
+      const [orderRow] = await h.scratch.owner<{ receivedAt: Date }[]>`
+        select received_at as "receivedAt" from sineobex.encounter_orders where id = ${made.recordId}`;
+      const madeAt = orderRow!.receivedAt.toISOString();
+      const [fresh] = (await readAs(ana.token, 'encounter_order', [made.recordId])).records;
+      // One transaction made the row and dated its receipt.
+      expect(fresh).toMatchObject({ version: 1, status: 'active', createdAt: madeAt, updatedAt: madeAt });
+      expect(fresh!.fields).toEqual({
+        voided: { value: null, version: 0, changedBy: null, changedAt: null },
+      });
+      await taken(ana, await voiding(ana, made.recordId));
+      // Its last write is the void's, received with the stock the void gives back.
+      const [back] = await h.scratch.owner<{ receivedAt: Date }[]>`
+        select received_at as "receivedAt" from sineobex.stock_movements
+        where order_id = ${made.recordId} and reason = 'void'`;
+      const [read] = (await readAs(ana.token, 'encounter_order', [made.recordId])).records;
+      expect(read).toMatchObject({
+        version: 2,
+        status: 'voided',
+        createdAt: madeAt,
+        updatedAt: back!.receivedAt.toISOString(),
+      });
+      expect(read!.fields).toEqual({
+        voided: {
+          value: { reason: VOID_REASON },
+          version: 1,
+          changedBy: ana.id,
+          changedAt: expect.any(String),
+        },
+      });
+    });
+
     it('sends a void kept in history back with the reason only as the sender may read the order, as they are now', async () => {
       const kept = { status: 'accepted', details: { outcome: 'history_only' } };
       // Its author's own second void is kept in history, answered with the void that stands.
@@ -534,13 +568,22 @@ describe('phase 6 sync: who reads an order or an alert', () => {
         select received_at as "receivedAt" from sineobex.patient_alerts where id = ${made.recordId}`;
       const madeAt = alertRow!.receivedAt.toISOString();
       const [fresh] = (await readAs(ana.token, 'patient_alert', [made.recordId])).records;
-      expect(fresh).toMatchObject({ version: 1, status: 'active', createdAt: madeAt });
+      // One transaction made the row and dated its receipt.
+      expect(fresh).toMatchObject({ version: 1, status: 'active', createdAt: madeAt, updatedAt: madeAt });
       expect(fresh!.fields).toEqual({
         ended: { value: null, version: 0, changedBy: null, changedAt: null },
       });
       await taken(ana, await ending(ana, made.recordId));
+      // Its last write is the end's.
+      const [endedRow] = await h.scratch.owner<{ updatedAt: Date }[]>`
+        select updated_at as "updatedAt" from sineobex.patient_alerts where id = ${made.recordId}`;
       const [read] = (await readAs(ana.token, 'patient_alert', [made.recordId])).records;
-      expect(read).toMatchObject({ version: 2, status: 'ended', createdAt: madeAt });
+      expect(read).toMatchObject({
+        version: 2,
+        status: 'ended',
+        createdAt: madeAt,
+        updatedAt: endedRow!.updatedAt.toISOString(),
+      });
       expect(read!.fields).toEqual({
         ended: {
           value: { reason: END_REASON },

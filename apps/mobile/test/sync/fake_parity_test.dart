@@ -8610,6 +8610,43 @@ void main() {
         }
       });
 
+      test('reads an order at its row’s version, made when the server received it, with its void', () async {
+        final made = order(valueOf(visitPlain, gauze()));
+        expect(await send(alex, [made]), [taken(made)]);
+        final madeAt = server.records[idOf(made)]!.storedAt!.toIso8601String();
+        Future<Map<String, Object?>> readBack() async =>
+            ((await readAs(alex, [idOf(made)]))['records']! as List<Object?>).single! as Map<String, Object?>;
+        // Each read a minute after the write before it, so no time it sends is the read's own.
+        server.now = () => now.add(const Duration(minutes: 1));
+        final fresh = await readBack();
+        // One transaction made the row and dated its receipt.
+        expect(
+          [fresh['version'], fresh['status'], fresh['createdAt'], fresh['updatedAt']],
+          [1, 'active', madeAt, madeAt],
+        );
+        expect(fresh['fields'], {
+          'voided': {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null},
+        });
+        final voided = voiding(idOf(made));
+        expect(await send(alex, [voided]), [taken(voided)]);
+        // Its last write is the void's, received with the stock the void gives back.
+        final back = movementsOf(idOf(made)).singleWhere((m) => m.reason == 'void');
+        server.now = () => now.add(const Duration(minutes: 2));
+        final read = await readBack();
+        expect(
+          [read['version'], read['status'], read['createdAt'], read['updatedAt']],
+          [2, 'voided', madeAt, back.receivedAt.toIso8601String()],
+        );
+        expect(read['fields'], {
+          'voided': {
+            'value': {'reason': voidReason},
+            'version': 1,
+            'changedBy': alex,
+            'changedAt': isA<String>(),
+          },
+        });
+      });
+
       test(
         'sends a void kept in history back with the reason only as the sender may read the order, as they are now',
         () async {
@@ -9259,16 +9296,30 @@ void main() {
         final madeAt = server.records[idOf(made)]!.storedAt!.toIso8601String();
         Future<Map<String, Object?>> readBack() async =>
             ((await readAs(alex, [idOf(made)]))['records']! as List<Object?>).single! as Map<String, Object?>;
+        // The end received a minute on, and each read a minute after the write before it, so no time
+        // it sends is the read's own.
+        final endedAt = now.add(const Duration(minutes: 2));
+        server.now = () => now.add(const Duration(minutes: 1));
         final fresh = await readBack();
-        expect([fresh['version'], fresh['status'], fresh['createdAt']], [1, 'active', madeAt]);
+        // One transaction made the row and dated its receipt.
+        expect(
+          [fresh['version'], fresh['status'], fresh['createdAt'], fresh['updatedAt']],
+          [1, 'active', madeAt, madeAt],
+        );
         expect(fresh['fields'], {
           'ended': {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null},
         });
         final endTime = now.subtract(const Duration(minutes: 2));
         final ended = ending(idOf(made), at: endTime);
+        server.now = () => endedAt;
         expect(await send(alex, [ended]), [taken(ended)]);
+        server.now = () => now.add(const Duration(minutes: 3));
         final read = await readBack();
-        expect([read['version'], read['status'], read['createdAt']], [2, 'ended', madeAt]);
+        // Its last write is the end's.
+        expect(
+          [read['version'], read['status'], read['createdAt'], read['updatedAt']],
+          [2, 'ended', madeAt, endedAt.toIso8601String()],
+        );
         expect(read['fields'], {
           'ended': {
             'value': {'reason': endReason},
