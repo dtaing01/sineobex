@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/design/widgets/status_chip.dart' show StatusBanner;
 import 'package:sineobex_field/encounters/encounter_repository.dart'
     show CompletePlan, EncounterCompletion, NoteActions;
 import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
@@ -497,13 +498,15 @@ void main() {
           reason: 'Demo: the fever was missed',
         ),
       );
-      final notice = h.sync.store!.addNotice(noticeFinishedDifferently, patientId: p1Id, recordId: v.flags);
+      h.sync.store!.addNotice(noticeFinishedDifferently, patientId: p1Id, recordId: v.flags);
       h.patients.changed();
       await openAttention(tester);
-      final open = find.descendant(
-        of: find.byKey(ValueKey('attention.notice.$notice')),
-        matching: find.widgetWithText(OutlinedButton, 'Open the note'),
+      // The notice is found by its words, not by its key: the key is what the case is about.
+      Finder notice({bool skipOffstage = true}) => find.ancestor(
+        of: find.textContaining('already finished with different content', skipOffstage: skipOffstage),
+        matching: find.byType(StatusBanner, skipOffstage: skipOffstage),
       );
+      final open = find.descendant(of: notice(), matching: find.widgetWithText(OutlinedButton, 'Open the note'));
       await tabInto(tester, open);
       final node = FocusManager.instance.primaryFocus;
       final before = tester.getSemantics(open);
@@ -519,7 +522,7 @@ void main() {
         // place: the focus stays on the button, unseen, until the list is scrolled to it. The unit's
         // report has the probe.
         final anywhere = find.descendant(
-          of: find.byKey(ValueKey('attention.notice.$notice'), skipOffstage: false),
+          of: notice(skipOffstage: false),
           matching: find.widgetWithText(OutlinedButton, 'Open the note', skipOffstage: false),
           skipOffstage: false,
         );
