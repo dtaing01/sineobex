@@ -13,6 +13,7 @@ import {
 } from './patient-fixtures.ts';
 import { whileLocked } from './presets-fixtures.ts';
 import {
+  addMember,
   call,
   clinician,
   intakeValue,
@@ -28,10 +29,12 @@ import {
 
 // Phase 6's patient alerts through sync (design 4.4, 5.5, 6.2; I1-alert-entity): a short line kept on
 // a chart, a safety, clinical or other concern, added by anyone who charts and ended once, with a
-// reason, by anyone who charts (BM-96). No rule refuses one: the only refusals are the wire's. A
-// sender without the key is held for a Program Admin, as any change is, and an end waits behind its
-// held alert. Its events name its kind, never its text, its end reason or whether it is marked
-// sensitive. Who reads one is the read rule's (I1-read-rule). Every person and alert is made up.
+// reason, by anyone who charts and may read it (BM-96). No rule refuses one: the only refusals are
+// the wire's. A sender without the key is held for a Program Admin, as any change is, and an end
+// waits behind its held alert; an end from a sender the alert is hidden from is held for a reviewer
+// who may read it, as a hidden flag's change is (D137, H1). Its events name its kind, never its
+// text, its end reason or whether it is marked sensitive. Who reads one is the read rule's
+// (I1-read-rule). Every person and alert is made up.
 
 const TEXT = 'Demo: a dog sleeps in the tent, ask before opening it';
 const MARKED = 'Demo: takes daily pills, ask about them in private';
@@ -490,6 +493,99 @@ describe('phase 6 sync: patient alerts', () => {
     expect(await row(anas.recordId)).toMatchObject({ status: 'active', endReason: null, version: 1 });
     expect(await historyOf(anas.recordId)).toEqual([]);
     await expectAudit(h, 'patient_alert.ended', { after: before, count: 0 });
+  });
+
+  it('an end from a sender a sensitive alert is hidden from is held, and applied on a reviewer’s accept', async () => {
+    // I1b's open question 1 (H1): an end is taken only from a sender who may read the alert
+    // (patient-alert.ts mayChange, alertShown), as a hidden flag's change is held (D137). Kit charts
+    // with no sensitive key, so a sensitive alert Ana wrote is hidden from him; a phone that held it
+    // before his role lost the key may still show it with its End.
+    const role = async (name: string, permissions: string[]) => {
+      const r = await call(h, '/v1/team/roles', {
+        method: 'POST',
+        token: t.adminToken,
+        teamId: t.teamId,
+        json: { name, permissions },
+      });
+      expect(r.status).toBe(201);
+      return r.body.key as string;
+    };
+    const charting = await role('Charting', ['patients.view', 'patients.edit', 'encounters.chart']);
+    const kit = await clinician(h, t, 'kit@example.com', 'Kit (demo)', 'none', charting);
+    const marked = await alert(ana, valueOf(plain, { kind: 'clinical', text: MARKED, sensitive: true }));
+    const open = await alert(ana, valueOf(plain));
+    expect(await ana.send(marked, open)).toEqual([taken(marked), taken(open)]);
+
+    const before = await auditMark(h);
+    const ended = await ending(kit, marked.recordId);
+    expect(await kit.send(ended)).toEqual([heldFor(ended)]);
+    expect(await row(marked.recordId)).toMatchObject({
+      status: 'active',
+      endReason: null,
+      endedBy: null,
+      version: 1,
+    });
+    expect(await historyOf(marked.recordId)).toEqual([]);
+    await expectAudit(h, 'patient_alert.ended', { after: before, count: 0 });
+    const [hold] = await expectAudit(h, 'sync.quarantined', { after: before, count: 1 });
+    expect(hold!.details).toEqual({ changeId: ended.changeId, reason: 'permission' });
+
+    // The queue leaves it out for a reviewer the alert is hidden from (D145), and lists it for a
+    // Program Admin, who may read it.
+    const reviewing = await role('Charting reviewer', [
+      'quarantine.review',
+      'patients.view',
+      'encounters.chart',
+    ]);
+    const ida = await addMember(h, t, 'ida@example.com', 'Ida (demo)', reviewing);
+    const listed = async (token: string) => {
+      const r = await call(h, `/v1/team/quarantine?userId=${kit.id}`, { token, teamId: t.teamId });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      return (r.body.items as { changeId: string }[]).map((i) => i.changeId);
+    };
+    expect(await listed(ida.token)).toEqual([]);
+    expect(await listed(t.adminToken)).toEqual([ended.changeId]);
+
+    // The Program Admin's accept ends it as Kit sent it, logged in the accept's transaction.
+    const held = await itemOf(ended);
+    const accepted = await decide(held.id, 'accept');
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    expect(await row(marked.recordId)).toMatchObject({
+      status: 'ended',
+      endReason: END_REASON,
+      endedBy: kit.id,
+      version: 2,
+    });
+    expect(await historyOf(marked.recordId)).toEqual([
+      expect.objectContaining({ field: 'ended', kind: 'set', changedBy: kit.id, approvedBy: t.adminId }),
+    ]);
+    const [event] = await expectAudit(h, 'patient_alert.ended', { after: before, count: 1 });
+    expect(event).toMatchObject({ actorUserId: t.adminId, entityId: marked.recordId, patientId: plain });
+    expect(event!.details).toEqual({
+      onBehalfOf: kit.id,
+      quarantineItem: held.id,
+      changeId: ended.changeId,
+      field: 'ended',
+      kind: 'set',
+      version: 1,
+      alertKind: 'clinical',
+    });
+    expect(new Set(await xids(marked.recordId, 'patient_alert.ended')).size).toBe(1);
+
+    // An alert not marked sensitive is his to end at once.
+    const openEnd = await ending(kit, open.recordId);
+    expect(await kit.send(openEnd)).toEqual([taken(openEnd)]);
+    expect(await row(open.recordId)).toMatchObject({ status: 'ended', endedBy: kit.id });
+
+    // So is its author's own end of a sensitive alert after her role lost the key: an author always
+    // reads her alert (CO-18).
+    const wyn = await clinician(h, t, 'wyn@example.com', 'Wyn (demo)', 'none');
+    const hers = await alert(wyn, valueOf(plain, { text: MARKED, sensitive: true }));
+    expect(await wyn.send(hers)).toEqual([taken(hers)]);
+    await setRole(h, t, wyn.membershipId, charting);
+    const own = await ending(wyn, hers.recordId);
+    expect(await wyn.send(own)).toEqual([taken(own)]);
+    expect(await row(hers.recordId)).toMatchObject({ status: 'ended', endedBy: wyn.id });
   });
 
   it('reads IDs sent in capitals as the database writes them', async () => {

@@ -9408,6 +9408,49 @@ void main() {
       expect(historyOf(idOf(alexs)), isEmpty);
     });
 
+    // services/api/test/sync-patient-alerts.test.ts holds the same case (I1b's open question 1, H1), with
+    // the review queue's listing, which the test server does not keep (6.3).
+    test('an end from a sender a sensitive alert is hidden from is held, and applied on a reviewer’s accept', () async {
+      // Dana charts with no sensitive key, so a sensitive alert Alex wrote is hidden from her.
+      const charting = {'patients.view', 'patients.edit', 'encounters.chart'};
+      server.permissions[dana] = charting;
+      final marked = alert(valueOf(plain, {'kind': 'clinical', 'text': markedText, 'sensitive': true}));
+      final open = alert(valueOf(plain));
+      expect(await send(alex, [marked, open]), [taken(marked), taken(open)]);
+
+      final ended = ending(idOf(marked));
+      expect(await send(dana, [ended]), [heldFor(ended)]);
+      expect([server.records[idOf(marked)]!.status, server.records[idOf(marked)]!.fields], ['active', isEmpty]);
+      expect(historyOf(idOf(marked)), isEmpty);
+
+      // A Program Admin's accept ends it as Dana sent it: the accept holds the whole catalog.
+      expect(server.acceptHeld(held(ended), by: admin), containsPair('status', 'accepted'));
+      final stored = server.records[idOf(marked)]!;
+      expect(
+        [stored.status, stored.fields['ended']!.value, stored.fields['ended']!.by],
+        [
+          'ended',
+          {'reason': endReason},
+          dana,
+        ],
+      );
+      expect(historyOf(idOf(marked)), [('set', dana)]);
+
+      // An alert not marked sensitive is hers to end at once.
+      final openEnd = ending(idOf(open));
+      expect(await send(dana, [openEnd]), [taken(openEnd)]);
+      expect(server.records[idOf(open)]!.status, 'ended');
+
+      // So is its author's own end of a sensitive alert after his role lost the key: an author always
+      // reads his alert (CO-18).
+      final his = alert(valueOf(plain, {'text': markedText, 'sensitive': true}));
+      expect(await send(blair, [his]), [taken(his)]);
+      server.permissions[blair] = charting;
+      final own = ending(idOf(his));
+      expect(await send(blair, [own]), [taken(own)]);
+      expect(server.records[idOf(his)]!.status, 'ended');
+    });
+
     test('reads IDs sent in capitals as the database writes them', () async {
       final made = alert(valueOf(plain.toUpperCase()));
       expect(await send(alex, [made]), [taken(made)]);
@@ -9644,7 +9687,7 @@ void main() {
       test('sends an end kept in history back only as the sender may read the alert', () async {
         final ended = ending(marked);
         expect(await send(alex, [ended]), [taken(ended)]);
-        // Anyone who charts may end an alert; a second end is kept in history.
+        // Anyone who charts and may read an alert may end it; a second end is kept in history.
         final byCasey = ending(marked, reason: 'Demo: Casey looked again');
         final [caseys] = await send(casey, [byCasey]);
         expect(
@@ -9662,12 +9705,17 @@ void main() {
             ),
           ),
         );
+        // An end from a sender the alert is hidden from is held (H1). A Program Admin accepts it into
+        // history, and the same change sent again tells its sender nothing of the alert.
         final byDana = ending(marked, reason: 'Demo: Dana looked again');
-        final [danas] = await send(dana, [byDana]);
-        expect(
-          danas,
-          allOf(containsPair('status', 'accepted'), containsPair('details', containsPair('outcome', 'history_only'))),
+        expect(await send(dana, [byDana]), [heldFor(byDana)]);
+        final kept = allOf(
+          containsPair('status', 'accepted'),
+          containsPair('details', containsPair('outcome', 'history_only')),
         );
+        expect(server.acceptHeld(held(byDana), by: admin), kept);
+        final [danas] = await send(dana, [byDana]);
+        expect(danas, kept);
         expect(danas['server'], {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null});
       });
     });
