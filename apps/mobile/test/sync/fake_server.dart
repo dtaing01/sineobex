@@ -4665,12 +4665,13 @@ class FakeSyncServer {
   /// An order or a patient alert as its load() gives it (order.ts, patient-alert.ts): at the row's
   /// version, one more for each write of its one field, [field]; made when the server first received
   /// it, a held one's hold time; and updated at its last write ([FakeRecord.writtenAt]), as the
-  /// row's trigger dates it (review finding B-2).
+  /// row's trigger dates it, a held one's at least at its accept (review finding B-2). Every create
+  /// dates its row; the change's own time stands in only for a record no create made.
   Map<String, Object?> _rowSnapshot(FakeRecord r, String field) => {
     ..._readSnapshot(r),
     'version': 1 + (r.fields[field]?.version ?? 0),
     'createdAt': _isoMs(r.storedAt ?? r.createdAt),
-    'updatedAt': _isoMs(r.writtenAt ?? r.storedAt ?? r.createdAt),
+    'updatedAt': _isoMs(r.writtenAt ?? r.createdAt),
   };
 
   /// The UUID [key] names in [value], in lowercase, as as_uuid reads one: none for anything else, since
