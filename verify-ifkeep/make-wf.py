@@ -2,12 +2,15 @@
 """Writes the workflow for wave 3's focus-keeping sweep: IF-keep builds in its worktree (made
 beforehand), then one verifier reads what it built, in worktrees of its own.
 
-usage: make-wf.py <base-sha> <base-desc> > script.js"""
+usage: make-wf.py <base-sha> <base-desc> [<preface.md>] > script.js
+
+A preface (a stopped run's continuation note) goes before the unit's brief, filled alike."""
 import json, os, re, sys
 
 S = '<scratch>'
 here = os.path.join(S, 'p6')
-base, base_desc = sys.argv[1:]
+base, base_desc = sys.argv[1:3]
+preface = sys.argv[3] if len(sys.argv) > 3 else None
 if not re.fullmatch(r'[0-9a-f]{40}', base):
     sys.exit('base must be a full SHA')
 
@@ -27,7 +30,7 @@ if a != -1:
     assert b > a, 'unit-common.md: the third wave\'s rules must come before Commits and backups'
     common = common[:a] + common[b:]
 section = open(os.path.join(here, f'unit-{unit}.md'), encoding='utf-8').read()
-fix = filled(common.rstrip('\n') + '\n\n' + section, {
+fix = filled((open(preface, encoding='utf-8').read() if preface else '') + common.rstrip('\n') + '\n\n' + section, {
     'WT': f'/home/user/sineobex/.claude/worktrees/p6-{unit}',
     'BRANCH': f'p6/{unit}',
     'BASE': base,
