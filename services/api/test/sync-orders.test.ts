@@ -1478,6 +1478,26 @@ describe('phase 6 sync: orders', () => {
     ]);
   });
 
+  it('receives each order of a push at its own instant, its dispense with it', async () => {
+    const bag = await newBag('Demo: instants bag');
+    const first = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag }));
+    const second = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag }));
+    expect(await ana.send(first, second)).toEqual([taken(first), taken(second)]);
+    // Each change in a transaction of its own (push.ts processOne), so each its own receipt. Compared in
+    // the database, to the microsecond: two receipts can fall in one millisecond.
+    const [at] = await h.scratch.owner<{ later: boolean; firstDispense: boolean; secondDispense: boolean }[]>`
+      select b.received_at > a.received_at as later,
+             (select received_at from sineobex.stock_movements where order_id = a.id) = a.received_at
+               as "firstDispense",
+             (select received_at from sineobex.stock_movements where order_id = b.id) = b.received_at
+               as "secondDispense"
+      from sineobex.encounter_orders a, sineobex.encounter_orders b
+      where a.id = ${first.recordId} and b.id = ${second.recordId}`;
+    expect(at).toEqual({ later: true, firstDispense: true, secondDispense: true });
+    expect(await moves(first.recordId)).toEqual([['dispense', -1]]);
+    expect(await moves(second.recordId)).toEqual([['dispense', -1]]);
+  });
+
   it('takes the team’s write lock before anything else (D32)', async () => {
     const bag = await newBag('Demo: lock bag');
     const made = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag }));
