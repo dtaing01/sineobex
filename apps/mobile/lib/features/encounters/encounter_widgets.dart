@@ -409,12 +409,7 @@ class _PatientFinderState extends ConsumerState<PatientFinder> {
           ),
         for (final p in hits) ...[
           const SizedBox(height: FieldSpace.s2),
-          PatientRow(
-            key: ValueKey('finder.${p.patientId}'),
-            patient: p,
-            today: today,
-            onTap: () => widget.onChosen(p),
-          ),
+          PatientRow(key: ValueKey('finder.${p.patientId}'), patient: p, today: today, onTap: () => widget.onChosen(p)),
         ],
         if (run != null && run.truncated) ...[
           const SizedBox(height: FieldSpace.s2),
