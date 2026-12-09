@@ -89,6 +89,7 @@ class _PickerSheetState extends State<_PickerSheet> {
             ),
             const SizedBox(height: FieldSpace.s3),
             PhiField(
+              key: const ValueKey('picker.search'),
               name: 'attachSearch',
               label: 'Search by name, street name or what they look like',
               controller: _query,
@@ -97,7 +98,11 @@ class _PickerSheetState extends State<_PickerSheet> {
               onSubmitted: (_) => unawaited(_search()),
             ),
             const SizedBox(height: FieldSpace.s2),
-            OutlinedButton(onPressed: () => unawaited(_search()), child: const Text('Search')),
+            OutlinedButton(
+              key: const ValueKey('picker.searchButton'),
+              onPressed: () => unawaited(_search()),
+              child: const Text('Search'),
+            ),
             const SizedBox(height: FieldSpace.s3),
             if (_problem != null) ErrorMessage(_problem!),
             if (_run != null)
@@ -111,7 +116,12 @@ class _PickerSheetState extends State<_PickerSheet> {
               ),
             for (final p in hits) ...[
               const SizedBox(height: FieldSpace.s2),
-              PatientRow(patient: p, today: widget.today, onTap: () => Navigator.of(context).pop(p.patientId)),
+              PatientRow(
+                key: ValueKey('picker.hit.${p.patientId}'),
+                patient: p,
+                today: widget.today,
+                onTap: () => Navigator.of(context).pop(p.patientId),
+              ),
             ],
           ],
         ),
