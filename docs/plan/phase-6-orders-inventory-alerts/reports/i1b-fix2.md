@@ -10,8 +10,9 @@ commits and the final checks are next.
 ## Commits
 
 - `ffaf46d` N-1: `Refuse an accept of a held change the chart holds in the test server, as the route does`
-- H1: `Hold an end of an alert from a sender it is hidden from, for a reviewer who may read it` (its
-  SHA is in the next copy of this report).
+- `259f4e0` H1: `Hold an end of an alert from a sender it is hidden from, for a reviewer who may read it`
+- H1, in I1b's file: `In I1b's alert twin, accept a hidden sender's held end before reading its answer`
+  (its SHA is in the next copy of this report).
 
 ## Cards
 
@@ -174,7 +175,8 @@ alert" sent one and read its answer.
 - The parity twin (mine) now holds Dana's end, has the admin accept it into history (`accepted`,
   `history_only`), and sends it again. The retry's `server` is still the empty value.
 - The API twin, in `services/api/test/sync-orders-read.test.ts`, is I1b's file. It changes the same
-  way, in a commit of its own (see "Files outside my list").
+  way, in a commit of its own (see "Files outside my list"). Between H1's commit and that one, the
+  API twin fails; the backup was pushed only after both.
 
 Both keep I1b's bites on the answer's read rule biting (`ap-field-alert`, `fake-alert-answer-hidden`):
 the retry is answered from the receipt, through the read rule.
@@ -193,3 +195,17 @@ are under "Stale design lines".
 sensitive alert, to a sender with no sensitive projection who did not write it) is held for a
 reviewer who may read it, as a hidden flag's change is (D137); its author's own end always applies,
 and a reviewer's accept applies it as its sender made it."
+
+## Files outside my list
+
+- `services/api/test/sync-orders-read.test.ts` (I1b's file, landed by the coordinator). Its case
+  "sends an end kept in history back only as the sender may read the alert" sent Dee's second end of
+  a sensitive alert hidden from her, and read the answer at once: `accepted`, `history_only`, and the
+  empty value. H1 holds that end, so the case failed where it read Dee's answer (`h1-api-targeted.log`).
+  - It now has the end held (`permission`, quarantined), accepted by the Program Admin (200), and
+    sent again. The retry's answer is the same `kept` outcome with the empty value, now read from the
+    receipt.
+  - This is the pattern of the order twin in the same file ("sends a void kept in history back…").
+  - The comment above the second end now says who may end an alert.
+  - It is the smallest change that keeps the case's point, and I1b's bite `ap-field-alert` on it.
+  - The whole file passes: 30 tests (`h1-orders-read.log`).
