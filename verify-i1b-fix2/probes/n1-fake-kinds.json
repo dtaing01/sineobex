@@ -1,0 +1,264 @@
+{
+ "cells": [
+  {
+   "label": "order/same",
+   "kind": "order",
+   "variant": "same",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "order_not_applied",
+     "encounter_order",
+     true
+    ]
+   ]
+  },
+  {
+   "label": "order/other",
+   "kind": "order",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "order_not_applied",
+     "encounter_order",
+     true
+    ]
+   ]
+  },
+  {
+   "label": "alertEnd/same",
+   "kind": "alertEnd",
+   "variant": "same",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true
+    ]
+   ]
+  },
+  {
+   "label": "alertEnd/other",
+   "kind": "alertEnd",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true
+    ]
+   ]
+  },
+  {
+   "label": "flag/same",
+   "kind": "flag",
+   "variant": "same",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "flag_change_not_applied",
+     "patient_flag_change",
+     true
+    ]
+   ]
+  },
+  {
+   "label": "flag/other",
+   "kind": "flag",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "flag_change_not_applied",
+     "patient_flag_change",
+     true
+    ]
+   ]
+  },
+  {
+   "label": "visitField/same",
+   "kind": "visitField",
+   "variant": "same",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": []
+  },
+  {
+   "label": "visitField/other",
+   "kind": "visitField",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    true
+   ],
+   "itemReason": "access_removed",
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "itemAfter": "rejected",
+   "acceptAfterReject": [
+    409,
+    "already_decided"
+   ],
+   "chartUnchanged": true,
+   "notices": []
+  }
+ ]
+}

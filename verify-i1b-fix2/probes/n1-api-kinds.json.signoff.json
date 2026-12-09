@@ -1,0 +1,18 @@
+{
+ "noteBefore": "completed",
+ "handOver": [
+  "quarantined"
+ ],
+ "accept": [
+  409,
+  "already_applied"
+ ],
+ "reject": 200,
+ "noteAfter": "completed",
+ "notices": [
+  [
+   "signoff_not_applied",
+   true
+  ]
+ ]
+}

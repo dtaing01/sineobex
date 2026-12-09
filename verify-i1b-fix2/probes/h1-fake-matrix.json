@@ -1,0 +1,1148 @@
+{
+ "cells": [
+  {
+   "label": "authorSens/sensitive/push",
+   "kind": "authorSens",
+   "sensitive": true,
+   "path": "push",
+   "expectedOnPush": "applied",
+   "pushAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "heldBy": null,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     null
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorSens/sensitive/accept",
+   "kind": "authorSens",
+   "sensitive": true,
+   "path": "accept",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000006",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorSens/sensitive/reject",
+   "kind": "authorSens",
+   "sensitive": true,
+   "path": "reject",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000009",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "authorSens/plain/push",
+   "kind": "authorSens",
+   "sensitive": false,
+   "path": "push",
+   "expectedOnPush": "applied",
+   "pushAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "heldBy": null,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     null
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorSens/plain/accept",
+   "kind": "authorSens",
+   "sensitive": false,
+   "path": "accept",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000015",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorSens/plain/reject",
+   "kind": "authorSens",
+   "sensitive": false,
+   "path": "reject",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000018",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "authorNoSens/sensitive/push",
+   "kind": "authorNoSens",
+   "sensitive": true,
+   "path": "push",
+   "expectedOnPush": "applied",
+   "pushAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "heldBy": null,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     null
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorNoSens/sensitive/accept",
+   "kind": "authorNoSens",
+   "sensitive": true,
+   "path": "accept",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000024",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorNoSens/sensitive/reject",
+   "kind": "authorNoSens",
+   "sensitive": true,
+   "path": "reject",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000027",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "authorNoSens/plain/push",
+   "kind": "authorNoSens",
+   "sensitive": false,
+   "path": "push",
+   "expectedOnPush": "applied",
+   "pushAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "heldBy": null,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     null
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorNoSens/plain/accept",
+   "kind": "authorNoSens",
+   "sensitive": false,
+   "path": "accept",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000033",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "authorNoSens/plain/reject",
+   "kind": "authorNoSens",
+   "sensitive": false,
+   "path": "reject",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000036",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "otherSens/sensitive/push",
+   "kind": "otherSens",
+   "sensitive": true,
+   "path": "push",
+   "expectedOnPush": "applied",
+   "pushAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "heldBy": null,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     null
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "otherSens/sensitive/accept",
+   "kind": "otherSens",
+   "sensitive": true,
+   "path": "accept",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000042",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "otherSens/sensitive/reject",
+   "kind": "otherSens",
+   "sensitive": true,
+   "path": "reject",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000045",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "otherSens/plain/push",
+   "kind": "otherSens",
+   "sensitive": false,
+   "path": "push",
+   "expectedOnPush": "applied",
+   "pushAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "heldBy": null,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     null
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "otherSens/plain/accept",
+   "kind": "otherSens",
+   "sensitive": false,
+   "path": "accept",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000051",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "otherSens/plain/reject",
+   "kind": "otherSens",
+   "sensitive": false,
+   "path": "reject",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000054",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "otherNoSens/sensitive/push",
+   "kind": "otherNoSens",
+   "sensitive": true,
+   "path": "push",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": []
+  },
+  {
+   "label": "otherNoSens/sensitive/accept",
+   "kind": "otherNoSens",
+   "sensitive": true,
+   "path": "accept",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "otherNoSens/sensitive/reject",
+   "kind": "otherNoSens",
+   "sensitive": true,
+   "path": "reject",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "otherNoSens/plain/push",
+   "kind": "otherNoSens",
+   "sensitive": false,
+   "path": "push",
+   "expectedOnPush": "applied",
+   "pushAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "heldBy": null,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     null
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "otherNoSens/plain/accept",
+   "kind": "otherNoSens",
+   "sensitive": false,
+   "path": "accept",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000069",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "otherNoSens/plain/reject",
+   "kind": "otherNoSens",
+   "sensitive": false,
+   "path": "reject",
+   "expectedOnPush": "applied",
+   "handOver": [
+    {
+     "changeId": "f0f00000-0000-4000-8000-000000000072",
+     "status": "quarantined",
+     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa"
+    }
+   ],
+   "heldBy": "handover",
+   "itemReason": "access_removed",
+   "decision": 200,
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "noChart/sensitive/push",
+   "kind": "noChart",
+   "sensitive": true,
+   "path": "push",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": []
+  },
+  {
+   "label": "noChart/sensitive/accept",
+   "kind": "noChart",
+   "sensitive": true,
+   "path": "accept",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "noChart/sensitive/reject",
+   "kind": "noChart",
+   "sensitive": true,
+   "path": "reject",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "noChart/plain/push",
+   "kind": "noChart",
+   "sensitive": false,
+   "path": "push",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": []
+  },
+  {
+   "label": "noChart/plain/accept",
+   "kind": "noChart",
+   "sensitive": false,
+   "path": "accept",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "noChart/plain/reject",
+   "kind": "noChart",
+   "sensitive": false,
+   "path": "reject",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "noChartSens/sensitive/push",
+   "kind": "noChartSens",
+   "sensitive": true,
+   "path": "push",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": []
+  },
+  {
+   "label": "noChartSens/sensitive/accept",
+   "kind": "noChartSens",
+   "sensitive": true,
+   "path": "accept",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "noChartSens/sensitive/reject",
+   "kind": "noChartSens",
+   "sensitive": true,
+   "path": "reject",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  },
+  {
+   "label": "noChartSens/plain/push",
+   "kind": "noChartSens",
+   "sensitive": false,
+   "path": "push",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": []
+  },
+  {
+   "label": "noChartSens/plain/accept",
+   "kind": "noChartSens",
+   "sensitive": false,
+   "path": "accept",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "accepted",
+    "reason": null,
+    "quarantined": false,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "ended",
+    "endedBy": "sender",
+    "reasonIsEnd": true,
+    "version": 2
+   },
+   "history": [
+    [
+     "set",
+     "sender",
+     "admin"
+    ]
+   ],
+   "notices": []
+  },
+  {
+   "label": "noChartSens/plain/reject",
+   "kind": "noChartSens",
+   "sensitive": false,
+   "path": "reject",
+   "expectedOnPush": "held",
+   "pushAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "heldBy": "push",
+   "itemReason": "permission",
+   "decision": 200,
+   "retryAnswer": {
+    "status": "rejected",
+    "reason": "permission",
+    "quarantined": true,
+    "server": null,
+    "details": null
+   },
+   "row": {
+    "status": "active",
+    "endedBy": null,
+    "reasonIsEnd": false,
+    "version": 1
+   },
+   "history": [],
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true,
+     true
+    ]
+   ]
+  }
+ ]
+}

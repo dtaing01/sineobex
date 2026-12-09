@@ -1,0 +1,212 @@
+[
+ {
+  "reviewer": "admin",
+  "cell": "otherNoSens/sensitive/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "admin",
+  "cell": "noChart/sensitive/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "admin",
+  "cell": "noChart/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "admin",
+  "cell": "noChartSens/sensitive/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "admin",
+  "cell": "noChartSens/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "admin",
+  "cell": "otherNoSens/sensitive/rex-authored",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revSens",
+  "cell": "otherNoSens/sensitive/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revSens",
+  "cell": "noChart/sensitive/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revSens",
+  "cell": "noChart/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revSens",
+  "cell": "noChartSens/sensitive/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revSens",
+  "cell": "noChartSens/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revSens",
+  "cell": "otherNoSens/sensitive/rex-authored",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revNoSens",
+  "cell": "otherNoSens/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revNoSens",
+  "cell": "noChart/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revNoSens",
+  "cell": "noChart/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revNoSens",
+  "cell": "noChartSens/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revNoSens",
+  "cell": "noChartSens/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revNoSens",
+  "cell": "otherNoSens/sensitive/rex-authored",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revNoView",
+  "cell": "otherNoSens/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revNoView",
+  "cell": "noChart/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revNoView",
+  "cell": "noChart/plain/push",
+  "expected": "listed_hidden",
+  "got": "listed_hidden",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revNoView",
+  "cell": "noChartSens/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revNoView",
+  "cell": "noChartSens/plain/push",
+  "expected": "listed_hidden",
+  "got": "listed_hidden",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revNoView",
+  "cell": "otherNoSens/sensitive/rex-authored",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revAuthor",
+  "cell": "otherNoSens/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revAuthor",
+  "cell": "noChart/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revAuthor",
+  "cell": "noChart/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revAuthor",
+  "cell": "noChartSens/sensitive/push",
+  "expected": "left_out",
+  "got": "left_out",
+  "inPeople": false
+ },
+ {
+  "reviewer": "revAuthor",
+  "cell": "noChartSens/plain/push",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ },
+ {
+  "reviewer": "revAuthor",
+  "cell": "otherNoSens/sensitive/rex-authored",
+  "expected": "listed",
+  "got": "listed",
+  "inPeople": true
+ }
+]

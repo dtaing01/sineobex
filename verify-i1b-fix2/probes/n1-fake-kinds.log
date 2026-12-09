@@ -1,0 +1,69 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix2-ver/apps/mobile/test/sync/zz_ver_n1_kinds_test.dart
+00:00 +0: N-1 by kind through the test server
+PROBLEMS ["order/same: the chart holds it, yet its sender is told [[\"order_not_applied\",\"encounter_order\",true]]","alertEnd/same: the chart holds it, yet its sender is told [[\"patient_alert_not_applied\",\"patient_alert\",true]]","flag/same: the chart holds it, yet its sender is told [[\"flag_change_not_applied\",\"patient_flag_change\",true]]"]
+N1 CELL {"label":"order/same","kind":"order","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["order_not_applied","encounter_order",true]]}
+N1 CELL {"label":"order/other","kind":"order","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["order_not_applied","encounter_order",true]]}
+N1 CELL {"label":"alertEnd/same","kind":"alertEnd","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["patient_alert_not_applied","patient_alert",true]]}
+N1 CELL {"label":"alertEnd/other","kind":"alertEnd","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["patient_alert_not_applied","patient_alert",true]]}
+N1 CELL {"label":"flag/same","kind":"flag","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["flag_change_not_applied","patient_flag_change",true]]}
+N1 CELL {"label":"flag/other","kind":"flag","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["flag_change_not_applied","patient_flag_change",true]]}
+N1 CELL {"label":"visitField/same","kind":"visitField","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[]}
+N1 CELL {"label":"visitField/other","kind":"visitField","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[]}
+00:00 +0 -1: N-1 by kind through the test server [E]
+  Expected: empty
+    Actual: [
+              'order/same: the chart holds it, yet its sender is told [["order_not_applied","encounter_order",true]]',
+              'alertEnd/same: the chart holds it, yet its sender is told [["patient_alert_not_applied","patient_alert",true]]',
+              'flag/same: the chart holds it, yet its sender is told [["flag_change_not_applied","patient_flag_change",true]]'
+            ]
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/sync/zz_ver_n1_kinds_test.dart 242:5           main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-i1b-fix2-ver/apps/mobile/test/sync/zz_ver_n1_kinds_test.dart: N-1 by kind through the test server

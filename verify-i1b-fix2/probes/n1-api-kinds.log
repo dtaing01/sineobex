@@ -1,0 +1,77 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix2-ver/services/api
+
+stdout | test/zz-ver-n1-kinds.test.ts > ver N-1 by kind > accept answers already_applied twice; reject decides; what the sender is told
+N1 PROBLEMS ["order/same: the chart holds it, yet its sender is told [[\"order_not_applied\",\"encounter_order\",true]]","alertEnd/same: the chart holds it, yet its sender is told [[\"patient_alert_not_applied\",\"patient_alert\",true]]","flag/same: the chart holds it, yet its sender is told [[\"flag_change_not_applied\",\"patient_flag_change\",true]]"]
+N1 LISTED [["flag_change_not_applied","flag/other"],["flag_change_not_applied","flag/same"],["patient_alert_not_applied","alertEnd/other"],["patient_alert_not_applied","alertEnd/same"],["order_not_applied","order/other"],["order_not_applied","order/same"]]
+N1 CELL {"label":"order/same","kind":"order","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["order_not_applied","encounter_order",true]],"chart":{"quantity":1,"voided":false,"version":1}}
+N1 CELL {"label":"order/other","kind":"order","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["order_not_applied","encounter_order",true]],"chart":{"quantity":1,"voided":false,"version":1}}
+N1 CELL {"label":"alertEnd/same","kind":"alertEnd","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["patient_alert_not_applied","patient_alert",true]],"chart":{"status":"ended","endReason":"Demo: moved indoors last week","version":2}}
+N1 CELL {"label":"alertEnd/other","kind":"alertEnd","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["patient_alert_not_applied","patient_alert",true]],"chart":{"status":"ended","endReason":"Demo: moved indoors last week","version":2}}
+N1 CELL {"label":"flag/same","kind":"flag","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["flag_change_not_applied","patient_flag_change",true]],"chart":{"action":"set","reason":"Demo: seen unwell twice","status":"active","version":1}}
+N1 CELL {"label":"flag/other","kind":"flag","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[["flag_change_not_applied","patient_flag_change",true]],"chart":{"action":"set","reason":"Demo: seen unwell twice","status":"active","version":1}}
+N1 CELL {"label":"visitField/same","kind":"visitField","variant":"same","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[],"chart":{"locationText":"Demo: by the river","version":2}}
+N1 CELL {"label":"visitField/other","kind":"visitField","variant":"other","handOver":["quarantined",true],"itemReason":"access_removed","accepts":[[409,"already_applied"],[409,"already_applied"]],"reject":200,"rejectEvents":["quarantine.rejected"],"itemAfter":"rejected","acceptAfterReject":[409,"already_decided"],"chartUnchanged":true,"notices":[],"chart":{"locationText":"Demo: by the river","version":2}}
+
+stdout | test/zz-ver-n1-kinds.test.ts > ver N-1 by kind > a handed-over Complete the chart holds: rejected, its sender is told to complete the note again
+N1 SIGNOFF {"noteBefore":"completed","handOver":["quarantined"],"accept":[409,"already_applied"],"reject":200,"noteAfter":"completed","notices":[["signoff_not_applied",true]]}
+
+ ❯ test/zz-ver-n1-kinds.test.ts (2 tests | 2 failed) 1035ms
+     × accept answers already_applied twice; reject decides; what the sender is told 398ms
+     × a handed-over Complete the chart holds: rejected, its sender is told to complete the note again 71ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/zz-ver-n1-kinds.test.ts > ver N-1 by kind > accept answers already_applied twice; reject decides; what the sender is told
+AssertionError: expected [ …(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "order/same: the chart holds it, yet its sender is told [[\"order_not_applied\",\"encounter_order\",true]]",
++   "alertEnd/same: the chart holds it, yet its sender is told [[\"patient_alert_not_applied\",\"patient_alert\",true]]",
++   "flag/same: the chart holds it, yet its sender is told [[\"flag_change_not_applied\",\"patient_flag_change\",true]]",
++ ]
+
+ ❯ test/zz-ver-n1-kinds.test.ts:251:22
+    249|     console.log('N1 LISTED', JSON.stringify(listedKinds));
+    250|     for (const c of cells) console.log('N1 CELL', JSON.stringify(c));
+    251|     expect(problems).toEqual([]);
+       |                      ^
+    252|   });
+    253|   it('a handed-over Complete the chart holds: rejected, its sender is …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/zz-ver-n1-kinds.test.ts > ver N-1 by kind > a handed-over Complete the chart holds: rejected, its sender is told to complete the note again
+AssertionError: expected [ [ 'signoff_not_applied', true ] ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   [
++     "signoff_not_applied",
++     true,
++   ],
++ ]
+
+ ❯ test/zz-ver-n1-kinds.test.ts:294:25
+    292|     console.log('N1 SIGNOFF', JSON.stringify(out));
+    293|     writeFileSync(`${OUT}.signoff.json`, JSON.stringify(out, null, 1));
+    294|     expect(out.notices).toEqual([]);
+       |                         ^
+    295|   });
+    296| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  22:31:12
+   Duration  2.30s (transform 812ms, setup 0ms, import 1.17s, tests 1.04s, environment 0ms)
+

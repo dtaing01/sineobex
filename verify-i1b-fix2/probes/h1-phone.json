@@ -1,0 +1,70 @@
+{
+ "kit: charts, lost sight of a sensitive alert": {
+  "opened": true,
+  "sync": "SyncDone",
+  "heldOnServer": true,
+  "serverStatus": "active",
+  "afterPush": {
+   "phoneStatus": "ended",
+   "phoneEnded": true,
+   "inReview": 1,
+   "syncCardLine": "1 record was sent to a Program Admin to review.",
+   "rejectedOnPhone": 0,
+   "notices": []
+  },
+  "afterReject": {
+   "phoneStatus": "ended",
+   "phoneEnded": true,
+   "serverStatus": "active",
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     true,
+     "Something changed after it synced."
+    ]
+   ]
+  },
+  "triedAgain": {
+   "sameReasonQueued": 0,
+   "otherReasonQueued": 1,
+   "heldAgain": true,
+   "serverStatus": "active",
+   "phoneStatus": "ended",
+   "inReview": 2
+  }
+ },
+ "cam: doesn’t chart, plain alert": {
+  "opened": true,
+  "sync": "SyncDone",
+  "heldOnServer": true,
+  "serverStatus": "active",
+  "afterPush": {
+   "phoneStatus": "active",
+   "phoneEnded": false,
+   "inReview": 1,
+   "syncCardLine": "1 record was sent to a Program Admin to review.",
+   "rejectedOnPhone": 0,
+   "notices": []
+  },
+  "afterReject": {
+   "phoneStatus": "active",
+   "phoneEnded": false,
+   "serverStatus": "active",
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     true,
+     "Something changed after it synced."
+    ]
+   ]
+  },
+  "triedAgain": {
+   "sameReasonQueued": 1,
+   "otherReasonQueued": 2,
+   "heldAgain": true,
+   "serverStatus": "active",
+   "phoneStatus": "active",
+   "inReview": 3
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "PHASE": "6",
+  "DESIGN": "docs/design/phase-6-orders-inventory-alerts.md",
+  "UNIT": "i1b-fix3",
+  "CHECKOUT": "/home/user/sineobex",
+  "WT": "/home/user/sineobex/.claude/worktrees/p6-i1b-fix3",
+  "BRANCH": "p6/i1b-fix3",
+  "BASE": "f8acd698407a5948e9c94207586fd77b7e942641",
+  "BASE_DESC": "I1b-fix2's four commits, cherry-picked unchanged onto the PR head 24ceb45",
+  "BACKUP": "claude/p6-wip-i1b-fix3",
+  "LOCK": "<scratch>/ci.lock",
+  "WORK": "<scratch>/p6",
+  "PLAN_DIR": "docs/plan/phase-6-orders-inventory-alerts",
+  "TRAILER": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n  Claude-Session: https://claude.ai/code/session_01JRsGT4Ga9ERtW7nXZy8rUC"
+}
