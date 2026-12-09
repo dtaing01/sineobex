@@ -793,6 +793,34 @@ describe('phase 6 sync: who reads an order or an alert', () => {
       ]);
     });
 
+    it('names the patient of a rejected order on a held visit, and of a rejected void of a held order, through the held creates', async () => {
+      // Held together for want of a key: a visit and an order made at it, and an order and its void.
+      const waitingVisit = await kai.phone.change({
+        entity: 'encounter',
+        op: 'create',
+        value: { kind: 'medical', patientId: plain },
+      });
+      const onIt = await order(kai, orderValue(gauze(), { encounterId: waitingVisit.recordId }));
+      const waitingOrder = await order(kai, orderValue(gauze()));
+      const undone = await voiding(kai, waitingOrder.recordId);
+      const sent = [waitingVisit, onIt, waitingOrder, undone];
+      expect((await kai.send(...sent)).map((r) => [r.reason, r.quarantined])).toEqual(
+        sent.map(() => ['permission', true]),
+      );
+      // Each rejected while what it names still waits: the visit's held create names the order's
+      // patient, and the order's held create names the void's visit.
+      for (const c of [onIt, undone]) {
+        const r = await decide(t.adminToken, (await itemOf(c)).id, 'reject');
+        expect(r.status, JSON.stringify(r.body)).toBe(200);
+      }
+      const told = { userId: kai.id, kind: 'order_not_applied', entity: 'encounter_order', patientId: plain };
+      expect(await noticesAbout(onIt.recordId)).toEqual([told]);
+      expect(await noticesAbout(waitingOrder.recordId)).toEqual([told]);
+      // Rejected after its void, the order tells its sender nothing more of the same record.
+      expect((await decide(t.adminToken, (await itemOf(waitingOrder)).id, 'reject')).status).toBe(200);
+      expect(await noticesAbout(waitingOrder.recordId)).toEqual([told]);
+    });
+
     it('tells the sender of a rejected end, naming its alert’s patient, stored or held, and no patient for an end of no alert', async () => {
       const stored = await alert(ana, false);
       await taken(ana, stored);

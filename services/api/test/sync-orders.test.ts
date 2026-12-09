@@ -1371,6 +1371,16 @@ describe('phase 6 sync: orders', () => {
     expect(lateBack!.effectiveAt).toEqual(lateBack!.receivedAt);
   });
 
+  it('stores an order’s clock mark as sent, and an empty result of an item that takes none as none', async () => {
+    const bag = await newBag('Demo: clock mark bag');
+    // From a phone whose clock was not verified, with the result left empty on an item that takes none.
+    const made = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag, labResult: '' }), {
+      clockVerified: false,
+    });
+    expect(await ana.send(made)).toEqual([taken(made)]);
+    expect(await row(made.recordId)).toMatchObject({ clockVerified: false, labResult: null });
+  });
+
   it('a held order a count came after is absorbed when it is accepted: the balance stays the count', async () => {
     const bag = await newBag('Demo: absorbed bag');
     await setRole(h, t, rae.membershipId, 'community_health_worker');
