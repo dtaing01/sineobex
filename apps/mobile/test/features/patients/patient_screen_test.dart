@@ -214,6 +214,99 @@ void main() {
     });
   }
 
+  // Routes whose answer puts a line above the control that opened them (the fifth ring round's list):
+  // a refusal goes in at the top of the chart, above the button. The chart's rows are keyed, so the
+  // button keeps its element: back from the route, the focus is on the same node, ringed, and
+  // TalkBack's node with it (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    Future<void> press(WidgetTester tester, Finder control) async {
+      await tabInto(tester, control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+    }
+
+    /// Enter on [button], which the keyboard is on; [answer] closes the route it opens, and [refusal]
+    /// goes in above. Back from it, [button] has the focus, ringed, TalkBack's node the same. The
+    /// refusal, under the chart's header, lies past what the list builds from down here: it is looked
+    /// for last, from the list's top.
+    Future<void> refusedAbove(
+      WidgetTester tester, {
+      required String button,
+      required String refusal,
+      required Future<void> Function() answer,
+    }) async {
+      final control = find.bySemanticsLabel(button);
+      await tabInto(tester, control);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      await answer();
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(control), isTrue, reason: focused());
+      expectRinged(tester, button);
+      final after = tester.getSemantics(control);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      final list = Scrollable.of(tester.element(control)).position;
+      list.jumpTo(list.minScrollExtent);
+      await tester.pumpAndSettle();
+      await expectShown(tester, find.text(refusal));
+    }
+
+    testWidgets('Add street name refused, from the keyboard: back from the dialog, the focus is on Add street name '
+        'under the refusal, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      // Del's street names and more, to the most a person can have.
+      for (var i = (p1['aliases']! as List<Object?>).length; i < 20; i++) {
+        h.server.seed(entityAlias, {'patientId': p1Id, 'alias': 'Demo Street $i'});
+      }
+      await syncAndRefresh(tester, h);
+      await go(tester, '/patients/$p1Id');
+      await refusedAbove(
+        tester,
+        button: 'Add street name',
+        refusal: 'A person can have up to 20 street names.',
+        answer: () async {
+          await tester.enterText(find.byKey(const ValueKey('phi.newAlias')), 'Demo Red');
+          await press(
+            tester,
+            find.descendant(of: find.byType(Dialog), matching: find.widgetWithText(FilledButton, 'Add')),
+          );
+        },
+      );
+      expect(h.sync.store!.outbox().where((e) => e.entity == entityAlias), isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('Add allergy refused, from the keyboard: back from the sheet, the focus is on Add allergy under '
+        'the refusal, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      await syncAndRefresh(tester, h);
+      await go(tester, '/patients/$p1Id');
+      await refusedAbove(
+        tester,
+        button: 'Add allergy',
+        refusal: 'Name the allergy (up to 120 characters).',
+        answer: () async {
+          // Named in more than the 120 characters the chart keeps: the sheet lets it through, and saving
+          // refuses it.
+          await tester.enterText(find.byKey(const ValueKey('phi.allergySubstance')), 'Demo: ${'x' * 115}');
+          await press(
+            tester,
+            find.descendant(of: find.byType(BottomSheet), matching: find.widgetWithText(FilledButton, 'Add allergy')),
+          );
+        },
+      );
+      expect(h.sync.store!.outbox().where((e) => e.entity == entityAllergy), isEmpty);
+      handle.dispose();
+    });
+  }
+
   group('a store frozen for a hand-over shows no chart, because it can log no view (V1)', () {
     const frozen = 'Your access to this team ended. Saved records are being sent to a Program Admin.';
 

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/patients/flag_sheet.dart';
 import 'package:sineobex_field/presets/preset_store.dart';
 import 'package:sineobex_field/sync/entities.dart' show entityFlagChange;
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import '../../sync/fake_server.dart';
 import 'patient_kit.dart';
 
@@ -164,6 +166,67 @@ void main() {
       await expectShown(tester, find.text('Red · Demo: High'));
       await expectShown(tester, find.text('Blue · Demo: Frost risk'));
       await expectScreenOk(tester);
+      handle.dispose();
+    });
+  }
+
+  // Routes whose answer changes what lies above the control that opened them (the fifth ring round's
+  // list): a chooser's answer shows above its button, and Save's "Flags saved." goes in above the
+  // profile's flags row. Each control keeps its element: back from each route, the focus is on the
+  // same node, ringed, and TalkBack's node with it (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    testWidgets('Change flags, Choose a risk level and Choose conditions from the keyboard: back from each, the '
+        'focus is on the control that opened it, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final (:h, f: _) = await openDel(tester, run: run);
+
+      Future<void> press(Finder control) async {
+        await tabInto(tester, control);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+      }
+
+      /// Enter on [control] (whose words are [what]) from the keyboard; [answer] closes the route it
+      /// opens. Back from it, [control] has the focus, ringed, TalkBack's node the same.
+      Future<void> fromKeyboard(Finder Function(Finder) within, String what, Future<void> Function() answer) async {
+        final control = within(find.bySemanticsLabel(what));
+        await tabInto(tester, control);
+        final node = FocusManager.instance.primaryFocus;
+        final before = tester.getSemantics(control);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+        await answer();
+        expect(FocusManager.instance.primaryFocus, same(node), reason: '$what: ${focused()}');
+        expect(focusWithin(control), isTrue, reason: focused());
+        expectRinged(tester, what);
+        final after = tester.getSemantics(control);
+        expect(after.id, before.id, reason: '$what: the same TalkBack node');
+        expect(after.label, before.label);
+      }
+
+      Finder tile(String pill, Type type) => inDialog(find.ancestor(of: find.text(pill), matching: find.byType(type)));
+
+      await fromKeyboard((f) => f, changeFlagsAction, () async {
+        expect(inSheet(find.text(changeFlagsTitle)), findsOneWidget);
+        await fromKeyboard(inSheet, chooseRiskLevelAction, () async {
+          // The levels are one Tab stop, None first and chosen; the arrow key chooses the next, High.
+          await tabInto(tester, inDialog(find.byType(RadioListTile<String>)));
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await settle(tester);
+          expect(find.byType(Dialog), findsNothing);
+          expect(inSheet(find.text('Red · Demo: High')), findsOneWidget);
+        });
+        await fromKeyboard(inSheet, chooseConditionsAction, () async {
+          await press(tile('Blue · Demo: Frost risk', CheckboxListTile));
+          await press(inDialog(find.widgetWithText(FilledButton, conditionsDoneAction)));
+          expect(inSheet(find.text('Blue · Demo: Frost risk')), findsOneWidget);
+        });
+        await typeReason(tester, 'Demo: left hospital this week');
+        await press(inSheet(find.widgetWithText(FilledButton, 'Save')));
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(find.text('Flags saved.'), findsOneWidget);
+      });
+      expect(flagCreates(h), hasLength(2));
       handle.dispose();
     });
   }

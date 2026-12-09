@@ -608,6 +608,7 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                   sliver: SliverList.list(
                     children: [
                       Wrap(
+                        key: const ValueKey('patients.filters'),
                         spacing: FieldSpace.s2,
                         runSpacing: FieldSpace.s2,
                         children: [
@@ -639,11 +640,18 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                         _found(hits.length, onPhone: onPhone, filtered: _filtering),
                         const SizedBox(height: FieldSpace.s2),
                         for (final p in hits) ...[
-                          PatientRow(patient: p, today: today, riskLevel: _riskLevelOf(p), onTap: () => _open(p)),
+                          PatientRow(
+                            key: ValueKey('patients.hit.${p.patientId}'),
+                            patient: p,
+                            today: today,
+                            riskLevel: _riskLevelOf(p),
+                            onTap: () => _open(p),
+                          ),
                           const SizedBox(height: FieldSpace.s2),
                         ],
                         if (run.truncated && !run.more)
                           WideButton(
+                            key: const ValueKey('patients.showMore'),
                             label: 'Show more',
                             onPressed: _searching ? null : () => unawaited(_search(more: true)),
                           ),
@@ -657,6 +665,7 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                         if (run.hits.isEmpty && !_filtering && _s.mayEdit && _query.text.trim().isNotEmpty) ...[
                           const SizedBox(height: FieldSpace.s2),
                           WideButton(
+                            key: const ValueKey('patients.newWithName'),
                             label: 'New patient with this name',
                             icon: LucideIcons.userPlus,
                             onPressed: () =>
@@ -669,6 +678,7 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                         const SizedBox(height: FieldSpace.s2),
                         for (final p in _flagged!) ...[
                           PatientRow(
+                            key: ValueKey('patients.flagged.${p.patientId}'),
                             patient: p,
                             today: today,
                             riskLevel: _riskLevelOf(p),
@@ -686,11 +696,17 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                             style: text.bodyLarge,
                           ),
                           const SizedBox(height: FieldSpace.s2),
-                          WideButton(label: 'Show more', onPressed: _moreFlagged, focusNode: _moreFocus),
+                          WideButton(
+                            key: const ValueKey('patients.showMoreFlagged'),
+                            label: 'Show more',
+                            onPressed: _moreFlagged,
+                            focusNode: _moreFocus,
+                          ),
                         ],
                       ] else if (_emptyQuery) ...[
                         if (_s.mayEdit && _s.patients.draft() != null) ...[
                           StatusBanner(
+                            key: const ValueKey('patients.draft'),
                             icon: LucideIcons.squarePen,
                             tone: ChipTone.info,
                             text: 'Continue the patient you were adding?',
@@ -716,7 +732,13 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                         if (_recent case final recent? when recent.isNotEmpty) ...[
                           const SectionHeading('Opened recently on this phone'),
                           for (final p in recent) ...[
-                            PatientRow(patient: p, today: today, riskLevel: _riskLevelOf(p), onTap: () => _open(p)),
+                            PatientRow(
+                              key: ValueKey('patients.recent.${p.patientId}'),
+                              patient: p,
+                              today: today,
+                              riskLevel: _riskLevelOf(p),
+                              onTap: () => _open(p),
+                            ),
                             const SizedBox(height: FieldSpace.s2),
                           ],
                         ],

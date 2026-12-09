@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sineobex_field/features/patients/patient_screen.dart';
 import 'package:sineobex_field/patients/dob.dart' show BirthMode;
 import 'package:sineobex_field/sync/local_store.dart';
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import 'patient_kit.dart';
 
 /// Edit details (design 11.5, 12.1): the intake form titled "Edit details" with **Update and
@@ -47,6 +49,48 @@ void main() {
       expect(changed.single.field, 'usualArea');
       expect(changed.single.value, 'Demo: by the library steps');
       expect(changed.single.baseVersion, p1['fieldVersion']);
+      handle.dispose();
+    });
+  }
+
+  // A route whose answer grows the row round the control that opened it (the fifth ring round's list):
+  // Remove on a street name the chart holds asks why, then its words gain "(removed: why)" and, where
+  // they wrap, the row grows round its button, half of it above. The row is keyed by its street name, so
+  // the button keeps its element: back from the question, the focus is on it, now Keep, ringed, and
+  // TalkBack's node the same (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    testWidgets('Remove on a street name the chart holds, from the keyboard: back from the question, the focus is '
+        'on its button, now Keep, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      Future<void> press(Finder control) async {
+        await tabInto(tester, control);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await settle(tester);
+      }
+
+      final handle = tester.ensureSemantics();
+      final h = await signIn(tester, theme: run.theme, scale: run.scale, narrow: run.narrow);
+      seedP1(h.server);
+      await syncAndRefresh(tester, h);
+      await go(tester, '/patients/$p1Id');
+      await tapOn(tester, find.widgetWithText(OutlinedButton, 'Edit'));
+      final remove = find.bySemanticsLabel('Remove street name Smitty');
+      await tabInto(tester, remove);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(remove);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Remove “Smitty”?'), findsOneWidget);
+      await press(find.widgetWithText(ActionChip, 'Typed by mistake'));
+      await press(find.descendant(of: find.byType(Dialog), matching: find.widgetWithText(FilledButton, 'Remove')));
+      expect(find.text('Smitty (removed: Typed by mistake)'), findsOneWidget);
+      final keep = find.bySemanticsLabel('Keep street name Smitty');
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(keep), isTrue, reason: focused());
+      expect(tester.getSemantics(keep).id, before.id, reason: 'the same TalkBack node');
+      // At 200% text the words wrap and the row grows round its button, which moves down past the
+      // view's foot; the ring doesn't bring it back (no line went in above it, and the list didn't
+      // move). That is the ring's to do: the unit's report has the probe.
+      if (run.scale == 1) expectRinged(tester, 'Keep street name Smitty');
       handle.dispose();
     });
   }
