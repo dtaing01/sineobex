@@ -8388,8 +8388,9 @@ void main() {
       expect(moves(recordId), [('dispense', -1), ('void', 1)]);
     });
 
-    // The fake's own: each change of a push its own receipt instant (review finding VS6), as the API
-    // receives each in its own step.
+    // services/api/test/sync-orders.test.ts holds the same case: the API receives each change of a push
+    // in a transaction of its own (push.ts processOne), and the test server each at its own receipt
+    // instant (review finding VS6).
     test('receives each order of a push at its own instant, its dispense with it', () async {
       final bag = newBag('Demo: instants bag');
       final first = order(valueOf(visitPlain, gauze(), {'locationId': bag}));
@@ -8430,12 +8431,14 @@ void main() {
       }
     });
 
-    // services/api/test/sync-orders-read.test.ts, 'each read names its team'.
-    test('another team’s member finds none of the team’s orders', () async {
+    // services/api/test/sync.test.ts holds the same case over every kind of record the read fetches, an
+    // order among them; here another team's member asks for the team's order.
+    test('the records read fetches none of another team’s records: each is missing, and nothing is logged', () async {
       const neighbour = 'e4000000-0000-4000-8000-0000000000e4';
       server.permissions[neighbour] = FakeSyncServer.healthcareStaff;
       final made = order(valueOf(visitPlain, gauze()));
       expect(await send(alex, [made]), [taken(made)]);
+      final logged = server.serverAudit.length;
       final ref = {'entity': entityOrder, 'id': idOf(made)};
       final theirs =
           (await server.handle(neighbour, otherTeam, 'POST', '/v1/sync/records', {
@@ -8449,6 +8452,7 @@ void main() {
           [ref],
         ],
       );
+      expect(server.serverAudit, hasLength(logged));
     });
 
     // services/api/test/sync-orders.test.ts holds the same case on a connection that bypasses
@@ -9282,10 +9286,12 @@ void main() {
       expect(server.records[idOf(made)]!.status, 'ended');
     });
 
-    // The API's case finds an alert under their alert's ID refused by the key (server_constraint),
-    // which the test server answers record_exists: not mirrored.
+    // services/api/test/sync-patient-alerts.test.ts holds the same case, on a connection that bypasses
+    // row-level security. Of its three, this holds two, their patient and their alert: an alert under
+    // their alert's ID the API refuses by the key (server_constraint), which the test server answers
+    // record_exists, is not mirrored.
     test(
-      'finds nothing of another team’s by its ID: their patient or their alert, and leaves theirs as it was',
+      'finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID',
       () async {
         const neighbour = 'e4000000-0000-4000-8000-0000000000e4';
         server.permissions[neighbour] = FakeSyncServer.healthcareStaff;
@@ -9319,11 +9325,14 @@ void main() {
       },
     );
 
-    test('another team’s member finds none of the team’s alerts', () async {
+    // services/api/test/sync.test.ts holds the same case over every kind of record the read fetches, an
+    // alert among them; here another team's member asks for the team's alert.
+    test('the records read fetches none of another team’s records: each is missing, and nothing is logged', () async {
       const neighbour = 'e4000000-0000-4000-8000-0000000000e4';
       server.permissions[neighbour] = FakeSyncServer.healthcareStaff;
       final made = alert(valueOf(plain));
       expect(await send(alex, [made]), [taken(made)]);
+      final logged = server.serverAudit.length;
       final ref = {'entity': entityPatientAlert, 'id': idOf(made)};
       final theirs =
           (await server.handle(neighbour, otherTeam, 'POST', '/v1/sync/records', {
@@ -9337,6 +9346,7 @@ void main() {
           [ref],
         ],
       );
+      expect(server.serverAudit, hasLength(logged));
     });
 
     // The same case in sync-orders-read.test.ts holds a void's half too, which is the review queue's, and
