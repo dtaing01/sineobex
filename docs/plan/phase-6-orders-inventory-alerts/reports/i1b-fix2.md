@@ -4,15 +4,17 @@ Worktree `.claude/worktrees/p6-i1b-fix2`, branch `p6/i1b-fix2`, base
 `e6b600529f0191f13d6af6c492d40576d3433538`. Work folder `<work>/i1b-fix2/`; bites file
 `<work>/i1b-fix2/bites.json` (its copy: `docs/plan/phase-6-orders-inventory-alerts/bites/i1b-fix2.json`).
 
-Status: in progress. N-1 and H1 are committed; the change to I1b's test file, the bites after the
-commits and the final checks are next.
+Status: done. Both cards are committed, with the change H1 needs in I1b's test file. Every bite
+and check passed, the whole suites under the lock among them. The backup branch
+`claude/p6-wip-i1b-fix2` holds the head.
 
 ## Commits
 
 - `ffaf46d` N-1: `Refuse an accept of a held change the chart holds in the test server, as the route does`
 - `259f4e0` H1: `Hold an end of an alert from a sender it is hidden from, for a reviewer who may read it`
-- H1, in I1b's file: `In I1b's alert twin, accept a hidden sender's held end before reading its answer`
-  (its SHA is in the next copy of this report).
+- `61ac676` H1, in I1b's file: `In I1b's alert twin, accept a hidden sender's held end before reading its answer`
+- The report's last copy, with the checks: `Record I1b-fix2's checks and suites in its report` (its SHA
+  is the branch's head).
 
 ## Cards
 
@@ -113,10 +115,9 @@ Its row names the accept's words but not the reject's notice. Options:
 ### H1: an end of an alert hidden from its sender is held for a reviewer who may read it
 
 I1b's open question 1. Before this, anyone who charts could end any alert their phone held, even one
-the read rule hides from them. That is a sensitive alert they did not write, sent by someone with no
-sensitive projection: a phone that held it before its member's role lost the key may still show it
-with its End. A hidden flag's change is held for a reviewer who may read it (D137); an alert's end now is
-too.
+the read rule hides from them: a sensitive alert they did not write, when they have no sensitive
+projection. A phone that held it before its member's role lost the key may still show it with its
+End. A hidden flag's change is held for a reviewer who may read it (D137); an alert's end now is too.
 
 **What changed.**
 
@@ -209,3 +210,132 @@ and a reviewer's accept applies it as its sender made it."
   - The comment above the second end now says who may end an alert.
   - It is the smallest change that keeps the case's point, and I1b's bite `ap-field-alert` on it.
   - The whole file passes: 30 tests (`h1-orders-read.log`).
+
+## Summary
+
+| Card | Status | Commits | Test, on each side | Bite |
+|---|---|---|---|---|
+| N-1 | done | `ffaf46d` | "an accept of a handed-over change the chart already holds answers already_applied and writes nothing" (`sync.test.ts`; `fake_parity_test.dart`) | `n1-api-already-applied`, `n1-fake-already-applied`: each bites |
+| H1 | done | `259f4e0`; `61ac676` (I1b's test file) | "an end from a sender a sensitive alert is hidden from is held, and applied on a reviewer’s accept" (`sync-patient-alerts.test.ts`; `fake_parity_test.dart`), and each side's twin "sends an end kept in history back only as the sender may read the alert" | `h1-api-maychange`, `h1-fake-alert-hidden`: each bites, on its case and its twin |
+
+## Signatures and shared files
+
+- `patientAlertRules.mayChange(actor, rec)` in `services/api/src/sync/entities/patient-alert.ts`: the
+  `EntityRules` hook every entity has (records.ts), here the read rule. No new export; it imports
+  `alertShown` and `storedAlert` from `read-rules.ts`, which are unchanged.
+- The test server (`fake_server.dart`):
+  - `_set` holds an alert's end from a sender the alert is hidden from (H1).
+  - `acceptHeld` throws `ApiException(409, 'already_applied', …)` for a held change whose receipt is
+    `accepted` (N-1). A phone test that hands over a taken change and accepts it must expect the
+    refusal now. None in the suite did.
+- No shared test helper changed (`harness.ts`, `sync-fixtures.ts`, `patient-fixtures.ts`, the phone's
+  helpers).
+- No route, schema, migration or generated file changed.
+- `services/api/test/sync-orders-read.test.ts` (I1b's) changed in one case; see "Files outside my
+  list".
+
+## Stale design lines
+
+None edited: the documents are the coordinator's.
+
+- Design 5.5, line 515: "Adding an alert … and ending one with a reason both need `encounters.chart`,
+  and both work offline (BM-96)." It could add: "an end from a sender the alert is hidden from is held
+  for a reviewer who may read it."
+- Design 6.2, line 563: "No rule refuses: the only failures are the wire schema's. A sender without
+  the key is held for a Program Admin, as any change is;" It could add H1's sentence (under "Cards",
+  H1). "No rule refuses" stays true: H1 holds, it does not refuse.
+- Design 6.3, line 572: "`voided` and `ended` as `set_once`; a void by anyone but the author held;"
+  It could add "an end from a sender the alert is hidden from held;".
+- Design 11 #28, line 760: BM-96's default "`encounters.chart`, online or offline (5.5)" could add the
+  hold.
+- `docs/decisions-for-review.md` line 221, BM-96's row: its Choice ("whoever charts
+  (`encounters.chart`), online or offline, ending one with a reason") could take H1's sentence. Its
+  "Chosen, not yet built" is for the landing to update.
+- The phone's own BM-96 marker, `apps/mobile/lib/sync/entities.dart:1075`, says "as the server's
+  entity says". It is still true, since the phone sends the end and the server holds it, but it could
+  name the hold. `apps/mobile/lib/**` is not mine.
+- PL-36's row (`docs/decisions-for-review.md` line 113) names the accept's words for a handed-over
+  fault but not the reject's notice (N-1's finding, under "Open questions").
+
+## What I could not do
+
+Nothing in the cards was left undone.
+
+`tools/live-sync.sh` was not run. It is not among the brief's checks, and none of its scenarios sends
+an alert or uses the test server's accept.
+
+## Checks
+
+All at `61ac676`, the last commit with code, on the clean worktree. Logs are in `<work>/i1b-fix2/`.
+
+| Check | Result |
+|---|---|
+| `pnpm -s lint && pnpm -s format:check && pnpm -s typecheck` | exit 0 (`final-lint.log`) |
+| `node tools/phi-guard.mjs` | exit 0: "1299 files clean" |
+| `node tools/card-check.mjs` | exit 0: "3 cards clean" |
+| `node tools/decisions-check.mjs` | exit 0: "372 markers clean, 112 naming their row and 260 by rule" |
+| `git diff --check e6b6005..HEAD` | exit 0 |
+| `pnpm contract:generate` | exit 0, and the tree is unchanged after it |
+| `gitleaks git --redact --exit-code 1 --log-opts="e6b6005..HEAD" .` | exit 0: 3 commits, no leaks. Run again after the report's last commit. |
+| DB suite: `pnpm -s --filter @sineobex/db test`, under the lock | exit 0: 28 files, 497 tests passed (`suite-db.log`) |
+| API suite: `pnpm -s --filter @sineobex/api test`, under the lock | exit 0: 70 files, 2155 tests passed (`suite-api.log`) |
+| Phone: `tool/format_check.sh`, `flutter analyze --fatal-infos`, `flutter test`, under the lock | each exit 0: 339 files formatted (0 changed); "No issues found!"; "+4709 ~29: All tests passed!" (`suite-phone-*.log`) |
+| This unit's bites: `node tools/bites.mjs <work>/i1b-fix2/bites.json <worktree>` | exit 0: "4 bites run, 4 bite, 0 failed" (`bites-all.log`). Each test failed on an assertion. |
+| I1b's alert bites: 36 ids from `<work>/i1b/bites.json` | 30 bite (`bites-i1b-alerts.log`). See below for the 6 that did not run. |
+| I1b fix round's alert bites: 5 ids from `<work>/i1b-fix/bites.json` | exit 0: 5 bite (`bites-i1bfix-alerts.log`) |
+
+**I1b's bites, re-run.** H1 changes which ends are held, so I re-ran every I1b bite on the alert entity,
+its read rule, its queue rule and the test server's alert code. That is 36 from I1b's file and 5 from
+its fix round's. `ap-field-alert` and `fake-alert-answer-hidden` bite on the changed twins.
+
+Six could not run, and none is from this unit. Each was already stale at the base `e6b6005`:
+
+- Five have old text that is gone at the base: `rv-notice-alert-none`, `fake-alert-read-hidden`,
+  `fake-alert-read-version`, `fake-alert-read-created` and `fake-alert-no-patient`. I1b's fix round
+  replaced that code (for example `49216d7`), and the `f2-*` and `g3-*` bites hold the rules now.
+- `fake-alert-team` names a test, "another team’s member finds none of the team’s alerts", that
+  `65058d2` renamed. It ran no test.
+
+The landing's own bites file may already point these elsewhere.
+
+`pnpm -s typecheck` tried to reach `dl.deno.land`. The proxy refused it, and the check still passed,
+so nothing it needed came from there.
+
+## Open questions
+
+1. **N-1's reject, for PL-36.** A reject of a handed-over item whose change the chart already holds
+   tells its sender the change won't reach the chart (`order_not_applied`,
+   `patient_alert_not_applied`, `flag_change_not_applied`, `signoff_not_applied` or
+   `correction_not_applied`), which is false (see N-1, "What the route's reject does"). Since the
+   accept is refused, a reject is the only way to clear such an item. Either the reject reads the
+   receipt and writes no notice for a change the chart holds, or the queue marks the item "already on
+   the chart". PL-36's row names the accept's words but not this.
+2. **H1: a hidden sender's second end.** `mayChange` runs before the field's class, so an end from a
+   sender the alert is hidden from is held even when the alert is already ended, and a reviewer must
+   accept it into history. An order's void by anyone but its author is held the same way (BM-94, the
+   order twin), so I kept it. If a second end should instead go to history without review, the rule
+   would have to look at whether `ended` is set. That is not built.
+3. **H1: the phone's End.** The phone's registry asks only for `encounters.chart` before it sends an
+   end (`apps/mobile/lib/sync/entities.dart`, `permission: (_, _) => _chart`), not the read rule. So a
+   member whose role lost the key, on a phone that still holds a sensitive alert, sees the end wait
+   for review. Should the phone not offer End on an alert hidden from its member? That is
+   `apps/mobile/lib/**`, not mine.
+
+I1b's open questions 2 to 4 are the coordinator's, and question 5 goes to I2's brief. This unit
+changes neither.
+
+## Lines for later briefs
+
+- Who may end an alert is now the read rule. `patient-alert.ts` `mayChange` is `alertShown`, so a
+  change to the read rule changes who may end an alert, and the test server's `_set` must follow it.
+- A test that ends a sensitive alert as a sender it is hidden from gets a hold, not a take. Accept it
+  as the Program Admin first, as the twins "sends an end kept in history back only as the sender may
+  read the alert" now do.
+- The test server's `acceptHeld` refuses a held change whose receipt is `accepted` with 409
+  `already_applied`, as the route does. A phone test that hands over a taken change must expect the
+  refusal.
+- For I4-needs-attention: the words of `patient_alert_not_applied` are still to come. A reject of a
+  handed-over alert the chart holds writes one (open question 1).
+- Six of I1b's alert bites cannot run at this base (see "Checks"). Five lost their old text in I1b's
+  fix round, whose `f2-*` and `g3-*` bites hold those rules now. One, `fake-alert-team`, names a test
+  that `65058d2` renamed. The landing's bites file should retire or re-point them, if it has not.
