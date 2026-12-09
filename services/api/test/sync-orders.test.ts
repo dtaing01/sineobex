@@ -1572,6 +1572,41 @@ describe('phase 6 sync: orders', () => {
         ['void', today, kim.id],
       ]);
     });
+
+    it('finds a late void’s count_absorbed at its receipt, on the outing its order names when two hold that time', async () => {
+      const bag = await bagOut('Demo: late void bag');
+      // Today's run, the one outingOf picks among the two when the order names none.
+      await newOuting(dayOf(0), [t.adminId], [bag]);
+      const tomorrow = await newOuting(dayOf(1), [t.adminId], [bag]);
+      const made = await order(ana, valueOf(visitPlain, gauze(), { locationId: bag, outingId: tomorrow }), {
+        deviceTime: atHour(30),
+      });
+      expect(await ana.send(made)).toEqual([taken(made)]);
+      const theirs = await voiding(kim, made.recordId, { deviceTime: atHour(31) });
+      expect(await kim.send(theirs)).toEqual([heldFor(theirs)]);
+      // A count after the void's time already held the item back. The void's push arrived 33 hours
+      // past today's midnight, inside both runs' windows: accepted, its count_absorbed is the server's
+      // own act, dated by that receipt and found on an outing there, as the order names.
+      await countLine(bag, gauze(), 20, new Date(atHour(32)));
+      await h.scratch.owner`
+        update sineobex.quarantine_items set received_at = ${new Date(atHour(33))}
+        where team_id = ${t.teamId} and change_id = ${theirs.changeId}`;
+      expect((await decide((await itemOf(theirs)).id, 'accept')).status).toBe(200);
+      const absorbed = await h.scratch.owner<
+        { outingId: string | null; effectiveAt: Date; recordedBy: string }[]
+      >`
+        select a.outing_id as "outingId", a.effective_at as "effectiveAt", a.recorded_by as "recordedBy"
+        from sineobex.stock_movements a
+        join sineobex.stock_movements m on m.team_id = a.team_id and m.id = a.absorbs_movement_id
+        where m.order_id = ${made.recordId} and m.reason = 'void'`;
+      expect(absorbed).toEqual([
+        { outingId: tomorrow, effectiveAt: new Date(atHour(33)), recordedBy: kim.id },
+      ]);
+      expect(await outingsOf(made.recordId)).toEqual([
+        ['dispense', tomorrow, ana.id],
+        ['void', tomorrow, kim.id],
+      ]);
+    });
   });
 
   describe('on a connection that bypasses row-level security', () => {
