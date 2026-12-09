@@ -31,6 +31,15 @@ longer holds is a finding, never a line to drop quietly.
   change. From D166 (phase 6's wave 2 review, SA-3). Held by `sameChange` in
   `services/api/src/sync/apply.ts` (used by `push.ts` and `devices.ts`), and the test server's
   `_sameChange` and `_Receipt.isFor` in `apps/mobile/test/sync/fake_server.dart`.
+- **A change waits only behind a create that still waits, in its sender's team.** A change naming
+  a record whose create its own sender sent is held behind that create only while the create is
+  held for review in the sender's team. A create a reviewer rejected, or one held in another team,
+  is a record the team does not hold: the change is refused as a stale reference naming what it
+  lacks (`patient_missing`, `encounter_note_missing`, `record_missing`), and the phone keeps it
+  for a fix. The test server reads as the API does: pending items of the sender's team, IDs
+  compared lowercased. From I1b's review B, B-3 (G1 of its fix round). Held by `heldCreate` in
+  `services/api/src/sync/apply.ts` and `_heldCreate` in `apps/mobile/test/sync/fake_server.dart`,
+  with a case for each entity on both sides.
 - **One row a statement, and a row before any row that names it.** A guard that reads other rows
   (phase 6's `stock_movements_tied`, `stock_alerts_opener_outing`) sees each row as stored before
   its insert and no later row of the same statement. So a writer writes one row a statement, in
@@ -64,6 +73,12 @@ longer holds is a finding, never a line to drop quietly.
   so no row or log holds free text. From D163 (I1a's fix round F5, closing A1). Held by migration
   0031 (`push_outbox_dedupe_key_check`, the `last_error` list), `services/api/src/push/messages.ts`
   and `packages/contract/test-vectors/push-messages.json`.
+- **A value added to a contract's list reaches every app that lists them all.** A sync entity,
+  an audit action or a notice kind added to the contract breaks every map that must name each
+  one, in another app as well (the portal's `SYNC_ENTITY` in `apps/portal/src/lib/labels.ts`, the
+  phone's labels). The unit that adds the value changes those maps in the same commit, or its
+  brief names the unit that does, and the landing waits on it. From I1b's review A, A-3, a
+  blocker: the portal no longer typechecked. Held by `pnpm -s typecheck` across the workspace.
 
 ## Time
 
