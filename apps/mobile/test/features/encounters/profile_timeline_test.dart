@@ -182,6 +182,32 @@ void main() {
     expect(location(tester), '/encounters/$v1/visit');
   });
 
+  testWidgets('a referral a sync brings in above the referral the keyboard is on leaves the keyboard on it', (
+    tester,
+  ) async {
+    Map<String, Object?> withReferrals(List<Map<String, Object?>> referrals) => {
+      'timeline': {'encounters': <Object?>[], 'referrals': referrals},
+    };
+    final dental = referralSnapshot(r1, p1Id, referredOn: '2026-10-18', details: 'Demo: dental clinic');
+    final h = await signInToChart(tester);
+    await cacheChart(tester, h, p1Id, withReferrals([dental]));
+    await go(tester, '/patients/$p1Id');
+    final row1 = row('Demo: dental clinic');
+    await reveal(tester, row1);
+    FocusNode nodeOf(Finder r) => Focus.of(tester.element(find.descendant(of: r, matching: find.byType(Text)).first));
+    final node = nodeOf(row1)..requestFocus();
+    await tester.pump();
+    // A sync brings a teammate's referral of October 19: its row goes in above.
+    const r2 = 'f0000000-0000-4000-8000-0000000000b8';
+    final eye = referralSnapshot(r2, p1Id, referredOn: '2026-10-19', details: 'Demo: eye clinic');
+    await cacheChart(tester, h, p1Id, withReferrals([eye, dental]));
+    h.encounters.changed();
+    await settle(tester);
+    expect(row('Demo: eye clinic'), findsOneWidget);
+    expect(nodeOf(row1), same(node));
+    expect(node.hasPrimaryFocus, isTrue);
+  });
+
   testWidgets('a chart opened from the team’s list shows the phone’s visits, and says the rest come with the '
       'full chart', (tester) async {
     final handle = tester.ensureSemantics();
