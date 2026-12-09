@@ -17,6 +17,7 @@ import 'package:sineobex_field/sync/entities.dart' show entityAudit, entityFlagC
 import 'package:sineobex_field/sync/local_store.dart';
 import 'package:sineobex_field/sync/sync_engine.dart' show RefreshReason;
 
+import '../../design/tab_kit.dart' show expectRinged, tabInto;
 import '../../sync/fake_server.dart';
 import 'patient_kit.dart';
 
@@ -675,6 +676,39 @@ void main() {
       await enterFromSearch(tester, clearOf('Clear born'));
       expect(find.text('Born 1946'), findsNothing);
       expectFocusOn(ActionChip, 'Born');
+    });
+
+    // The team's first risk level comes with a sync and puts its chooser before Conditions. Matched by
+    // kind, the chip in Conditions' place became Risk level, and the keyboard's focus on Conditions
+    // was dropped; each chooser is keyed by what it chooses.
+    testWidgets('the team’s first risk level, synced while the keyboard is on Conditions, leaves it on Conditions', (
+      tester,
+    ) async {
+      final h = await signIn(tester);
+      final team = h.patients.teamId;
+      final frost = h.server.addPreset(team, 'flag', flag('Demo: Frost risk', 'secondary', 'blue', 10));
+      h.server.seed(entityFlagChange, {
+        'patientId': h.server.seedPatient(preferredName: 'Demo Round'),
+        'flagId': frost,
+        'action': 'set',
+        'reason': 'Demo: a reason',
+      });
+      await syncAndRefresh(tester, h);
+      await openPatientsTab(tester);
+      expect(wordsOf(ActionChip, 'Risk level'), findsNothing);
+      await tabInto(tester, find.widgetWithText(ActionChip, 'Conditions'));
+      final conditions = FocusManager.instance.primaryFocus!;
+
+      h.server.addPreset(team, 'flag', flag('Demo: High', 'primary', 'red', 10));
+      await syncAndRefresh(tester, h);
+      expect(wordsOf(ActionChip, 'Risk level'), findsOneWidget);
+      expect(conditions.hasPrimaryFocus, isTrue, reason: '${FocusManager.instance.primaryFocus}');
+      expectFocusOn(ActionChip, 'Conditions');
+      expectRinged(tester, 'Conditions');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('Blue · Demo: Frost risk')), findsOneWidget);
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('Red · Demo: High')), findsNothing);
     });
 
     // Review finding VX3: a risk level chosen and then archived, the team's last, leaves no Risk level

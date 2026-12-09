@@ -487,10 +487,14 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
       );
     }
 
+    // Each chooser keyed by what it chooses: matched by kind, the Risk level chooser a sync puts
+    // before Conditions (the team's first risk level) took over Conditions' chip, and the keyboard's
+    // focus on Conditions was dropped.
     return [
       if (levels.isNotEmpty || _riskFilter != null)
         if (_riskFilter case final id?)
           ChosenFilterChip(
+            key: const ValueKey('patients.filter.risk'),
             label: '$riskLevelLabel: ${named(flagOf(id, levels), spoken: false)}',
             spoken: '$riskLevelLabel: ${named(flagOf(id, levels), spoken: true)}',
             clearTooltip: 'Clear risk level',
@@ -501,6 +505,7 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
           )
         else
           ActionChip(
+            key: const ValueKey('patients.filter.risk'),
             focusNode: _node('risk'),
             avatar: const Icon(LucideIcons.flag, size: 18),
             label: const Text(riskLevelLabel),
@@ -509,6 +514,7 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
           ),
       if (conditions.isNotEmpty)
         ActionChip(
+          key: const ValueKey('patients.filter.conditions'),
           focusNode: _node('conditions'),
           avatar: const Icon(LucideIcons.flag, size: 18),
           label: const Text(conditionsLabel),
@@ -612,8 +618,10 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                         spacing: FieldSpace.s2,
                         runSpacing: FieldSpace.s2,
                         children: [
+                          // Keyed, as the choosers after it are (_filterChips).
                           if (_born == null)
                             ActionChip(
+                              key: const ValueKey('patients.filter.born'),
                               focusNode: _node('born'),
                               avatar: const Icon(LucideIcons.calendar, size: 18),
                               label: const Text('Born'),
@@ -622,6 +630,7 @@ class _PatientsBodyState extends ConsumerState<_PatientsBody> {
                             )
                           else
                             ChosenFilterChip(
+                              key: const ValueKey('patients.filter.born'),
                               label: 'Born ${_bornText(_born!)}',
                               spoken: 'Born ${_bornText(_born!)}',
                               clearTooltip: 'Clear born',
