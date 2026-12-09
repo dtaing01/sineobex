@@ -150,15 +150,17 @@ import 'test_note_types.dart';
 /// at the read's moment; another team's order missing, and another team's visit or note, as its
 /// parents, missing too (review finding B-1); and each order its own receipt instant. A test counts a
 /// line as I2's count route will ([countLine]). Not mirrored: the team lock and the audit events
-/// (`order.created`, `order.flagged`,
-/// `order.allergy_override`, `order.voided`, `inventory.alert_opened` and `inventory.alert_closed`);
-/// outings, which the fake holds none of until the field bundle brings them, so every order's outing
-/// is stored as none, as the API stores one the team does not hold, and every movement and alert is on
-/// none (when they come: a dispense on the one `outingOf` picks, its void on the dispense's whoever
-/// voids it and whenever, a `count_absorbed` found at its receipt, an alert on its opener's, each
-/// with its API case's twin); a stock location's own row, a movement naming its bag or none for the team's stock; the review
-/// queue and the orders to review; the visit read, with its orders among `records`, which tests script
-/// (`scripted_api.dart`); and `queuePush` and the drain.
+/// (`order.created`, `order.flagged`, `order.allergy_override`, `order.voided`,
+/// `inventory.alert_opened` and `inventory.alert_closed`); outings, which the fake holds none of until
+/// the field bundle brings them, so every order's outing is stored as none, as the API stores one the
+/// team does not hold, and every movement and alert is on none (when they come: a dispense on the one
+/// `outingOf` picks, its void on the dispense's whoever voids it and whenever, a `count_absorbed` found
+/// at its receipt, an alert on its opener's, each with its API case's twin); a stock location's own
+/// row, a movement naming its bag or none for the team's stock; the review queue and the orders to
+/// review; the visit read (with its orders among `records`), `recentVisits` and `/v1/me/counts`, which
+/// the fake does not serve and tests script (`scripted_api.dart`), as phase 4's do, the API's own tests
+/// and the live job holding them; the portal's inventory routes and the push routes (a device's push
+/// token), which the fake answers with its catch-all 404; and `queuePush` and the drain.
 ///
 /// Phase 6's patient alerts (design 6.2), as services/api/src/sync/entities/patient-alert.ts,
 /// sync/read-rules.ts and sync/review.ts build them, each rule with its case in fake_parity_test.dart:
@@ -167,17 +169,16 @@ import 'test_note_types.dart';
 /// time, as an allergy is (D35), and the team's ([_create]); `ended` set once, with a reason, by
 /// anyone who charts, a second kept in history; the read rule ([_alertShown]) in the sync read and a
 /// value sent back, a marked alert only to its author and the sensitive projection; each alert read as
-/// an order is ([_rowSnapshot]); a held alert or
-/// end a Program Admin rejects telling its sender `patient_alert_not_applied`, naming its patient,
-/// or none when the team's chart does not hold them ([_orderOrAlertNotApplied]). Another
-/// team's alert, and its patient, are missing, as another team's record and parent are wherever the
-/// test server keeps a record's team ([_inTeam], [_set], [_exists]): a patient, a visit, a note, a flag
-/// change, an order and an alert. Not mirrored: the team lock, the audit events
-/// (`patient_alert.created` and `patient_alert.ended`), the chart's alerts and the review queue; an
-/// alert under the ID of another team's, which the fake answers `record_exists` where the API's key
-/// refuses it (`server_constraint`); and the team of a problem and of what hangs off a note (a
-/// sign-off, an addendum, a correction), which keep none here, so another team's is found where the
-/// API finds none.
+/// an order is ([_rowSnapshot]); a held alert or end a Program Admin rejects telling its sender
+/// `patient_alert_not_applied`, naming its patient, or none when the team's chart does not hold them
+/// ([_orderOrAlertNotApplied]). Another team's alert, and its patient, are missing, as another team's
+/// record and parent are wherever the test server keeps a record's team ([_inTeam], [_set],
+/// [_exists]): a patient, a visit, a note, a flag change, an order and an alert. Not mirrored: the team
+/// lock, the audit events (`patient_alert.created` and `patient_alert.ended`), the chart's alerts and
+/// the review queue; an alert under the ID of another team's, which the fake answers `record_exists`
+/// where the API's key refuses it (`server_constraint`); and the team of a problem and of what hangs
+/// off a note (a sign-off, an addendum, a correction), which keep none here, so another team's is found
+/// where the API finds none.
 class FakeSyncServer {
   FakeSyncServer({required this.now});
 
