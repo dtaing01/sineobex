@@ -1381,7 +1381,7 @@ class FakeSyncServer {
     // A patient is its team's (patients.team_id), whose chart no other team reads; a seed's, unless it
     // names one, the test's own ([_inTeam]). A visit and a note are the team's they were made in, as an
     // order and an alert are, so another team's is a parent and a record this one lacks (review finding
-    // B-1); a seed's, unless it names one, the test's own.
+    // B-1); a seed's, unless it names one, the test's own once a request has named it ([homeTeam]).
     if (rules.entity == entityPatient) record.teamId = actor.teamId?.toLowerCase();
     if (rules.entity == entityEncounter || rules.entity == entityNote) {
       record.teamId = (actor.teamId ?? homeTeam)?.toLowerCase();
@@ -3646,11 +3646,11 @@ class FakeSyncServer {
       .map((r) => r.id);
 
   /// Whether [r] is [teamId]'s, as row-level security keeps it: a patient's, a visit's, a note's, a
-  /// flag change's, an order's and an alert's own team; a patient, a visit or a note seeded without one,
-  /// the test's own ([homeTeam]); anything else, which keeps no team here (a problem, what hangs off a
-  /// note), any team's.
+  /// flag change's, an order's and an alert's own team; a patient seeded without one, the test's own
+  /// ([homeTeam]); anything else, which keeps no team here (a problem, what hangs off a note, a visit or
+  /// a note seeded before any request), any team's.
   bool _inTeam(FakeRecord r, String teamId) {
-    final team = r.teamId ?? (const {entityPatient, entityEncounter, entityNote}.contains(r.entity) ? homeTeam : null);
+    final team = r.teamId ?? (r.entity == entityPatient ? homeTeam : null);
     return team == null || team == teamId.toLowerCase();
   }
 
