@@ -150,7 +150,9 @@ import 'test_note_types.dart';
 /// `order.allergy_override`, `order.voided`, `inventory.alert_opened` and `inventory.alert_closed`);
 /// outings, which the fake holds none of until the field bundle brings them, so every order's outing
 /// is stored as none, as the API stores one the team does not hold, and every movement and alert is on
-/// none; a stock location's own row, a movement naming its bag or none for the team's stock; the review
+/// none (when they come: a dispense on the one `outingOf` picks, its void on the dispense's whoever
+/// voids it and whenever, a `count_absorbed` found at its receipt, an alert on its opener's, each
+/// with its API case's twin); a stock location's own row, a movement naming its bag or none for the team's stock; the review
 /// queue and the orders to review; the visit read, with its orders among `records`, which tests script
 /// (`scripted_api.dart`); and `queuePush` and the drain.
 ///
