@@ -75,6 +75,21 @@ void main() {
     });
   }
 
+  // A refusal said above the patients found moves them down a row: each row found by its key stays
+  // the row the keyboard was on (IF-keep). The sheet's checks, as a screen's, hold the keys.
+  testWidgets('with a patient found, the sheet passes a screen’s checks, its rows found by their keys', (tester) async {
+    final handle = tester.ensureSemantics();
+    final h = await signIn(tester);
+    seedP1(h.server);
+    await syncAndRefresh(tester, h);
+    await openPicker(tester, h);
+    await type(tester, 'attachSearch', 'del');
+    await tapOn(tester, searchButton);
+    expect(rows(tester, sheet), [p1Id]);
+    await expectScreenOk(tester);
+    handle.dispose();
+  });
+
   for (final offline in [true, false]) {
     testWidgets('the picker and New encounter’s Who find the same patients in the same order, and log the search alike '
         '(${offline ? 'offline' : 'online'})', (tester) async {
