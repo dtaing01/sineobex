@@ -12,6 +12,7 @@ import 'package:sineobex_field/sync/entities.dart'
 import 'package:sineobex_field/sync/local_store.dart'
     show ChangeState, noticeCorrectionNotApplied, noticeFinishedDifferently, noticeSignoffNotApplied;
 
+import '../../design/tab_kit.dart' show expectRinged, focusWithin, focused, tabInto;
 import '../../sync/fake_server.dart' show FakeNotice;
 import 'encounter_kit.dart';
 
@@ -471,6 +472,69 @@ void main() {
     await tapOn(tester, find.widgetWithText(OutlinedButton, 'Open the note'));
     expectNoteOpened(tester, outreach);
   });
+
+  // The cards are a builder list: a sync's refusal goes in above the notices. Each card is keyed by
+  // its record and the list finds it by its key, so the notice the keyboard is on keeps its element,
+  // its focus and TalkBack's node; unkeyed, the refusal's card took its place (IF-keep).
+  for (final run in [runs.first, runs[3]]) {
+    testWidgets('a refusal a sync brings goes in above the notice the keyboard is on: the focus stays on its '
+        'button, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      // A correction made offline from a version the server has moved on from: refused at the next
+      // sync, as refusedCorrection's.
+      final v = await finishedVisit(tester, h);
+      h.encounters.sweep.showing.add(v.visit);
+      h.server.offline = false;
+      await syncAndRefresh(tester, h);
+      h.server.offline = true;
+      h.server.serverEdit(v.general, 'data.reason.concern', 'Demo: cough, three days', by: me);
+      await tester.runAsync(
+        () => h.encounters.repository.correct(
+          v.visit,
+          v.general,
+          changes: {'reason.concern': 'Demo: cough and a fever'},
+          reason: 'Demo: the fever was missed',
+        ),
+      );
+      final notice = h.sync.store!.addNotice(noticeFinishedDifferently, patientId: p1Id, recordId: v.flags);
+      h.patients.changed();
+      await openAttention(tester);
+      final open = find.descendant(
+        of: find.byKey(ValueKey('attention.notice.$notice')),
+        matching: find.widgetWithText(OutlinedButton, 'Open the note'),
+      );
+      await tabInto(tester, open);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(open);
+      h.server.offline = false;
+      await syncAndRefresh(tester, h);
+      expect(h.sync.store!.needsAttention().single.entity, entityCorrection);
+      expect(find.text('Correction', skipOffstage: false), findsWidgets);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      if (run.scale > 1) {
+        // At 200% text the refusal's card pushes the notice's past what the list lays out. Flutter
+        // gives a moved row no place until the list lays it out (`SliverMultiBoxAdaptorElement
+        // .performRebuild` clears its offset), and the ring keeps in sight only a control with a
+        // place: the focus stays on the button, unseen, until the list is scrolled to it. The unit's
+        // report has the probe.
+        final anywhere = find.descendant(
+          of: find.byKey(ValueKey('attention.notice.$notice'), skipOffstage: false),
+          matching: find.widgetWithText(OutlinedButton, 'Open the note', skipOffstage: false),
+          skipOffstage: false,
+        );
+        expect(focusWithin(anywhere), isTrue, reason: focused());
+        handle.dispose();
+        return;
+      }
+      expect(focusWithin(open), isTrue, reason: focused());
+      expectRinged(tester, 'Open the note');
+      final after = tester.getSemantics(open);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+  }
 
   // The refusals of 4.1 and 8.4 that had no way out (decided item B6): each card settles its
   // refusal through the domain layer and the store's fixRejected, and the queue goes on.
