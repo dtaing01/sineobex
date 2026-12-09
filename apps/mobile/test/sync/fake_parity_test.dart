@@ -7372,13 +7372,18 @@ void main() {
     }) =>
         change(entityOrder, 'create', value, recordId: recordId, more: {'deviceTime': ?at?.toIso8601String(), ...more});
 
-    Map<String, Object?> voiding(String orderId, {String reason = voidReason, DateTime? at}) => change(
+    Map<String, Object?> voiding(
+      String orderId, {
+      String reason = voidReason,
+      DateTime? at,
+      Map<String, Object?> more = const {},
+    }) => change(
       entityOrder,
       'set',
       {'reason': reason},
       recordId: orderId,
       field: 'voided',
-      more: {'deviceTime': ?at?.toIso8601String()},
+      more: {'deviceTime': ?at?.toIso8601String(), ...more},
     );
 
     String idOf(Map<String, Object?> c) => c['recordId']! as String;
@@ -8091,6 +8096,121 @@ void main() {
       );
     });
 
+    // services/api/test/inventory-movements.test.ts holds the same case for the movement writer.
+    test('follows a dispense dated before a count with the count that already held it', () async {
+      DateTime at(int minutes) => now.add(Duration(minutes: minutes));
+      server.editPreset(team, presets['settings.team']!, {
+        'name': 'Team settings',
+        'bagMinimumsOn': true,
+        'newBagMinimums': <Object?>[],
+        'problemCheckDays': 90,
+      });
+      final bag = newBag('Demo: late bag', [
+        {'itemId': gauze(), 'min': 2},
+      ]);
+      server.countLine(team, bag, gauze(), 5, at: at(2));
+      server.now = () => at(3);
+      final late = order(valueOf(visitPlain, gauze(), {'locationId': bag, 'quantity': 2}), at: at(1));
+      expect(await send(alex, [late]), [taken(late)]);
+      final dispense = movementsOf(idOf(late)).single;
+      final absorbed = server.movements.singleWhere((m) => m.absorbs == dispense.id);
+      expect([absorbed.quantity, absorbed.reason, absorbed.effectiveAt], [2, 'count_absorbed', at(3)]);
+      expect(server.balanceOf(team, bag, gauze()), (quantity: 5, carried: true));
+      expect(openAlerts(bag, gauze()), isEmpty);
+
+      // A dispense dated after the count is no part of it, and moves the sum.
+      server.now = () => at(4);
+      final after = order(valueOf(visitPlain, gauze(), {'locationId': bag}), at: at(4));
+      expect(await send(alex, [after]), [taken(after)]);
+      expect(absorbedOf(idOf(after)), isEmpty);
+      expect(server.balanceOf(team, bag, gauze()), (quantity: 4, carried: true));
+    });
+
+    // services/api/test/inventory-movements.test.ts holds the same case for the movement writer.
+    test(
+      'absorbs a late void by a count line of 0, and the pair opens only what a changed minimum calls for',
+      () async {
+        DateTime at(int minutes) => now.add(Duration(minutes: minutes));
+        server.editPreset(team, presets['settings.team']!, {
+          'name': 'Team settings',
+          'bagMinimumsOn': true,
+          'newBagMinimums': <Object?>[],
+          'problemCheckDays': 90,
+        });
+        const name = 'Demo: wipes bag';
+        final bag = newBag(name, [
+          {'itemId': gauze(), 'min': 2},
+        ]);
+        server.countLine(team, bag, gauze(), 6, at: at(0));
+        server.now = () => at(1);
+        final made = order(valueOf(visitPlain, gauze(), {'locationId': bag}), at: at(1));
+        expect(await send(alex, [made]), [taken(made)]);
+        // A count that matches the balance is a row of 0, and still holds what came before it.
+        server.countLine(team, bag, gauze(), 5, at: at(3));
+        server.editPreset(team, bag, {
+          'name': name,
+          'minimums': [
+            {'itemId': gauze(), 'min': 9},
+          ],
+        });
+        server.now = () => at(4);
+        final voided = voiding(idOf(made), at: at(2));
+        expect(await send(alex, [voided]), [taken(voided)]);
+        expect(moves(idOf(made)), [('dispense', -1), ('void', 1)]);
+        expect(absorbedOf(idOf(made)), [-1]);
+        expect(server.balanceOf(team, bag, gauze()), (quantity: 5, carried: true));
+        // The minimum raised since the last movement opens its reminder, by the pair's last row.
+        final back = movementsOf(idOf(made)).last;
+        final [alert] = [
+          for (final a in server.stockAlerts)
+            if (a.isOn(team, bag, gauze())) a,
+        ];
+        expect([alert.kind, alert.closedAt], ['below_minimum', null]);
+        expect(alert.openedByMovement, server.movements.singleWhere((m) => m.absorbs == back.id).id);
+      },
+    );
+
+    // db/test/stock-movements.test.ts holds the same case for 0028's balance trigger: each row written
+    // straight in, past the movement writer, and the line read after it.
+    test('lists an item again at a restock, a receipt or a count, and stops at an item no longer carried', () {
+      final bag = newBag('Demo: listing bag');
+      final steps = <(String, int, int?, ({int quantity, bool carried}))>[
+        ('dispense', -1, null, (quantity: -1, carried: false)),
+        ('restock_in', 5, null, (quantity: 4, carried: true)),
+        ('dispense', -1, null, (quantity: 3, carried: true)),
+        ('not_carried', -3, 0, (quantity: 0, carried: false)),
+        ('void', 1, null, (quantity: 1, carried: false)),
+        ('received', 2, null, (quantity: 3, carried: true)),
+        ('not_carried', -3, 0, (quantity: 0, carried: false)),
+        ('setup_count', 2, 2, (quantity: 2, carried: true)),
+        ('not_carried', -2, 0, (quantity: 0, carried: false)),
+        ('recount', 0, 0, (quantity: 0, carried: true)),
+        ('restock_out', -1, null, (quantity: -1, carried: true)),
+      ];
+      for (final (reason, quantity, counted, line) in steps) {
+        server.movements.add(
+          FakeMovement(
+            id: uuid(),
+            teamId: team,
+            bagId: bag,
+            itemId: gauze(),
+            quantity: quantity,
+            reason: reason,
+            orderId: null,
+            absorbs: null,
+            counted: counted,
+            effectiveAt: now,
+            receivedAt: now,
+            recordedBy: admin,
+            clockVerified: true,
+            deviceId: null,
+            changeId: null,
+          ),
+        );
+        expect(server.balanceOf(team, bag, gauze()), line, reason: reason);
+      }
+    });
+
     test('a void sent behind its refused create is applied with the create’s fix: one dispense, one void', () async {
       final bag = newBag('Demo: fix bag');
       final made = order(valueOf(visitPlain, gauze(), {'locationId': uuid()}));
@@ -8158,6 +8278,20 @@ void main() {
       expect([lateBack.reason, lateBack.effectiveAt], ['void', lateBack.receivedAt]);
     });
 
+    test('stores an order’s clock mark as sent, and an empty result of an item that takes none as none', () async {
+      final bag = newBag('Demo: clock mark bag');
+      // From a phone whose clock was not verified, with the result left empty on an item that takes none.
+      final made = order(
+        valueOf(visitPlain, gauze(), {'locationId': bag, 'labResult': ''}),
+        more: {'clockVerified': false},
+      );
+      expect(await send(alex, [made]), [taken(made)]);
+      expect(
+        server.records[idOf(made)]!.attributes,
+        allOf(containsPair('clockVerified', false), containsPair('labResult', null)),
+      );
+    });
+
     test('a held order a count came after is absorbed when it is accepted: the balance stays the count', () async {
       final bag = newBag('Demo: absorbed bag');
       server.permissions[dana] = FakeSyncServer.chw;
@@ -8200,6 +8334,19 @@ void main() {
         taken(unverified, ['needs_ordering_credential']),
         taken(beforeVisit, ['needs_ordering_credential']),
       ]);
+      // Each movement records whether the clock of the phone that sent its change was verified
+      // (review finding A-9): a dispense its order's, a void its own.
+      final voids = [
+        voiding(idOf(believed), more: {'clockVerified': false}),
+        voiding(idOf(unverified)),
+      ];
+      expect(await send(alex, voids), [for (final v in voids) taken(v)]);
+      for (final (made, clocks) in [(believed, (true, false)), (unverified, (false, true))]) {
+        expect(
+          [for (final m in movementsOf(idOf(made))) (m.reason, m.clockVerified)],
+          [('dispense', clocks.$1), ('void', clocks.$2)],
+        );
+      }
     });
 
     test('reads IDs sent in capitals as the database writes them', () async {
@@ -8752,6 +8899,28 @@ void main() {
         expect(await send(blair, [theirs]), [heldFor(theirs)]);
         server.rejectHeld(held(theirs));
         expect(noticesAbout(made['plain']!), [(blair, 'order_not_applied', plain)]);
+      });
+
+      test('names the patient of a rejected order on a held visit, and of a rejected void of a held order, through '
+          'the held creates', () async {
+        // Held together for want of a key: a visit and an order made at it, and an order and its void.
+        server.permissions[dana] = FakeSyncServer.chw;
+        final waitingVisit = change(entityEncounter, 'create', {'kind': 'medical', 'patientId': plain});
+        final onIt = order(valueOf(idOf(waitingVisit), gauze()));
+        final waitingOrder = order(valueOf(visitPlain, gauze()));
+        final undone = voiding(idOf(waitingOrder));
+        final sent = [waitingVisit, onIt, waitingOrder, undone];
+        expect(await send(dana, sent), [for (final c in sent) heldFor(c)]);
+        // Each rejected while what it names still waits: the visit's held create names the order's
+        // patient, and the order's held create names the void's visit.
+        server.rejectHeld(held(onIt));
+        server.rejectHeld(held(undone));
+        final told = (dana, 'order_not_applied', plain);
+        expect(noticesAbout(idOf(onIt)), [told]);
+        expect(noticesAbout(idOf(waitingOrder)), [told]);
+        // Rejected after its void, the order tells its sender nothing more of the same record.
+        server.rejectHeld(held(waitingOrder));
+        expect(noticesAbout(idOf(waitingOrder)), [told]);
       });
 
       test('tells the sender of a void or an end held after they read the notice of the same record, and nothing more '
