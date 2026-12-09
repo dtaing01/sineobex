@@ -5,6 +5,7 @@ import 'package:sineobex_field/encounters/encounter_models.dart' show VisitKind;
 import 'package:sineobex_field/encounters/rules.dart' show NoteStatus;
 import 'package:sineobex_field/sync/entities.dart' show entityNote;
 import 'package:sineobex_field/features/encounters/visit_screen.dart';
+import 'package:sineobex_field/features/forms/text_field.dart' show typingPause;
 
 import '../../design/tab_kit.dart' show expectRinged, expectWhole, focusWithin, focused, tabInto;
 import 'encounter_kit.dart';
@@ -332,6 +333,44 @@ void main() {
       expect(focusWithin(change), isTrue, reason: focused());
       expectRinged(tester, 'Add or remove notes');
       final after = tester.getSemantics(change);
+      expect(after.id, before.id, reason: 'the same TalkBack node');
+      expect(after.label, before.label);
+      handle.dispose();
+    });
+
+    testWidgets('Correct from the keyboard: back from the sheet with the correction saved, the focus is on '
+        'Correct, ringed, its TalkBack node the same (${runName(run)})', (tester) async {
+      final handle = tester.ensureSemantics();
+      final h = await signInToChart(tester, run: run);
+      final v = await finishedVisit(tester, h);
+      await openVisitScreen(tester, v.visit);
+      final correct = find.bySemanticsLabel('Correct Chief concern');
+      await tabInto(tester, correct);
+      final node = FocusManager.instance.primaryFocus;
+      final before = tester.getSemantics(correct);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      Finder inSheet(Finder f) => find.descendant(of: find.byType(BottomSheet), matching: f);
+      expect(inSheet(find.text('Correct this note')), findsOneWidget);
+      for (final (box, text) in [
+        (inSheet(find.byKey(const ValueKey('phi.form.concern'))), 'Demo: cough and a fever'),
+        (find.byKey(const ValueKey('phi.correctionReason')), 'Demo: the fever was missed'),
+      ]) {
+        await revealInSheet(tester, box);
+        await tester.enterText(box, text);
+        await tester.pump(typingPause);
+      }
+      await tabInto(tester, inSheet(find.widgetWithText(FilledButton, 'Save the correction')));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+      // The visit read again: the correction waits to send under the note (the server writes the new
+      // value, its old one struck through above Correct, keyed by the answer's path).
+      expect(find.textContaining(RegExp(r'^Corrected by '), skipOffstage: false), findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(node));
+      expect(focusWithin(correct), isTrue, reason: focused());
+      expectRinged(tester, 'Correct');
+      final after = tester.getSemantics(correct);
       expect(after.id, before.id, reason: 'the same TalkBack node');
       expect(after.label, before.label);
       handle.dispose();
