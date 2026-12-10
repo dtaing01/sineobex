@@ -204,6 +204,11 @@
         "runner": "playwright",
         "file": "e2e/patients.spec.ts",
         "name": "the results have the room a table in main had, on a wide window and after a narrow one"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the members list draws columns again on a wide window after a narrow one, with nothing wider beside it"
       }
     ],
     "note": "C2's first build's box, which asked main for nothing: main shrank to its other content."
@@ -216,11 +221,11 @@
     "tests": [
       {
         "runner": "playwright",
-        "file": "e2e/patients.spec.ts",
-        "name": "the results have the room a table in main had, on a wide window and after a narrow one"
+        "file": "e2e/admin.spec.ts",
+        "name": "the members list draws columns again on a wide window after a narrow one, with nothing wider beside it"
       }
     ],
-    "note": "The room read as the table is drawn: stacked, it asks main for less than its columns need, and stays stacked on a wide window."
+    "note": "The room read as the table is drawn: stacked, it asks main for its lines only, so where main holds little else the page reads less room than main could give, and the table stays stacked on a wide window. The search results case does not hold it: its stacked lines are wider than its columns need."
   },
   {
     "id": "c2-room-grid",
@@ -240,6 +245,20 @@
       }
     ],
     "note": "A plain box: the table's narrowest, read in columns, widens main and the shell's track, so the page reads room for columns it doesn't have."
+  },
+  {
+    "id": "c2-room-window",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "  const windowChanged = root !== undefined && root.contentRect.width !== rootWidth;",
+    "new": "  const windowChanged = false;",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the members list draws columns again on a wide window after a narrow one, with nothing wider beside it"
+      }
+    ],
+    "note": "No decision on the window's width: a table stacked on a narrow window, beside nothing wider in main, changes no size when the window widens, and stays stacked."
   },
   {
     "id": "c2-contain",

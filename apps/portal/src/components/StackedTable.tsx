@@ -15,6 +15,8 @@ interface Fit {
 const fits = new Map<Element, Fit>();
 let observer: ResizeObserver | undefined;
 let narrow: MediaQueryList | undefined;
+/** The root's width when the observer last saw it: the window's, less a scrollbar. */
+let rootWidth: number | undefined;
 
 /**
  * Columns or stacked, from what the table needs and the room it has; true when that changed. The
@@ -54,9 +56,21 @@ function observe({ room, table }: Fit) {
   observer!.observe(table);
 }
 
+function observeAll() {
+  observer!.observe(document.documentElement);
+  new Set(fits.values()).forEach(observe);
+}
+
 function resized(entries: ResizeObserverEntry[]) {
+  // A change of the window's width decides every table again. Stacked, a table asks main for no more
+  // than its lines, and main is as wide as its content asks: where main holds little else, a wider
+  // window changes neither the box nor the table, which would stay stacked where its columns fit.
+  const root = entries.find((e) => e.target === document.documentElement);
+  const windowChanged = root !== undefined && root.contentRect.width !== rootWidth;
+  if (root) rootWidth = root.contentRect.width;
   let changed = false;
-  for (const fit of new Set(entries.map((e) => fits.get(e.target)))) if (fit && decide(fit)) changed = true;
+  const some = windowChanged ? [...fits.values()] : entries.map((e) => fits.get(e.target));
+  for (const fit of new Set(some)) if (fit && decide(fit)) changed = true;
   if (!changed) return;
   // A table that changed may change the others' room (the page's scrollbar comes or goes): each is
   // decided again, until none changes, before the browser paints.
@@ -68,14 +82,14 @@ function resized(entries: ResizeObserverEntry[]) {
   // be a loop the browser stops and reports ("ResizeObserver loop completed with undelivered
   // notifications"). Observed again from the next frame, each is measured once more, and stays.
   observer!.disconnect();
-  requestAnimationFrame(() => new Set(fits.values()).forEach(observe));
+  requestAnimationFrame(observeAll);
 }
 
 /**
  * The portal's table: in columns where every word of every cell fits, each row a block everywhere
  * else, its row header (`<th scope="row">`) first and every other cell labelled by its
- * `data-label`. The page decides which before it paints, and again whenever the room or the table
- * changes size (the window, zoom, a reader's text spacing, fonts, rows or words coming and going).
+ * `data-label`. The page decides which before it paints, and again whenever the window's width, the
+ * room or the table changes (zoom, a reader's text spacing, fonts, rows or words coming and going).
  * From 640 px it reads the table's narrowest width in columns, every word of every cell whole (free
  * text too) and each `WHOLE_VALUE` on one line, and draws columns where that fits the room main
  * gives the table; in columns no word breaks. Below 640 px, and wherever the columns don't fit, the
@@ -108,7 +122,10 @@ export function StackedTable({
     fits.set(fit.room, fit);
     fits.set(fit.table, fit);
     decide(fit);
-    observer ??= new ResizeObserver(resized);
+    if (!observer) {
+      observer = new ResizeObserver(resized);
+      observer.observe(document.documentElement);
+    }
     observe(fit);
     // Words that change and leave the table's size as it was: decided before the browser paints.
     const words = new MutationObserver(() => decide(fit));

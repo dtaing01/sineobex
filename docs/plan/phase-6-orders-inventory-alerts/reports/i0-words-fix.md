@@ -64,19 +64,21 @@ values carry each run's random family name).
 
 - **The component** (`apps/portal/src/components/StackedTable.tsx`, a client component in its own
   file): every rule table is drawn by `<StackedTable>`, a `<table>` in a box (`data-table-room`)
-  whose narrowest asks main for nothing, so the table's room is main's and never its own (C2's first
-  build used `contain: inline-size`; the measuring's second finding, below, replaced it with a grid
-  whose one column may shrink to nothing). No scroll region,
-  no Tab stop, no role or landmark of its own; the caption still names the table.
+  whose narrowest asks main for nothing, so a word never widens main and the table's room is main's
+  (C2's first build used `contain: inline-size`; the measuring's second finding, below, replaced it
+  with a grid whose one column may shrink to nothing). No scroll region, no Tab stop, no role or
+  landmark of its own; the caption still names the table.
 - **How it decides.** In a layout effect when the table mounts (before the browser paints it), and
   then in the callback of one ResizeObserver for every table on the page, which watches each box
-  and table (after layout, before paint): from 640 px, the table is drawn in columns at its
-  narrowest (`data-measure`: `width: min-content`, every cell `break-word`, each `WHOLE_VALUE` on
-  one line), its width read with its margins, and the attribute taken off (the box keeps its height
-  meanwhile, so a reader scrolled to the page's end isn't moved); columns (`data-fit="columns"`)
-  when that width fits the box, no word breaking in them (C2's first build wanted 2 px to spare
-  and let a word break: the measuring's first finding, below), else stacked (`data-fit="stacked"`,
-  every cell `anywhere`). Below 640 px always stacked. A MutationObserver on the table decides again when its
+  and table, and the root, whose width is the window's (after layout, before paint; a change of the
+  root's width decides every table: the measuring's third finding, below): from 640 px, the table
+  is drawn in columns at its narrowest (`data-measure`: `width: min-content`, no word of a cell
+  broken, each `WHOLE_VALUE` on one line), its width read with its margins and the room read in the
+  same layout, and the attribute taken off (the box keeps its height meanwhile, so a reader
+  scrolled to the page's end isn't moved); columns (`data-fit="columns"`) when that width fits the
+  room, with no word breaking in them (C2's first build wanted 2 px to spare and let a word break:
+  the measuring's first finding, below), else stacked (`data-fit="stacked"`, every cell
+  `anywhere`). Below 640 px always stacked. A MutationObserver on the table decides again when its
   words change and its size doesn't. When a decision changes, every table is decided again, up to
   three passes (a scrollbar that comes or goes changes the others' room), the observer is
   disconnected and observes again from the next frame: delivered in the same frame, the changed
@@ -338,7 +340,7 @@ Measuring each table for C5 (every data-set case run spec by spec on my stack wi
 each table's decision at every 8 px from 640 to 1440 px, plain and spaced, `meas/widths.jsonl`;
 each table's room set 2 px above its need at the first width that draws columns, `meas/margin2.jsonl`;
 the accessibility tree and the Tab order against the base's at 1280 and 320 px, `meas/keep.jsonl`)
-found two faults in C2's component, both fixed in their own commits (below):
+found three faults in C2's component, each fixed in its own commit (below):
 
 1. **2 px to spare does not hold a column's words.** The duplicates queue with set (a) and text
    spacing, its room 2.67 px wider than its columns need (659 px, need 656.33): columns, and
@@ -356,7 +358,7 @@ found two faults in C2's component, both fixed in their own commits (below):
    in columns, and while the page measures, a cell's `overflow-wrap` is `normal`
    (`SideBySide.module.css`), so no word breaks there; a word a fraction of a pixel too wide for its
    column runs into the cell's padding. The page draws columns from the very width they need
-   (`StackedTable.tsx`, `needed <= width`): no margin. `expectRoomToSpare` (`e2e/helpers.ts`) sets the
+   (`StackedTable.tsx`, `needed <= most`): no margin. `expectRoomToSpare` (`e2e/helpers.ts`) sets the
    first table's room a quarter of a pixel short of its need (stacked) and then 0, 0.25, 1, 2, 2.5 and
    3 px over it (columns, no word split), plain and with text spacing. The encounters case is
    retitled "Notes not complete draws columns from the width they need, and splits no word with
@@ -395,6 +397,31 @@ found two faults in C2's component, both fixed in their own commits (below):
    room read as the table is drawn) and `c2-room-grid` (a plain box); `c2-contain` retired with the
    reason.
 
+3. **A wider window left a stacked table stacked.** The page decided when a table's box or the
+   table changed size, and only then. Stacked, a table asks main for its lines only, and main is as
+   wide as its content asks: where main holds little else, a wider window changes neither the box
+   nor the table. Signed in as Logistics (who may see Team members but not invite anyone, so main
+   holds the list and its heading), the list stayed stacked at 1440 px after 600 px, its columns
+   needing 374 px of the 1102 main could give them, and at every width after until a reload
+   (`roommost/logistics.mjs` against f6329bc). The measuring's sweeps met it too: they go from
+   640 px up, and Team members' list with set (a) never drew columns (`meas2/widths.jsonl`), so
+   the widths measured before this fix are not the pages'. Found while checking the bite
+   `c2-room-most`, which the results' case did not hold (stacked, the results' lines are wider
+   than their columns need): the case sought for it, a table whose stacked lines are narrower than
+   its columns, failed with the rule in place.
+
+   **Fixed** ("Tables: the window's width decides every table again"): the observer also watches
+   the root (`document.documentElement`), whose width is the window's less a scrollbar, and a
+   change of that width decides every table (`StackedTable.tsx`); a change of the root's height
+   alone decides nothing. Case `admin.spec.ts`, "the members list draws columns again on a wide
+   window after a narrow one, with nothing wider beside it": signed in as Logistics, at 1440 px,
+   then 600, 1440, 640, 1024, 600 and 800 px, `expectRoomAsInMain` at each width from 640 px and
+   stacked below it. 3 passed in a row (`window-fix/head.log`); at f6329bc it fails on its
+   assertion, "the members list at 1440 px, after 600 px: columns needing 373.61 px, 819.27 at
+   their widest, the room at most 1102.00", Expected "columns", Received "stacked"
+   (`window-fix/prefix.log`). Bite `c2-room-window` (no decision on the window's width); the bites
+   `c2-room-most` and `c2-room-asks` name this case too.
+
 ## How C2's component decides, for a page's author
 
 Draw the table with `<StackedTable>` (`apps/portal/src/components/StackedTable.tsx`) where you
@@ -403,8 +430,8 @@ Give each body row a `<th scope="row">` first, what the row is, and every other 
 `data-label` naming its column: stacked, the row header comes first and each cell is a line that
 begins with its label.
 
-The page then decides, before it paints and again whenever the table's room or the table changes
-size (the window, zoom, a reader's text spacing, fonts loading, rows or words coming and going):
+The page then decides, before it paints and again whenever the window's width, the table's room or
+the table changes (zoom, a reader's text spacing, fonts loading, rows or words coming and going):
 
 1. Below 640 px the table is always stacked.
 2. From 640 px it draws the table, for as long as it takes to read it and never painted, at its

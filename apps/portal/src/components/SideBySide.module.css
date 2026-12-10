@@ -2,10 +2,11 @@
    real table where its columns have room for every word, each row a block everywhere else, its row
    header first and every other cell labelled.
 
-   The page decides which (data-fit on the table), before it paints and again whenever the room or
-   the table changes size: columns only where the table's narrowest width with every word whole
-   fits the room main gives it; below 640 px, stacked. To read that width the table is drawn in
-   columns at its narrowest (data-measure) for as long as the reading takes, never painted. No width is chosen by hand but the first guess: until the page has measured (its
+   The page decides which (data-fit on the table), before it paints and again whenever the window's
+   width, the room or the table changes: columns only where the table's narrowest width with every
+   word whole fits the room main gives it; below 640 px, stacked. To read that width the table is
+   drawn in columns at its narrowest (data-measure) for as long as the reading takes, never
+   painted. No width is chosen by hand but the first guess: until the page has measured (its
    server HTML, before scripts run), a table is stacked below its first guess (.to800, .to1024,
    .to1280) or 640 px.
 

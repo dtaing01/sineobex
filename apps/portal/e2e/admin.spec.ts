@@ -4,6 +4,7 @@ import {
   apiCall,
   expectAccessible,
   expectReflowWithSpacing,
+  expectRoomAsInMain,
   expectTableWords,
   LONG,
   MFA_CODE,
@@ -11,6 +12,7 @@ import {
   signIn,
   staffToken,
   tableWordsSplit,
+  tablesDecided,
   textSpacing,
   watchCsp,
   withStaffNamed,
@@ -287,6 +289,30 @@ test('with scripts off, the members list scrolls nowhere at 320 and 640 px besid
       await context.close();
     }
   });
+});
+
+// Logistics may see the members but not invite them: main holds nothing wider than the table, so
+// main is as wide as the table asks. Stacked, the table asks for its lines only, and a wider window
+// then changes neither its box nor itself (this round's measuring found it stacked at 1440 px after
+// 600, its columns needing 374 px of the 1102 main could give them).
+test('the members list draws columns again on a wide window after a narrow one, with nothing wider beside it', async ({
+  page,
+}) => {
+  await signIn(page, 'logistics@example.com');
+  await page.goto('/team/members');
+  const members = page.getByRole('table', { name: 'Active team members' });
+  await expect(members).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Invite someone' })).toHaveCount(0);
+  await tablesDecided(page);
+  await expectRoomAsInMain(page, 'the members list at 1440 px');
+  let before = 1440;
+  for (const width of [600, 1440, 640, 1024, 600, 800]) {
+    await page.setViewportSize({ width, height: 900 });
+    await tablesDecided(page);
+    if (width < 640) await expect(members).toHaveAttribute('data-fit', 'stacked');
+    else await expectRoomAsInMain(page, `the members list at ${width} px, after ${before} px`);
+    before = width;
+  }
 });
 
 /**
