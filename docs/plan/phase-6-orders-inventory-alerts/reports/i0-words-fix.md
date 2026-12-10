@@ -384,6 +384,37 @@ values carry each run's random family name).
     its cells' rule changed (anywhere to break-word), and with a display name typed as an email it
     scrolled 285 px at 320 px.
 
+### C6. Bites a landing can run (RA-8)
+
+- **Changed.** `docs/plan/phase-6-orders-inventory-alerts/bites/i0-words-fix.json`: the round's
+  bites in the shape of the others (the header of `tools/bites.mjs`), each test written
+  `{"runner": "playwright", "file": "e2e/<spec>.ts", "name": "<the case's title>"}` from
+  `apps/portal`: 19 entries, 17 that run and 2 retired with the reason (`c2-margin`, `c2-contain`;
+  C2 and the measuring's first two findings say why). Every commit since C1's carries the file as
+  it then stood.
+- `docs/plan/phase-6-orders-inventory-alerts/reports/i0-words-fix-bites.mjs`, beside this report,
+  runs the file today. **Until `tools/bites.mjs` has a Playwright runner (the coordinator's), this
+  script runs these bites.** It makes a worktree at the revision it is given, installs it, builds
+  the portal once from the committed source for the bites whose rule is in `apps/portal/e2e/` (the
+  check's helpers) and again for each other bite with its rule taken out; under the lock it runs
+  `tools/e2e-db.sh` and then each case the bite names, each in a Playwright run of its own (`CI=1`,
+  the desktop project, and the narrow one too when the title carries `@responsive`), so a failed
+  case never leaves the next case of its spec unrun; it puts the rule back after each bite and
+  checks the worktree is as committed, or stops. Its verdict is `tools/bites.mjs`'s: a case bit
+  when it was found, ran and failed, and each of its errors is an expect's own failure
+  (`expect(received)…`, `expect(locator)…`, `expect(page)…`, with a case's message before it or
+  not); a case that passed, was not found, did not run, timed out or failed on anything else (a
+  page closed, a server that did not start) is a FAIL. Logs and each run's JSON report go beside
+  the worktree. From the repository root:
+
+  ```sh
+  CI_LOCK=<lock> ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres \
+  PW_CHROMIUM_PATH=/opt/pw-browsers/chromium \
+    node docs/plan/phase-6-orders-inventory-alerts/reports/i0-words-fix-bites.mjs \
+      docs/plan/phase-6-orders-inventory-alerts/bites/i0-words-fix.json <rev> [--work <dir>] [--keep] [id...]
+  ```
+- **Run at the head.** Running from the commit that adds the script; a later copy of this report gives each bite's verdict.
+
 ## Found by this round's measuring (C2's component, fixed in this round)
 
 Measuring each table for C5 (every data-set case run spec by spec on my stack with three hooks:
