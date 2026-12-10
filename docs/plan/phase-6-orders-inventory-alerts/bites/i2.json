@@ -2024,5 +2024,244 @@
         "name": "refuses a day that is not one"
       }
     ]
+  },
+  {
+    "id": "bundle-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    await scope.requireAny(['encounters.chart', 'inventory.view'], c.req.routePath);\n    return c.json(await fieldBundle(scope), 200);",
+    "new": "    return c.json(await fieldBundle(scope), 200);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "answers encounters.chart or inventory.view, and refuses anyone with neither"
+      }
+    ]
+  },
+  {
+    "id": "bundle-key-chart",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "requireAny(['encounters.chart', 'inventory.view'], c.req.routePath)",
+    "new": "requireAny(['inventory.view'], c.req.routePath)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "answers encounters.chart or inventory.view, and refuses anyone with neither"
+      }
+    ]
+  },
+  {
+    "id": "bundle-key-view",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "requireAny(['encounters.chart', 'inventory.view'], c.req.routePath)",
+    "new": "requireAny(['encounters.chart'], c.req.routePath)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "answers encounters.chart or inventory.view, and refuses anyone with neither"
+      }
+    ]
+  },
+  {
+    "id": "bundle-days-narrow",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "{ dates: [dayAt(-1), serverDate, dayAt(1)] }",
+    "new": "{ dates: [serverDate] }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "holds the team’s outings of the server’s date and the day either side"
+      }
+    ]
+  },
+  {
+    "id": "bundle-days-wide",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "{ dates: [dayAt(-1), serverDate, dayAt(1)] }",
+    "new": "{ dates: [dayAt(-2), dayAt(-1), serverDate, dayAt(1), dayAt(2)] }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "holds the team’s outings of the server’s date and the day either side"
+      }
+    ]
+  },
+  {
+    "id": "bundle-api-clock",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "const now = scope.deps.now().getTime();",
+    "new": "const now = Date.now();",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "holds the team’s outings of the server’s date and the day either side"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "answers encounters.chart or inventory.view, and refuses anyone with neither"
+      }
+    ]
+  },
+  {
+    "id": "bundle-owner",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "l.owner_user_id = ${scope.principal.userId}",
+    "new": "l.owner_user_id is not null",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "names the active bags the caller owns A–Z"
+      }
+    ]
+  },
+  {
+    "id": "bundle-owner-active",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": " and p.state = 'active'`;",
+    "new": "`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "names the active bags the caller owns A–Z"
+      }
+    ]
+  },
+  {
+    "id": "bundle-owner-team",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "where l.team_id = ${teamId} and l.owner_user_id",
+    "new": "where l.owner_user_id",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "holds only the team’s own outings and the bags its caller owns there, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "bundle-outing-bags",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "[...outings.flatMap((o) => o.bags), ...owned]",
+    "new": "[...owned]",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "holds the team’s outings of the server’s date and the day either side"
+      }
+    ]
+  },
+  {
+    "id": "bundle-owned-bags",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "[...outings.flatMap((o) => o.bags), ...owned]",
+    "new": "[...outings.flatMap((o) => o.bags)]",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "names the active bags the caller owns A–Z"
+      }
+    ]
+  },
+  {
+    "id": "bundle-bags-sorted",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "const bagIds = [...named.keys()].sort(aToZ);",
+    "new": "const bagIds = [...named.keys()].sort((a, b) => -aToZ(a, b));",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "names the active bags the caller owns A–Z"
+      }
+    ]
+  },
+  {
+    "id": "bundle-owned-sorted",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "ownBagIds: owned.map((o) => o.bagId).sort(aToZ),",
+    "new": "ownBagIds: owned.map((o) => o.bagId).sort((a, b) => -aToZ(a, b)),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "names the active bags the caller owns A–Z"
+      }
+    ]
+  },
+  {
+    "id": "bundle-carried",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "location_id = any (${bagIds}::uuid[]) and carried\n",
+    "new": "location_id = any (${bagIds}::uuid[])\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "lists each bag’s carried items by item ID"
+      }
+    ]
+  },
+  {
+    "id": "bundle-in-stock",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "quantity > 0 as in_stock",
+    "new": "quantity >= 0 as in_stock",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "lists each bag’s carried items by item ID"
+      }
+    ]
+  },
+  {
+    "id": "bundle-no-number",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "quantity > 0 as in_stock",
+    "new": "quantity as in_stock",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "lists each bag’s carried items by item ID"
+      }
+    ]
+  },
+  {
+    "id": "bundle-items-order",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "            order by item_id`;",
+    "new": "            order by item_id desc`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "lists each bag’s carried items by item ID"
+      }
+    ]
+  },
+  {
+    "id": "bundle-items-of-bag",
+    "file": "services/api/src/inventory/field-bundle.ts",
+    "old": "          .filter((l) => l.locationId === bagId)\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-field-bundle.test.ts",
+        "name": "names the active bags the caller owns A–Z"
+      }
+    ]
   }
 ]
