@@ -1110,6 +1110,23 @@ enum NoteTypeViewState {
   String toJson() => wire;
 }
 
+enum OrderToReviewFlagsItem {
+  allergyUnchecked('allergy_unchecked'),
+  needsMedicalCredential('needs_medical_credential'),
+  needsOrderingCredential('needs_ordering_credential'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const OrderToReviewFlagsItem(this.wire);
+  final String wire;
+
+  static OrderToReviewFlagsItem fromJson(String value) =>
+      OrderToReviewFlagsItem.values.firstWhere((e) => e.wire == value, orElse: () => OrderToReviewFlagsItem.unknown);
+
+  String toJson() => wire;
+}
+
 /// The bag preset’s
 enum OutingBagState {
   active('active'),
@@ -5637,6 +5654,103 @@ class Ok {
       };
 }
 
+class OrderToReview {
+  const OrderToReview({
+    required this.author,
+    required this.encounterId,
+    required this.flags,
+    required this.id,
+    required this.itemId,
+    required this.orderedAt,
+    required this.overriddenAllergyIds,
+    required this.patientId,
+    required this.voided,
+  });
+
+  final OrderToReviewAuthor author;
+  /// Its visit, which the list links to
+  final String encounterId;
+  /// What the server flagged when it took the order; empty for an override alone
+  final List<OrderToReviewFlagsItem> flags;
+  /// The order
+  final String id;
+  final String itemId;
+  /// The order’s own time
+  final DateTime orderedAt;
+  /// The allergies its orderer overrode at the allergy stop; null for none. Never the reason
+  final List<String>? overriddenAllergyIds;
+  /// Its visit’s patient; null for a visit with none
+  final String? patientId;
+  /// Whether it has been voided; never why
+  final bool voided;
+
+  factory OrderToReview.fromJson(Map<String, dynamic> json) => OrderToReview(
+        author: OrderToReviewAuthor.fromJson(json['author'] as Map<String, dynamic>),
+        encounterId: json['encounterId'] as String,
+        flags: (json['flags'] as List<dynamic>).map((e) => OrderToReviewFlagsItem.fromJson(e as String)).toList(),
+        id: json['id'] as String,
+        itemId: json['itemId'] as String,
+        orderedAt: DateTime.parse(json['orderedAt'] as String),
+        overriddenAllergyIds: json['overriddenAllergyIds'] == null ? null : (json['overriddenAllergyIds'] as List<dynamic>).map((e) => e as String).toList(),
+        patientId: json['patientId'] == null ? null : json['patientId'] as String,
+        voided: json['voided'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'author': author.toJson(),
+        'encounterId': encounterId,
+        'flags': flags.map((e) => e.toJson()).toList(),
+        'id': id,
+        'itemId': itemId,
+        'orderedAt': orderedAt.toUtc().toIso8601String(),
+        'overriddenAllergyIds': overriddenAllergyIds == null ? null : overriddenAllergyIds!.map((e) => e).toList(),
+        'patientId': patientId == null ? null : patientId!,
+        'voided': voided,
+      };
+}
+
+class OrderToReviewAuthor {
+  const OrderToReviewAuthor({
+    required this.displayName,
+    required this.userId,
+  });
+
+  final String displayName;
+  final String userId;
+
+  factory OrderToReviewAuthor.fromJson(Map<String, dynamic> json) => OrderToReviewAuthor(
+        displayName: json['displayName'] as String,
+        userId: json['userId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'displayName': displayName,
+        'userId': userId,
+      };
+}
+
+class OrdersToReview {
+  const OrdersToReview({
+    required this.nextAfterId,
+    required this.orders,
+  });
+
+  /// Pass as afterId for the next page; null on the last
+  final String? nextAfterId;
+  /// Newest first by the order’s own time
+  final List<OrderToReview> orders;
+
+  factory OrdersToReview.fromJson(Map<String, dynamic> json) => OrdersToReview(
+        nextAfterId: json['nextAfterId'] == null ? null : json['nextAfterId'] as String,
+        orders: (json['orders'] as List<dynamic>).map((e) => OrderToReview.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'nextAfterId': nextAfterId == null ? null : nextAfterId!,
+        'orders': orders.map((e) => e.toJson()).toList(),
+      };
+}
+
 class Outing {
   const Outing({
     required this.bags,
@@ -9863,6 +9977,12 @@ class SineobexApi {
   Future<List<Notice>> listNotices() async {
     final json = await _transport.send('GET', '/v1/team/notices');
     return (json as List<dynamic>).map((e) => Notice.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Flagged and overridden orders the caller may read, newest first, a page at a time
+  Future<OrdersToReview> listOrdersToReview({String? afterId}) async {
+    final json = await _transport.send('GET', '/v1/team/orders-to-review', query: <String, String>{if (afterId != null) 'afterId': (afterId).toString()}, );
+    return OrdersToReview.fromJson(json as Map<String, dynamic>);
   }
 
   /// The outings of a day: who goes out, who leads, and the bags they take

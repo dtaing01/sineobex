@@ -1581,6 +1581,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/team/orders-to-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Flagged and overridden orders the caller may read, newest first, a page at a time
+         * @description Needs team.view_audit. Each order the server flagged when it took it, or whose orderer overrode an allergy stop, that the order read rule gives the caller: its IDs, flags, author and time, never a reason (neither the override’s nor a void’s). An order the rule hides from the caller is left out of their list. Logged as order.review_viewed with every patient the page names, and refused when that event cannot be written.
+         */
+        get: operations["listOrdersToReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/team/problem-reversals": {
         parameters: {
             query?: never;
@@ -3062,6 +3082,50 @@ export interface components {
         Ok: {
             /** @enum {boolean} */
             ok: true;
+        };
+        OrdersToReview: {
+            /**
+             * Format: uuid
+             * @description Pass as afterId for the next page; null on the last
+             */
+            nextAfterId: string | null;
+            /** @description Newest first by the order’s own time */
+            orders: components["schemas"]["OrderToReview"][];
+        };
+        OrderToReview: {
+            author: {
+                displayName: string;
+                /** Format: uuid */
+                userId: string;
+            };
+            /**
+             * Format: uuid
+             * @description Its visit, which the list links to
+             */
+            encounterId: string;
+            /** @description What the server flagged when it took the order; empty for an override alone */
+            flags: ("allergy_unchecked" | "needs_medical_credential" | "needs_ordering_credential")[];
+            /**
+             * Format: uuid
+             * @description The order
+             */
+            id: string;
+            /** Format: uuid */
+            itemId: string;
+            /**
+             * Format: date-time
+             * @description The order’s own time
+             */
+            orderedAt: string;
+            /** @description The allergies its orderer overrode at the allergy stop; null for none. Never the reason */
+            overriddenAllergyIds: string[] | null;
+            /**
+             * Format: uuid
+             * @description Its visit’s patient; null for a visit with none
+             */
+            patientId: string | null;
+            /** @description Whether it has been voided; never why */
+            voided: boolean;
         };
         Outing: {
             /** @description In the order a phone offers them */
@@ -9744,6 +9808,56 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listOrdersToReview: {
+        parameters: {
+            query?: {
+                /** @description The previous page’s nextAfterId */
+                afterId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrdersToReview"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

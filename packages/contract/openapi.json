@@ -4523,6 +4523,116 @@
         ],
         "type": "object"
       },
+      "OrderToReview": {
+        "properties": {
+          "author": {
+            "properties": {
+              "displayName": {
+                "type": "string"
+              },
+              "userId": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "userId",
+              "displayName"
+            ],
+            "type": "object"
+          },
+          "encounterId": {
+            "description": "Its visit, which the list links to",
+            "format": "uuid",
+            "type": "string"
+          },
+          "flags": {
+            "description": "What the server flagged when it took the order; empty for an override alone",
+            "items": {
+              "enum": [
+                "allergy_unchecked",
+                "needs_medical_credential",
+                "needs_ordering_credential"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The order",
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "orderedAt": {
+            "description": "The order’s own time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "overriddenAllergyIds": {
+            "description": "The allergies its orderer overrode at the allergy stop; null for none. Never the reason",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "patientId": {
+            "description": "Its visit’s patient; null for a visit with none",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "voided": {
+            "description": "Whether it has been voided; never why",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "encounterId",
+          "patientId",
+          "itemId",
+          "flags",
+          "overriddenAllergyIds",
+          "voided",
+          "author",
+          "orderedAt"
+        ],
+        "type": "object"
+      },
+      "OrdersToReview": {
+        "properties": {
+          "nextAfterId": {
+            "description": "Pass as afterId for the next page; null on the last",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orders": {
+            "description": "Newest first by the order’s own time",
+            "items": {
+              "$ref": "#/components/schemas/OrderToReview"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "orders",
+          "nextAfterId"
+        ],
+        "type": "object"
+      },
       "Outing": {
         "properties": {
           "bags": {
@@ -16130,6 +16240,76 @@
         ],
         "tags": [
           "sync"
+        ]
+      }
+    },
+    "/v1/team/orders-to-review": {
+      "get": {
+        "description": "Needs team.view_audit. Each order the server flagged when it took it, or whose orderer overrode an allergy stop, that the order read rule gives the caller: its IDs, flags, author and time, never a reason (neither the override’s nor a void’s). An order the rule hides from the caller is left out of their list. Logged as order.review_viewed with every patient the page names, and refused when that event cannot be written.",
+        "operationId": "listOrdersToReview",
+        "parameters": [
+          {
+            "description": "The previous page’s nextAfterId",
+            "in": "query",
+            "name": "afterId",
+            "required": false,
+            "schema": {
+              "description": "The previous page’s nextAfterId",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdersToReview"
+                }
+              }
+            },
+            "description": "A page of orders"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Flagged and overridden orders the caller may read, newest first, a page at a time",
+        "tags": [
+          "orders"
         ]
       }
     },
