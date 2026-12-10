@@ -4351,7 +4351,7 @@ export interface components {
              * @default null
              */
             preferredName: string | null;
-            /** @description Referrals, allergies, problems and problem notes made at the visit, whichever chart they are on, as the reader may see them */
+            /** @description Referrals, allergies, problems, problem notes and orders made at the visit, whichever chart they are on, as the reader may see them: an order the reader may not read is absent, and a void’s reason is left out where it is not theirs to read (phase 6 design 5.1) */
             records: components["schemas"]["RecordSnapshot"][];
             /**
              * @description The IDs of the records above that are on a chart other than the visit’s now, by the patients’ charts: a record kept under a merged ID of the visit’s own patient is on its chart; every record of a visit with no patient is on another

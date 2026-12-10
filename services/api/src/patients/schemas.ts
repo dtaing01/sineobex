@@ -537,7 +537,7 @@ export const VisitRead = z
     notes: z.array(VisitNote).openapi({ description: 'The notes the reader may see; no empty draft' }),
     records: z.array(RecordSnapshot).openapi({
       description:
-        'Referrals, allergies, problems and problem notes made at the visit, whichever chart they are on, as the reader may see them',
+        'Referrals, allergies, problems, problem notes and orders made at the visit, whichever chart they are on, as the reader may see them: an order the reader may not read is absent, and a void’s reason is left out where it is not theirs to read (phase 6 design 5.1)',
     }),
     recordsOnAnotherChart: z.array(Uuid).default([]).openapi({
       description:

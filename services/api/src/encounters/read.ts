@@ -14,6 +14,7 @@ import type { VisitNoteValue, VisitReadValue } from '../patients/schemas.ts';
 import { loadEncounter } from '../sync/entities/encounter.ts';
 import { RULES } from '../sync/entities/index.ts';
 import { actingAuthor, answersOf, noteRules, noteTypeOf } from '../sync/entities/note.ts';
+import { orderShown, scopeReader } from '../sync/read-rules.ts';
 import {
   answerHidden,
   byDefinition,
@@ -589,11 +590,12 @@ async function displayNames(tx: Tx, ids: readonly string[]): Promise<Map<string,
 }
 
 /**
- * The records made at the visit (lifecycle 9.7, D91): its referrals, allergies, problems and
- * problems' notes, whichever chart they are on, since a visit moved to another patient leaves them
- * with the first (12.1 #25) and this list is how the clinician finds each to enter it in error.
- * Each as the chart shows it to the reader (phase 3 design 4.3): a problem and its notes need the
- * problem list's keys, and a sensitive one patients.view_sensitive. The route already needs
+ * The records made at the visit (lifecycle 9.7, D91): its referrals, allergies, problems,
+ * problems' notes and orders, whichever chart they are on, since a visit moved to another patient
+ * leaves them with the first (12.1 #25) and this list is how the clinician finds each to enter it in
+ * error or void it. Each as the chart shows it to the reader (phase 3 design 4.3): a problem and its
+ * notes need the problem list's keys, and a sensitive one patients.view_sensitive; an order is read
+ * by the one order rule (orderShown, phase 6 design 5.1, D156). The route already needs
  * patients.view, which reads the rest.
  */
 async function recordsMadeAt(
@@ -609,6 +611,9 @@ async function recordsMadeAt(
     union all
     select 'patient_allergy', id, recorded_at from sineobex.patient_allergies
     where team_id = ${visit.teamId} and encounter_id = ${visit.id}
+    union all
+    select 'encounter_order', id, ordered_at from sineobex.encounter_orders
+    where team_id = ${visit.teamId} and encounter_id = ${visit.id}
     ${
       problems
         ? tx`
@@ -622,10 +627,14 @@ async function recordsMadeAt(
         : tx``
     }
     order by at, id`;
+  const reader = scopeReader(scope);
   const out: { entity: AnyRecordEntityName; record: StoredRecord }[] = [];
   for (const r of rows) {
     const record = await RULES[r.entity].load(tx, visit.teamId, r.id, false);
-    if (record) out.push({ entity: r.entity, record });
+    // An order the reader may not see is absent; one whose void's reason is not theirs to read comes
+    // voided, with nothing of why.
+    const shown = record && r.entity === 'encounter_order' ? await orderShown(tx, reader, record) : record;
+    if (shown) out.push({ entity: r.entity, record: shown });
   }
   return out;
 }
