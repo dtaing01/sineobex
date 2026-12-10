@@ -6,6 +6,8 @@ on the same landing worktree; every replacement must match exactly once.
     checks, the shared files, 13.4's IF-keep and I5-home rows;
   - the plan's phase 6 row and risk 15; the accessibility page;
   - the handoff: IF-keep's and I0-words' rows; the bites index;
+  - the templates of a unit's brief, a review and a verification: what to do when a tool rule
+    refuses a helper agent's write of its report (IF-keep's F1);
   - the unit's report (completed at the landing) and bites file, and two earlier bites re-pointed.
 
   DATE="Dec 10" PUSHED=<sha> RUN=<sha> REPORT=<completed report> BITES_FILE=<the unit's bites.json> \\
@@ -201,6 +203,27 @@ in_row(BITES_INDEX, '`i0-held-and-if-ring.json`', "the 34 whose files I1b change
        "the 34 whose files I1b changed all bit. IF-keep put its keys on the text of two entries, "
        "`r2-preferred-wrapper` and `r4-add-node`, and re-pointed them (`repointed`); "
        f"⟦at `{E['RUN']}` ({DATE}), the run with --changed-since `{E['PUSHED']}`⟧ |")
+
+# --- The templates: a report write a tool rule refuses (IF-keep's F1) ---------------------------
+
+apply('docs/plan/templates/unit-brief.md', [(
+    "leaves it wherever it happens. Name a file in the repository by its path from the repository's\n"
+    "root. It holds:",
+    "leaves it wherever it happens. Write it a section at a time: a tool rule can refuse a helper\n"
+    "agent's write of a whole report file. If a write of it is refused, carry on, and put each section\n"
+    "you couldn't write in your structured answer; the coordinator copies them into the report when the\n"
+    "unit lands, as it did for phase 6's IF-keep. Name a file in the repository by its path from the\n"
+    "repository's root. It holds:")])
+apply('docs/plan/templates/review.md', [(
+    "the limits among them, each starting \"Limit:\"; and `sound`, one line per check that held.\n",
+    "the limits among them, each starting \"Limit:\"; and `sound`, one line per check that held. A tool\n"
+    "rule can refuse a helper agent's write of a whole report file: if a write of yours is refused,\n"
+    "carry on, and let the structured answer hold all the report would.\n")])
+apply('docs/plan/templates/verify.md', [(
+    "migration; `questions`, the limits among them, each starting \"Limit:\"; and `sound`.\n",
+    "migration; `questions`, the limits among them, each starting \"Limit:\"; and `sound`. A tool rule\n"
+    "can refuse a helper agent's write of a whole report file: if a write of yours is refused, carry\n"
+    "on, and let the structured answer hold all the report would.\n")])
 
 # --- The unit's report and bites, and the two earlier bites re-pointed ---------------------------
 
