@@ -1,0 +1,215 @@
+[
+  {
+    "id": "loc-owner-lock",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "    await lockTeamWrites(tx, teamId);\n    const named = await namedLocation(tx, teamId, id);",
+    "new": "    const named = await namedLocation(tx, teamId, id);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "takes the team lock before it reads anything"
+      }
+    ]
+  },
+  {
+    "id": "loc-owner-audit",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "action: 'inventory.bag_owner_set',",
+    "new": "action: 'inventory.bag_owner_changed',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "gives a bag an owner, making its location"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "loc-owner-audit-details",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "details: { locationId, ownerUserId: owner, previousOwnerUserId: before?.ownerUserId ?? null },",
+    "new": "details: { locationId, ownerUserId: owner },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "gives a bag an owner, making its location"
+      }
+    ]
+  },
+  {
+    "id": "loc-owner-same-writes-nothing",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "if ((before?.ownerUserId ?? null) !== owner) {",
+    "new": "if (before !== undefined) {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "writes and logs nothing for the owner a bag already has"
+      }
+    ]
+  },
+  {
+    "id": "loc-owner-team-stock-fixed",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "if (named.kind === 'team_stock')\n      throw conflict(",
+    "new": "if (named.kind === 'bag' && named.kind === 'team_stock')\n      throw conflict(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "refuses team stock and someone who is not an active member"
+      }
+    ]
+  },
+  {
+    "id": "loc-owner-member",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "if (!member) throw invalid('owner_not_member', 'Choose someone on your team.');",
+    "new": "if (!member && owner === '') throw invalid('owner_not_member', 'Choose someone on your team.');",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "refuses team stock and someone who is not an active member"
+      }
+    ]
+  },
+  {
+    "id": "loc-owner-member-active",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "where team_id = ${teamId} and user_id = ${owner} and status = 'active'`;",
+    "new": "where team_id = ${teamId} and user_id = ${owner}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "refuses team stock and someone who is not an active member"
+      }
+    ]
+  },
+  {
+    "id": "loc-owner-member-team",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "where team_id = ${teamId} and user_id = ${owner} and status = 'active'`;",
+    "new": "where user_id = ${owner} and status = 'active'`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "finds no other team’s bag or member"
+      }
+    ]
+  },
+  {
+    "id": "loc-named-team",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "    where team_id = ${teamId} and id = ${wanted}`;\n  if (row) return",
+    "new": "    where id = ${wanted}`;\n  if (row) return",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "finds no other team’s bag or member"
+      }
+    ]
+  },
+  {
+    "id": "loc-named-bag-team",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "select id from sineobex.team_presets where team_id = ${teamId} and id = ${wanted} and kind = 'bag'`;",
+    "new": "select id from sineobex.team_presets where id = ${wanted} and kind = 'bag'`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "finds no other team’s bag or member"
+      }
+    ]
+  },
+  {
+    "id": "loc-rows-team",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "select id, kind, bag_id, owner_user_id from sineobex.stock_locations where team_id = ${teamId}`;",
+    "new": "select id, kind, bag_id, owner_user_id from sineobex.stock_locations`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "lists only its own team’s locations and bags"
+      }
+    ]
+  },
+  {
+    "id": "loc-bags-team",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "    where p.team_id = ${teamId} and p.kind = 'bag'`;",
+    "new": "    where p.kind = 'bag'`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "lists only its own team’s locations and bags"
+      }
+    ]
+  },
+  {
+    "id": "loc-recount-due-off",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "settings.recountDays !== null && lastCount !== null &&",
+    "new": "lastCount !== null &&",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "marks a location due a recount"
+      }
+    ]
+  },
+  {
+    "id": "loc-recount-due-counts-only",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "m.reason in ('setup_count', 'recount')) as last_count,",
+    "new": "m.reason in ('setup_count', 'recount', 'restock_in')) as last_count,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "marks a location due a recount"
+      }
+    ]
+  },
+  {
+    "id": "loc-open-alerts-shown",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "if (a.shown === 'shown') shownAt.set(",
+    "new": "if (a.shown !== 'hidden') shownAt.set(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "counts the open alerts the caller is shown on the portal"
+      }
+    ]
+  },
+  {
+    "id": "loc-item-count-carried",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "where b.team_id = l.team_id and b.location_id = l.id and b.carried) as item_count",
+    "new": "where b.team_id = l.team_id and b.location_id = l.id) as item_count",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "says who carries each bag"
+      }
+    ]
+  }
+]
