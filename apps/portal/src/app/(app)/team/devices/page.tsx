@@ -75,6 +75,8 @@ export default async function DevicesPage() {
         {devices.length === 0 ? (
           <p>No phone has synced with this team yet.</p>
         ) : (
+          // Six columns, each as wide as its longest word, need about 600 px with text spacing: more
+          // than main gives them from 640 px, so the phones stay stacked up to 800 px.
           <table className={stackedTable(800)}>
             <caption className="sr-only">Phones, their sync status and what they still hold</caption>
             <thead>
