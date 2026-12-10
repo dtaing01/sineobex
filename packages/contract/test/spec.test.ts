@@ -165,6 +165,20 @@ describe('openapi.json, patient data in requests and refusals', () => {
     expect(bad).toEqual([]);
   });
 
+  it('takes a day or a time zone on exactly the queries that take one, with the API’s pattern', async () => {
+    // Every entry is a query some route takes, so none is left for a later route on its path.
+    const spec = await loadSpec();
+    const taken: Record<string, Record<string, string>> = {};
+    for (const [path, item] of Object.entries(spec.paths))
+      for (const op of Object.values(item))
+        for (const p of op.parameters ?? []) {
+          const pattern = p.schema?.pattern;
+          if (p.in === 'query' && pattern !== undefined && !ALLOWED_PATTERNS.includes(pattern))
+            (taken[path] ??= {})[p.name] = pattern;
+        }
+    expect(taken).toEqual(QUERY_PATTERNS);
+  });
+
   it('takes a preset’s kind on exactly the admin preset paths, as the enum of the kinds', async () => {
     // The list names only paths that take a kind, so no later route takes the exception unasked.
     const spec = await loadSpec();
