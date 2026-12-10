@@ -3749,6 +3749,7 @@ class HomeCounts {
     this.cosignWaiting,
     this.notesOverdue,
     this.notesToFinish,
+    this.stockAlerts,
     this.teamIncomplete,
     this.teamOverdue,
   });
@@ -3761,6 +3762,8 @@ class HomeCounts {
   final int? notesOverdue;
   /// The drafts the caller acts as the author of (GET /v1/me/notes-to-finish); encounters.chart
   final int? notesToFinish;
+  /// The stock alerts a phone shows the caller (GET /v1/inventory/alerts?surface=phone), 0 while they are on an outing under way; sent to every member, since that list is open to every member
+  final int? stockAlerts;
   /// The team’s drafts (GET /v1/team/incomplete-notes); team.manage_users
   final int? teamIncomplete;
   /// How many of the team’s drafts are overdue, as that list says each is; team.manage_users
@@ -3771,6 +3774,7 @@ class HomeCounts {
         cosignWaiting: json['cosignWaiting'] == null ? null : (json['cosignWaiting'] as num).toInt(),
         notesOverdue: json['notesOverdue'] == null ? null : (json['notesOverdue'] as num).toInt(),
         notesToFinish: json['notesToFinish'] == null ? null : (json['notesToFinish'] as num).toInt(),
+        stockAlerts: json['stockAlerts'] == null ? null : (json['stockAlerts'] as num).toInt(),
         teamIncomplete: json['teamIncomplete'] == null ? null : (json['teamIncomplete'] as num).toInt(),
         teamOverdue: json['teamOverdue'] == null ? null : (json['teamOverdue'] as num).toInt(),
       );
@@ -3780,6 +3784,7 @@ class HomeCounts {
         if (cosignWaiting != null) 'cosignWaiting': cosignWaiting!,
         if (notesOverdue != null) 'notesOverdue': notesOverdue!,
         if (notesToFinish != null) 'notesToFinish': notesToFinish!,
+        if (stockAlerts != null) 'stockAlerts': stockAlerts!,
         if (teamIncomplete != null) 'teamIncomplete': teamIncomplete!,
         if (teamOverdue != null) 'teamOverdue': teamOverdue!,
       };
@@ -9677,7 +9682,7 @@ class SineobexApi {
     return Health.fromJson(json as Map<String, dynamic>);
   }
 
-  /// The numbers Home shows: notes to finish, the queues, the team’s incomplete notes
+  /// The numbers Home shows: notes to finish, the queues, the team’s incomplete notes, supplies to restock
   Future<HomeCounts> getHomeCounts() async {
     final json = await _transport.send('GET', '/v1/me/counts');
     return HomeCounts.fromJson(json as Map<String, dynamic>);

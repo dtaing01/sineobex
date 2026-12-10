@@ -2125,6 +2125,11 @@
             "minimum": 0,
             "type": "integer"
           },
+          "stockAlerts": {
+            "description": "The stock alerts a phone shows the caller (GET /v1/inventory/alerts?surface=phone), 0 while they are on an outing under way; sent to every member, since that list is open to every member",
+            "minimum": 0,
+            "type": "integer"
+          },
           "teamIncomplete": {
             "description": "The team’s drafts (GET /v1/team/incomplete-notes); team.manage_users",
             "minimum": 0,
@@ -12107,7 +12112,7 @@
     },
     "/v1/me/counts": {
       "get": {
-        "description": "Lifecycle 5.6, 9.9. Any member may ask. Each number is the length of the list it stands for, and a number for a list the caller may not open is absent. Names no patient, so it logs none.",
+        "description": "Lifecycle 5.6, 9.9; phase 6 design 7, 8.7. Any member may ask. Each number is the length of the list it stands for, and a number for a list the caller may not open is absent: stockAlerts, the phone’s alert list, is open to every member, so every member gets it. Names no patient, so it logs none.",
         "operationId": "getHomeCounts",
         "responses": {
           "200": {
@@ -12146,7 +12151,7 @@
             "bearer": []
           }
         ],
-        "summary": "The numbers Home shows: notes to finish, the queues, the team’s incomplete notes",
+        "summary": "The numbers Home shows: notes to finish, the queues, the team’s incomplete notes, supplies to restock",
         "tags": [
           "encounters"
         ]

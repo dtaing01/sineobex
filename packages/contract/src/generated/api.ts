@@ -723,8 +723,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The numbers Home shows: notes to finish, the queues, the team’s incomplete notes
-         * @description Lifecycle 5.6, 9.9. Any member may ask. Each number is the length of the list it stands for, and a number for a list the caller may not open is absent. Names no patient, so it logs none.
+         * The numbers Home shows: notes to finish, the queues, the team’s incomplete notes, supplies to restock
+         * @description Lifecycle 5.6, 9.9; phase 6 design 7, 8.7. Any member may ask. Each number is the length of the list it stands for, and a number for a list the caller may not open is absent: stockAlerts, the phone’s alert list, is open to every member, so every member gets it. Names no patient, so it logs none.
          */
         get: operations["getHomeCounts"];
         put?: never;
@@ -2345,6 +2345,8 @@ export interface components {
             notesOverdue?: number;
             /** @description The drafts the caller acts as the author of (GET /v1/me/notes-to-finish); encounters.chart */
             notesToFinish?: number;
+            /** @description The stock alerts a phone shows the caller (GET /v1/inventory/alerts?surface=phone), 0 while they are on an outing under way; sent to every member, since that list is open to every member */
+            stockAlerts?: number;
             /** @description The team’s drafts (GET /v1/team/incomplete-notes); team.manage_users */
             teamIncomplete?: number;
             /** @description How many of the team’s drafts are overdue, as that list says each is; team.manage_users */
