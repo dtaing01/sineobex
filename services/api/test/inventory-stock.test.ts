@@ -169,6 +169,43 @@ describe('GET /v1/inventory/locations/{id}/stock', () => {
     expect(onRun.body.items.flatMap((i: { alerts: unknown[] }) => i.alerts)).toEqual([]);
   });
 
+  // A line holds an alert of each kind at once (0028 stock_alerts_one_open): review A's I2A-5 found
+  // no case with two, so the order of a line's alerts was held by nothing.
+  it('lists a line’s two alerts oldest first, each with its minute: below its minimum, then below 0', async () => {
+    const t = await inventoryTeam(h, 'Two Alerts Team (demo)', { bagMinimumsOn: true });
+    // Reads patients too, so the order that took the line below 0 is one they may read.
+    const viewer = await memberWith(h, t.teamId, ['inventory.view', 'patients.view']);
+    const water = await newItem(h, t, 'Demo: alert water');
+    const bag = await newBag(h, t, 'Demo: two alerts bag', [{ itemId: water, min: 5 }]);
+    const below = await setUp(h, t, bag, water, 2, { receivedAt: at(-3) });
+    expect(below.opened).toEqual(['below_minimum']);
+    const given = await dispensed(h, t, {
+      itemId: water,
+      bagId: bag,
+      quantity: 3,
+      author: t.admin.userId,
+      at: at(-1),
+    });
+    expect(given.movement.opened).toEqual(['negative']);
+    const opened = await h.scratch.owner<{ id: string; kind: string; openedAt: Date }[]>`
+      select id, kind, opened_at as "openedAt" from sineobex.stock_alerts
+      where team_id = ${t.teamId} and location_id = ${bag} and item_id = ${water} and closed_at is null
+      order by opened_at`;
+    expect(opened.map((a) => a.kind)).toEqual(['below_minimum', 'negative']);
+
+    const r = await stockOf(viewer, t.teamId, bag);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.items).toHaveLength(1);
+    expect(r.body.items[0]).toMatchObject({ itemId: water, balance: -1, minimum: 5 });
+    expect(
+      r.body.items[0].alerts.map((a: { id: string; kind: string; since: string | null }) => [
+        a.id,
+        a.kind,
+        a.since,
+      ]),
+    ).toEqual(opened.map((a) => [a.id, a.kind, a.openedAt.toISOString()]));
+  });
+
   it('shows team stock by its ID, a bag nothing has moved at as holding nothing, and 404 for anything else', async () => {
     const t = await inventoryTeam(h, 'Empty Stock Team (demo)');
     const viewer = await memberWith(h, t.teamId, ['inventory.view']);
@@ -477,6 +514,30 @@ describe('GET /v1/inventory/movements', () => {
       const r = await logOf(clerk, t.teamId, query);
       expect(r.status, JSON.stringify(query)).toBe(422);
     }
+  });
+
+  // Review A's I2A-5: a line at the first instant of the from day was held by no case.
+  it('lists the from day from its first instant and the to day to its last, and nothing past either', async () => {
+    const [before, from, to, after] = [dayOf(h, -31), dayOf(h, -30), dayOf(h, -29), dayOf(h, -28)];
+    for (const instant of [
+      `${before}T23:59:59.999Z`,
+      `${from}T00:00:00.000Z`,
+      `${to}T23:59:59.999Z`,
+      `${after}T00:00:00.000Z`,
+    ])
+      await move(h, t, {
+        bagId: null,
+        itemId: soap,
+        quantity: 1,
+        reason: 'received',
+        receivedAt: new Date(instant),
+      });
+    const r = await logOf(clerk, t.teamId, { from, to });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.lines.map((l: { day: string; at: string | null }) => [l.day, l.at])).toEqual([
+      [to, `${to}T23:59:59.999Z`],
+      [from, `${from}T00:00:00.000Z`],
+    ]);
   });
 
   it('pages by whole days, at least one a page, and names the next day to ask for', async () => {

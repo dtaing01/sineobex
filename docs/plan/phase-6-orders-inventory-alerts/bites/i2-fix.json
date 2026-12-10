@@ -69,5 +69,33 @@
       }
     ],
     "note": "F4 (review A, I2A-4): `on conflict (id) do nothing` put back on the outing's insert; an outing another team commits under the ID while the run works is dropped, and the run fails at its members' key (23503), another table's"
+  },
+  {
+    "id": "log-from-inclusive",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "and m.effective_at >= ${q.from}::date::timestamp at time zone 'UTC'",
+    "new": "and m.effective_at > ${q.from}::date::timestamp at time zone 'UTC'",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists the from day from its first instant and the to day to its last"
+      }
+    ],
+    "note": "F5 (review A, I2A-5): review A's mutation from probes-a/mutations-rules.json; the from day's first instant left out"
+  },
+  {
+    "id": "stock-alerts-oldest-first",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "    .sort((a, b) => a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id));",
+    "new": "    .sort((a, b) => b.openedAt.getTime() - a.openedAt.getTime() || cmp(a.id, b.id));",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists a line’s two alerts oldest first"
+      }
+    ],
+    "note": "F5 (review A, I2A-5): review A's mutation from probes-a/mutations-rules.json; a line's alerts newest first"
   }
 ]

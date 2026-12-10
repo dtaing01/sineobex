@@ -121,3 +121,24 @@ tables key on the team and outing, not `id` alone, and they follow an outing the
   there, for the reasons above.
 - Departure: none from the card. The second case is how the plain insert at the outing is held once
   the check stands in front of it; the card's bite list asks that putting the `on conflict` back fail.
+
+### F5. Two read rules of `reads.ts` held by cases (A: I2A-5): done
+
+No code change: both rules were right and nothing held them.
+
+- Tests, `services/api/test/inventory-stock.test.ts`:
+  - "lists the from day from its first instant and the to day to its last, and nothing past either"
+    (the supply log's cases): four receipts at team stock, at 23:59:59.999Z the day before `from`,
+    00:00:00.000Z on `from`, 23:59:59.999Z on `to` and 00:00:00.000Z the day after; the log from
+    `from` to `to` lists the second and third alone, newest first, each `at` to the millisecond. The
+    card names three lines; the fourth, the day before, holds the `from` bound from its other side as
+    the next day holds `to`'s.
+  - "lists a line’s two alerts oldest first, each with its minute: below its minimum, then below 0"
+    (the stock page's cases): a bag line set up at 2 under a minimum of 5 three hours back (its
+    reminder opens), then a dispense of 3 an hour back takes it to -1 (`negative` opens, the reminder
+    stays open); the line lists both alerts, `[id, kind, since]` each, in the order they opened, each
+    `since` its own minute. The reader holds `patients.view`, so the dispense's order is one they may
+    read and its alert keeps its minute after F8 too.
+- Bites: review A's `log-from-inclusive` and `stock-alerts-oldest-first` from
+  `probes-a/mutations-rules.json`, each named to its case.
+- Departure: none.
