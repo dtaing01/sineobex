@@ -7,6 +7,7 @@ import { writeMovement, type MovementInput, type MovementWritten } from '../src/
 import type { Harness } from './harness.ts';
 import { createTeam, memberWith, type Member } from './patient-fixtures.ts';
 import { editDirect, insertPreset } from './presets-fixtures.ts';
+import { createEncounter } from './sync-fixtures.ts';
 
 /**
  * The inventory routes' tests' shared setup (phase 6 design 7; I2's): a team with an item category
@@ -72,9 +73,22 @@ export async function inventoryTeam(
 export const setSettings = (h: Harness, team: InventoryTeam, s: SettingsShape) =>
   editDirect(h, team.teamId, team.settingsId, settingsBody(s), team.admin.userId);
 
-/** An item preset of the team: no medicine, so any member may be given it. */
-export async function newItem(h: Harness, team: InventoryTeam, name: string, unit = 'each'): Promise<string> {
-  const body = { name, categoryId: team.categoryId, unit, medical: false, captureLot: false, result: null };
+/** An item preset of the team: no medicine, so any member may be given it, unless [marks] say so. */
+export async function newItem(
+  h: Harness,
+  team: InventoryTeam,
+  name: string,
+  marks: { unit?: string; medical?: boolean; sensitivity?: 'none' | 'sensitive' | 'treatment' } = {},
+): Promise<string> {
+  const body = {
+    name,
+    categoryId: team.categoryId,
+    unit: marks.unit ?? 'each',
+    medical: marks.medical ?? false,
+    captureLot: false,
+    result: null,
+    ...(marks.sensitivity ? { sensitivity: marks.sensitivity } : {}),
+  };
   return (await insertPreset(h, team.teamId, 'item', body, team.admin.userId)).id;
 }
 
@@ -135,6 +149,45 @@ export const setUp = (
     counted,
     ...(options.receivedAt ? { receivedAt: options.receivedAt } : {}),
   });
+
+/**
+ * An order stored as the sync write stores one, on a visit of [patientId] (none by default), and its
+ * dispense as the writer moves it: dated [at] (the harness clock), received [receivedAt] (the same).
+ */
+export async function dispensed(
+  h: Harness,
+  team: InventoryTeam,
+  o: {
+    itemId: string;
+    bagId: string | null;
+    quantity: number;
+    author: string;
+    patientId?: string | null;
+    at?: Date;
+    receivedAt?: Date;
+  },
+): Promise<{ orderId: string; encounterId: string; movement: MovementWritten }> {
+  const encounterId = await createEncounter(h, team.teamId, o.author, o.patientId ?? null);
+  const orderId = randomUUID();
+  const at = o.at ?? h.clock.now;
+  const receivedAt = o.receivedAt ?? at;
+  await h.scratch.owner`
+    insert into sineobex.encounter_orders (id, team_id, encounter_id, item_id, item_version, quantity,
+      location_id, source, ordered_at, author_user_id, received_at)
+    values (${orderId}, ${team.teamId}, ${encounterId}, ${o.itemId}, 1, ${o.quantity}, ${o.bagId}, 'manual',
+      ${at}, ${o.author}, ${receivedAt})`;
+  const movement = await move(h, team, {
+    bagId: o.bagId,
+    itemId: o.itemId,
+    quantity: -o.quantity,
+    reason: 'dispense',
+    orderId,
+    at,
+    receivedAt,
+    recordedBy: o.author,
+  });
+  return { orderId, encounterId, movement };
+}
 
 /** The UTC date [days] from the harness's clock. */
 export const dayOf = (h: Harness, days = 0) =>

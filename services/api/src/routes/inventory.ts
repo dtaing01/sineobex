@@ -9,6 +9,7 @@ import {
   SetBagOwner,
   setBagOwner,
 } from '../inventory/locations.ts';
+import { LocationStock, locationStock, MovementsQuery, SupplyLog, supplyLog } from '../inventory/reads.ts';
 import type { App } from '../app.ts';
 import type { Deps } from '../types.ts';
 import { errors } from './schemas.ts';
@@ -56,6 +57,42 @@ const setOwnerRoute = createRoute({
   },
 });
 
+const stockRoute = createRoute({
+  method: 'get',
+  path: '/v1/inventory/locations/{id}/stock',
+  operationId: 'getLocationStock',
+  tags: ['inventory'],
+  summary: 'What a location holds: its items A–Z with balance, minimum and open alerts',
+  description:
+    'Needs inventory.view. The items the location carries, and any other whose balance is not 0, shown as not ' +
+    'carried; each with its balance, its minimum while minimums are on and the bag carries it, and the open ' +
+    'alerts alertVisibleTo shows the caller on the portal. A bag nothing has moved at holds nothing. 404 for a ' +
+    'location the team does not hold. Names no patient, so nothing is logged.',
+  security: [{ bearer: [] }],
+  request: { params: LocationParam },
+  responses: {
+    200: { description: 'The location and its items', ...json(LocationStock) },
+    ...errors(401, 403, 404),
+  },
+});
+
+const movementsRoute = createRoute({
+  method: 'get',
+  path: '/v1/inventory/movements',
+  operationId: 'listMovements',
+  tags: ['inventory'],
+  summary: 'The supply log: every movement, filtered, a page of whole days at a time',
+  description:
+    'Needs inventory.view. Who, where, what, how many, why and when, newest first, by UTC day; a count’s note ' +
+    'with it. A dispense or void names its visit and order only to a caller who may read that order; one they ' +
+    'may not, and the count_absorbed that followed one, is shown by its location, item, quantity, reason and day ' +
+    'only, after that day’s other lines (CO-19). A page that showed a visit is logged as inventory.log_viewed ' +
+    'with every patient it showed, and is refused when that event cannot be written.',
+  security: [{ bearer: [] }],
+  request: { query: MovementsQuery },
+  responses: { 200: { description: 'A page of the log', ...json(SupplyLog) }, ...errors(401, 403) },
+});
+
 export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(listLocationsRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
@@ -65,5 +102,15 @@ export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(setOwnerRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['team.manage_presets'] });
     return c.json(await setBagOwner(scope, c.req.valid('param').id, c.req.valid('json')), 200);
+  });
+
+  app.openapi(stockRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
+    return c.json(await locationStock(scope, c.req.valid('param').id), 200);
+  });
+
+  app.openapi(movementsRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
+    return c.json(await supplyLog(scope, c.req.valid('query')), 200);
   });
 }

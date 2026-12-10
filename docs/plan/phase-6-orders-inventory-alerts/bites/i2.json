@@ -211,5 +211,264 @@
         "name": "says who carries each bag"
       }
     ]
+  },
+  {
+    "id": "stock-carried-or-nonzero",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "location_id = ${named.locationId} and (carried or quantity <> 0)`;",
+    "new": "location_id = ${named.locationId}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists what a location holds A–Z, with its balance, minimum and the alerts the caller is shown"
+      }
+    ]
+  },
+  {
+    "id": "stock-minimum-carried-only",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "minimum: b.carried ? minimumOf(settings, bag, b.itemId) : null,",
+    "new": "minimum: minimumOf(settings, bag, b.itemId),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists what a location holds A–Z, with its balance, minimum and the alerts the caller is shown"
+      }
+    ]
+  },
+  {
+    "id": "stock-alerts-shown-only",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": ".filter((a) => a.shown === 'shown' && a.locationId === named.locationId)",
+    "new": ".filter((a) => a.locationId === named.locationId)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists what a location holds A–Z, with its balance, minimum and the alerts the caller is shown"
+      }
+    ]
+  },
+  {
+    "id": "log-team",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "      m.team_id = ${teamId}\n      ${q.locationId",
+    "new": "      true\n      ${q.locationId",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "reads no other team’s movements or orders, with row-level security out of the way (D146)"
+      }
+    ]
+  },
+  {
+    "id": "log-filter-location",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "${q.locationId ? tx`and m.location_id = ${q.locationId}` : tx``}",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists who moved what, where, how many, why and when, newest first, with a count’s note"
+      }
+    ]
+  },
+  {
+    "id": "log-filter-to-whole-day",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "${q.to ? tx`and m.effective_at < (${q.to}::date + 1)::timestamp at time zone 'UTC'` : tx``}",
+    "new": "${q.to ? tx`and m.effective_at < ${q.to}::date::timestamp at time zone 'UTC'` : tx``}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists who moved what, where, how many, why and when, newest first, with a count’s note"
+      }
+    ]
+  },
+  {
+    "id": "log-page-whole-days",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "if (total >= LOG_PAGE_LINES) break;",
+    "new": "if (total + d.n > LOG_PAGE_LINES) break;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "pages by whole days, at least one a page, and names the next day to ask for"
+      }
+    ]
+  },
+  {
+    "id": "log-page-next-to",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "const nextTo = dayRows[days.length]?.day ?? null;",
+    "new": "const nextTo = null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "pages by whole days, at least one a page, and names the next day to ask for"
+      }
+    ]
+  },
+  {
+    "id": "log-hidden-after-day",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "      lines.push(...ofDay.filter((r) => !hiddenRow(r)).map(lineOf));\n      lines.push(\n        ...ofDay\n          .filter(hiddenRow)\n",
+    "new": "      lines.push(...ofDay.map(lineOf));\n      lines.push(\n        ...ofDay\n          .filter(() => false)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows the count_absorbed that followed a dispense its reader may not read by its day alone"
+      }
+    ]
+  },
+  {
+    "id": "log-hidden-by-item",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "              byName(a.item.name ?? '', b.item.name ?? '') ||\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+      }
+    ]
+  },
+  {
+    "id": "log-hidden-order-unread",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "return isOrderLine && (orderId === null || orders.get(orderId) === null);",
+    "new": "return isOrderLine && orderId === null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows the count_absorbed that followed a dispense its reader may not read by its day alone"
+      }
+    ]
+  },
+  {
+    "id": "log-hidden-count-absorbed",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "r.reason === 'void' || r.reason === 'count_absorbed';",
+    "new": "r.reason === 'void';",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows the count_absorbed that followed a dispense its reader may not read by its day alone"
+      }
+    ]
+  },
+  {
+    "id": "log-absorbed-follows-order",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "r.orderId ?? (r.absorbsMovementId ? (orderOfAbsorbed.get(r.absorbsMovementId) ?? null) : null);",
+    "new": "r.orderId;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows the count_absorbed that followed a dispense its reader may not read by its day alone"
+      }
+    ]
+  },
+  {
+    "id": "log-audit-action",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "action: 'inventory.log_viewed',",
+    "new": "action: 'inventory.log_read',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows nothing when its event cannot be written, and needs none when it showed no visit"
+      }
+    ]
+  },
+  {
+    "id": "log-audit-patients",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "details: { patientIds, count: visits.length }",
+    "new": "details: { patientIds: [], count: visits.length }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+      }
+    ]
+  },
+  {
+    "id": "log-audit-only-visits",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "if (visits.length > 0) {",
+    "new": "if (true) {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows nothing when its event cannot be written, and needs none when it showed no visit"
+      }
+    ]
+  },
+  {
+    "id": "log-audit-every-visit",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "if (visits.length > 0) {",
+    "new": "if (false) {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows nothing when its event cannot be written, and needs none when it showed no visit"
+      }
+    ]
+  },
+  {
+    "id": "log-day-real",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "const Day = z.string().regex(DATE).refine(isDay, { message: 'not a day' });",
+    "new": "const Day = z.string().regex(DATE);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "refuses a day that is not one"
+      }
+    ]
   }
 ]

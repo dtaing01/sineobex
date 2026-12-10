@@ -198,7 +198,8 @@ export const SetBagOwner = z
   })
   .openapi('SetBagOwner');
 
-const byName = (a: string, b: string) =>
+/** A–Z as a person reads names, the same name in another case by code point, so the order is total. */
+export const byName = (a: string, b: string) =>
   a.localeCompare(b, 'en', { sensitivity: 'base' }) || (a < b ? -1 : a > b ? 1 : 0);
 
 const DAY_MS = 86_400_000;
