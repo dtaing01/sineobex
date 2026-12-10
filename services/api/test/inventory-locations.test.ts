@@ -262,7 +262,7 @@ describe('GET /v1/inventory/locations', () => {
       // other, no recount, and minimums turned off after its bag's reminder opened.
       const on = await inventoryTeam(h, 'Settings On Team (demo)', { bagMinimumsOn: true, recountDays: 7 });
       const off = await inventoryTeam(h, 'Settings Off Team (demo)', { bagMinimumsOn: true });
-      const sides = [];
+      const sides: { t: InventoryTeam; email: string; bag: string }[] = [];
       for (const t of [on, off]) {
         const email = `settings-${randomUUID().slice(0, 8)}@example.com`;
         await memberWith(h, t.teamId, ['inventory.view'], { email });
