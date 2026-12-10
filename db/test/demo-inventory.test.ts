@@ -207,6 +207,9 @@ async function memberOf(owner: Sql, teamId: string, email: string): Promise<Read
   return m;
 }
 
+/** A request's answer, or what it threw: compared as an answer, a throw fails as an assertion. */
+const settled = (run: Promise<unknown>) => run.catch((e: unknown) => e);
+
 /** A request's refusal, by its status and code (lib/errors.ts ApiError). */
 const refusalOf = (run: Promise<unknown>) =>
   run.then(
@@ -303,7 +306,7 @@ describe('the demo team’s stock in the seed', () => {
   it('is the counts route’s own act: its counter’s form sent again is answered and writes nothing, anyone else’s is refused', async () => {
     const before = await footprintOf(db.owner, DEMO_TEAM_ID);
     const logistics = await scopeAs(DEMO_SET_UP.by, LATER);
-    expect(await recordCount(logistics, setUpForm(DEMO_SET_UP_ACT_ID))).toEqual({
+    expect(await settled(recordCount(logistics, setUpForm(DEMO_SET_UP_ACT_ID)))).toEqual({
       balances: DEMO_SET_UP.lines.map((l) => ({
         locationId: DEMO_BAG_ID,
         itemId: items.get(l.n),
@@ -454,14 +457,14 @@ describe('the demo team’s stock in the seed', () => {
     const before = await footprintOf(db.owner, DEMO_TEAM_ID);
     const logistics = await scopeAs('logistics@example.com', LATER);
     // Its form sent again is answered with it; another form under its ID is refused.
-    expect(await createOuting(logistics, outingForm())).toEqual(outing);
+    expect(await settled(createOuting(logistics, outingForm()))).toEqual(outing);
     expect(await refusalOf(createOuting(logistics, { ...outingForm(), name: null }))).toEqual({
       status: 409,
       code: 'id_taken',
     });
     // Its lead ended it, so their end sent again is answered; anyone else's finds it ended.
     const lead = await scopeAs(DEMO_OUTING.lead, LATER);
-    expect(await endOuting(lead, outing.id, '/v1/inventory/outings/{id}/end')).toEqual(outing);
+    expect(await settled(endOuting(lead, outing.id, '/v1/inventory/outings/{id}/end'))).toEqual(outing);
     expect(await refusalOf(endOuting(logistics, outing.id, '/v1/inventory/outings/{id}/end'))).toEqual({
       status: 409,
       code: 'already_ended',
@@ -780,16 +783,19 @@ const setRole = (sql: Sql, teamId: string, userId: string, role: string) => sql`
   update sineobex.team_memberships set role_id = (select id from sineobex.roles where key = ${role} and team_id is null)
   where team_id = ${teamId} and user_id = ${userId}`;
 
-/** Until a session of the database waits on an advisory lock, the team lock. */
-async function someoneWaitsForTheLock(sql: Sql) {
+/**
+ * Whether a session of the database comes to wait on an advisory lock, the team lock, within five
+ * seconds: an assertion, so a seed that never waits fails its test on it.
+ */
+async function waitedForTheLock(sql: Sql): Promise<boolean> {
   for (let i = 0; i < 500; i++) {
     const [row] = await sql<{ n: number }[]>`
       select count(*)::int as n from pg_stat_activity
       where datname = current_database() and wait_event_type = 'Lock' and wait_event = 'advisory'`;
-    if (row!.n > 0) return;
+    if (row!.n > 0) return true;
     await new Promise((r) => setTimeout(r, 10));
   }
-  throw new Error('nobody waited on the team lock');
+  return false;
 }
 
 describe('where the seed writes none of the stock', () => {
@@ -797,18 +803,47 @@ describe('where the seed writes none of the stock', () => {
   let author: string;
   let team: string;
   let people: Map<string, string>;
+  let settingsId: string;
+  let settingsBody: Record<string, unknown>;
+  let bagBody: { name: string; minimums: { itemId: string; min: number }[] };
   const stock = (teamId: string) => asPlatform(db.owner, (tx) => seedDemoInventory(tx, teamId, author));
+
+  /** [id]'s body made [body] by an edit, unless it holds that body already. */
+  async function holds(id: string, body: Record<string, unknown>) {
+    const [same] = await db.owner<{ same: boolean }[]>`
+      select v.body = ${db.owner.json(body as never)}::jsonb as same from sineobex.team_presets p
+      join sineobex.team_preset_versions v
+        on v.team_id = p.team_id and v.preset_id = p.id and v.version = p.current_version
+      where p.team_id = ${team} and p.id = ${id}`;
+    if (!same!.same) await editAsTeam(db.owner, author, team, id, body);
+  }
+  /**
+   * The team as the seed would write all of it for: each person in their demo role, the settings
+   * and the bag as installed but for minimums [on] or off, the bag active. Each case starts here and
+   * takes one thing away, so each runs alone too.
+   */
+  async function ready(on = false) {
+    await setRole(db.owner, team, people.get('logistics@example.com')!, 'logistics');
+    await setRole(db.owner, team, people.get('clinician@example.com')!, 'healthcare_staff');
+    await setRole(db.owner, team, people.get('resident@example.com')!, 'healthcare_staff');
+    await holds(settingsId, { ...settingsBody, bagMinimumsOn: on });
+    await holds(DEMO_BAG_ID, bagBody);
+    const [bag] = await db.owner<{ state: string }[]>`
+      select state from sineobex.team_presets where team_id = ${team} and id = ${DEMO_BAG_ID}`;
+    if (bag!.state !== 'active') await setStateAsTeam(db.owner, author, team, DEMO_BAG_ID, 'active');
+  }
 
   beforeAll(async () => {
     db = await createScratchDatabase();
     author = await makeUser(db.owner, 'demo-inventory-author@example.com');
-    // Logistics without inventory.manage, the attending without routes.view: each case below
-    // gives back what the one before it took.
     ({ team, people } = await demoLikeTeam(db.owner, 'Demo Inventory Team', author, {
-      logistics: 'healthcare_staff',
-      clinician: 'billing_data',
+      logistics: 'logistics',
+      clinician: 'healthcare_staff',
       resident: 'healthcare_staff',
     }));
+    settingsId = await settingsIdOf(db.owner, team);
+    settingsBody = await bodyOf(db.owner, team, settingsId);
+    bagBody = (await bodyOf(db.owner, team, DEMO_BAG_ID)) as typeof bagBody;
   });
   afterAll(async () => {
     await db.drop();
@@ -829,74 +864,71 @@ describe('where the seed writes none of the stock', () => {
   });
 
   it('writes none where its counter may not count (inventory.manage), or one who goes out may not go on runs (member_not_field)', async () => {
+    await ready();
+    await setRole(db.owner, team, people.get('logistics@example.com')!, 'healthcare_staff');
     expect(await stock(team)).toEqual({
       movements: 0,
       outings: 0,
       skipped: 'the set-up’s counter may not count (inventory.manage)',
     });
-    await setRole(db.owner, team, people.get('logistics@example.com')!, 'logistics');
+    await ready();
+    await setRole(db.owner, team, people.get('clinician@example.com')!, 'billing_data');
     expect(await stock(team)).toEqual({
       movements: 0,
       outings: 0,
       skipped: 'the outing would be refused (member_not_field)',
     });
-    await setRole(db.owner, team, people.get('clinician@example.com')!, 'healthcare_staff');
     expect(await footprintOf(db.owner, team)).toEqual(NOTHING);
   });
 
   it('writes none where the team’s settings do not read as their kind, as the counts route fails on them', async () => {
-    const settings = await settingsIdOf(db.owner, team);
-    const valid = await bodyOf(db.owner, team, settings);
-    await editAsTeam(db.owner, author, team, settings, { ...valid, bagMinimumsOn: 'on' });
+    await ready();
+    await holds(settingsId, { ...settingsBody, bagMinimumsOn: 'on' });
     expect(await stock(team)).toEqual({
       movements: 0,
       outings: 0,
       skipped: 'the team’s settings or the demo bag do not read as their kinds',
     });
-    // Minimums on, for the cases below.
-    await editAsTeam(db.owner, author, team, settings, { ...valid, bagMinimumsOn: true });
     expect(await footprintOf(db.owner, team)).toEqual(NOTHING);
   });
 
   it('writes none where a line would open a stock alert by alertEffect, or the bag does not read as its kind while minimums count', async () => {
-    const listed = (await bodyOf(db.owner, team, DEMO_BAG_ID)) as {
-      name: string;
-      minimums: { itemId: string; min: number }[];
-    };
+    await ready(true);
     const socks = DEMO_SET_UP.lines.find((l) => 'platform' in l.item && l.item.platform === 'item.socks')!;
     const socksId = (await lineItems(db.owner, team)).get(socks.n)!;
     const above = socks.counted + 1;
     expect(alertEffect({ openKinds: [], after: socks.counted, minimum: above }).open).toEqual([
       'below_minimum',
     ]);
-    await editAsTeam(db.owner, author, team, DEMO_BAG_ID, {
-      ...listed,
-      minimums: listed.minimums.map((m) => (m.itemId === socksId ? { ...m, min: above } : m)),
+    await holds(DEMO_BAG_ID, {
+      ...bagBody,
+      minimums: bagBody.minimums.map((m) => (m.itemId === socksId ? { ...m, min: above } : m)),
     });
     expect(await stock(team)).toEqual({
       movements: 0,
       outings: 0,
       skipped: 'a line of the set-up would open a stock alert',
     });
-    await editAsTeam(db.owner, author, team, DEMO_BAG_ID, { ...listed, minimums: 'none' });
+    await ready(true);
+    await holds(DEMO_BAG_ID, { ...bagBody, minimums: 'none' });
     expect(await stock(team)).toEqual({
       movements: 0,
       outings: 0,
       skipped: 'the team’s settings or the demo bag do not read as their kinds',
     });
-    await editAsTeam(db.owner, author, team, DEMO_BAG_ID, listed);
     expect(await footprintOf(db.owner, team)).toEqual(NOTHING);
   });
 
   it('writes none where the demo bag is archived, as an outing refuses it (bag_archived)', async () => {
+    await ready();
     await setStateAsTeam(db.owner, author, team, DEMO_BAG_ID, 'archived');
     expect(await stock(team)).toEqual({ movements: 0, outings: 0, skipped: 'the demo bag is archived' });
-    await setStateAsTeam(db.owner, author, team, DEMO_BAG_ID, 'active');
     expect(await footprintOf(db.owner, team)).toEqual(NOTHING);
   });
 
   // The location it waits on is never the seed's to write, so this case comes last.
   it('works only once it holds the team lock: it waits for a writer holding it, then leaves the bag that writer moved', async () => {
+    await ready();
     const writer = await db.owner.reserve();
     let run: Promise<unknown> | undefined;
     try {
@@ -911,7 +943,7 @@ describe('where the seed writes none of the stock', () => {
         (result) => result,
         (e: unknown) => e,
       );
-      await someoneWaitsForTheLock(db.owner);
+      expect(await waitedForTheLock(db.owner)).toBe(true);
       await writer`commit`;
     } finally {
       await writer`rollback`.catch(() => null);
@@ -937,6 +969,7 @@ describe('where the team counts bag minimums', () => {
   let team: string;
   let people: Map<string, string>;
   let items: Map<number, string>;
+  const stock = () => asPlatform(db.owner, (tx) => seedDemoInventory(tx, team, author));
 
   beforeAll(async () => {
     db = await createScratchDatabase();
@@ -975,11 +1008,11 @@ describe('where the team counts bag minimums', () => {
         movements: DEMO_SET_UP.lines.length,
         outings: 1,
       });
-      second = asPlatform(db.owner, (tx) => seedDemoInventory(tx, team, author)).then(
+      second = stock().then(
         (result) => result,
         (e: unknown) => e,
       );
-      await someoneWaitsForTheLock(db.owner);
+      expect(await waitedForTheLock(db.owner)).toBe(true);
       await first`commit`;
     } finally {
       await first`rollback`.catch(() => null);
@@ -992,6 +1025,11 @@ describe('where the team counts bag minimums', () => {
   });
 
   it('opens no alert at a line its count leaves at its minimum, as alertEffect and the API’s reads have it', async () => {
+    // Written here when the case above did not run first; a second run writes nothing.
+    expect((await stock()).skipped).toBeUndefined();
+    expect((await movementsOf(db.owner, team)).map((m) => m.id)).toEqual(
+      DEMO_SET_UP.lines.map((l) => demoMovementId(l.n)).sort(),
+    );
     expect(await footprintOf(db.owner, team).then((f) => f.alerts)).toEqual([]);
     const logistics = scopeOf(
       api,
@@ -999,9 +1037,9 @@ describe('where the team counts bag minimums', () => {
       await memberOf(db.owner, team, 'logistics@example.com'),
       '2026-11-20T18:00:00Z',
     );
-    const stock = await locationStock(logistics, DEMO_BAG_ID);
+    const held = await locationStock(logistics, DEMO_BAG_ID);
     for (const line of DEMO_SET_UP.lines) {
-      const shown = stock.items.find((i) => i.itemId === items.get(line.n))!;
+      const shown = held.items.find((i) => i.itemId === items.get(line.n))!;
       expect(shown, `line ${line.n}`).toMatchObject({
         balance: line.counted,
         minimum: line.counted,
@@ -1012,7 +1050,7 @@ describe('where the team counts bag minimums', () => {
         close: [],
       });
     }
-    expect(stock.location).toMatchObject({ owner: { userId: people.get(DEMO_BAG_OWNER) }, openAlerts: 0 });
+    expect(held.location).toMatchObject({ owner: { userId: people.get(DEMO_BAG_OWNER) }, openAlerts: 0 });
     expect(await listAlerts(logistics, 'portal')).toEqual({ onRun: false, alerts: [] });
   });
 });
