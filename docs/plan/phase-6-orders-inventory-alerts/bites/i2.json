@@ -2788,5 +2788,330 @@
         "name": "refuses the read when an order’s view cannot be logged"
       }
     ]
+  },
+  {
+    "id": "chart-alerts-sent",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "      timeline: await chartTimeline(tx, scope, chart.canonicalId),\n      alerts: alerts.map(snapshot),\n",
+    "new": "      timeline: await chartTimeline(tx, scope, chart.canonicalId),\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s alerts, active and ended, oldest first, as records with their versions, alike on the chart and in the phone’s cache"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "leaves out an alert marked sensitive for a reader without the sensitive projection, and keeps it for its author"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "reads only the team’s own alerts and lab orders, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "chart-alerts-cached",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "        recentVisits: await cachedRecentVisits(tx, scope, audit, timeline),\n        alerts: alerts.map(snapshot),\n",
+    "new": "        recentVisits: await cachedRecentVisits(tx, scope, audit, timeline),\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s alerts, active and ended, oldest first, as records with their versions, alike on the chart and in the phone’s cache"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "leaves out an alert marked sensitive for a reader without the sensitive projection, and keeps it for its author"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "reads only the team’s own alerts and lab orders, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-sent",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "      labOrders: labOrders.map(snapshot),\n    };",
+    "new": "    };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "draws New test result from a result five days ago in the fourth visit back, on the chart and in the cache, and from no sensitive one for Billing/Data"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "reads only the team’s own alerts and lab orders, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-cached",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "        labOrders: labOrders.map(snapshot),\n      });",
+    "new": "      });",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "draws New test result from a result five days ago in the fourth visit back, on the chart and in the cache, and from no sensitive one for Billing/Data"
+      }
+    ]
+  },
+  {
+    "id": "chart-alerts-rule",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "if (record && alertShown(reader, storedAlert(record))) out.get(a.groupId)!.alerts.push(record);",
+    "new": "if (record) out.get(a.groupId)!.alerts.push(record);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "leaves out an alert marked sensitive for a reader without the sensitive projection, and keeps it for its author"
+      }
+    ]
+  },
+  {
+    "id": "chart-alerts-group",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "from sineobex.patient_alerts a\n    join sineobex.patients p on p.team_id = a.team_id and p.id = a.patient_id\n    where a.team_id = sineobex.current_team_id() and p.canonical_id = any (${ids}::uuid[])",
+    "new": "from sineobex.patient_alerts a\n    join sineobex.patients p on p.team_id = a.team_id and p.id = a.patient_id\n    where a.team_id = sineobex.current_team_id() and p.id = any (${ids}::uuid[])",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s alerts, active and ended, oldest first, as records with their versions, alike on the chart and in the phone’s cache"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "reads only the team’s own alerts and lab orders, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "chart-alerts-oldest-first",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "where a.team_id = sineobex.current_team_id() and p.canonical_id = any (${ids}::uuid[])\n    order by a.recorded_at, a.id`;\n  for (const a of alerts)",
+    "new": "where a.team_id = sineobex.current_team_id() and p.canonical_id = any (${ids}::uuid[])\n    order by a.recorded_at desc, a.id`;\n  for (const a of alerts)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s alerts, active and ended, oldest first, as records with their versions, alike on the chart and in the phone’s cache"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-rule",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "const shown = record && (await orderShown(tx, reader, record));",
+    "new": "const shown = record;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "draws New test result from a result five days ago in the fourth visit back, on the chart and in the cache, and from no sensitive one for Billing/Data"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-rule-value",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "if (shown) out.get(o.groupId)!.labOrders.push(shown);",
+    "new": "if (shown) out.get(o.groupId)!.labOrders.push(record!);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-only-lab",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "      and o.lab_result is not null and o.ordered_at > ${since}\n",
+    "new": "      and o.ordered_at > ${since}\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-seven-days",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "      and o.lab_result is not null and o.ordered_at > ${since}\n",
+    "new": "      and o.lab_result is not null\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-edge",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "and o.ordered_at > ${since}",
+    "new": "and o.ordered_at >= ${since}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-api-clock",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "const since = new Date(scope.deps.now().getTime() - NEW_RESULT_HOURS * 3_600_000);",
+    "new": "const since = new Date(Date.now() - NEW_RESULT_HOURS * 3_600_000);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "draws New test result from a result five days ago in the fourth visit back, on the chart and in the cache, and from no sensitive one for Billing/Data"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-voided-too",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "      and o.lab_result is not null and o.ordered_at > ${since}\n",
+    "new": "      and o.lab_result is not null and o.ordered_at > ${since} and o.voided_at is null\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-group",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "join sineobex.patients p on p.team_id = e.team_id and p.id = e.patient_id\n    where o.team_id = sineobex.current_team_id() and p.canonical_id = any (${ids}::uuid[])",
+    "new": "join sineobex.patients p on p.team_id = e.team_id and p.id = e.patient_id\n    where o.team_id = sineobex.current_team_id() and p.id = any (${ids}::uuid[])",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-oldest-first",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "order by o.ordered_at, o.id`;",
+    "new": "order by o.ordered_at desc, o.id`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-logged",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "    await logLabOrders(audit, labOrders, viewSource(scope));\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "refuses the chart when a lab order’s view cannot be logged"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-logged-cache",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "      await logLabOrders(audit, labOrders, 'cache');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "refuses the chart when a lab order’s view cannot be logged"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-log-source",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "await logLabOrders(audit, labOrders, viewSource(scope));",
+    "new": "await logLabOrders(audit, labOrders, 'cache');",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      }
+    ]
+  },
+  {
+    "id": "chart-labs-log-patient",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "      patientId: o.patientId,\n      details: { source },",
+    "new": "      patientId: null,\n      details: { source },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-alerts.test.ts",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      }
+    ]
   }
 ]
