@@ -2263,5 +2263,399 @@
         "name": "names the active bags the caller owns A–Z"
       }
     ]
+  },
+  {
+    "id": "alerts-portal-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "surface === 'portal' ? { permissions: ['inventory.view'] } : {}",
+    "new": "{}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "needs inventory.view, refused and logged without it"
+      }
+    ]
+  },
+  {
+    "id": "alerts-phone-open",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "surface === 'portal' ? { permissions: ['inventory.view'] } : {}",
+    "new": "{ permissions: ['inventory.view'] }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "needs inventory.view, refused and logged without it"
+      }
+    ]
+  },
+  {
+    "id": "alerts-route-surface",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "return c.json(await listAlerts(scope, surface), 200);",
+    "new": "return c.json(await listAlerts(scope, 'portal'), 200);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      }
+    ]
+  },
+  {
+    "id": "alerts-surface-enum",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "surface: z.enum(['portal', 'phone']).openapi({",
+    "new": "surface: z.string().openapi({",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "needs inventory.view, refused and logged without it"
+      }
+    ]
+  },
+  {
+    "id": "alerts-onrun-team",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "where o.team_id = ${teamId} and m.user_id = ${userId}",
+    "new": "where m.user_id = ${userId}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists only the team’s own alerts, and onRun only for the team’s own outings, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "alerts-read-team",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "where a.team_id = ${teamId} and a.closed_at is null",
+    "new": "where a.closed_at is null",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists only the team’s own alerts, and onRun only for the team’s own outings, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "alerts-open-only",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "where a.team_id = ${teamId} and a.closed_at is null",
+    "new": "where a.team_id = ${teamId}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the alerts one act opened by ID"
+      }
+    ]
+  },
+  {
+    "id": "alerts-onrun-days",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "const WINDOW_DAYS_BACK = Math.ceil(OUTING_WINDOW_HOURS / 24) - 1;",
+    "new": "const WINDOW_DAYS_BACK = 0;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds them through the outing’s window, 36 hours from its date’s UTC midnight"
+      }
+    ]
+  },
+  {
+    "id": "alerts-api-clock",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "const onRun = await onRunNow(tx, teamId, userId, scope.deps.now());",
+    "new": "const onRun = await onRunNow(tx, teamId, userId, new Date());",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds every alert from anyone on an outing under way, on the portal too"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds them through the outing’s window, 36 hours from its date’s UTC midnight"
+      }
+    ]
+  },
+  {
+    "id": "alerts-onrun-same",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "if (open.length === 0) return { onRun, rows: [] };",
+    "new": "if (open.length === 0) return { onRun: false, rows: [] };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds every alert from anyone on an outing under way, on the portal too"
+      }
+    ]
+  },
+  {
+    "id": "alerts-held",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "onOutingUnderway: onRun,",
+    "new": "onOutingUnderway: false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds every alert from anyone on an outing under way, on the portal too"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      }
+    ]
+  },
+  {
+    "id": "alerts-portal-held",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "onOutingUnderway: onRun,",
+    "new": "onOutingUnderway: onRun && surface === 'phone',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds every alert from anyone on an outing under way, on the portal too"
+      }
+    ]
+  },
+  {
+    "id": "alerts-leads",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "leadsAlertOuting: a.outingId !== null && leadOf.get(a.outingId) === userId,",
+    "new": "leadsAlertOuting: false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds them through the outing’s window, 36 hours from its date’s UTC midnight"
+      }
+    ]
+  },
+  {
+    "id": "alerts-leads-own",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "leadsAlertOuting: a.outingId !== null && leadOf.get(a.outingId) === userId,",
+    "new": "leadsAlertOuting: a.outingId !== null && leadOf.has(a.outingId),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      }
+    ]
+  },
+  {
+    "id": "alerts-manage-key",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "hasInventoryManage: scope.can('inventory.manage'),",
+    "new": "hasInventoryManage: false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      }
+    ]
+  },
+  {
+    "id": "alerts-view-key",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "hasInventoryView: scope.can('inventory.view'),",
+    "new": "hasInventoryView: false,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      }
+    ]
+  },
+  {
+    "id": "alerts-minimum-holds",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "minimumHolds: minimum !== null && minimum > a.balance,",
+    "new": "minimumHolds: true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "hides a below-minimum alert while its minimum does not hold"
+      }
+    ]
+  },
+  {
+    "id": "alerts-minimum-strict",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "minimumHolds: minimum !== null && minimum > a.balance,",
+    "new": "minimumHolds: minimum !== null && minimum >= a.balance,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "hides a below-minimum alert while its minimum does not hold"
+      }
+    ]
+  },
+  {
+    "id": "alerts-shown-only",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": ".filter((r) => r.shown === 'shown')",
+    "new": ".filter((r) => r.shown !== 'hidden')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "holds every alert from anyone on an outing under way, on the portal too"
+      }
+    ]
+  },
+  {
+    "id": "alerts-newest-first",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "b.openedAt.getTime() - a.openedAt.getTime()",
+    "new": "a.openedAt.getTime() - b.openedAt.getTime()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      }
+    ]
+  },
+  {
+    "id": "alerts-tie-by-id",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "(a.id < b.id ? -1 : a.id > b.id ? 1 : 0)",
+    "new": "(a.id < b.id ? 1 : a.id > b.id ? -1 : 0)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the alerts one act opened by ID"
+      }
+    ]
+  },
+  {
+    "id": "alerts-phone-bare",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "      if (surface === 'phone') return base;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      }
+    ]
+  },
+  {
+    "id": "alerts-balance-now",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "coalesce(b.quantity, 0)::int as balance",
+    "new": "0 as balance",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      }
+    ]
+  },
+  {
+    "id": "alerts-bag-name",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "name: r.bagId ? (bags.get(r.bagId)?.name ?? null) : null,",
+    "new": "name: null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists them for inventory.manage with no balance or outing"
+      }
+    ]
+  },
+  {
+    "id": "alerts-portal-outing",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "surface === 'portal' && outingIds.length > 0",
+    "new": "false",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      }
+    ]
+  },
+  {
+    "id": "alerts-outing-of-alert",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "const outing = r.outingId ? outings.find((o) => o.id === r.outingId) : undefined;",
+    "new": "const outing = r.outingId ? outings[0] : undefined;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      }
+    ]
+  },
+  {
+    "id": "alerts-members-of-outing",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "                .filter((m) => m.outingId === outing.id)\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      }
+    ]
+  },
+  {
+    "id": "alerts-members-az",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "byName(a.displayName, b.displayName) || (a.userId < b.userId ? -1 : 1)",
+    "new": "byName(b.displayName, a.displayName) || (a.userId < b.userId ? -1 : 1)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "lists the open alerts for inventory.view, newest first"
+      }
+    ]
   }
 ]
