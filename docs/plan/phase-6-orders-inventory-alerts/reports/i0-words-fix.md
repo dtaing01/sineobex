@@ -79,6 +79,63 @@ values carry each run's random family name).
   table is stacked below its first guess (`firstGuess`, 640 px if none), as the base drew it.
 - **Committed in parts**: the component, the eleven tables moved onto it, and the helpers' wait
   (`tablesDecided`) first, with every earlier case passing; then the two data sets per table.
+- **The two data sets** (`e2e/helpers.ts`, `LONG`): (a) what a team ordinarily writes at its
+  longest: "Venkatasubramanian" (18 letters) in every name a table shows, patients' and staff's
+  (staff renamed by `withStaffNamed` while a case runs: "Alex Venkatasubramanian (demo)"); the
+  19-letter "medroxyprogesterone" where a table shows a medicine; clinical words of 12 to 17
+  letters (erythematous, lymphadenopathy, thrombocytopenia, bronchospasm, immunizations) and
+  "dropin.centre@example.org" in free text; a note in words. (b) One long word wherever a person
+  can type one: a one-word name of 41 letters ("Marigoldthistlewoodbriarcliffehaverstocke", with the
+  run's surname run on where a row must be found), an alias of one, a staff member's display name
+  typed as an email ("alex.outreach.desk.northside@example.org"), a pasted string of 150 characters
+  in free text. Each case takes its page through `expectTableWords` (640, 800, 960, 1024 and
+  1280 px, plain and spaced) and `expectReflowWithSpacing` with axe (the page's width, 320 px plain
+  and spaced, 640 px spaced; axe in three themes at 320 px).
+
+  | Table | Spec | (a) | (b) |
+  |---|---|---|---|
+  | Duplicates queue | `duplicates.spec.ts` | "the queue keeps its short words whole beside long names and a long note, in columns and stacked" | "the queue breaks only a word longer than its line: a one-word name, a pasted note" |
+  | A pair | `duplicates.spec.ts` | "the pair keeps its short words whole beside long descriptions and places, in columns and stacked" | "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words" |
+  | A chart's history (`FieldHistory`) | `corrections.spec.ts` | "a chart’s history keeps its short words whole beside long old and new values, in columns and stacked" | "a chart’s history breaks only a word longer than its line: a one-word name, an email for a name, a pasted place" |
+  | Allergies and Flags history (a patient's page) | `patient-flags.spec.ts` | "a patient’s page keeps its tables’ short words whole beside long reasons and reactions, in columns and stacked" | "a patient’s page breaks only a word longer than its line: a one-word substance, an email for a name, pasted words" |
+  | Search results | `patients.spec.ts` | "the results keep their short words whole beside long names, descriptions and places, in columns and stacked" (with the review's fixed wide surname "Mmwwmm") | "the results break only a word longer than its line: a one-word name and alias, pasted words" |
+  | Notes not complete | `encounters.spec.ts` | "Notes not complete keeps its short words whole beside a long name, in columns and stacked" | "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name" |
+  | Co-sign queue | `attestation.spec.ts` | "the co-sign queue keeps its short words whole beside a long name and the notes’ lines, in columns and stacked" | "the co-sign queue breaks only a word longer than its line: a one-word name, an email for a name" |
+  | Attestation queue | `attestation.spec.ts` | "the attestation queue keeps its short words whole beside a long name and a note back after a correction, in columns and stacked" | "the attestation queue breaks only a word longer than its line: a one-word name, an email for a name" |
+  | Team members and a member's history | `admin.spec.ts` | "the members list and a member’s history keep their short words whole beside long names and a long reason, in columns and stacked" | "the members list and a member’s history break only a word longer than its line: names typed as emails, a pasted reason" |
+  | Phones | `phones.spec.ts` | "the phones keep their short words whole beside a long name, in columns and stacked" | "the phones break only a word longer than its line: a name typed as an email" |
+
+  The two queues are one component (`SignatureQueue`) on two pages; the allergies and the Flags
+  history share a page, so one pair of cases holds both. A table that shows no typed text (Notes not
+  complete, the queues, Phones) has no free text in either set; a table that shows no name of a
+  patient (a patient's page, Phones, Members) has none of a patient's.
+- **Scripts off.** `admin.spec.ts`, "with scripts off, the members list scrolls nowhere at 320 and
+  640 px beside a name typed as an email": signed in, then a second context with
+  `javaScriptEnabled: false` and the first's cookies loads Team members at 320 and 640 px, plain and
+  with text spacing (set through the page's elements' styles, as the helpers set it: a style
+  element is refused by the page's CSP); no table has a `data-fit`, and nothing scrolls sideways.
+  `textSpacing` takes `{ decided: false }` for it, as a page whose scripts are off decides nothing.
+- **Found by the cases, fixed** (`SideBySide.module.css`): set (a) on Notes not complete failed at
+  800 px with text spacing, "Open", "Open", "chart" split (`c2b/incomplete.log`). The component's
+  part 1 (`ccdb7bd`) had widened the rule that makes a cell's lists wrap as their cell does from
+  `.stacked :is(th, td) :is(ul, ol, li)` (specificity 0,1,2, base's) to `.stacked :is(th, td) *`
+  (0,1,1), and the visits' `.plain > li { overflow-wrap: anywhere }` (`encounters.module.css`, as
+  specific and loaded after) then won: in columns the list's words wrapped anywhere and were left
+  out of the width the page measured, so the column was drawn narrower than "Open"
+  (`c2c/zz-c2-wrap.spec.ts`, `c2c/wrap.log`: the `li` computed `anywhere` in a `break-word` cell).
+  The rule is now `overflow-wrap: inherit !important`, as its comment says why: whatever a page's
+  own rule says, a cell's descendants wrap as the cell does. Notes not complete and the two
+  queues (`SignatureQueue`) hold `.plain` lists in a cell. Bite `c2-cell-inherit`.
+- **Found by the cases, not built** (outside the tables, files not this unit's; probes in the work
+  folder):
+  - A patient's page: the Details list (`dl.px-facts`, `globals.css`) keeps a one-word name or
+    alias whole: with the 41-letter name the page scrolls 67 px at 320 px (`c2b/zz-c2-culprits.spec.ts`,
+    `c2b/culprits.log`: "text in DD … over 67"). Set (b)'s case on that page holds no one-word name
+    for that reason (neither of its tables shows the patient's name).
+  - A member's page: the Details list keeps the member's email whole: an address of 25 characters
+    (`demo.1a2b3c4d@example.com`, as the C1 case invites) scrolls the page 2 to 6 px at 320 px with
+    text spacing, by its letters' widths (`c2c/zz-c2-member.spec.ts`, `c2c/member.log`: "text in DD
+    … over 6"). The members cases invite an address of 20 characters for that reason.
 
 ### C3. Long words outside the tables (RA-5, RA-9; review B's Limits)
 

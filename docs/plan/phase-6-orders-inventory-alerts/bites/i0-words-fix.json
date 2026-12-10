@@ -104,5 +104,18 @@
         "name": "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words"
       }
     ]
+  },
+  {
+    "id": "c2-cell-inherit",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".stacked :is(th, td) * {\n  overflow-wrap: inherit !important;\n}",
+    "new": ".stacked :is(th, td) * {\n  overflow-wrap: inherit;\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      }
+    ]
   }
 ]

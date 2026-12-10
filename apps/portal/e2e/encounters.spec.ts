@@ -12,6 +12,7 @@ import {
   expectReflowWithSpacing,
   expectTableWords,
   IDP,
+  LONG,
   MFA_CODE,
   portalNav,
   setRole,
@@ -19,6 +20,7 @@ import {
   staffToken,
   watchCsp,
   watchTraffic,
+  withStaffNamed,
 } from './helpers';
 import { newPatient, newSurname, phoneOf, type PhoneChange } from './phone-records';
 
@@ -1357,13 +1359,16 @@ test.describe('notes not complete, and Assign', () => {
   });
 });
 
-// Phase 5's second verification (VR6): beside the other columns, Notes not complete split a
-// patient's name mid-word at 640 px with text spacing.
-test('Notes not complete keeps its short words whole beside a long name, in columns and stacked', async ({
-  page,
-}) => {
+/**
+ * A draft note on a visit two days old, made on the clinician's phone (Jordan Lee), for a patient
+ * named in the tables' two data sets (helpers.ts, LONG): (a) with an 18-letter surname; (b) one word
+ * of 47 letters (the 41-letter word and this run's surname, so the row is this run's). The
+ * clinician is named as the set names staff while the case runs.
+ */
+async function draftNote(set: 'a' | 'b') {
   const phone = await phoneOf('clinician@example.com');
-  const name = `Fern Marigold Thistlewood ${newSurname()}`;
+  const name =
+    set === 'a' ? `Fern ${LONG.surname} ${newSurname()}` : `${LONG.oneWord}${newSurname().toLowerCase()}`;
   const chart = newPatient({ preferredName: name }, 3000);
   const visit = randomUUID();
   await phone.send(
@@ -1388,10 +1393,36 @@ test('Notes not complete keeps its short words whole beside a long name, in colu
       minutesAgo: 2899,
     },
   );
+  return name;
+}
 
-  await signIn(page, 'admin@example.com');
-  await page.goto('/team/incomplete-notes');
-  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('Older than a day');
-  await expectTableWords(page, 'notes not complete');
-  await expectReflowWithSpacing(page, 'notes not complete', { axe: true });
+// Phase 5's second verification (VR6): beside the other columns, Notes not complete split a
+// patient's name mid-word at 640 px with text spacing.
+test('Notes not complete keeps its short words whole beside a long name, in columns and stacked', async ({
+  page,
+}) => {
+  const name = await draftNote('a');
+  await withStaffNamed({ 'clinician@example.com': LONG.staff('Jordan') }, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/team/incomplete-notes');
+    const row = page.getByRole('row').filter({ hasText: name });
+    await expect(row).toContainText('Older than a day');
+    await expect(row).toContainText(LONG.staff('Jordan'));
+    await expectTableWords(page, 'notes not complete');
+    await expectReflowWithSpacing(page, 'notes not complete', { axe: true });
+  });
+});
+
+test('Notes not complete breaks only a word longer than its line: a one-word name, an email for a name', async ({
+  page,
+}) => {
+  const name = await draftNote('b');
+  await withStaffNamed({ 'clinician@example.com': LONG.staffEmail('Jordan') }, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/team/incomplete-notes');
+    const row = page.getByRole('row').filter({ hasText: name });
+    await expect(row).toContainText(LONG.staffEmail('Jordan'));
+    await expectTableWords(page, 'notes not complete, one long word');
+    await expectReflowWithSpacing(page, 'notes not complete, one long word', { axe: true });
+  });
 });

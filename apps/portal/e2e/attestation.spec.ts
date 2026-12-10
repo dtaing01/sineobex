@@ -17,11 +17,13 @@ import {
   expectReflow,
   expectReflowWithSpacing,
   expectTableWords,
+  LONG,
   portalNav,
   signIn,
   staffToken,
   watchCsp,
   watchTraffic,
+  withStaffNamed,
 } from './helpers';
 import { newPatient, newSurname, phoneOf } from './phone-records';
 
@@ -1177,13 +1179,17 @@ test('@responsive with nothing waiting, each queue and its Home card say so', as
 });
 
 /**
- * A name for the visit's patient with one long word, set by Casey's phone, as phase 5's second
- * verification (VR6) found the queues splitting a patient's name mid-word at 640 px with text
- * spacing, beside the lines of the notes waiting: in columns those lines take the width, and a
- * name's column keeps the room of its longest word only while the rule keeps its words whole.
+ * The visit's patient named as the tables' two data sets name one (helpers.ts, LONG), by Casey's
+ * phone: (a) with an 18-letter surname; (b) one word, the 41-letter word and this run's surname.
+ * Phase 5's second verification (VR6) found the queues splitting a patient's name mid-word at 640 px
+ * with text spacing, beside the lines of the notes waiting: in columns those lines take the width,
+ * and a name's column keeps the room of its longest word only while the rule keeps its words whole.
  */
-async function longName(v: Charted): Promise<string> {
-  const name = `${v.name} Marigoldthistlewood`;
+async function longName(v: Charted, set: 'a' | 'b'): Promise<string> {
+  const name =
+    set === 'a'
+      ? `${v.name} ${LONG.surname}`
+      : `${LONG.oneWord}${v.name.slice('Lark '.length).toLowerCase()}`;
   await (
     await phoneOf('resident@example.com')
   ).send({
@@ -1198,48 +1204,82 @@ async function longName(v: Charted): Promise<string> {
   return name;
 }
 
-test('the co-sign queue keeps its short words whole beside a long name and the notes’ lines, in columns and stacked', async ({
-  page,
-}) => {
+/** Casey, who writes the notes, and Alex, who attested one before, named as each set names staff. */
+const QUEUE_STAFF = {
+  a: { 'resident@example.com': LONG.staff('Casey'), 'admin@example.com': LONG.staff('Alex') },
+  b: { 'resident@example.com': LONG.staffEmail('Casey'), 'admin@example.com': LONG.staffEmail('Alex') },
+} as const;
+
+async function cosignQueue(page: Page, set: 'a' | 'b', label: string) {
   const name = await longName(
     await residentVisit('complete', [
       ['red_flags_disposition', RED_FLAGS],
       ['quick_encounter', QUICK],
     ]),
+    set,
   );
-  await signIn(page, 'clinician@example.com');
-  await page.goto('/team/cosign');
-  await expect(queueRow(page, name).locator('strong')).toHaveText([
-    'Red flags and disposition',
-    'Quick encounter',
-  ]);
-  await expectTableWords(page, 'co-sign queue');
-  await expectReflowWithSpacing(page, 'co-sign queue', { axe: true });
+  await withStaffNamed(QUEUE_STAFF[set], async () => {
+    await signIn(page, 'clinician@example.com');
+    await page.goto('/team/cosign');
+    const row = queueRow(page, name);
+    await expect(row.locator('strong')).toHaveText(['Red flags and disposition', 'Quick encounter']);
+    await expect(row.getByRole('listitem').first()).toContainText(
+      `Written by ${QUEUE_STAFF[set]['resident@example.com']}`,
+    );
+    await expectTableWords(page, label);
+    await expectReflowWithSpacing(page, label, { axe: true });
+  });
+}
+
+test('the co-sign queue keeps its short words whole beside a long name and the notes’ lines, in columns and stacked', async ({
+  page,
+}) => {
+  await cosignQueue(page, 'a', 'co-sign queue');
 });
+
+test('the co-sign queue breaks only a word longer than its line: a one-word name, an email for a name', async ({
+  page,
+}) => {
+  await cosignQueue(page, 'b', 'co-sign queue, one long word');
+});
+
+/** A signed note Alex attests, back in the queue after Casey corrects it, named as the set names. */
+async function attestationQueue(page: Page, set: 'a' | 'b', label: string) {
+  const v = await residentVisit('sign', [
+    ['red_flags_disposition', { ...RED_FLAGS, 'follow_up.details': 'Demo: come back on Tuesday' }],
+  ]);
+  await withStaffNamed(QUEUE_STAFF[set], async () => {
+    // The attestation keeps the name its attending had then: Alex attests under the set's name.
+    const attested = await apiCall(
+      await staffToken('admin@example.com'),
+      'POST',
+      `/v1/encounters/${v.id}/attest`,
+      {
+        notes: planOf(await visitAs('admin@example.com', v.id), 'attest'),
+        statementVersion: 'attest-2026-11',
+      },
+    );
+    expect(attested.status).toBe(200);
+    await correct(v.notes.red_flags_disposition!, 'follow_up.details', 'Demo: come back on Thursday');
+    const name = await longName(v, set);
+    await signIn(page, 'clinician@example.com');
+    await page.goto('/team/attestation');
+    await expect(queueRow(page, name).getByRole('listitem')).toContainText(
+      `Back after a correction. Attested before by ${QUEUE_STAFF[set]['admin@example.com']}.`,
+    );
+    await expectTableWords(page, label);
+    await expectReflowWithSpacing(page, label, { axe: true });
+  });
+}
 
 test('the attestation queue keeps its short words whole beside a long name and a note back after a correction, in columns and stacked', async ({
   page,
 }) => {
-  const v = await residentVisit('sign', [
-    ['red_flags_disposition', { ...RED_FLAGS, 'follow_up.details': 'Demo: come back on Tuesday' }],
-  ]);
-  const attested = await apiCall(
-    await staffToken('admin@example.com'),
-    'POST',
-    `/v1/encounters/${v.id}/attest`,
-    {
-      notes: planOf(await visitAs('admin@example.com', v.id), 'attest'),
-      statementVersion: 'attest-2026-11',
-    },
-  );
-  expect(attested.status).toBe(200);
-  await correct(v.notes.red_flags_disposition!, 'follow_up.details', 'Demo: come back on Thursday');
-  const name = await longName(v);
-  await signIn(page, 'clinician@example.com');
-  await page.goto('/team/attestation');
-  await expect(queueRow(page, name).getByRole('listitem')).toContainText(
-    'Back after a correction. Attested before by Alex Rivera (demo).',
-  );
-  await expectTableWords(page, 'attestation queue');
-  await expectReflowWithSpacing(page, 'attestation queue', { axe: true });
+  await attestationQueue(page, 'a', 'attestation queue');
+});
+
+test('the attestation queue breaks only a word longer than its line: a one-word name, an email for a name', async ({
+  page,
+}) => {
+  await attestationQueue(page, 'b', 'attestation queue, one long word');
 });
