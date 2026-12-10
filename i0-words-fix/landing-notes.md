@@ -12,3 +12,19 @@
 - Revise `docs-i0words.py` for the fit-or-stack rule and the round's outcome: RA-10, RA-7, the bites'
   "Not here" or the Playwright bites, plan risk 14's limits, and the corrections to I0-words' report
   (its open question 2 and line 202).
+- Read at ccdb7bd (C2's first commit), 07:58Z: `StackedTable.tsx` decides in a ResizeObserver
+  callback (before paint) and a MutationObserver on the table; it measures by drawing the table at
+  `width: min-content` in columns (`data-measure`), two forced layouts per decision, the room's
+  height pinned meanwhile; after a change it disconnects and observes again from the next frame, so
+  no loop error. Sound in outline. Two things the verifier's brief doesn't ask and the landing
+  should check itself:
+  - Playwright's headless Chromium hides scrollbars (`--hide-scrollbars`), so no case sees the
+    room lose a classic scrollbar's 15 to 17 px when the page grows taller than the window, as on
+    Windows and many Linux desktops. Run one sweep with `ignoreDefaultArgs: ['--hide-scrollbars']`
+    on a page whose tables sit near their fit point: the decision may differ by history (stacked is
+    taller, so it keeps the scrollbar that keeps it stacked), which is self-consistent, but check it
+    never flips frame to frame and nothing scrolls sideways.
+  - The cost of a decision on the largest table: every decision lays the table out twice, all rows,
+    with no cache of the narrowest width between decisions. If the audit log goes on the rule (C4)
+    and the verifier's timing shows a slow frame while the window is dragged, cache the narrowest
+    width until the table's words or text metrics change.
