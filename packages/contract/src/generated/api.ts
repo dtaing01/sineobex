@@ -3075,7 +3075,7 @@ export interface components {
                 hash?: string;
                 reason?: components["schemas"]["RejectReason"];
                 /**
-                 * @description quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain
+                 * @description quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain, or a change the chart already holds as the phone sent it
                  * @enum {string}
                  */
                 status: "quarantined" | "recorded" | "rejected";

@@ -15,6 +15,7 @@ import 'package:sineobex_field/sync/local_store.dart';
 import 'package:sineobex_field/sync/sync_controller.dart' show OpenTeam;
 import 'package:sineobex_field/sync/sync_engine.dart';
 
+import '../presets/platform_presets.dart';
 import 'fake_server.dart';
 import 'phone_harness.dart';
 import 'test_note_types.dart';
@@ -718,6 +719,57 @@ void main() {
       // a Program Admin.
       expect(server.quarantine, hasLength(4));
       expect(server.audit.single, containsPair('afterRemoval', true));
+      final deviceId = (await p.device.existingDeviceId(team))!;
+      await p.engine.confirmWiped(deviceId);
+      expect(server.devices[deviceId]!.status, 'wiped');
+    });
+
+    // services/api/test/sync.test.ts and fake_parity_test.dart hold the server's side (review finding
+    // F1): a change the chart holds as the phone sent it is answered recorded, not held for a Program
+    // Admin who could only reject it, telling its sender it wasn't applied.
+    test('a hand-over of a change the chart already holds as sent is answered recorded and holds nothing', () async {
+      final presets = givePlatformPresets(server, team);
+      final patient = server.seedPatient(preferredName: 'Demo Linden');
+      final p = phone(alex);
+      final visit = p.store.createEncounter(kind: 'medical', patientId: patient);
+      final ordered = p.store.createRecord(entityOrder, {
+        'encounterId': visit,
+        'itemId': presets['item.gauze'],
+        'itemVersion': 1,
+        'quantity': 1,
+        'locationId': null,
+        'outingId': null,
+        'source': 'manual',
+        'bundleId': null,
+        'bundleVersion': null,
+        'mapId': null,
+        'noteId': null,
+        'labResult': null,
+        'lot': null,
+        'expiry': null,
+        'allergyOverride': null,
+      });
+      // The push of the visit and its order is taken, the answer never reaches the phone, and its
+      // person is removed before it tries again.
+      server.dropPushResponses = 1;
+      expect(await p.engine.syncAll(), isA<SyncOffline>());
+      expect([server.records[visit], server.records[ordered]], everyElement(isNotNull));
+      server.removedUsers.add(alex);
+      chartVisit(p);
+      final other = {
+        for (final e in p.store.outbox())
+          if (e.entity != entityAudit && e.recordId != visit && e.recordId != ordered) e.changeId,
+      };
+      p.advance(const Duration(minutes: 20));
+      serverTime = serverTime.add(const Duration(minutes: 20));
+      expect(await p.engine.syncAll(), isA<SyncAccessLost>());
+
+      // All of it counts as handed over, the order with it, and the phone wipes.
+      final waiting = p.store.handOverIds();
+      expect(waiting, containsAll([for (final e in p.store.outbox()) e.changeId]));
+      expect(await p.engine.uploadToQuarantine(), waiting);
+      // Only the other work waits for a Program Admin; the order and its visit are on the chart.
+      expect(server.quarantine.keys.toSet(), other);
       final deviceId = (await p.device.existingDeviceId(team))!;
       await p.engine.confirmWiped(deviceId);
       expect(server.devices[deviceId]!.status, 'wiped');

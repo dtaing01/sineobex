@@ -1238,7 +1238,7 @@ enum QuarantineItemStatus {
   String toJson() => wire;
 }
 
-/// quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain
+/// quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain, or a change the chart already holds as the phone sent it
 enum QuarantineReceiptResultsItemStatus {
   quarantined('quarantined'),
   recorded('recorded'),
@@ -6221,7 +6221,7 @@ class QuarantineReceiptResultsItem {
   /// SHA-256 of the canonical JSON of the value, lowercase hex
   final String? hash;
   final RejectReason? reason;
-  /// quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain
+  /// quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain, or a change the chart already holds as the phone sent it
   final QuarantineReceiptResultsItemStatus status;
 
   factory QuarantineReceiptResultsItem.fromJson(Map<String, dynamic> json) => QuarantineReceiptResultsItem(

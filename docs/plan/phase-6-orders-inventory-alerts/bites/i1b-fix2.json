@@ -1,7 +1,7 @@
 [
   {
     "id": "n1-api-already-applied",
-    "note": "N-1: the decide route refuses an accept of a held change whose receipt was accepted (PL-36 marker)",
+    "note": "N-1: the decide route refuses an accept of a held change whose receipt was accepted (PL-36 marker). Re-pointed by I1b-fix3 (review finding F1): a hand-over of a change the chart holds as the phone sent it is now answered recorded and held for no one, so the case keeps only another value under the change’s ID (PL-36’s fault), which is still held, and was renamed for it.",
     "file": "services/api/src/sync/review.ts",
     "old": "      if (existing?.status === 'accepted') {\n",
     "new": "      if (existing?.status === 'accepted' && false) {\n",
@@ -9,13 +9,13 @@
       {
         "runner": "vitest",
         "file": "test/sync.test.ts",
-        "name": "an accept of a handed-over change the chart already holds answers already_applied and writes nothing"
+        "name": "a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied"
       }
     ]
   },
   {
     "id": "n1-fake-already-applied",
-    "note": "N-1: the test server refuses acceptHeld of a held change whose receipt was accepted, as the route does",
+    "note": "N-1: the test server refuses acceptHeld of a held change whose receipt was accepted, as the route does. Re-pointed by I1b-fix3 (review finding F1): a hand-over of a change the chart holds as the phone sent it is now answered recorded and held for no one, so the case keeps only another value under the change’s ID (PL-36’s fault), which is still held, and was renamed for it.",
     "file": "apps/mobile/test/sync/fake_server.dart",
     "old": "    if (receipts[changeId]?.status == 'accepted') {\n",
     "new": "    if (receipts[changeId]?.status == 'accepted' && false) {\n",
@@ -23,7 +23,7 @@
       {
         "runner": "flutter",
         "file": "test/sync/fake_parity_test.dart",
-        "name": "an accept of a handed-over change the chart already holds answers already_applied and writes nothing"
+        "name": "a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied"
       }
     ]
   },

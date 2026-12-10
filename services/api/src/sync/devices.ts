@@ -269,6 +269,25 @@ export async function uploadQuarantine(
           results.push(await recordAudit(tx, audit, d, change, check.hash, take, deps.now()));
           continue;
         }
+        // Taken at push, and the answer never reached the phone before its person was removed: the
+        // server holds the change as sent, so nothing is left to review. Held, it is an item no one
+        // could accept (review.ts answers already_applied), cleared only by a reject that tells its
+        // sender the change wasn't applied (review finding F1). Answered as recordAudit answers an
+        // entry already taken: recorded, under the receipt's hash, held for no one and counted
+        // against nothing, its one event the push's. Only this phone's own change, taken, this very
+        // one and under the value it holds (D147, D166); another value under its ID (PL-36's fault),
+        // or a push refused or in conflict, is held.
+        const existing = await findReceipt(tx, change.changeId);
+        if (
+          existing?.userId === d.userId &&
+          existing.deviceId === d.deviceId &&
+          existing.status === 'accepted' &&
+          sameChange(existing, change) &&
+          existing.valueHash === check.hash
+        ) {
+          results.push({ changeId: change.changeId, status: 'recorded', hash: existing.valueHash });
+          continue;
+        }
         const added = await quarantine(
           tx,
           { teamId: d.teamId, authorId: d.userId, deviceId: d.deviceId },
