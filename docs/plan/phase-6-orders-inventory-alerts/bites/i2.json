@@ -1230,5 +1230,799 @@
         "name": "refuses an item the location never held, a location the team does not hold"
       }
     ]
+  },
+  {
+    "id": "outing-list-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "{ permissions: ['routes.view'] });\n    return c.json(await listOutings(",
+    "new": "{ permissions: [] });\n    return c.json(await listOutings(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "needs routes.view, refused and logged without it"
+      }
+    ]
+  },
+  {
+    "id": "outing-create-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "{ permissions: ['routes.manage'] });\n    return c.json(await createOuting(",
+    "new": "{ permissions: ['routes.view'] });\n    return c.json(await createOuting(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "needs routes.manage: routes.view alone is refused and logged"
+      }
+    ]
+  },
+  {
+    "id": "outing-create-201",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "return c.json(await createOuting(scope, c.req.valid('json')), 201);",
+    "new": "return c.json(await createOuting(scope, c.req.valid('json')), 200);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-any-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    await scope.requireAny(['routes.manage', 'routes.view'], c.req.routePath);\n    return c.json(await endOuting(",
+    "new": "    return c.json(await endOuting(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lets its lead end it with routes.view, and refuses any other member routes.manage, logged"
+      }
+    ]
+  },
+  {
+    "id": "outing-list-day",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "  date: Day.openapi({\n    param: { name: 'date', in: 'query' },",
+    "new": "  date: z.string().openapi({\n    param: { name: 'date', in: 'query' },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lists the outings of the day asked, as made, and no other day’s or team’s"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-lead-rule",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "      if (!scope.can('routes.manage') && outing.lead.userId !== me) throw new NotTheLead();\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lets its lead end it with routes.view, and refuses any other member routes.manage, logged"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-lead-allowed",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "if (!scope.can('routes.manage') && outing.lead.userId !== me) throw new NotTheLead();",
+    "new": "if (!scope.can('routes.manage')) throw new NotTheLead();",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lets its lead end it with routes.view, and refuses any other member routes.manage, logged"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-refusal-logged",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "if (err instanceof NotTheLead) await scope.require('routes.manage', route);",
+    "new": "if (err instanceof NotTheLead) throw notFound('outing');",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lets its lead end it with routes.view, and refuses any other member routes.manage, logged"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-404",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "if (!outing) throw notFound('outing');",
+    "new": "if (!outing) return outing!;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "is 404 for an outing the team does not hold, another team’s included"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-ended-check",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "      if (outing.endedAt !== null) {\n",
+    "new": "      if (false) {\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers an end its sender sends again as ended, writing nothing"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-sender-replay",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "        if (outing.endedBy?.userId === me) return outing;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers an end its sender sends again as ended, writing nothing"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-already-ended",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "throw conflict('already_ended', 'Someone ended this run already. Open the page again to see it.');",
+    "new": "return outing;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers an end its sender sends again as ended, writing nothing"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-clock",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "set ended_at = ${scope.deps.now()}, ended_by = ${me}",
+    "new": "set ended_at = now(), ended_by = ${me}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "ends an outing for routes.manage, by the API’s clock, and logs it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "ends the run for its lead: a stock alert held from them while it is under way shows once it ends"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-ender",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "set ended_at = ${scope.deps.now()}, ended_by = ${me}",
+    "new": "set ended_at = ${scope.deps.now()}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "ends an outing for routes.manage, by the API’s clock, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-lock",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "      await lockTeamWrites(tx, teamId);\n      const [outing] = await outingsWhere(",
+    "new": "      const [outing] = await outingsWhere(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "end takes the team lock before it reads anything"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-audit-action",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "        action: 'inventory.outing_ended',\n",
+    "new": "        action: 'inventory.outing_closed',\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "ends an outing for routes.manage, by the API’s clock, and logs it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "leaves the outing under way when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "outing-end-audit-details",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "        details: { serviceDate: outing.serviceDate },\n",
+    "new": "        details: {},\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "ends an outing for routes.manage, by the API’s clock, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "outing-create-lock",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    await lockTeamWrites(tx, teamId);\n    const [sent] = await outingsWhere(",
+    "new": "    const [sent] = await outingsWhere(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "outings takes the team lock before it reads anything"
+      }
+    ]
+  },
+  {
+    "id": "outing-create-found",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    if (sent) {\n      if (!sameOuting(sent, want)) throw outingIdTaken();",
+    "new": "    if (false) {\n      if (!sameOuting(sent, want)) throw outingIdTaken();",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-create-same",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "      if (!sameOuting(sent, want)) throw outingIdTaken();\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-same-date",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    sent.serviceDate === want.serviceDate &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-same-name",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    sent.name === want.name &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-same-lead",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    sent.lead.userId === want.lead &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-same-members",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    [...want.members].sort().every((m, i) => m === members[i]) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-same-bag-order",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "sent.bags.every((b, i) => b.bagId === want.bagIds[i])",
+    "new": "sent.bags.every((b) => want.bagIds.includes(b.bagId))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-lead-lowercase",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "lead: input.leadUserId.toLowerCase(),",
+    "new": "lead: input.leadUserId,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-members-lowercase",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "members: input.memberIds.map((m) => m.toLowerCase()),",
+    "new": "members: input.memberIds,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-bags-lowercase",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "bagIds: input.bagIds.map((b) => b.toLowerCase()),",
+    "new": "bagIds: input.bagIds,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "answers the same form sent again with the outing as made"
+      }
+    ]
+  },
+  {
+    "id": "outing-each-once",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "new Set(ids.map((x) => x.toLowerCase())).size === ids.length",
+    "new": "new Set(ids).size === ids.length",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "holds a name to 80 characters, a person or a bag to once each and a date to a day"
+      }
+    ]
+  },
+  {
+    "id": "outing-other-team-id",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "throw heldByAnotherTeam(err) ? outingIdTaken() : err;",
+    "new": "throw err;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses an ID another team’s outing holds as id_taken"
+      }
+    ]
+  },
+  {
+    "id": "outing-team-size-min",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "if (want.members.length < 1 || want.members.length > OUTING_MEMBERS_MAX)",
+    "new": "if (want.members.length > OUTING_MEMBERS_MAX)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a team of none or of more than three as team_size"
+      }
+    ]
+  },
+  {
+    "id": "outing-team-size-max",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "export const OUTING_MEMBERS_MAX = 3;",
+    "new": "export const OUTING_MEMBERS_MAX = 4;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a team of none or of more than three as team_size"
+      }
+    ]
+  },
+  {
+    "id": "outing-lead-member",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    if (!want.members.includes(want.lead))\n",
+    "new": "    if (false)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a team of none or of more than three as team_size"
+      }
+    ]
+  },
+  {
+    "id": "outing-field-key",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "        and 'routes.view' = any (r.permissions)`;",
+    "new": "`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses as member_not_field anyone without routes.view"
+      }
+    ]
+  },
+  {
+    "id": "outing-field-active",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "and m.user_id = any (${want.members}::uuid[]) and m.status = 'active'",
+    "new": "and m.user_id = any (${want.members}::uuid[])",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses as member_not_field anyone without routes.view"
+      }
+    ]
+  },
+  {
+    "id": "outing-field-team",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "where m.team_id = ${teamId} and m.user_id = any (${want.members}::uuid[])",
+    "new": "where m.user_id = any (${want.members}::uuid[])",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "reads, makes and ends only the team’s own outings, with only its own members, on the bypass scope"
+      }
+    ],
+    "note": "Row-level security hides another team's rows from the request; only the bypass case reads past it."
+  },
+  {
+    "id": "outing-field-names",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "          userIds: notField,\n",
+    "new": "          userIds: [],\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses as member_not_field anyone without routes.view"
+      }
+    ]
+  },
+  {
+    "id": "outing-bag-unknown",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    if (want.bagIds.some((b) => !bags.has(b))) throw notFound('bag');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a bag the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "outing-bag-archived",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    if (archived.length > 0)\n      throw conflict('bag_archived'",
+    "new": "    if (false)\n      throw conflict('bag_archived'",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a bag the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "outing-bag-archived-names",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "        bagIds: archived,\n",
+    "new": "        bagIds: [],\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a bag the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "outing-bag-taken",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    if (taken.length > 0)\n      throw conflict('bag_taken'",
+    "new": "    if (false)\n      throw conflict('bag_taken'",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a bag the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "outing-bag-taken-day",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "where team_id = ${teamId} and service_date = ${want.serviceDate}\n",
+    "new": "where team_id = ${teamId}\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a bag the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "outing-bag-taken-names",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "bagIds: want.bagIds.filter((b) => taken.some((t) => t.bagId === b)),",
+    "new": "bagIds: want.bagIds,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "refuses a bag the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "outing-bag-position",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "values (${teamId}, ${id}, ${bagId}, ${want.serviceDate}, ${position})",
+    "new": "values (${teamId}, ${id}, ${bagId}, ${want.serviceDate}, ${want.bagIds.length - 1 - position})",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      }
+    ]
+  },
+  {
+    "id": "outing-ensure-location",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "      await ensureLocation(tx, teamId, bagId);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      }
+    ]
+  },
+  {
+    "id": "outing-name-null",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "name: input.name ? input.name : null,",
+    "new": "name: input.name ?? null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of one, its lead, with no bag and no name"
+      }
+    ]
+  },
+  {
+    "id": "outing-name-trim",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "      .string()\n      .trim()\n      .refine((s) => [...s].length",
+    "new": "      .string()\n      .refine((s) => [...s].length",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of one, its lead, with no bag and no name"
+      }
+    ]
+  },
+  {
+    "id": "outing-name-max",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "export const OUTING_NAME_MAX = 80;",
+    "new": "export const OUTING_NAME_MAX = 81;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "holds a name to 80 characters, a person or a bag to once each and a date to a day"
+      }
+    ]
+  },
+  {
+    "id": "outing-name-code-points",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": ".refine((s) => [...s].length <= OUTING_NAME_MAX,",
+    "new": ".refine((s) => s.length <= OUTING_NAME_MAX,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "holds a name to 80 characters, a person or a bag to once each and a date to a day"
+      }
+    ]
+  },
+  {
+    "id": "outing-create-audit-action",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "      action: 'inventory.outing_created',\n",
+    "new": "      action: 'inventory.outing_made',\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "outing-create-audit-details",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "        memberIds: want.members,\n        bagIds: want.bagIds,\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      }
+    ]
+  },
+  {
+    "id": "outing-read-team",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    where team_id = ${teamId}\n      and ${'dates' in where",
+    "new": "    where true\n      and ${'dates' in where",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "reads, makes and ends only the team’s own outings, with only its own members, on the bypass scope"
+      }
+    ],
+    "note": "Row-level security hides another team's rows from the request; only the bypass case reads past it."
+  },
+  {
+    "id": "outing-read-date",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "tx`service_date = any (${[...where.dates]}::date[])`",
+    "new": "tx`true`",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lists the outings of the day asked, as made, and no other day’s or team’s"
+      }
+    ]
+  },
+  {
+    "id": "outing-read-order",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    order by service_date, created_at, id`;",
+    "new": "    order by service_date, created_at desc, id`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lists the outings of the day asked, as made, and no other day’s or team’s"
+      }
+    ]
+  },
+  {
+    "id": "outing-members-of-outing",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    members: members\n      .filter((m) => m.outingId === o.id)\n",
+    "new": "    members: members\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lists the outings of the day asked, as made, and no other day’s or team’s"
+      }
+    ]
+  },
+  {
+    "id": "outing-bags-of-outing",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "    bags: taken\n      .filter((b) => b.outingId === o.id)\n",
+    "new": "    bags: taken\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "lists the outings of the day asked, as made, and no other day’s or team’s"
+      }
+    ]
+  },
+  {
+    "id": "outing-members-sorted",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "\n      .sort((a, b) => byName(a.displayName, b.displayName) || (a.userId < b.userId ? -1 : 1)),",
+    "new": ",",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      }
+    ]
+  },
+  {
+    "id": "outing-bags-read-order",
+    "file": "services/api/src/inventory/outings.ts",
+    "old": "where team_id = ${teamId} and outing_id = any (${ids}::uuid[])\n    order by position`;",
+    "new": "where team_id = ${teamId} and outing_id = any (${ids}::uuid[])\n    order by position desc`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "makes an outing of three, the lead among them, its bags in their order"
+      }
+    ]
+  },
+  {
+    "id": "day-year-zero",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": " && !s.startsWith('0000');",
+    "new": ";",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-outings.test.ts",
+        "name": "holds a name to 80 characters, a person or a bag to once each and a date to a day"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "refuses a day that is not one"
+      }
+    ]
   }
 ]
