@@ -7,19 +7,24 @@ Unit I0-words of phase 6 (`docs/design/phase-6-orders-inventory-alerts.md`, 13.4
 
 ## Where this stands
 
-Being continued. A first agent wrote cards 1 and 2 (the rule and the moves), card 4
-(`expectTableWords`) and most of card 5's cases, and was stopped on Dec 9 at 23:31 UTC by a usage
-limit after 152 steps, with nothing committed and nothing run. A second agent (this report's writer
-from here on) took the work over on Dec 10 at 01:50 UTC: it judged the uncommitted work, ran it, and
-commits card by card.
+Done, cards 1 to 5, as of the last commit below. A first agent wrote cards 1 and 2 (the rule and
+the moves), card 4 (`expectTableWords`) and most of card 5's cases, and was stopped on Dec 9 at
+23:31 UTC by a usage limit after 152 steps, with nothing committed and nothing run. A second agent
+(this report's writer from here on) took the work over on Dec 10 at 01:50 UTC: it judged the
+uncommitted work, ran it, measured, and committed card by card.
 
-- Cards 1 and 2 (the rule and the moves): committed once the three moved tables' specs passed
-  unchanged (Checks so far). The new cases and `expectTableWords` stay out of that commit: they go
-  in with each page's card 3 commit.
-- Card 3: measured in three runs on Dec 10 ("Measuring card 3"); each table's choice is in "Card 3,
-  table by table". Each page is committed with its case once the specs pass whole.
-- Cards 4 and 5: `expectTableWords` is kept (with 960 px: Departures); the cases' data was
-  corrected where the first run showed it tested something else.
+- Cards 1 and 2 (the rule and the moves): `3ceee3d`, once the three moved tables' specs passed
+  unchanged ("Checks so far").
+- Card 4 (`expectTableWords`, with 960 px: Departures) and a fourth stacking width, 1280 px:
+  `336987d`.
+- Card 3, measured in three runs ("Measuring card 3"), each table's choice in "Card 3, table by
+  table", and each page committed with its case (card 5): `0abdd45` (the moved tables' reasons),
+  `0a6b950` (Patients), `a02685d` (a patient's page), `e9df0cb` (a chart's history), `78b20ea`
+  (duplicates), `625cd9e` and `d62ee88` (the co-sign and attestation queues), `201d220` (Notes not
+  complete).
+- Card 5's old-rule runs: every new case fails with `overflow-wrap: anywhere` back on the cells
+  ("Card 5: each new case with the old rule").
+- The whole local CI ran once on the last code commit ("Checks so far").
 
 ## Commits
 
@@ -34,6 +39,7 @@ Listed in each copy as of the commit before it; the last copy lists them all.
 - `78b20ea6766c626688005afecd03de6f105808f8` Duplicates: only a pair's typed fields wrap anywhere; cases for the queue and a pair
 - `625cd9e040a5f4941af0e0ca684d422b29a8f616` Co-sign and attestation queues: cases with a long name beside the notes' lines
 - `201d2209af5f3e6667207bb5fc30ebdce20f26fb` Notes not complete: a case with a long name
+- `d62ee884dc4b2440a594791f82c08a275fe69d28` Co-sign and attestation queues: a name with one long word, so the cases fail with the old rule
 
 ## The earlier agent's work, as found (Dec 10, 01:50 UTC)
 
@@ -243,6 +249,8 @@ built: only the wrapping is the old rule's.
 | On the committed tree (`201d220`): `pnpm -s lint`, `pnpm -s format:check`, `pnpm -s typecheck`, `node tools/phi-guard.mjs` (1300 files clean), `node tools/card-check.mjs` (3 cards clean), `node tools/decisions-check.mjs` (375 markers clean), `git diff --check 24ceb45..HEAD` | Dec 10, 02:43 UTC | each 0 |
 | `pnpm -s --filter @sineobex/portal test` | Dec 10, 02:44 UTC: 56 files, 603 tests passed | 0 |
 | `attestation.spec.ts` whole, desktop and narrow, under the lock, after the queue cases' name changed | Dec 10, 02:47 to 02:49 UTC: 27 passed in 1.8 min (`<work>/i0-words/logs/whole2.log`) | 0 |
+| The e2e shards: `playwright test --list` and `--shard=i/4` | Dec 10, 02:50 UTC: 258 tests in all, shards 74 + 59 + 61 + 64 = 258 | 0 |
+| **The whole local CI**, under the lock: `flock <lock> env ADMIN_URL=... PORTAL_ENV=test PW_CHROMIUM_PATH=/opt/pw-browsers/chromium tools/ci-local.sh`, on `d62ee88` (the last code commit; only this report's copy changed after it) | Dec 10, 02:50 to 03:27 UTC: "All local CI checks passed." Secret scan, PHI guard, cards, decisions, lint, format, types; DB 497 and API 2153 tests; the Deno bundle and allergy readings; contract and forms drift; the phone's suite (+4707); the portal's end-to-end shards 74, 59, 61 and 64 passed; the live sync and presets tests (`<work>/i0-words/logs/ci-local.log`) | 0 |
 
 ## Departures
 
