@@ -34,3 +34,21 @@ team; nothing held it.
   team in the file keeps a recount period), and the second is shown a minimum and a reminder (every
   other team's minimums are on).
 - Departure: none.
+
+### F2. The orders to review keep a page whole whatever another team holds (A: I2A-2): done
+
+No code change. `ordersToReview` (`services/api/src/orders/reads.ts`) already names its team in the
+batch query; nothing held it.
+
+- Test: `services/api/test/orders-review.test.ts`, "keeps a page whole when another team’s flagged
+  order falls among its rows, on the bypass scope", review A's probe case
+  (`probes-a/rev-i2-a-review.test.ts`), after the paging case: a third team's flagged order at
+  13:39:47, between h1 and h2, and Doc's first page read on the bypass scope equals the route's, its
+  cursor h2. It reads on from the cases before it (the bypass case's other team's order, newer than
+  every order of the team, and the paging case's h1 and h2), as its comment says, so the third team's
+  order is the fifty-first row of Doc's first batch only were the team taken out.
+- Bite `review-page-team`: review A's `mutations-review-team.json` (`where o.team_id = ${teamId}` made
+  `where true`). It runs the whole file, since the case needs the cases before it: the case fails on
+  an assertion (49 orders, not 50) and the other eight pass, as `probes-a/rev-i2-a-review.mutated.out.txt`
+  shows.
+- Departure: none. The case's name and comment are the repository's, not the probe's.

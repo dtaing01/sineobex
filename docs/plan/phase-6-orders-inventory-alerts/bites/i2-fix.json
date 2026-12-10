@@ -12,5 +12,18 @@
       }
     ],
     "note": "F1 (review A, I2A-1): another team's settings read first, as review A's mutation settings-team reads them"
+  },
+  {
+    "id": "review-page-team",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "        where o.team_id = ${teamId}\n          and (cardinality",
+    "new": "        where true\n          and (cardinality",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts"
+      }
+    ],
+    "note": "F2 (review A, I2A-2): the batch query's team taken out, as review A's mutations-review-team.json takes it out. The whole file runs: the case reads on from the bypass and paging cases before it"
   }
 ]

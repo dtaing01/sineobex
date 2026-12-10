@@ -548,4 +548,37 @@ describe('the orders to review', () => {
     );
     await expectAudit(h, 'order.review_viewed', { after: mark, count: 0 });
   });
+
+  // The team in the list's own SQL (D146). On a connection without row-level security another team's
+  // flagged order among a batch's rows is skipped by its load, but as a batch's last row it would be
+  // the cursor the list reads on from, which names no order of the team, and the page would end
+  // short. It reads on from the cases above: the bypass case's order of another team is newer than
+  // every order here, so a third team's between h1 and h2 (Doc's forty-ninth and fiftieth) would be
+  // the fifty-first row of Doc's first batch were the team taken out.
+  it('keeps a page whole when another team’s flagged order falls among its rows, on the bypass scope', async () => {
+    const bypass = bypassRowSecurity(h);
+    try {
+      const third = await secondTeam(h, 'Third Review Team (demo)', 'third');
+      const quin = await clinician(h, third, 'quin@example.com', 'Quin (demo)', 'student');
+      const theirPatient = (await createPatient(h, third.teamId, quin.id, { preferredName: 'Demo Cal' })).id;
+      const theirVisit = await visitOf(quin, theirPatient);
+      const theirIds = await platformIds(h, third.teamId);
+      const theirs = await quin.phone.change({
+        entity: 'encounter_order',
+        op: 'create',
+        value: orderValue(theirVisit, theirIds['item.acetaminophen']!),
+        deviceTime: at('13:39:47'),
+      });
+      expect((await quin.send(theirs)).map((r) => r.status)).toEqual(['accepted']);
+      const [flagged] = await h.scratch.owner<{ n: number }[]>`
+        select cardinality(review_flags)::int as n from sineobex.encounter_orders where id = ${theirs.recordId}`;
+      expect(flagged!.n).toBeGreaterThan(0);
+
+      const first = await ordersToReview(await bypass.scope(t.teamId, 'doc@example.com'), {});
+      expect(first.orders.map((o) => o.id)).toEqual((await pageOf(doc)).orders.map((o) => o.id));
+      expect(first.nextAfterId).toBe(made.h2!.id);
+    } finally {
+      await bypass.end();
+    }
+  });
 });
