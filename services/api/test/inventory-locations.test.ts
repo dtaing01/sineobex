@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { listAlerts } from '../src/inventory/alerts.ts';
 import { listLocations, setBagOwner } from '../src/inventory/locations.ts';
+import { locationStock } from '../src/inventory/reads.ts';
 import { bypassRowSecurity } from './bypass-scope.ts';
 import { createHarness, type Harness } from './harness.ts';
 import {
@@ -248,6 +250,52 @@ describe('GET /v1/inventory/locations', () => {
         ['team_stock', null, 0],
         ['bag', mine, 0],
       ]);
+    } finally {
+      await bypass.end();
+    }
+  });
+
+  it('reads only its own team’s settings: its minimums, Recount due and alerts, with row-level security out of the way (D146)', async () => {
+    const bypass = bypassRowSecurity(h);
+    try {
+      // Two teams whose settings differ: minimums on and a recount every 7 days in one; in the
+      // other, no recount, and minimums turned off after its bag's reminder opened.
+      const on = await inventoryTeam(h, 'Settings On Team (demo)', { bagMinimumsOn: true, recountDays: 7 });
+      const off = await inventoryTeam(h, 'Settings Off Team (demo)', { bagMinimumsOn: true });
+      const sides = [];
+      for (const t of [on, off]) {
+        const email = `settings-${randomUUID().slice(0, 8)}@example.com`;
+        await memberWith(h, t.teamId, ['inventory.view'], { email });
+        const item = await newItem(h, t, 'Demo: settings water');
+        const bag = await newBag(h, t, 'Demo: settings bag', [{ itemId: item, min: 5 }]);
+        const counted = await setUp(h, t, bag, item, 2, {
+          receivedAt: new Date(h.clock.now.getTime() - 8 * DAY),
+        });
+        expect(counted.opened).toEqual(['below_minimum']);
+        sides.push({ t, email, bag });
+      }
+      await setSettings(h, off, { bagMinimumsOn: false });
+
+      const read = async ({ t, email, bag }: (typeof sides)[number]) => {
+        const scope = await bypass.scope(t.teamId, email);
+        const listed = (await listLocations(scope)).locations.find((l) => l.id === bag)!;
+        const [line] = (await locationStock(scope, bag)).items;
+        return {
+          listed: { recountDue: listed.recountDue, openAlerts: listed.openAlerts },
+          line: { minimum: line!.minimum, alerts: line!.alerts.map((a) => a.kind) },
+          portal: (await listAlerts(scope, 'portal')).alerts.map((a) => [a.kind, a.location.id]),
+        };
+      };
+      expect(await read(sides[0]!)).toEqual({
+        listed: { recountDue: true, openAlerts: 1 },
+        line: { minimum: 5, alerts: ['below_minimum'] },
+        portal: [['below_minimum', sides[0]!.bag]],
+      });
+      expect(await read(sides[1]!)).toEqual({
+        listed: { recountDue: false, openAlerts: 0 },
+        line: { minimum: null, alerts: [] },
+        portal: [],
+      });
     } finally {
       await bypass.end();
     }

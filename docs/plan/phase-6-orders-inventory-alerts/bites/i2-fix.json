@@ -1,0 +1,16 @@
+[
+  {
+    "id": "settings-team",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "    where p.team_id = ${teamId} and p.kind = 'settings'`;",
+    "new": "    where p.kind = 'settings' order by (p.team_id = ${teamId}) limit 1`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "reads only its own team’s settings"
+      }
+    ],
+    "note": "F1 (review A, I2A-1): another team's settings read first, as review A's mutation settings-team reads them"
+  }
+]
