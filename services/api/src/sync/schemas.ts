@@ -291,7 +291,7 @@ export const QuarantineReceipt = z
         changeId: Uuid,
         status: z.enum(['quarantined', 'recorded', 'rejected']).openapi({
           description:
-            'quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain',
+            'quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain, or a change the chart already holds as the phone sent it',
         }),
         hash: Hash.optional(),
         reason: RejectReason.optional(),

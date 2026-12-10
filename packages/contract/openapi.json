@@ -5451,7 +5451,7 @@
                   "$ref": "#/components/schemas/RejectReason"
                 },
                 "status": {
-                  "description": "quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain",
+                  "description": "quarantined: held for a Program Admin; recorded: an activity log entry, now in the audit chain, or a change the chart already holds as the phone sent it",
                   "enum": [
                     "quarantined",
                     "recorded",

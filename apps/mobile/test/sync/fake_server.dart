@@ -616,8 +616,9 @@ class FakeSyncServer {
 
   /// The change held for review a test decides ([acceptHeld], [rejectHeld]), as the decide route
   /// finds its item (review.ts decideQuarantine, which answers 404 for one it does not hold): deciding
-  /// a change the test server never held, or one that already reached the chart (an accept takes it
-  /// out of [quarantine]), fails the test here, naming the change (review finding B-4).
+  /// a change the test server never held, or one that already reached the chart and is held no more
+  /// (an accept takes it out of [quarantine], and a hand-over of one the chart holds as sent answers
+  /// it recorded, review finding F1), fails the test here, naming the change (review finding B-4).
   Map<String, Object?> _heldForDecision(String helper, String changeId) {
     if (quarantine[changeId] case final c?) return c;
     throw StateError(
@@ -632,10 +633,12 @@ class FakeSyncServer {
   /// applying it answered. A change a reviewer rejected is decided: the route answers 409
   /// already_decided and applies nothing, and so does this (review finding B-4). A change the chart
   /// already holds, held again by a hand-over after its person's removal because the push's answer
-  /// never reached the phone, under the value it was taken with or another (PL-36's fault): the
-  /// route reads its receipt, after the item's status, and answers 409 already_applied when it was
-  /// accepted (decideQuarantine's `existing?.status === 'accepted'`, under PL-36's marker), applying
-  /// nothing and leaving it held, and so does this (review finding N-1).
+  /// never reached the phone, under another value than it was taken with (PL-36's fault; under the
+  /// value it was taken with, the hand-over answers it recorded and holds nothing, review finding
+  /// F1): the route reads its receipt, after the item's status, and answers 409 already_applied when
+  /// it was accepted (decideQuarantine's `existing?.status === 'accepted'`, under PL-36's marker),
+  /// applying nothing and leaving it held, and so does this (review finding N-1). What its reject
+  /// tells its sender ([rejectHeld]) is true of the value they sent.
   Map<String, Object?> acceptHeld(String changeId, {String by = 'admin-user'}) {
     final c = _heldForDecision('acceptHeld', changeId);
     if (rejectedHeld.contains(changeId)) {
@@ -5280,6 +5283,24 @@ class FakeSyncServer {
             });
             _store(device.userId, deviceId, c, hash, _accepted(1));
             results.add({'changeId': id, 'status': 'recorded', 'hash': hash});
+            continue;
+          }
+          // devices.ts uploadQuarantine: a change taken at push, whose answer was lost before its
+          // person's removal, is on the chart as sent, and nothing of it is left to review. Held, it
+          // is an item no one could accept ([acceptHeld] answers already_applied), cleared only by a
+          // reject that tells its sender it wasn't applied (review finding F1). Answered as an
+          // activity log entry already taken is: recorded, under its receipt's hash, held for no one.
+          // Only this phone's own change, taken, this very one and under the value it holds (D147,
+          // D166); another value under its ID (PL-36's fault), or a push refused or in conflict, is
+          // held.
+          final existing = receipts[id];
+          if (existing != null &&
+              existing.userId == device.userId &&
+              existing.deviceId == deviceId &&
+              existing.status == 'accepted' &&
+              existing.isFor(c) &&
+              existing.hash == hash) {
+            results.add({'changeId': id, 'status': 'recorded', 'hash': existing.hash});
             continue;
           }
           // devices.ts heldFor: an ID someone else's held change already has is theirs, and one

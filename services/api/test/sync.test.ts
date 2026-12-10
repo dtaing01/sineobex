@@ -1871,72 +1871,76 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
       expect(stored.map((s) => s.action)).toEqual(['note.viewed']);
     });
 
-    it('an accept of a handed-over change the chart already holds answers already_applied and writes nothing', async () => {
-      // Review finding N-1: a change the chart holds is held again when its push was taken, the
-      // answer never reached the phone, its person was removed, and the phone hands it over
-      // (devices.ts uploadQuarantine holds it through apply.ts quarantine, which reads no receipt).
-      // The decide route refuses its accept (review.ts decideQuarantine, PL-36's marker), and
-      // another value's handed over under the change's ID, PL-36's fault: accepted, the one would
-      // be decided a second time and the other would open a review against the change's own write.
-      // Each item waits for a reviewer to reject it.
-      const tam = await addMember(h, t, 'tam@example.com', 'Tam (demo)');
-      const phone = await FakePhone.create();
-      await register(h, phone, tam.token, t.teamId);
-      const charted: Change[] = [];
-      for (let i = 0; i < 2; i++) {
-        const { id } = await createPatient(h, t.teamId, t.adminId, {
-          usualArea: 'Demo: Elm Street underpass',
-        });
-        charted.push(
-          await phone.change({
-            entity: 'patient',
-            recordId: id,
-            op: 'set',
-            field: 'usualArea',
-            value: 'Demo: Oak Street lot',
-            baseVersion: 1,
-          }),
-        );
-      }
-      expect(
-        results((await push(h, phone, tam.token, t.teamId, charted)).body).map((r) => [
-          r.status,
-          r.serverVersion,
-        ]),
-      ).toEqual([
-        ['accepted', 2],
-        ['accepted', 2],
-      ]);
-      const areas = () =>
-        h.scratch.owner<{ id: string; usualArea: string; version: unknown; meta: unknown }[]>`
-          select id, usual_area as "usualArea", field_versions->'usualArea' as version,
+    it('a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied', async () => {
+      // Review finding N-1: a change taken at push, whose answer never reached the phone before its
+      // person was removed, handed over under another value than it was taken with (PL-36's fault;
+      // under the value it was taken with, the hand-over answers it recorded, review finding F1). The
+      // decide route refuses its accept (review.ts decideQuarantine, PL-36's marker): accepted, it
+      // would open a review against the change's own write. The item waits for a reviewer to reject
+      // it, and the reject tells its sender what a reject tells of the value they sent, which wasn't
+      // applied.
+      const tam = await clinician(h, t, 'tam@example.com', 'Tam (demo)', 'attending');
+      const ids = await platformIds(h, t.teamId);
+      const { id: patientId } = await createPatient(h, t.teamId, t.adminId, {
+        usualArea: 'Demo: Elm Street underpass',
+      });
+      const area = await tam.phone.change({
+        entity: 'patient',
+        recordId: patientId,
+        op: 'set',
+        field: 'usualArea',
+        value: 'Demo: Oak Street lot',
+        baseVersion: 1,
+      });
+      const order = {
+        encounterId: (await visitOf(tam, patientId)).encounterId,
+        itemId: ids['item.gauze']!,
+        itemVersion: 1,
+        quantity: 1,
+        locationId: null,
+        outingId: null,
+        source: 'manual',
+        bundleId: null,
+        bundleVersion: null,
+        mapId: null,
+        noteId: null,
+        labResult: null,
+        lot: null,
+        expiry: null,
+        allergyOverride: null,
+      };
+      const ordered = await tam.phone.change({ entity: 'encounter_order', op: 'create', value: order });
+      expect((await tam.send(area, ordered)).map((r) => r.status)).toEqual(['accepted', 'accepted']);
+      const charted = async () => [
+        ...(await h.scratch.owner`
+          select usual_area as "usualArea", field_versions->'usualArea' as version,
                  field_meta->'usualArea' as meta
-          from sineobex.patients where id in ${h.scratch.owner(charted.map((c) => c.recordId))} order by id`;
-      const before = await areas();
-      expect(before.map((p) => [p.usualArea, p.version])).toEqual([
-        ['Demo: Oak Street lot', 2],
-        ['Demo: Oak Street lot', 2],
-      ]);
+          from sineobex.patients where id = ${patientId}`),
+        ...(await h.scratch.owner`
+          select quantity, version, voided_at as "voidedAt" from sineobex.encounter_orders
+          where id = ${ordered.recordId}`),
+      ];
+      const before = await charted();
       await remove(tam.membershipId);
 
-      // The phone never heard: it hands the first over as it sent it, and the second under another
-      // value, as a fault would.
-      const [same, taken] = charted as [Change, Change];
-      const other = { ...taken, value: 'Demo: south lot', valueHash: await valueHash('Demo: south lot') };
-      expect((await handOver(h, phone, [same, other])).body.results).toEqual([
-        { changeId: same.changeId, status: 'quarantined', hash: same.valueHash },
-        { changeId: other.changeId, status: 'quarantined', hash: other.valueHash },
-      ]);
-      for (const c of [same, other]) {
-        const [item] = await h.scratch.owner<{ id: string }[]>`
-          select id from sineobex.quarantine_items where change_id = ${c.changeId}`;
-        const events = await count('audit_events');
-        const accepted = await call(h, `/v1/team/quarantine/${item!.id}/decision`, {
+      // The phone never heard, and hands each over under another value, as a fault would.
+      const under = async (c: Change, value: unknown) => ({ ...c, value, valueHash: await valueHash(value) });
+      const others = [await under(area, 'Demo: south lot'), await under(ordered, { ...order, quantity: 2 })];
+      expect((await handOver(h, tam.phone, others)).body.results).toEqual(
+        others.map((c) => ({ changeId: c.changeId, status: 'quarantined', hash: c.valueHash })),
+      );
+      const decide = (itemId: string, decision: 'accept' | 'reject') =>
+        call(h, `/v1/team/quarantine/${itemId}/decision`, {
           method: 'POST',
           token: t.adminToken,
           teamId: t.teamId,
-          json: { decision: 'accept', reason: 'Demo: checked with the team' },
+          json: { decision, reason: 'Demo: checked with the team' },
         });
+      for (const c of others) {
+        const [item] = await h.scratch.owner<{ id: string }[]>`
+          select id from sineobex.quarantine_items where change_id = ${c.changeId}`;
+        const events = await count('audit_events');
+        const accepted = await decide(item!.id, 'accept');
         expect(
           [
             accepted.status,
@@ -1945,11 +1949,22 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
           ],
           c.changeId,
         ).toEqual([409, 'already_applied', 'This change already reached the chart.']);
-        // Nothing written: no event, the item still waits, and the chart is as the push left it.
+        // Nothing written: no event, and the item still waits.
         expect(await count('audit_events')).toBe(events);
         expect(await count('quarantine_items', `id = '${item!.id}' and status = 'pending'`)).toBe(1);
+        expect((await decide(item!.id, 'reject')).status, c.changeId).toBe(200);
       }
-      expect(await areas()).toEqual(before);
+      // Nothing reached the chart a second time, and the order's reject told its sender the value
+      // they sent wasn't applied, naming it and its patient.
+      expect(await charted()).toEqual(before);
+      const notices = await h.scratch.owner<
+        { kind: string; entity: string; recordId: string; patientId: string | null }[]
+      >`
+        select kind, entity, record_id as "recordId", patient_id as "patientId" from sineobex.user_notices
+        where team_id = ${t.teamId} and user_id = ${tam.id} order by created_at, id`;
+      expect(notices).toEqual([
+        { kind: 'order_not_applied', entity: 'encounter_order', recordId: ordered.recordId, patientId },
+      ]);
     });
 
     it('an admin decision needs a recent sign-in', async () => {
@@ -2328,6 +2343,159 @@ describe('phase 2 sync: receipts, reconciliation, quarantine, devices', () => {
         },
       ]);
       await clearFillers(phone);
+    });
+
+    it('a hand-over of a change the chart already holds as sent is answered recorded and holds nothing', async () => {
+      // Review finding F1 (I1b-fix2's verification): a change taken at push, whose answer never
+      // reached the phone before its person was removed, was held again by the hand-over. Its accept
+      // answers already_applied (review finding N-1), so the one decision left was a reject, which
+      // told its sender a change the chart holds wasn't applied. It is answered as the chart holds
+      // it now (devices.ts uploadQuarantine): recorded, under its receipt's hash, held for no one
+      // and counted against nothing. Under another value its ID is held as before (PL-36's fault),
+      // as is a change whose push was refused or in conflict.
+      const nell = await clinician(h, t, 'nell@example.com', 'Nell (demo)', 'attending');
+      const second = await FakePhone.create();
+      await register(h, second, nell.token, t.teamId);
+      const ids = await platformIds(h, t.teamId);
+      const patient = async () => (await createPatient(h, t.teamId, t.adminId)).id;
+      const taken = async (change: Change) =>
+        expect((await nell.send(change)).map((r) => r.status)).toEqual(['accepted']);
+      const under = async (c: Change, value: unknown) => ({ ...c, value, valueHash: await valueHash(value) });
+      // Each kind twice, taken at push: handed over first as sent, then under another value.
+      const asSent: Change[] = [];
+      const held: Change[] = [];
+      for (const same of [true, false]) {
+        const order = {
+          encounterId: (await visitOf(nell, await patient())).encounterId,
+          itemId: ids['item.gauze']!,
+          itemVersion: 1,
+          quantity: 1,
+          locationId: null,
+          outingId: null,
+          source: 'manual',
+          bundleId: null,
+          bundleVersion: null,
+          mapId: null,
+          noteId: null,
+          labResult: null,
+          lot: null,
+          expiry: null,
+          allergyOverride: null,
+        };
+        const ordered = await nell.phone.change({ entity: 'encounter_order', op: 'create', value: order });
+        await taken(ordered);
+        const alert = await nell.phone.change({
+          entity: 'patient_alert',
+          op: 'create',
+          value: {
+            patientId: await patient(),
+            kind: 'safety',
+            text: 'Demo: ask before any exam',
+            sensitive: false,
+          },
+        });
+        await taken(alert);
+        const ended = await nell.phone.change({
+          entity: 'patient_alert',
+          recordId: alert.recordId,
+          op: 'set',
+          field: 'ended',
+          value: { reason: 'Demo: moved indoors last week' },
+        });
+        await taken(ended);
+        const flag = {
+          patientId: await patient(),
+          flagId: ids['flag.high']!,
+          action: 'set',
+          reason: 'Demo: seen unwell twice',
+        };
+        const flagged = await nell.phone.change({ entity: 'patient_flag_change', op: 'create', value: flag });
+        await taken(flagged);
+        const note = await noteOn(nell, await visitOf(nell, await patient()), TEST_NOTE_TYPES[0]!, {
+          'care.plan': 'Demo: dressing changed',
+        });
+        const completed = await finishNote(nell, note, 'complete', 'completed');
+        if (same) {
+          asSent.push(ordered, ended, flagged, completed);
+        } else {
+          held.push(
+            await under(ordered, { ...order, quantity: 2 }),
+            await under(ended, { reason: 'Demo: another reason' }),
+            await under(flagged, { ...flag, reason: 'Demo: another reason' }),
+            await under(completed, {
+              ...(completed.value as Record<string, unknown>),
+              contentHash: await heldHash({ ...note, answers: { 'care.plan': 'Demo: another plan' } }),
+            }),
+          );
+        }
+      }
+      // Refused at push, its answer lost as well: held as before.
+      const refused = await nell.phone.change({
+        entity: 'encounter_note',
+        op: 'create',
+        value: { encounterId: randomUUID(), ...TEST_NOTE },
+      });
+      expect((await nell.send(refused)).map((r) => r.status)).toEqual(['rejected']);
+      held.push(refused);
+      // In conflict at push, over a teammate's answer in their draft, its answer lost as well: held as
+      // before.
+      const pat = await clinician(h, t, 'pat@example.com', 'Pat (demo)', 'attending');
+      const draft = await noteOn(pat, await visitOf(pat, await patient()), TEST_NOTE_TYPES[0]!, {
+        'care.plan': 'Demo: dressing changed',
+      });
+      const conflicted = await nell.phone.change({
+        entity: 'encounter_note',
+        recordId: draft.noteId,
+        op: 'set',
+        field: 'data.care.plan',
+        value: 'Demo: another plan',
+      });
+      expect((await nell.send(conflicted)).map((r) => r.status)).toEqual(['conflict']);
+      held.push(conflicted);
+      await remove(nell.membershipId);
+      // Room under the cap for what is held, and no more.
+      await fillPending(nell.phone, nell.id, MAX_PENDING_PER_PERSON - held.length);
+      const [{ last } = { last: '0' }] = await h.scratch.owner<{ last: string }[]>`
+        select coalesce(max(id), 0)::text as last from sineobex.audit_events`;
+
+      const r = await handOver(h, nell.phone, [...asSent, ...held]);
+      expect(r.status).toBe(200);
+      expect(r.body.results).toEqual([
+        ...asSent.map((c) => ({ changeId: c.changeId, status: 'recorded', hash: c.valueHash })),
+        ...held.map((c) => ({ changeId: c.changeId, status: 'quarantined', hash: c.valueHash })),
+      ]);
+      // Each recorded answer names the hash its receipt holds, the push's, left as the push stored it.
+      const stored = await h.scratch.owner<{ changeId: string; status: string; valueHash: string }[]>`
+        select change_id as "changeId", status, value_hash as "valueHash" from sineobex.sync_changes
+        where change_id in ${h.scratch.owner(asSent.map((c) => c.changeId))}`;
+      expect(Object.fromEntries(stored.map((s) => [s.changeId, [s.status, s.valueHash]]))).toEqual(
+        Object.fromEntries(asSent.map((c) => [c.changeId, ['accepted', c.valueHash]])),
+      );
+      // Only those are held, or logged as held.
+      const items = await h.scratch.owner<{ changeId: string; valueHash: string }[]>`
+        select change_id as "changeId", value_hash as "valueHash" from sineobex.quarantine_items
+        where change_id in ${h.scratch.owner([...asSent, ...held].map((c) => c.changeId))}
+        order by received_at`;
+      expect(items).toEqual(held.map((c) => ({ changeId: c.changeId, valueHash: c.valueHash })));
+      const logged = await h.scratch.owner<{ action: string; changeId: string | null }[]>`
+        select action, details->>'changeId' as "changeId" from sineobex.audit_events
+        where id > ${last}::bigint order by id`;
+      expect(logged).toEqual(held.map((c) => ({ action: 'sync.quarantined', changeId: c.changeId })));
+      await clearFillers(nell.phone);
+      expect((await queue(nell.id)).map((i) => i.changeId)).toEqual(held.map((c) => c.changeId));
+
+      // Only this phone's own change, and this very one: another phone's hand-over under its ID, the
+      // person's own or a teammate's, or this phone's of another record, is held as before.
+      const olive = await removedPhone(h, t, 'olive@example.com', 'Olive (demo)');
+      for (const [phone, c] of [
+        [second, asSent[0]!],
+        [olive.phone, asSent[1]!],
+        [nell.phone, { ...asSent[2]!, recordId: randomUUID() }],
+      ] as const) {
+        expect((await handOver(h, phone, [c])).body.results, c.entity).toEqual([
+          { changeId: c.changeId, status: 'quarantined', hash: c.valueHash },
+        ]);
+      }
     });
   });
 
