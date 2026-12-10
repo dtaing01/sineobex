@@ -1,0 +1,15 @@
+{
+  "PHASE": "6",
+  "DESIGN": "docs/design/phase-6-orders-inventory-alerts.md",
+  "UNIT": "i2-fix",
+  "CHECKOUT": "/home/user/sineobex",
+  "WT": "/home/user/sineobex/.claude/worktrees/p6-i2",
+  "BRANCH": "p6/i2",
+  "BASE": "aae74c8c8599b5fb53e4c950f18344d4b7511d50",
+  "BASE_DESC": "I2's head as its two reviews read it: its 36 commits on the PR head as pushed (`de23687`)",
+  "BACKUP": "claude/p6-wip-i2-fix",
+  "LOCK": "<scratch>/ci.lock",
+  "WORK": "<scratch>/p6",
+  "PLAN_DIR": "docs/plan/phase-6-orders-inventory-alerts",
+  "TRAILER": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n  Claude-Session: https://claude.ai/code/session_01JRsGT4Ga9ERtW7nXZy8rUC"
+}
