@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Request } from '@playwright/test';
 
@@ -236,6 +237,63 @@ export async function tablesDecided(page: Page) {
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))),
   );
+}
+
+/**
+ * The words of the tables' two data sets. (a) What a team ordinarily writes, at its longest: an
+ * 18-letter surname in every name a table shows, patients' and staff's; a 19-letter medicine where
+ * a table shows one; clinical words of 12 to 17 letters and an email address in free text; a note in
+ * words. (b) One long word wherever a person can type one: a name of one 41-letter word, an alias of
+ * one, a staff member's display name typed as an email, a pasted string of 150 characters in free
+ * text.
+ */
+export const LONG = {
+  surname: 'Venkatasubramanian',
+  /** Set (a)'s display name for a seeded staff member: "Alex Venkatasubramanian (demo)". */
+  staff: (given: string) => `${given} Venkatasubramanian (demo)`,
+  medicine: 'medroxyprogesterone',
+  clinical:
+    'Demo: erythematous rash on both forearms, lymphadenopathy, thrombocytopenia suspected; ask at dropin.centre@example.org',
+  oneWord: 'Marigoldthistlewoodbriarcliffehaverstocke',
+  oneWordAlias: 'Thistlewoodbriarcliffehaverstockemarigold',
+  /** Set (b)'s display name, typed as an email: "alex.outreach.desk.northside@example.org". */
+  staffEmail: (given: string) => `${given.toLowerCase()}.outreach.desk.northside@example.org`,
+  pasted: 'x'.repeat(150),
+} as const;
+
+/**
+ * Seeded staff under other display names while `check` runs, put back after as it fails or passes:
+ * the long word of a name a team gave someone (an 18-letter surname, a name typed as an email) is
+ * what its table's column needs. No route renames a person, so this writes the name as the API's
+ * own role (playwright.config.ts), as note-types.spec.ts writes an offer.
+ */
+export async function withStaffNamed(names: Record<string, string>, check: () => Promise<void>) {
+  const psql = (sql: string, vars: Record<string, string>) =>
+    execFileSync(
+      'psql',
+      [
+        process.env.E2E_API_DATABASE_URL ??
+          'postgres://sineobex_api_e2e:e2e-local-only@localhost:5432/sineobex_e2e',
+        ...['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'],
+        ...Object.entries(vars).flatMap(([k, v]) => ['-v', `${k}=${v}`]),
+      ],
+      { input: sql, encoding: 'utf8' },
+    ).trim();
+  const named = (email: string, name: string) =>
+    psql(`update sineobex.users set display_name = :'name' where email = :'email' returning email;`, {
+      email,
+      name,
+    });
+  const before = Object.keys(names).map(
+    (email) =>
+      [email, psql(`select display_name from sineobex.users where email = :'email';`, { email })] as const,
+  );
+  try {
+    for (const [email, name] of Object.entries(names)) expect(named(email, name)).toBe(email);
+    await check();
+  } finally {
+    for (const [email, name] of before) named(email, name);
+  }
 }
 
 /**

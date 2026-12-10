@@ -79,3 +79,47 @@ values carry each run's random family name).
   table is stacked below its first guess (`firstGuess`, 640 px if none), as the base drew it.
 - **Committed in parts**: the component, the eleven tables moved onto it, and the helpers' wait
   (`tablesDecided`) first, with every earlier case passing; then the two data sets per table.
+
+### C3. Long words outside the tables (RA-5, RA-9; review B's Limits)
+
+- **Changed.** A line of typed text outside a table wraps anywhere, as X3's headings and `.px-list`
+  do: a word longer than its line breaks, a word that fits stays whole.
+  - `globals.css`, beside the rules they change, with a comment as X3's: `.px-who span` (the top
+    bar's name and team), and `overflow-wrap: anywhere` in `.px-alert` (so "Severe allergy: …",
+    `PatientHeader.tsx` lines 76 to 78, and every other alert box) and `.px-warn` ("Allergies: …",
+    lines 80 to 86). `PatientHeader.tsx` itself is unchanged: its two lines take the global rules.
+  - The pair page (`team/duplicates/[pairId]/page.tsx`): the note for field staff, the "Full
+    charts:" line and the line naming who said the newer record was someone else take
+    `BREAKS_ANYWHERE`, a new class of the pattern's module (`SideBySide.module.css` `.anywhere`,
+    exported from `SideBySide.tsx` beside `WHOLE_VALUE`).
+- **Tests.** Each failed at the build before C3 on its assertion (`c3/red.log`: the top bar case
+  "Home, a long display name at 320 px … scrolls sideways … Received: 142"; the pair's "at 640 px
+  scrolls sideways … Received: 674"; the header's "Severe allergy at 320 px … Received: 139"), and
+  passes after, 10 times each (`--repeat-each=10`: 30 passed).
+  - `a11y.spec.ts`, "a signed-in name typed as one long word breaks in the top bar, at 320 px and
+    with text spacing": billing@example.com named `riley.chen.billing.desk.northside@example.org`
+    while the case runs (`withStaffNamed`, below), signed in as them, Home through
+    `expectReflowWithSpacing` with axe.
+  - `patient-flags.spec.ts`, "a substance typed as one long word breaks in the header’s allergy
+    line, at 320 px and with text spacing": "Demo: methylprednisolonehydrocortisonedexamethasone"
+    (43 letters in one word), severe on one patient and mild on another, each page through
+    `expectReflowWithSpacing` with axe.
+  - `duplicates.spec.ts`: the pair's cases paste into the note again, in data set (b) (C2): "the
+    pair page breaks only a word longer than its line: a one-word name and alias, an email for a
+    name, pasted words" checks the note, the "Full charts:" link named with the 41-letter name and
+    the "… saw this match when making the newer record" line naming the maker by an email (the
+    newer record's create carries a `matchCheck` that dismissed the older one).
+- **Shared.** `e2e/helpers.ts`: `withStaffNamed(names, check)` renames seeded staff by email while
+  `check` runs and puts their names back after, as it fails or passes. No route renames a person,
+  so it writes `sineobex.users.display_name` as the API's own role, through `psql` on
+  `E2E_API_DATABASE_URL` (playwright.config.ts's), as `note-types.spec.ts` writes an offer. Its
+  `import { execFileSync } from 'node:child_process'` is the one line of `helpers.ts` outside the
+  brief's range (the file's imports). `LONG`, the words of C2's two data sets, sits beside it.
+- **Bites** (C6's script runs them): `c3-who` (the top bar's rule out), `c3-alert` and `c3-warn`
+  (each alert rule out), `c3-pair-note`, `c3-pair-charts` and `c3-pair-dismissed` (each line's class
+  off).
+- **Found beyond the card, not built** (findings, with probes):
+  - The pair page's record choice, shown once Merge is chosen (`DecisionForm.tsx`, its labels in
+    `.px-check`'s `1fr` column), holds each record's name: with a one-word name of 41 letters the
+    page scrolls 165 px at 320 px, 251 px with text spacing (`c3/zz-c3-pair.spec.ts`,
+    `c3/pair-mine2.log`). Neither file is this unit's: a question for whoever owns them.

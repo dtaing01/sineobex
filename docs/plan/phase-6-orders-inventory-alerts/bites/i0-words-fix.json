@@ -15,13 +15,93 @@
   {
     "id": "c1-restore-on-failure",
     "file": "apps/portal/e2e/helpers.ts",
-    "old": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n    await textSpacing(page, false);\n    if (before) await page.setViewportSize(before);\n  }\n",
-    "new": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n  }\n  await textSpacing(page, false);\n  if (before) await page.setViewportSize(before);\n",
+    "old": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n    await textSpacing(page, false);\n    if (before) {\n      await page.setViewportSize(before);\n      await tablesDecided(page);\n    }\n  }\n",
+    "new": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n  }\n  await textSpacing(page, false);\n  if (before) {\n    await page.setViewportSize(before);\n    await tablesDecided(page);\n  }\n",
     "tests": [
       {
         "runner": "playwright",
         "file": "e2e/a11y.spec.ts",
         "name": "the reflow check puts the viewport and the text spacing back when it fails"
+      }
+    ],
+    "was": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n    await textSpacing(page, false);\n    if (before) await page.setViewportSize(before);\n  }\n",
+    "note": "Re-pointed at C2: the finally now waits for the tables after putting the viewport back."
+  },
+  {
+    "id": "c3-who",
+    "file": "apps/portal/src/app/globals.css",
+    "old": ".px-who span {\n  overflow-wrap: anywhere;\n}\n",
+    "new": ".px-who span {\n}\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/a11y.spec.ts",
+        "name": "a signed-in name typed as one long word breaks in the top bar, at 320 px and with text spacing"
+      }
+    ]
+  },
+  {
+    "id": "c3-alert",
+    "file": "apps/portal/src/app/globals.css",
+    "old": "     the page at 320 px (as the headings' X3 rule); a word that fits its line stays whole. */\n  overflow-wrap: anywhere;\n",
+    "new": "     the page at 320 px (as the headings' X3 rule); a word that fits its line stays whole. */\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/patient-flags.spec.ts",
+        "name": "a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing"
+      }
+    ]
+  },
+  {
+    "id": "c3-warn",
+    "file": "apps/portal/src/app/globals.css",
+    "old": "  /* As .px-alert: a one-word substance breaks rather than widen the page. */\n  overflow-wrap: anywhere;\n",
+    "new": "  /* As .px-alert: a one-word substance breaks rather than widen the page. */\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/patient-flags.spec.ts",
+        "name": "a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing"
+      }
+    ]
+  },
+  {
+    "id": "c3-pair-note",
+    "file": "apps/portal/src/app/(app)/team/duplicates/[pairId]/page.tsx",
+    "old": "<p className={BREAKS_ANYWHERE}>Note for field staff:",
+    "new": "<p>Note for field staff:",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words"
+      }
+    ]
+  },
+  {
+    "id": "c3-pair-charts",
+    "file": "apps/portal/src/app/(app)/team/duplicates/[pairId]/page.tsx",
+    "old": "      <p className={BREAKS_ANYWHERE}>\n        Full charts:",
+    "new": "      <p>\n        Full charts:",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words"
+      }
+    ]
+  },
+  {
+    "id": "c3-pair-dismissed",
+    "file": "apps/portal/src/app/(app)/team/duplicates/[pairId]/page.tsx",
+    "old": "          <p className={BREAKS_ANYWHERE}>\n            {newer.createdBy.displayName} saw this match",
+    "new": "          <p>\n            {newer.createdBy.displayName} saw this match",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words"
       }
     ]
   }

@@ -42,6 +42,11 @@
   margin: 0;
   padding-left: var(--space-4);
 }
+/* A line beside a table that may hold one long word, a pasted note or a one-word name: it breaks
+   the word rather than widen the page at 320 px (as the headings' X3 rule). */
+.anywhere {
+  overflow-wrap: anywhere;
+}
 /* Who made each record. The column headers say it in columns; stacked, they are hidden. */
 .provenance {
   display: none;

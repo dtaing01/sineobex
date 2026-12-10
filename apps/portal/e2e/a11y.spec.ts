@@ -14,6 +14,7 @@ import {
   TAGS,
   watchCsp,
   watchTraffic,
+  withStaffNamed,
 } from './helpers';
 
 test('@responsive the sign-in page is accessible in all three themes, with no CSP violations', async ({
@@ -384,4 +385,18 @@ test('the reflow check puts the viewport and the text spacing back when it fails
   expect(
     await page.evaluate(() => document.querySelector('main')!.style.getPropertyValue('letter-spacing')),
   ).toBe('');
+});
+
+// Review A's RA-9: a signed-in person's display name with one long word (here typed as an email, as
+// an admin may) widened every page at 320 px with text spacing from the top bar, which wrapped at
+// spaces only.
+test('a signed-in name typed as one long word breaks in the top bar, at 320 px and with text spacing', async ({
+  page,
+}) => {
+  const name = 'riley.chen.billing.desk.northside@example.org';
+  await withStaffNamed({ 'billing@example.com': name }, async () => {
+    await signIn(page, 'billing@example.com');
+    await expect(page.locator('.px-who span')).toHaveText(new RegExp(`^${name.replace(/\./g, '\\.')}`));
+    await expectReflowWithSpacing(page, 'Home, a long display name', { axe: true });
+  });
 });

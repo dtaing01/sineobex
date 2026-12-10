@@ -2,7 +2,15 @@ import type { Schemas } from '@sineobex/contract';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatDay, madeAt, mergeConsequences, recordName, SideBySide, who } from '@/components/SideBySide';
+import {
+  BREAKS_ANYWHERE,
+  formatDay,
+  madeAt,
+  mergeConsequences,
+  recordName,
+  SideBySide,
+  who,
+} from '@/components/SideBySide';
 import { api, PortalApiError, unwrap } from '@/lib/api';
 import { teamToday } from '@/lib/dob';
 import { formatDateTime, matchReasons } from '@/lib/labels';
@@ -68,15 +76,15 @@ export default async function ComparePage({ params }: { params: Promise<{ pairId
             : 'Reported by staff; the names didn’t match.'}
         </p>
         {pair.creatorDismissed && (
-          <p>
+          <p className={BREAKS_ANYWHERE}>
             {newer.createdBy.displayName} saw this match when making the newer record and said it was someone
             else.
           </p>
         )}
-        {pair.note && <p>Note for field staff: {pair.note}</p>}
+        {pair.note && <p className={BREAKS_ANYWHERE}>Note for field staff: {pair.note}</p>}
       </section>
       <SideBySide detail={detail} today={teamToday()} />
-      <p>
+      <p className={BREAKS_ANYWHERE}>
         Full charts:{' '}
         <Link href={`/patients/${pair.a.patientId}`} prefetch={false}>
           Record A, {recordName(pair.a.summary)}

@@ -8,11 +8,13 @@ import {
   expectReflow,
   expectReflowWithSpacing,
   expectTableWords,
+  LONG,
   portalNav,
   setRole,
   signIn,
   staffToken,
   watchTraffic,
+  withStaffNamed,
 } from './helpers';
 import { newBirthDate, newPatient, newSurname, phoneOf } from './phone-records';
 
@@ -319,43 +321,92 @@ test('merge through the confirmation; a reviewer without identity corrections se
 });
 
 /**
- * A pair whose values run long, as phase 5's second verification (VR6) found splitting the short
- * words of the queue and the pair page from 640 to 1024 px: names of several words, long
- * descriptions and places, one of them ending in a pasted string with no space in it and wider than
- * any table, and a note for field staff from a Not sure decision, long or (`pastedNote`) that pasted
- * string. The pair page shows the note outside its table, so only the queue's case pastes it.
+ * A pair whose values run long, in the tables' two data sets (helpers.ts, LONG), as phase 5's
+ * second verification (VR6) found splitting the short words of the queue and the pair page: (a)
+ * names with an 18-letter surname, a 19-letter medicine among the allergies, clinical words and an
+ * email address where they are found, and a note for field staff in words; (b) a name of one
+ * 41-letter word and an alias of one, and a pasted string of 150 characters where they are found and
+ * in the note. The pair page shows the note, the "Full charts:" links and (b) who said the newer
+ * record was someone else outside its table, in lines that break a long word too (review A's RA-5:
+ * the note scrolled the page sideways at every width). The staff member who made both records is
+ * admin@example.com, named as the set names staff while the check runs.
  */
-async function longPair({ pastedNote = false } = {}) {
+async function longPair(set: 'a' | 'b') {
   const family = newSurname();
   const birth = { precision: 'day', date: newBirthDate() };
-  const pasted = 'x'.repeat(150);
   const older = newPatient(
-    {
-      preferredName: `Oz Marigold Thistlewood ${family}`,
-      legalName: { given: 'Ozias Bartholomew', family },
-      birth,
-      visualDescriptor:
-        'Demo: tall, grey beard, green army jacket with a torn left sleeve, red knit hat, walks with a cane',
-      usualArea: `Demo: near the made-up overpass, ${pasted}`,
-      livingSituation: { kind: 'other', other: 'Demo: sleeps in a made-up tent behind the library' },
-      preferredLanguage: 'es',
-    },
+    set === 'a'
+      ? {
+          preferredName: `Oz ${LONG.surname} ${family}`,
+          legalName: { given: `Ozias ${LONG.surname}`, family },
+          birth,
+          visualDescriptor:
+            'Demo: tall, grey beard, green army jacket with a torn left sleeve, erythematous patches on both hands',
+          usualArea: 'Demo: the made-up drop-in centre on Elm, or ask for him at dropin.centre@example.org',
+          livingSituation: { kind: 'other', other: 'Demo: sleeps in a made-up tent behind the library' },
+          preferredLanguage: 'es',
+        }
+      : {
+          preferredName: LONG.oneWord,
+          legalName: { given: 'Ozias', family },
+          birth,
+          visualDescriptor: 'Demo: tall, grey beard, green army jacket, walks with a cane',
+          usualArea: `Demo: near the made-up overpass, ${LONG.pasted}`,
+          preferredLanguage: 'es',
+        },
     4,
   );
   const newer = newPatient(
     {
-      preferredName: `Ozzie Marigold Thistlewood ${family}`,
-      legalName: { given: 'Ozias Bartholomew', family },
+      preferredName: set === 'a' ? `Ozzie ${LONG.surname} ${family}` : `Ozzie ${family}`,
+      legalName: { given: set === 'a' ? `Ozias ${LONG.surname}` : 'Ozias', family },
       birth,
       visualDescriptor: 'Demo: grey beard, army jacket, a cane, and a made-up dog called Biscuit',
       usualArea: 'Demo: by the made-up river steps, most mornings, and the soup kitchen after noon',
       livingSituation: { kind: 'emergency_shelter' },
       preferredLanguage: 'pt',
+      // (b): whoever made the newer record was shown the older and said it was someone else, so the
+      // pair page names them in a line of its own.
+      ...(set === 'b'
+        ? {
+            matchCheck: {
+              checkId: randomUUID(),
+              where: 'phone',
+              indexVersion: null,
+              shown: [older.recordId],
+              dismissed: [older.recordId],
+            },
+          }
+        : {}),
     },
     1,
   );
   const phone = await phoneOf('admin@example.com');
-  await phone.send(older, newer);
+  await phone.send(
+    older,
+    newer,
+    set === 'a'
+      ? {
+          entity: 'patient_allergy',
+          recordId: randomUUID(),
+          op: 'create',
+          value: {
+            patientId: older.recordId,
+            substance: `Demo: ${LONG.medicine}`,
+            category: 'drug',
+            reaction: 'Demo: bronchospasm within the hour',
+            severity: 'moderate',
+          },
+          minutesAgo: 3,
+        }
+      : {
+          entity: 'patient_alias',
+          recordId: randomUUID(),
+          op: 'create',
+          value: { patientId: older.recordId, alias: LONG.oneWordAlias },
+          minutesAgo: 3,
+        },
+  );
   const admin = await staffToken('admin@example.com');
   const flagged = await apiCall(admin, 'POST', '/v1/team/duplicates', {
     patientA: older.recordId,
@@ -372,37 +423,90 @@ async function longPair({ pastedNote = false } = {}) {
     decision: 'not_sure',
     comment: 'Demo: the charts don’t settle it',
     versions: { a: detail.a.version, b: detail.b.version },
-    fieldNote: pastedNote
-      ? `Demo: check ${pasted}`
-      : 'Demo: ask about the made-up shelter card and the dog, and whether the made-up clinic has seen him',
+    fieldNote:
+      set === 'a'
+        ? 'Demo: ask about the made-up shelter card and the dog, and whether the made-up clinic has seen him'
+        : `Demo: check ${LONG.pasted}`,
   });
   expect(decided.status).toBe(200);
-  return { pairId, name: `Oz Marigold Thistlewood ${family}` };
+  return { pairId, name: set === 'a' ? `Oz ${LONG.surname} ${family}` : LONG.oneWord };
 }
+
+const STAFF = {
+  a: { 'admin@example.com': LONG.staff('Alex') },
+  b: { 'admin@example.com': LONG.staffEmail('Alex') },
+};
 
 test('the queue keeps its short words whole beside long names and a long note, in columns and stacked', async ({
   page,
 }) => {
-  const pair = await longPair({ pastedNote: true });
-  await signIn(page, 'admin@example.com');
-  await page.goto('/team/duplicates');
-  const row = page
-    .getByRole('row')
-    .filter({ has: page.locator(`a[href="/team/duplicates/${pair.pairId}"]`) });
-  await expect(row).toContainText('Note for field staff: Demo: check xxx');
-  await expectTableWords(page, '/team/duplicates');
-  await expectReflowWithSpacing(page, '/team/duplicates', { axe: true });
+  const pair = await longPair('a');
+  await withStaffNamed(STAFF.a, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/team/duplicates');
+    const row = page
+      .getByRole('row')
+      .filter({ has: page.locator(`a[href="/team/duplicates/${pair.pairId}"]`) });
+    await expect(row).toContainText(pair.name);
+    await expect(row).toContainText('Note for field staff: Demo: ask about the made-up shelter card');
+    await expectTableWords(page, '/team/duplicates');
+    await expectReflowWithSpacing(page, '/team/duplicates', { axe: true });
+  });
+});
+
+test('the queue breaks only a word longer than its line: a one-word name, a pasted note', async ({
+  page,
+}) => {
+  const pair = await longPair('b');
+  await withStaffNamed(STAFF.b, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/team/duplicates');
+    const row = page
+      .getByRole('row')
+      .filter({ has: page.locator(`a[href="/team/duplicates/${pair.pairId}"]`) });
+    await expect(row).toContainText(LONG.oneWord);
+    await expect(row).toContainText('Note for field staff: Demo: check xxx');
+    await expectTableWords(page, '/team/duplicates, one long word');
+    await expectReflowWithSpacing(page, '/team/duplicates, one long word', { axe: true });
+  });
 });
 
 test('the pair keeps its short words whole beside long descriptions and places, in columns and stacked', async ({
   page,
 }) => {
-  const pair = await longPair();
-  await signIn(page, 'admin@example.com');
-  await page.goto(`/team/duplicates/${pair.pairId}`);
-  const table = page.getByRole('table', { name: 'Two records that may be the same person' });
-  await expect(table).toContainText('Demo: near the made-up overpass');
-  await expectTableWords(page, '/team/duplicates/[pairId]');
-  await expectReflowWithSpacing(page, '/team/duplicates/[pairId]', { axe: true });
-  await expectNothingStored(page, '/team/duplicates/[pairId]');
+  const pair = await longPair('a');
+  await withStaffNamed(STAFF.a, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto(`/team/duplicates/${pair.pairId}`);
+    const table = page.getByRole('table', { name: 'Two records that may be the same person' });
+    await expect(table).toContainText(`Demo: ${LONG.medicine} (moderate)`);
+    await expect(table).toContainText(LONG.staff('Alex'));
+    await expectTableWords(page, '/team/duplicates/[pairId]');
+    await expectReflowWithSpacing(page, '/team/duplicates/[pairId]', { axe: true });
+    await expectNothingStored(page, '/team/duplicates/[pairId]');
+  });
+});
+
+test('the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words', async ({
+  page,
+}) => {
+  const pair = await longPair('b');
+  await withStaffNamed(STAFF.b, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto(`/team/duplicates/${pair.pairId}`);
+    const table = page.getByRole('table', { name: 'Two records that may be the same person' });
+    await expect(table).toContainText(LONG.oneWordAlias);
+    await expect(table).toContainText(LONG.staffEmail('Alex'));
+    const main = page.getByRole('main');
+    // Review A's RA-5 and review B: the lines outside the table.
+    await expect(main).toContainText(
+      `${LONG.staffEmail('Alex')} saw this match when making the newer record`,
+    );
+    await expect(main).toContainText('Note for field staff: Demo: check xxx');
+    await expect(
+      main.getByRole('link', { name: new RegExp(`^Record [AB], ${LONG.oneWord}$`) }),
+    ).toBeVisible();
+    await expectTableWords(page, '/team/duplicates/[pairId], one long word');
+    await expectReflowWithSpacing(page, '/team/duplicates/[pairId], one long word', { axe: true });
+  });
 });

@@ -1149,3 +1149,31 @@ test('a patient’s page keeps its tables’ short words whole beside long reaso
   await expectTableWords(page, 'a patient’s page');
   await expectReflowWithSpacing(page, 'a patient’s page', { axe: true });
 });
+
+// Review B's Limits: an allergy's substance typed as one long word widened the page from the
+// header's allergy line, which wrapped at spaces only, the severe alert and the plain line alike.
+test('a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing', async ({
+  page,
+}) => {
+  const substance = 'Demo: methylprednisolonehydrocortisonedexamethasone';
+  const severe = await freshPatient();
+  const mild = await freshPatient();
+  const allergy = (patientId: string, severity: string): PhoneChange => ({
+    entity: 'patient_allergy',
+    recordId: randomUUID(),
+    op: 'create',
+    value: { patientId, substance, category: 'drug', reaction: 'Demo: hives', severity },
+    minutesAgo: 10,
+  });
+  await (await phoneOf(ADMIN)).send(allergy(severe.id, 'severe'), allergy(mild.id, 'mild'));
+
+  await signIn(page, ADMIN);
+  for (const [patient, line] of [
+    [severe, `Severe allergy: ${substance}`],
+    [mild, `Allergies: ${substance}`],
+  ] as const) {
+    await page.goto(`/patients/${patient.id}`);
+    await expect(page.getByRole('main').locator('p', { hasText: line })).toHaveText(line);
+    await expectReflowWithSpacing(page, `a patient’s page, ${line.split(':')[0]}`, { axe: true });
+  }
+});

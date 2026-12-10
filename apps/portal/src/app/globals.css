@@ -273,6 +273,11 @@ p {
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+/* The signed-in person's name and the team's break a word longer than their line, as a display name
+   typed as an email can be, rather than widen every page at 320 px (as the headings' X3 rule). */
+.px-who span {
+  overflow-wrap: anywhere;
+}
 .px-h2 {
   font: 700 22px/28px var(--font-sans);
   display: flex;
@@ -335,6 +340,9 @@ p {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   border: 1.5px solid;
+  /* A word longer than its line breaks, as an allergy's one-word substance can be, rather than widen
+     the page at 320 px (as the headings' X3 rule); a word that fits its line stays whole. */
+  overflow-wrap: anywhere;
 }
 .px-alert:focus {
   outline: 2px solid var(--focus-ring);
@@ -543,4 +551,6 @@ p {
 .px-warn {
   color: var(--ink);
   font-weight: 700;
+  /* As .px-alert: a one-word substance breaks rather than widen the page. */
+  overflow-wrap: anywhere;
 }
