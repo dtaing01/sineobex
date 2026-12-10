@@ -288,17 +288,30 @@ async function longResults(set: 'a' | 'b') {
     value: { patientId: juniper.recordId, alias: set === 'a' ? 'Junebug the Gardener' : LONG.oneWordAlias },
     minutesAgo: 28,
   });
-  return { family, juniper: set === 'a' ? `Juniper ${LONG.surname} Mmwwmm` : LONG.oneWord };
+  return {
+    family,
+    rows: [
+      { id: juniper.recordId, name: set === 'a' ? `Juniper ${LONG.surname} Mmwwmm` : LONG.oneWord },
+      { id: smitty.recordId, name: set === 'a' ? `Smitty ${LONG.surname} Mmwwmm` : 'Smitty Mmwwmm' },
+    ],
+  };
 }
 
-async function searchFor(page: Page, family: string, names: string[]) {
+/**
+ * The search by this run's family name, and the two charts' rows in its results, found by their
+ * links: on a database that earlier runs filled, a family name like this one finds their charts too,
+ * by the same names.
+ */
+async function searchFor(page: Page, family: string, rows: { id: string; name: string }[]) {
   await signIn(page, 'admin@example.com');
   await page.goto('/patients');
   await page.getByLabel(/^Name, street name or description/).fill(family);
   await page.getByRole('button', { name: 'Search' }).click();
   const results = page.getByRole('table', { name: 'Search results' });
-  for (const name of names)
-    await expect(results.getByRole('link', { name: new RegExp(`^Open chart: ${name}`) })).toBeVisible();
+  for (const { id, name } of rows)
+    await expect(results.locator(`a[href="/patients/${id}"]`)).toHaveAccessibleName(
+      new RegExp(`^Open chart: ${name}`),
+    );
   return results;
 }
 
@@ -307,8 +320,8 @@ async function searchFor(page: Page, family: string, names: string[]) {
 test('the results keep their short words whole beside long names, descriptions and places, in columns and stacked', async ({
   page,
 }) => {
-  const { family, juniper } = await longResults('a');
-  const results = await searchFor(page, family, [juniper, `Smitty ${LONG.surname} Mmwwmm`]);
+  const { family, rows } = await longResults('a');
+  const results = await searchFor(page, family, rows);
   await expect(results).toContainText('dropin.centre@example.org');
   await expectTableWords(page, 'search results');
   await expectReflowWithSpacing(page, 'search results', { axe: true });
@@ -318,8 +331,8 @@ test('the results keep their short words whole beside long names, descriptions a
 test('the results break only a word longer than its line: a one-word name and alias, pasted words', async ({
   page,
 }) => {
-  const { family, juniper } = await longResults('b');
-  const results = await searchFor(page, family, [juniper, 'Smitty Mmwwmm']);
+  const { family, rows } = await longResults('b');
+  const results = await searchFor(page, family, rows);
   await expect(results).toContainText(LONG.oneWordAlias);
   await expectTableWords(page, 'search results, one long word');
   await expectReflowWithSpacing(page, 'search results, one long word', { axe: true });

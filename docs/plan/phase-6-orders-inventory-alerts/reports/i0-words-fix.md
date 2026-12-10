@@ -66,15 +66,24 @@ values carry each run's random family name).
   file): every rule table is drawn by `<StackedTable>`, a `<table>` in a box (`data-table-room`)
   with `contain: inline-size`, so the table's room is main's and never its own. No scroll region,
   no Tab stop, no role or landmark of its own; the caption still names the table.
-- **How it decides.** One ResizeObserver for every table on the page watches each box and table. In
-  its callback (after layout, before paint), from 640 px, the table is drawn in columns at its
+- **How it decides.** In a layout effect when the table mounts (before the browser paints it), and
+  then in the callback of one ResizeObserver for every table on the page, which watches each box
+  and table (after layout, before paint): from 640 px, the table is drawn in columns at its
   narrowest (`data-measure`: `width: min-content`, every cell `break-word`, each `WHOLE_VALUE` on
-  one line), its width read, and the attribute taken off; columns (`data-fit="columns"`) when that
-  width plus 2 px fits the box, else stacked (`data-fit="stacked"`, every cell `anywhere`). Below
-  640 px always stacked. A MutationObserver on the table decides again when its words change and
-  its size doesn't. When a decision changes, every table is decided again (a scrollbar that comes or
-  goes changes the others' room), the observer is disconnected and observes again from the next
-  frame: delivered in the same frame, the changed sizes are the loop Chromium reports.
+  one line), its width read with its margins, and the attribute taken off (the box keeps its height
+  meanwhile, so a reader scrolled to the page's end isn't moved); columns (`data-fit="columns"`)
+  when that width plus 2 px fits the box, else stacked (`data-fit="stacked"`, every cell
+  `anywhere`). Below 640 px always stacked. A MutationObserver on the table decides again when its
+  words change and its size doesn't. When a decision changes, every table is decided again, up to
+  three passes (a scrollbar that comes or goes changes the others' room), the observer is
+  disconnected and observes again from the next frame: delivered in the same frame, the changed
+  sizes are the loop Chromium reports. `data-fit` is an attribute React doesn't render, so React's
+  next render keeps the decision, and the server's HTML has none, so hydration has nothing to
+  differ on.
+- **`FREE_TEXT` taken out** (`ccdb7bd`), as the card asks when nothing needs it: with every word of
+  every cell whole in what the page measures, no column needs to be told which words may break.
+  `STACKED_TABLE`, `stackedTable()` and the pair's `FREE_FIELDS` went with it; the fixed widths are
+  now each table's `firstGuess`.
 - **Until it has measured** (the server's HTML, scripts off): every cell wraps anywhere and the
   table is stacked below its first guess (`firstGuess`, 640 px if none), as the base drew it.
 - **Committed in parts**: the component, the eleven tables moved onto it, and the helpers' wait
@@ -115,6 +124,27 @@ values carry each run's random family name).
   with text spacing (set through the page's elements' styles, as the helpers set it: a style
   element is refused by the page's CSP); no table has a `data-fit`, and nothing scrolls sideways.
   `textSpacing` takes `{ decided: false }` for it, as a page whose scripts are off decides nothing.
+- **Ten times each, and in the duplicates spec's orders** (the card's repeat; `repeat/`, `repeat2/`).
+  The first run of each added or changed case ten times in a row, on my database after the
+  round's earlier runs (`repeat/summary.txt`): corrections 20 passed, patient-flags 20, encounters
+  20, attestation 40, admin 30 (the members' two and the scripts-off case); three specs failed, for
+  what earlier runs had left in the database, not for the tables:
+  - duplicates, 12 failed of 30 from the fifth round on: the queue lists the oldest flagged pair
+    first, 50 to a page, so a pair made now is past the first page once earlier runs have made 50
+    (`expect(row).toContainText(pair.name)`: element not found). The queue's cases now follow
+    "Next 50" to the page that lists their pair (`queueWith`).
+  - patients, 1 failed of 20: a search by the run's family name also found an earlier run's chart
+    by the same one-word name (strict mode: two links). The results' cases now find each chart's
+    row by its link (`a[href="/patients/<id>"]`) and check its accessible name.
+  - phones, 2 failed and 1 did not run of 20, each at the default 30 s: the page lists every phone
+    the suite has registered, about 140 by then, and the words and reflow checks with axe in three
+    themes took near 30 s. The phones' cases take the slow time (`test.slow()`).
+
+  Then, on a fresh database (`i0wf_e2e`, made again as `tools/e2e-db.sh` makes its own;
+  `repeat2/summary.txt`): the duplicates spec in its own order, 8 passed; the pair's two cases,
+  then the queue's two after them, 2 and 2 passed; the four duplicates cases ten times, 40 passed;
+  the results' two cases ten times, 20 passed; the phones' two ten times, 20 passed (12 s each).
+  The audit log's two (C4) are under C4.
 - **Found by the cases, fixed** (`SideBySide.module.css`): set (a) on Notes not complete failed at
   800 px with text spacing, "Open", "Open", "chart" split (`c2b/incomplete.log`). The component's
   part 1 (`ccdb7bd`) had widened the rule that makes a cell's lists wrap as their cell does from
@@ -180,3 +210,126 @@ values carry each run's random family name).
     `.px-check`'s `1fr` column), holds each record's name: with a one-word name of 41 letters the
     page scrolls 165 px at 320 px, 251 px with text spacing (`c3/zz-c3-pair.spec.ts`,
     `c3/pair-mine2.log`). Neither file is this unit's: a question for whoever owns them.
+
+### C4. The audit log (`AuditSearch.tsx`)
+
+- **Probed first** (`c4/zz-c4-audit.spec.ts`; `c4/audit-probe.log`, `c4/audit-probe-o.log`), at
+  this round's head before C4 (built from `79342f2`'s tree, the audit table as at 2c6f95c): the
+  admin named as each set names staff, or by their seeded name, and everything they did in the team
+  searched, 100 entries. A sign-in belongs to no team (`session.started` is written outside any
+  team's scope), so the team's log never lists one: the person's searches and reads are the "few
+  actions". The page scrolls sideways, the table as wide as its longest words (no word split: a
+  plain table never splits one, it widens the page instead):
+
+  | Width | Usual names ("Alex Rivera (demo)") | Set (a) | Set (b) |
+  |---|---|---|---|
+  | 320 px | 367 px, spaced 477 | 466, spaced 601 | 628, spaced 808 |
+  | 640 px | 47, spaced 157 | 146, spaced 281 | 308, spaced 488 |
+  | 960 px | 0, spaced 77 | 66, spaced 201 | 228, spaced 408 |
+  | 1024 px | 0, spaced 13 | 2, spaced 137 | 164, spaced 344 |
+  | 1280 px | 0 | 0 | 0, spaced 88 |
+
+- **Changed.** The results table is drawn by `<StackedTable>`: When is its row header
+  (`<th scope="row">`), Who, Action, Record and From each labelled (`data-label`). No first guess:
+  the table comes only with a search's answer, which the page's script draws and decides before the
+  browser first paints it; with scripts off the search is not answered (a finding below), so no
+  server HTML ever holds the table. The comment above it says so, with what was measured.
+- **After** (`c4/after-zz-c4-audit.spec.ts.log`, `c4/after-zz-c4-audit-o.spec.ts.log`,
+  `c4/after-zz-c4-sweep.spec.ts.log`): with each set, nothing scrolls sideways from 640 px, plain or
+  spaced, and no word of the table splits at any width. The table draws columns from 696 px with
+  the usual names (808 px spaced, stacked again from 960 to 1040 px, where the navigation takes a
+  column), from 792 px with set (a) (stacked again from 960 to 1024 px; 928 px spaced, stacked again
+  from 960 to 1160 px) and from 1200 px with set (b) (1376 px spaced). At 320 px the page still
+  scrolls 112 px (194 px spaced), with any data: the Person list (below).
+- **Tests** (`admin.spec.ts`): "the audit log keeps its short words whole beside a long name, in
+  columns and stacked" (set a) and "the audit log breaks only a word longer than its line: a name
+  typed as an email" (set b). The admin is renamed while the case runs (`withStaffNamed`, both
+  seeded staff as the members cases name them); everything they did is searched twice, so the
+  second search finds the first at least, waiting for its answer to be drawn; the first row's row
+  header and its Who are checked; then `expectTableWords` (640 to 1280 px, plain and spaced) and,
+  with the search form taken out of the page (the Person list's own finding, below),
+  `expectReflowWithSpacing` with axe in three themes at 320 px.
+- **Departures.** The cases take the search form out of the page before the checks at 320 px:
+  with it, the Person list (not the table) widens the page, whatever the table does.
+
+## How C2's component decides, for a page's author
+
+Draw the table with `<StackedTable>` (`apps/portal/src/components/StackedTable.tsx`) where you
+would have written `<table className="px-table">`, with its `<caption>` and `<thead>` as before.
+Give each body row a `<th scope="row">` first, what the row is, and every other cell a
+`data-label` naming its column: stacked, the row header comes first and each cell is a line that
+begins with its label.
+
+The page then decides, before it paints and again whenever the table's room or the table changes
+size (the window, zoom, a reader's text spacing, fonts loading, rows or words coming and going):
+
+1. Below 640 px the table is always stacked.
+2. From 640 px it draws the table, for as long as it takes to read it and never painted, at its
+   narrowest in columns: every word of every cell whole (free text too), each `WHOLE_VALUE` on one
+   line. It reads that width and draws columns if it fits the room main gives the table with 2 px
+   to spare.
+3. Otherwise the table is stacked: each cell a line of its own that breaks only a word longer than
+   the line. Stacked or in columns, the table is never wider than its room, so it never scrolls
+   the page sideways, whatever its words.
+
+So you choose no width, but one:
+
+- `firstGuess` (640, 800, 1024 or 1280; 640 if you give none) is how the server's HTML draws the
+  table until the page's script has measured it, and how it stays with scripts off: stacked below
+  that width, its cells breaking anywhere (so for that moment a short word may split in a squeezed
+  column). Choose the width from which your table draws columns with the data a team usually has,
+  so the first paint seldom changes, and say in a comment what you measured. A table that only the
+  page's script draws (a search's answer, as the audit log's) needs none: it is decided before its
+  first paint.
+- `WHOLE_VALUE` (`SideBySide.tsx`) keeps a short value read as one, a time or a button, on one line
+  in columns. Its whole width counts in what the table needs, so each one raises the width from
+  which the table draws columns: use it only on a value short by nature.
+
+Don't wrap the table in a scroll box or give it a width or a `min-width`. A line outside the table
+that may hold one long word someone typed takes `BREAKS_ANYWHERE` (`SideBySide.tsx`). Test the page
+with `expectTableWords` and `expectReflowWithSpacing` (`e2e/helpers.ts`) on data with the longest
+words a team could type in each column (the two sets of `LONG`), and wait for the page's decision
+with `tablesDecided` after any change of size you make yourself.
+
+## Lines C2 and C3 make stale (documents are not this unit's: for the landing)
+
+The rule as built now, in one line, for each: *a table is drawn by `<StackedTable>`; the page draws
+it in columns only where its narrowest width with every word whole fits main's room (2 px to
+spare), from 640 px, and stacked everywhere else, each cell breaking only a word longer than its
+line; no cell is marked free text; a first guess (640, 800, 1024 or 1280 px) is the width below
+which the server's HTML stacks it until the page has measured; held by `expectTableWords` at 640,
+800, 960, 1024 and 1280 px and `expectReflowWithSpacing` at 320 and 640 px, plain and with text
+spacing.*
+
+- **The design** (`docs/design/phase-6-orders-inventory-alerts.md`):
+  - 2.3, the table's risk 14 row (line 299): "cells wrap at spaces, free text anywhere, the table
+    stacked up to the width it needs … held by `tableWordsSplit` at 640, 800 and 1024 px". Now the
+    rule above; free text is no longer a kind of cell.
+  - 8, Screens (line 658): every I6 list "is a `STACKED_TABLE` on I0-words' rule … cells wrap at
+    spaces, free text anywhere, the table stacked up to the width its columns need … `tableWordsSplit`
+    at 640, 800 and 1024 px". `STACKED_TABLE`, `stackedTable()` and `FREE_TEXT` are gone: each list
+    is a `<StackedTable>`, held at the five widths.
+  - 13.3, Who owns each rule (line 870): "A table's words split only when wider than the table: the
+    stacked table's remedy, held at 640, 800 and 1024 px". Now: in columns no word splits (columns
+    are drawn only where every word fits); stacked, a word splits only when wider than its cell's
+    line (C1's check); held at the five widths and at 320 px.
+  - 13.4, I0-words' row (line 906): "(`SideBySide.module.css`, `SideBySide.tsx`: cells wrap at
+    spaces, free text anywhere, a table stacked up to the width it needs) … (`expectTableWords`:
+    `tableWordsSplit` at 640, 800 and 1024 px …)". The component is `StackedTable.tsx`; the pages
+    are eleven tables on nine pages and the audit log (C4), not eight.
+  - 13.4, I6's paragraph (line 1016, "each table on I0-words' rule"): still true, read with the rule
+    above.
+- **The plan** (`IMPLEMENTATION_PLAN.md`, risk 14, line 505): "The portal's stacked table pattern
+  breaks a cell's words anywhere … The page never scrolls sideways. The Flags history's fix (… cells
+  wrap at spaces, free text anywhere, the table stacked up to a wider width where it needs one) …
+  held by the `tableWordsSplit` check … at 640, 800 and 1024 px". With I0-words' head the page did
+  scroll sideways (RB-1); with this round the rule above holds it, and the risk can say so.
+- **`docs/compliance/accessibility.md`**, "Table cells split short words" (lines 81 to 89): the same
+  sentences as risk 14 ("The Flags history's fix (cells wrap at spaces, free text anywhere) … is the
+  remedy"). It can say the remedy as built and what holds it.
+- **`docs/plan/standing-rules.md`** holds no line on tables, so none is stale. Two lines it could
+  take, for I6's pages: "A portal table is a `<StackedTable>`, row header first and every other
+  cell labelled; no width but its first guess, which a comment explains" (C2) and "A line of typed
+  text outside a table wraps anywhere (`BREAKS_ANYWHERE`, or a global rule beside the one it
+  changes)" (C3).
+- Not to copy anywhere: the premise of I0-words' open question 2 (C5's correction, below).

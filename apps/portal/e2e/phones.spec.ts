@@ -174,6 +174,9 @@ test('a Program Admin sees what each phone holds and wipes a lost one', async ({
  * are set phrases and times besides; no column holds typed text.
  */
 async function longPhones(page: Page, set: 'a' | 'b', label: string) {
+  // The page lists every phone the team has, and the suite's specs before this one register many:
+  // at about 140, the words and reflow checks with axe in three themes take near the default 30 s.
+  test.slow();
   await phoneSync('clinician@example.com', { minutesBehind: 1, counts: { encounters: 2, notes: 1 } });
   const name = set === 'a' ? LONG.staff('Jordan') : LONG.staffEmail('Jordan');
   await withStaffNamed({ 'clinician@example.com': name }, async () => {

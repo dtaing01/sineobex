@@ -437,13 +437,28 @@ const STAFF = {
   b: { 'admin@example.com': LONG.staffEmail('Alex') },
 };
 
+/**
+ * The queue's page that lists the pair. It lists the oldest flagged first, 50 to a page, so on a
+ * database that earlier runs filled, a pair made now is past the first page.
+ */
+async function queueWith(page: Page, pairId: string) {
+  await page.goto('/team/duplicates');
+  while ((await page.locator(`a[href="/team/duplicates/${pairId}"]`).count()) === 0) {
+    const next = page
+      .getByRole('navigation', { name: 'Duplicate pages' })
+      .getByRole('link', { name: 'Next 50' });
+    await expect(next, 'a later page of the queue').toHaveCount(1);
+    await page.goto((await next.getAttribute('href'))!);
+  }
+}
+
 test('the queue keeps its short words whole beside long names and a long note, in columns and stacked', async ({
   page,
 }) => {
   const pair = await longPair('a');
   await withStaffNamed(STAFF.a, async () => {
     await signIn(page, 'admin@example.com');
-    await page.goto('/team/duplicates');
+    await queueWith(page, pair.pairId);
     const row = page
       .getByRole('row')
       .filter({ has: page.locator(`a[href="/team/duplicates/${pair.pairId}"]`) });
@@ -460,7 +475,7 @@ test('the queue breaks only a word longer than its line: a one-word name, a past
   const pair = await longPair('b');
   await withStaffNamed(STAFF.b, async () => {
     await signIn(page, 'admin@example.com');
-    await page.goto('/team/duplicates');
+    await queueWith(page, pair.pairId);
     const row = page
       .getByRole('row')
       .filter({ has: page.locator(`a[href="/team/duplicates/${pair.pairId}"]`) });
