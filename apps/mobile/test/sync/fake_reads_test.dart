@@ -2026,8 +2026,9 @@ void main() {
   };
 
   group('phase 6: the outing an order’s movements are on, and what a voided order sends back (design 5.2, 6.1)', () {
-    // Each case is named after its twin in services/api/test/sync-orders.test.ts, but the last, whose
-    // twin is in sync-orders-read.test.ts. Every time is built from the test's clock.
+    // Each case is named after its twin in services/api/test/sync-orders.test.ts, but the two before
+    // the vectors' case, whose twins are in inventory-movements.test.ts, and the last, whose twin is in
+    // sync-orders-read.test.ts. Every time is built from the test's clock.
     const voidReason = 'Demo: given from the wrong bag';
     const otherVoid = 'Demo: a second look';
     const kim = 'b0000000-0000-4000-8000-00000000000b';
@@ -2152,6 +2153,44 @@ void main() {
       },
     );
 
+    // Sent through a push, where their twins call the movement writer itself. The twin's runs all take
+    // the bag; here yesterday's, which does not, holds the order's time too and would come first by its
+    // date, so the bag is what finds today's.
+    test('finds a bag’s outing by the bag', () async {
+      final bag = bagOut('Demo: route bag');
+      server.addOuting(team, serviceDate: dayOf(-1), members: [alex]);
+      final today = server.addOuting(team, serviceDate: dayOf(0), members: [admin], bags: [bag]);
+      final given = change(entityOrder, 'create', orderOf(visit, gauze(), {'locationId': bag}), at: atHour(5));
+      expect(statusesOf(await push(alex, [given])), ['accepted']);
+      expect(outingsOf(idOf(given)), [('dispense', today, alex)]);
+    });
+
+    // Its twin holds it on a connection that bypasses row-level security.
+    test('finds no other team’s bag or outing', () async {
+      // Kim is on both teams, out with the other team's bag on its run today.
+      givePlatformPresets(server, theirTeam);
+      final theirBag = server.addPreset(theirTeam, 'bag', {'name': 'Demo: other bag', 'minimums': <Object?>[]});
+      final theirRun = server.addOuting(theirTeam, serviceDate: dayOf(0), members: [kim], bags: [theirBag]);
+      // Their bag is none of this team's: refused, and nothing is written anywhere.
+      final fromTheirBag = change(
+        entityOrder,
+        'create',
+        orderOf(visit, gauze(), {'locationId': theirBag}),
+        at: atHour(15),
+      );
+      expect(
+        (await push(kim, [fromTheirBag])).single,
+        allOf(containsPair('status', 'rejected'), containsPair('details', {'problem': 'unknown_bag'})),
+      );
+      // Team stock given by someone out on the other team's run, naming it: the order keeps no outing,
+      // and its movement is on no run of this team's.
+      final given = change(entityOrder, 'create', orderOf(visit, gauze(), {'outingId': theirRun}), at: atHour(15));
+      expect(statusesOf(await push(kim, [given])), ['accepted']);
+      expect(server.records[idOf(given)]!.attributes['outingId'], isNull);
+      expect(outingsOf(idOf(given)), [('dispense', null, kim)]);
+      expect([for (final m in server.movements) m.teamId], isNot(contains(theirTeam)));
+    });
+
     test('finds the outing a movement is on as stock-rules.json holds', () {
       final cases =
           ((jsonDecode(File('../../packages/contract/test-vectors/stock-rules.json').readAsStringSync())
@@ -2266,10 +2305,11 @@ void main() {
         name: 'Demo: run $days',
       );
       make(team, -2);
+      // Made out of date order, so their dates order them, and tomorrow's people out of name order.
+      final tomorrow = make(team, 1, members: const [rider, lead]);
       final yesterday = make(team, -1);
       final today = make(team, 0, bags: [bag]);
       final alsoToday = make(team, 0, leadId: rider, members: [rider]);
-      final tomorrow = make(team, 1);
       make(team, 2);
       make(theirTeam, 0, leadId: theirLead, members: [theirLead]);
       // Yesterday's run is back: the bundle shows it ended.
@@ -2423,8 +2463,17 @@ void main() {
         ..[charting] = {'encounters.chart'}
         ..[viewing] = {'inventory.view'}
         ..[routing] = {'routes.view', 'routes.manage'};
+      // The bundle, or the refusal's status and code.
+      Future<Object?> answerOf(String user) async {
+        try {
+          return await rawBundleOf(user);
+        } on ApiException catch (e) {
+          return (e.status, e.code);
+        }
+      }
+
       for (final m in [charting, viewing]) {
-        expect(await rawBundleOf(m), {
+        expect(await answerOf(m), {
           'serverDate': dayOf(0),
           'outings': <Object?>[],
           'ownBagIds': <Object?>[],
@@ -2594,6 +2643,7 @@ void main() {
       // stock's on none.
       expect([bagAlert.outingId, stockAlert.outingId], [outingId, null]);
       final first = await alertsOf(logistics);
+      expect([for (final a in first.alerts) a.id], [stockAlert.id, bagAlert.id]);
       final location = first.alerts.first.location.id;
       expect(location, isNot(bag));
       expect(shown(first), [
