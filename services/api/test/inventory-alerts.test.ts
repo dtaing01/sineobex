@@ -176,6 +176,35 @@ describe('GET /v1/inventory/alerts?surface=portal', () => {
     const logged = await h.scratch.owner<{ action: string }[]>`
       select action from sineobex.audit_events where team_id = ${a.t.teamId} and id > ${mark}::bigint`;
     expect(logged).toEqual([]);
+    // A second run today, with its own bag and people: each alert names its own run.
+    const third = await memberWith(h, a.t.teamId, ['routes.view', 'encounters.chart'], {
+      displayName: 'Demo Alert Third',
+    });
+    const bag2 = await newBag(h, a.t, 'Demo: second alert bag');
+    const cups = await newItem(h, a.t, 'Demo: alert cups');
+    const second = await newOuting(h, a.t.teamId, {
+      serviceDate: dayOf(h),
+      lead: third.userId,
+      members: [third.userId],
+      bags: [await locationOf(h, a.t.teamId, bag2)],
+    });
+    await dispensed(h, a.t, { itemId: cups, bagId: bag2, quantity: 1, author: third.userId });
+    const cupsAlert = await storedAlert(a.t.teamId, cups);
+    const thirdRef = { userId: third.userId, displayName: 'Demo Alert Third' };
+    const r = await alertsOf(a.desk, a.t.teamId, 'portal');
+    expect(r.body.alerts).toEqual([
+      {
+        id: cupsAlert.id,
+        kind: 'negative',
+        since: cupsAlert.openedAt.toISOString(),
+        location: { id: bag2, kind: 'bag', bagId: bag2, name: 'Demo: second alert bag' },
+        item: { id: cups, name: 'Demo: alert cups', unit: 'each' },
+        balance: -1,
+        outing: { id: second, name: null, serviceDate: dayOf(h), lead: thirdRef, members: [thirdRef] },
+      },
+      onPortal(a, 'stock'),
+      onPortal(a, 'bag'),
+    ]);
   });
 
   it('needs inventory.view, refused and logged without it; a phone’s list is any member’s, and another surface is 422', async () => {
