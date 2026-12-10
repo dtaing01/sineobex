@@ -8,6 +8,7 @@ import {
   NotCarriedParams,
   recordCount,
 } from '../inventory/counts.ts';
+import { AlertsQuery, listAlerts, StockAlerts } from '../inventory/alerts.ts';
 import { FieldBundle, fieldBundle } from '../inventory/field-bundle.ts';
 import {
   InventoryLocation,
@@ -262,6 +263,22 @@ const fieldBundleRoute = createRoute({
   responses: { 200: { description: 'The field bundle', ...json(FieldBundle) }, ...errors(401, 403) },
 });
 
+const listAlertsRoute = createRoute({
+  method: 'get',
+  path: '/v1/inventory/alerts',
+  operationId: 'listStockAlerts',
+  tags: ['inventory'],
+  summary: 'The open stock alerts the caller is shown, on the portal or a phone',
+  description:
+    'surface=portal needs inventory.view; surface=phone is open to every member. The open alerts alertVisibleTo ' +
+    'gives the caller shown on that surface now (design 5.6), newest first: bag, item, kind and since when, and on ' +
+    'the portal the balance and who was out with the bag. onRun says whether the caller is on an outing under way, ' +
+    'the same whether or not an alert waits for them. Names no patient, so nothing is logged.',
+  security: [{ bearer: [] }],
+  request: { query: AlertsQuery },
+  responses: { 200: { description: 'The alerts', ...json(StockAlerts) }, ...errors(401, 403, 422) },
+});
+
 export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(listLocationsRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
@@ -331,5 +348,13 @@ export function registerInventoryRoutes(app: App, deps: Deps) {
     // read that answers either key.
     await scope.requireAny(['encounters.chart', 'inventory.view'], c.req.routePath);
     return c.json(await fieldBundle(scope), 200);
+  });
+
+  app.openapi(listAlertsRoute, async (c) => {
+    const { surface } = c.req.valid('query');
+    // The query names the surface, so its key is known before anything is read: the portal's list
+    // is inventory.view's, a phone's every member's, each told only what alertVisibleTo gives them.
+    const scope = await teamScope(c, deps, surface === 'portal' ? { permissions: ['inventory.view'] } : {});
+    return c.json(await listAlerts(scope, surface), 200);
   });
 }

@@ -801,6 +801,23 @@ enum ListQuarantineStatus {
   String toJson() => wire;
 }
 
+/// Where the list is read: each is told by its own rule (design 5.6)
+enum ListStockAlertsSurface {
+  portal('portal'),
+  phone('phone'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const ListStockAlertsSurface(this.wire);
+  final String wire;
+
+  static ListStockAlertsSurface fromJson(String value) =>
+      ListStockAlertsSurface.values.firstWhere((e) => e.wire == value, orElse: () => ListStockAlertsSurface.unknown);
+
+  String toJson() => wire;
+}
+
 enum MatchBand {
   likely('likely'),
   possible('possible'),
@@ -1512,6 +1529,38 @@ enum SignoffViewEffect {
 
   static SignoffViewEffect fromJson(String value) =>
       SignoffViewEffect.values.firstWhere((e) => e.wire == value, orElse: () => SignoffViewEffect.unknown);
+
+  String toJson() => wire;
+}
+
+enum StockAlertKind {
+  negative('negative'),
+  belowMinimum('below_minimum'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const StockAlertKind(this.wire);
+  final String wire;
+
+  static StockAlertKind fromJson(String value) =>
+      StockAlertKind.values.firstWhere((e) => e.wire == value, orElse: () => StockAlertKind.unknown);
+
+  String toJson() => wire;
+}
+
+enum StockAlertLocationKind {
+  teamStock('team_stock'),
+  bag('bag'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const StockAlertLocationKind(this.wire);
+  final String wire;
+
+  static StockAlertLocationKind fromJson(String value) =>
+      StockAlertLocationKind.values.firstWhere((e) => e.wire == value, orElse: () => StockAlertLocationKind.unknown);
 
   String toJson() => wire;
 }
@@ -7874,6 +7923,198 @@ class SignoffView {
       };
 }
 
+class StockAlert {
+  const StockAlert({
+    this.balance,
+    required this.id,
+    required this.item,
+    required this.kind,
+    required this.location,
+    this.outing,
+    required this.since,
+  });
+
+  /// On the portal only: where the line stands now
+  final int? balance;
+  final String id;
+  final StockAlertItem item;
+  final StockAlertKind kind;
+  final StockAlertLocation location;
+  /// On the portal only: who was out with the bag when it opened; null for none
+  final StockAlertOuting? outing;
+  /// When it opened
+  final DateTime since;
+
+  factory StockAlert.fromJson(Map<String, dynamic> json) => StockAlert(
+        balance: json['balance'] == null ? null : (json['balance'] as num).toInt(),
+        id: json['id'] as String,
+        item: StockAlertItem.fromJson(json['item'] as Map<String, dynamic>),
+        kind: StockAlertKind.fromJson(json['kind'] as String),
+        location: StockAlertLocation.fromJson(json['location'] as Map<String, dynamic>),
+        outing: json['outing'] == null ? null : StockAlertOuting.fromJson(json['outing'] as Map<String, dynamic>),
+        since: DateTime.parse(json['since'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (balance != null) 'balance': balance!,
+        'id': id,
+        'item': item.toJson(),
+        'kind': kind.toJson(),
+        'location': location.toJson(),
+        if (outing != null) 'outing': outing == null ? null : outing!.toJson(),
+        'since': since.toUtc().toIso8601String(),
+      };
+}
+
+class StockAlertItem {
+  const StockAlertItem({
+    required this.id,
+    required this.name,
+    required this.unit,
+  });
+
+  final String id;
+  final String? name;
+  final String? unit;
+
+  factory StockAlertItem.fromJson(Map<String, dynamic> json) => StockAlertItem(
+        id: json['id'] as String,
+        name: json['name'] == null ? null : json['name'] as String,
+        unit: json['unit'] == null ? null : json['unit'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'name': name == null ? null : name!,
+        'unit': unit == null ? null : unit!,
+      };
+}
+
+class StockAlertLocation {
+  const StockAlertLocation({
+    required this.bagId,
+    required this.id,
+    required this.kind,
+    required this.name,
+  });
+
+  final String? bagId;
+  final String id;
+  final StockAlertLocationKind kind;
+  /// The bag’s name now; null for team stock
+  final String? name;
+
+  factory StockAlertLocation.fromJson(Map<String, dynamic> json) => StockAlertLocation(
+        bagId: json['bagId'] == null ? null : json['bagId'] as String,
+        id: json['id'] as String,
+        kind: StockAlertLocationKind.fromJson(json['kind'] as String),
+        name: json['name'] == null ? null : json['name'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bagId': bagId == null ? null : bagId!,
+        'id': id,
+        'kind': kind.toJson(),
+        'name': name == null ? null : name!,
+      };
+}
+
+/// On the portal only: who was out with the bag when it opened; null for none
+class StockAlertOuting {
+  const StockAlertOuting({
+    required this.id,
+    required this.lead,
+    required this.members,
+    required this.name,
+    required this.serviceDate,
+  });
+
+  final String id;
+  final StockAlertOutingLead lead;
+  /// Who went out, the lead among them, A–Z
+  final List<StockAlertOutingMembersItem> members;
+  final String? name;
+  final String serviceDate;
+
+  factory StockAlertOuting.fromJson(Map<String, dynamic> json) => StockAlertOuting(
+        id: json['id'] as String,
+        lead: StockAlertOutingLead.fromJson(json['lead'] as Map<String, dynamic>),
+        members: (json['members'] as List<dynamic>).map((e) => StockAlertOutingMembersItem.fromJson(e as Map<String, dynamic>)).toList(),
+        name: json['name'] == null ? null : json['name'] as String,
+        serviceDate: json['serviceDate'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'lead': lead.toJson(),
+        'members': members.map((e) => e.toJson()).toList(),
+        'name': name == null ? null : name!,
+        'serviceDate': serviceDate,
+      };
+}
+
+class StockAlertOutingLead {
+  const StockAlertOutingLead({
+    required this.displayName,
+    required this.userId,
+  });
+
+  final String displayName;
+  final String userId;
+
+  factory StockAlertOutingLead.fromJson(Map<String, dynamic> json) => StockAlertOutingLead(
+        displayName: json['displayName'] as String,
+        userId: json['userId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'displayName': displayName,
+        'userId': userId,
+      };
+}
+
+class StockAlertOutingMembersItem {
+  const StockAlertOutingMembersItem({
+    required this.displayName,
+    required this.userId,
+  });
+
+  final String displayName;
+  final String userId;
+
+  factory StockAlertOutingMembersItem.fromJson(Map<String, dynamic> json) => StockAlertOutingMembersItem(
+        displayName: json['displayName'] as String,
+        userId: json['userId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'displayName': displayName,
+        'userId': userId,
+      };
+}
+
+class StockAlerts {
+  const StockAlerts({
+    required this.alerts,
+    required this.onRun,
+  });
+
+  /// Newest first, then by ID
+  final List<StockAlert> alerts;
+  /// Whether the caller is on an outing under way: the same whether or not an alert waits for them, so a page can say why it is empty without telling that one does
+  final bool onRun;
+
+  factory StockAlerts.fromJson(Map<String, dynamic> json) => StockAlerts(
+        alerts: (json['alerts'] as List<dynamic>).map((e) => StockAlert.fromJson(e as Map<String, dynamic>)).toList(),
+        onRun: json['onRun'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'alerts': alerts.map((e) => e.toJson()).toList(),
+        'onRun': onRun,
+      };
+}
+
 class StockBalance {
   const StockBalance({
     required this.itemId,
@@ -9643,6 +9884,12 @@ class SineobexApi {
   Future<List<Role>> listRoles() async {
     final json = await _transport.send('GET', '/v1/team/roles');
     return (json as List<dynamic>).map((e) => Role.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// The open stock alerts the caller is shown, on the portal or a phone
+  Future<StockAlerts> listStockAlerts({required ListStockAlertsSurface surface}) async {
+    final json = await _transport.send('GET', '/v1/inventory/alerts', query: <String, String>{'surface': (surface.toJson()).toString()}, );
+    return StockAlerts.fromJson(json as Map<String, dynamic>);
   }
 
   /// Mark a flag change of the chart entered in error, once, with a reason

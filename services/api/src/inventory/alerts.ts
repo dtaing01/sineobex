@@ -2,9 +2,10 @@ import { z } from '@hono/zod-openapi';
 import type { TeamScope } from '../auth/context.ts';
 import type { Tx } from '../db/database.ts';
 import { Uuid } from '../routes/schemas.ts';
-import { inventorySettings, minimumOf, teamBags, teamItems, userRefs } from './locations.ts';
+import { byName, inventorySettings, minimumOf, teamBags, teamItems, userRefs } from './locations.ts';
 import {
   alertVisibleTo,
+  OUTING_WINDOW_HOURS,
   outingUnderway,
   STOCK_ALERT_KINDS,
   type AlertShown,
@@ -30,10 +31,17 @@ import {
  */
 
 /**
+ * How many days before now's UTC date an outing's window can still hold now: a window runs
+ * OUTING_WINDOW_HOURS from its service date's UTC midnight (TM-37), so 36 hours reach the next day's
+ * noon and no further.
+ */
+const WINDOW_DAYS_BACK = Math.ceil(OUTING_WINDOW_HOURS / 24) - 1;
+
+/**
  * Whether [userId] is on an outing under way at [now]: a member, the lead included, of an outing of
- * the team whose window holds now and that is not ended (outingUnderway, TM-37). A window runs 36
- * hours from its service date's UTC midnight, so only the outings of now's UTC date and the two
- * days before it can hold now; outingUnderway reads each one exactly.
+ * the team whose window holds now and that is not ended (outingUnderway, TM-37). Only the outings of
+ * now's UTC date and the WINDOW_DAYS_BACK days before it can hold now; outingUnderway reads each
+ * one exactly.
  */
 export async function onRunNow(tx: Tx, teamId: string, userId: string, now: Date): Promise<boolean> {
   const day = now.toISOString().slice(0, 10);
@@ -41,7 +49,7 @@ export async function onRunNow(tx: Tx, teamId: string, userId: string, now: Date
     select o.service_date::text as service_date, o.ended_at from sineobex.bag_outings o
     join sineobex.bag_outing_members m on m.team_id = o.team_id and m.outing_id = o.id
     where o.team_id = ${teamId} and m.user_id = ${userId}
-      and o.service_date between ${day}::date - 2 and ${day}::date`;
+      and o.service_date between ${day}::date - ${WINDOW_DAYS_BACK}::int and ${day}::date`;
   return outings.some((o) => outingUnderway({ serviceDate: o.serviceDate, endedAt: o.endedAt, at: now }));
 }
 
@@ -136,7 +144,7 @@ export const StockAlert = z
         name: z.string().nullable(),
         serviceDate: z.string(),
         lead: Person,
-        members: z.array(Person),
+        members: z.array(Person).openapi({ description: 'Who went out, the lead among them, A–Z' }),
       })
       .nullable()
       .optional()
@@ -156,7 +164,10 @@ export const StockAlerts = z
   .openapi('StockAlerts');
 
 export const AlertsQuery = z.object({
-  surface: z.enum(['portal', 'phone']).openapi({ param: { name: 'surface', in: 'query' } }),
+  surface: z.enum(['portal', 'phone']).openapi({
+    param: { name: 'surface', in: 'query' },
+    description: 'Where the list is read: each is told by its own rule (design 5.6)',
+  }),
 });
 
 /**
@@ -199,8 +210,7 @@ export function listAlerts(scope: TeamScope, surface: AlertSurface): Promise<z.i
       outings.length > 0
         ? await tx<{ outingId: string; userId: string }[]>`
             select outing_id, user_id from sineobex.bag_outing_members
-            where team_id = ${teamId} and outing_id = any (${outings.map((o) => o.id)}::uuid[])
-            order by created_at, user_id`
+            where team_id = ${teamId} and outing_id = any (${outings.map((o) => o.id)}::uuid[])`
         : [];
     const people = await userRefs(tx, [...outings.map((o) => o.leadUserId), ...members.map((m) => m.userId)]);
     const person = (id: string) => people.get(id) ?? { userId: id, displayName: '' };
@@ -229,7 +239,11 @@ export function listAlerts(scope: TeamScope, surface: AlertSurface): Promise<z.i
               name: outing.name,
               serviceDate: outing.serviceDate,
               lead: person(outing.leadUserId),
-              members: members.filter((m) => m.outingId === outing.id).map((m) => person(m.userId)),
+              // A–Z, as the outings list orders them.
+              members: members
+                .filter((m) => m.outingId === outing.id)
+                .map((m) => person(m.userId))
+                .sort((a, b) => byName(a.displayName, b.displayName) || (a.userId < b.userId ? -1 : 1)),
             }
           : null,
       };

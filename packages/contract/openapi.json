@@ -7013,6 +7013,185 @@
         ],
         "type": "object"
       },
+      "StockAlert": {
+        "properties": {
+          "balance": {
+            "description": "On the portal only: where the line stands now",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "item": {
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "unit"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "negative",
+              "below_minimum"
+            ],
+            "type": "string"
+          },
+          "location": {
+            "properties": {
+              "bagId": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "team_stock",
+                  "bag"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "description": "The bag’s name now; null for team stock",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "bagId",
+              "name"
+            ],
+            "type": "object"
+          },
+          "outing": {
+            "description": "On the portal only: who was out with the bag when it opened; null for none",
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "lead": {
+                "properties": {
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "userId": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "userId",
+                  "displayName"
+                ],
+                "type": "object"
+              },
+              "members": {
+                "description": "Who went out, the lead among them, A–Z",
+                "items": {
+                  "properties": {
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "format": "uuid",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "displayName"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "serviceDate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "serviceDate",
+              "lead",
+              "members"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "since": {
+            "description": "When it opened",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "since",
+          "location",
+          "item"
+        ],
+        "type": "object"
+      },
+      "StockAlerts": {
+        "properties": {
+          "alerts": {
+            "description": "Newest first, then by ID",
+            "items": {
+              "$ref": "#/components/schemas/StockAlert"
+            },
+            "type": "array"
+          },
+          "onRun": {
+            "description": "Whether the caller is on an outing under way: the same whether or not an alert waits for them, so a page can say why it is empty without telling that one does",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "onRun",
+          "alerts"
+        ],
+        "type": "object"
+      },
       "StockBalance": {
         "properties": {
           "itemId": {
@@ -10744,6 +10923,79 @@
         "summary": "Liveness, database reachability and whether this is a demo deployment",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/v1/inventory/alerts": {
+      "get": {
+        "description": "surface=portal needs inventory.view; surface=phone is open to every member. The open alerts alertVisibleTo gives the caller shown on that surface now (design 5.6), newest first: bag, item, kind and since when, and on the portal the balance and who was out with the bag. onRun says whether the caller is on an outing under way, the same whether or not an alert waits for them. Names no patient, so nothing is logged.",
+        "operationId": "listStockAlerts",
+        "parameters": [
+          {
+            "description": "Where the list is read: each is told by its own rule (design 5.6)",
+            "in": "query",
+            "name": "surface",
+            "required": true,
+            "schema": {
+              "description": "Where the list is read: each is told by its own rule (design 5.6)",
+              "enum": [
+                "portal",
+                "phone"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockAlerts"
+                }
+              }
+            },
+            "description": "The alerts"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The open stock alerts the caller is shown, on the portal or a phone",
+        "tags": [
+          "inventory"
         ]
       }
     },

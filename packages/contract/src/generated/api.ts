@@ -437,6 +437,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/inventory/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The open stock alerts the caller is shown, on the portal or a phone
+         * @description surface=portal needs inventory.view; surface=phone is open to every member. The open alerts alertVisibleTo gives the caller shown on that surface now (design 5.6), newest first: bag, item, kind and since when, and on the portal the balance and who was out with the bag. onRun says whether the caller is on an outing under way, the same whether or not an alert waits for them. Names no patient, so nothing is logged.
+         */
+        get: operations["listStockAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inventory/counts": {
         parameters: {
             query?: never;
@@ -3801,6 +3821,59 @@ export interface components {
             signer: components["schemas"]["UserRef"];
             statementVersion: string;
         };
+        StockAlert: {
+            /** @description On the portal only: where the line stands now */
+            balance?: number;
+            /** Format: uuid */
+            id: string;
+            item: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+                unit: string | null;
+            };
+            /** @enum {string} */
+            kind: "negative" | "below_minimum";
+            location: {
+                /** Format: uuid */
+                bagId: string | null;
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "team_stock" | "bag";
+                /** @description The bag’s name now; null for team stock */
+                name: string | null;
+            };
+            /** @description On the portal only: who was out with the bag when it opened; null for none */
+            outing?: {
+                /** Format: uuid */
+                id: string;
+                lead: {
+                    displayName: string;
+                    /** Format: uuid */
+                    userId: string;
+                };
+                /** @description Who went out, the lead among them, A–Z */
+                members: {
+                    displayName: string;
+                    /** Format: uuid */
+                    userId: string;
+                }[];
+                name: string | null;
+                serviceDate: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description When it opened
+             */
+            since: string;
+        };
+        StockAlerts: {
+            /** @description Newest first, then by ID */
+            alerts: components["schemas"]["StockAlert"][];
+            /** @description Whether the caller is on an outing under way: the same whether or not an alert waits for them, so a page can say why it is empty without telling that one does */
+            onRun: boolean;
+        };
         StockBalance: {
             /** Format: uuid */
             itemId: string;
@@ -5885,6 +5958,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    listStockAlerts: {
+        parameters: {
+            query: {
+                /** @description Where the list is read: each is told by its own rule (design 5.6) */
+                surface: "portal" | "phone";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The alerts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockAlerts"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
