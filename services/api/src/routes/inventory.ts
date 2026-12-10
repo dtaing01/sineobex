@@ -2,6 +2,13 @@ import type { z } from '@hono/zod-openapi';
 import { createRoute } from '@hono/zod-openapi';
 import { teamScope } from '../auth/context.ts';
 import {
+  CountBody,
+  markNotCarried,
+  NotCarriedBody,
+  NotCarriedParams,
+  recordCount,
+} from '../inventory/counts.ts';
+import {
   InventoryLocation,
   InventoryLocations,
   listLocations,
@@ -131,6 +138,48 @@ const receiptRoute = createRoute({
   },
 });
 
+const countRoute = createRoute({
+  method: 'post',
+  path: '/v1/inventory/counts',
+  operationId: 'recordCount',
+  tags: ['inventory'],
+  summary: 'Set a location up with its first count, or correct its count',
+  description:
+    'Needs inventory.manage; a correction also needs team.manage_users (PL-31), asked before anything is read. Under ' +
+    'the team lock each line’s balance is read and one row of counted − balance written, a line that matches as a ' +
+    'row of 0. The same act sent again answers its balances and writes nothing more; an id another act holds is ' +
+    '409 id_taken. 404 for a location the team does not hold; 409 already_set_up for a set-up of a location set up ' +
+    'since the form opened, not_set_up for a correction of one never set up; 422 item_unknown, reason_invalid (a ' +
+    'correction’s reason is 3 to 300 characters, a set-up has none) and count_out_of_range. Logged as ' +
+    'inventory.set_up, or inventory.recounted with each line’s before and after and never the reason.',
+  security: [{ bearer: [] }],
+  request: { body: { required: true, ...json(CountBody) } },
+  responses: {
+    200: { description: 'The balances it counted', ...json(StockBalances) },
+    ...errors(401, 403, 404, 409, 422),
+  },
+});
+
+const notCarriedRoute = createRoute({
+  method: 'post',
+  path: '/v1/inventory/locations/{id}/items/{itemId}/not-carried',
+  operationId: 'markNotCarried',
+  tags: ['inventory'],
+  summary: 'Take an item off a location’s list, with what is left of it',
+  description:
+    'Needs inventory.manage and team.manage_users, as a correction (PL-31). One not_carried row of −its balance, ' +
+    'counted 0, with the reason kept on it. The same act sent again answers the stock and writes nothing more; an ' +
+    'id another act holds is 409 id_taken. 404 for a location the team does not hold or an item it never held ' +
+    'there; 422 reason_invalid. Logged as inventory.not_carried with the item and its balance before, never the ' +
+    'reason.',
+  security: [{ bearer: [] }],
+  request: { params: NotCarriedParams, body: { required: true, ...json(NotCarriedBody) } },
+  responses: {
+    200: { description: 'The location and its items', ...json(LocationStock) },
+    ...errors(401, 403, 404, 409, 422),
+  },
+});
+
 export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(listLocationsRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
@@ -160,5 +209,19 @@ export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(receiptRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.manage'] });
     return c.json(await receive(scope, c.req.valid('json')), 200);
+  });
+
+  app.openapi(countRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['inventory.manage'] });
+    const body = c.req.valid('json');
+    // A count names its kind, so its keys are known before anything is read (D98, PL-31).
+    if (body.kind === 'correction') await scope.require('team.manage_users', c.req.routePath);
+    return c.json(await recordCount(scope, body), 200);
+  });
+
+  app.openapi(notCarriedRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['inventory.manage', 'team.manage_users'] });
+    const { id, itemId } = c.req.valid('param');
+    return c.json(await markNotCarried(scope, id, itemId, c.req.valid('json')), 200);
   });
 }
