@@ -2657,5 +2657,49 @@
         "name": "lists the open alerts for inventory.view, newest first"
       }
     ]
+  },
+  {
+    "id": "home-stock-count",
+    "file": "services/api/src/encounters/counts.ts",
+    "old": "const counts: HomeCountsValue = { stockAlerts: (await alertsListed(tx, scope, 'phone')).rows.length };",
+    "new": "const counts: HomeCountsValue = {};",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/me-counts-stock.test.ts",
+        "name": "counts the alerts a phone shows the caller, as that list does, for every member, 0 on a run"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/me-counts-stock.test.ts",
+        "name": "counts only the team’s own alerts, and holds them only for a run of the team, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "home-stock-surface",
+    "file": "services/api/src/encounters/counts.ts",
+    "old": "alertsListed(tx, scope, 'phone')",
+    "new": "alertsListed(tx, scope, 'portal')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/me-counts-stock.test.ts",
+        "name": "counts the alerts a phone shows the caller, as that list does, for every member, 0 on a run"
+      }
+    ]
+  },
+  {
+    "id": "home-stock-every-member",
+    "file": "services/api/src/encounters/counts.ts",
+    "old": "const counts: HomeCountsValue = { stockAlerts: (await alertsListed(tx, scope, 'phone')).rows.length };",
+    "new": "const counts: HomeCountsValue = scope.can('inventory.manage') ? { stockAlerts: (await alertsListed(tx, scope, 'phone')).rows.length } : {};",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/me-counts-stock.test.ts",
+        "name": "counts the alerts a phone shows the caller, as that list does, for every member, 0 on a run"
+      }
+    ]
   }
 ]
