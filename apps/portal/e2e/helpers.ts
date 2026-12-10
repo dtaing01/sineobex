@@ -368,6 +368,54 @@ export async function expectTableWords(page: Page, label: string) {
 }
 
 /**
+ * The first table in main, in a box a quarter of a pixel wider than what its columns need, and then
+ * 2.25 px wider: it stacks in the first, and draws columns in the second with each word whole. In
+ * columns with less than 2 px to spare, a column held at its narrowest may be rounded down to the
+ * pixel and split its widest word by a fraction (review RB-2). The need is measured as the page
+ * measures it (StackedTable), plain and with text spacing, and the box given that width itself, so
+ * no breakpoint of the page's comes into it. The box's width and the spacing are taken off after,
+ * as the check fails or passes.
+ */
+export async function expectRoomToSpare(page: Page, label: string) {
+  const roomOf = (spare: number | null) =>
+    page.evaluate((spare) => {
+      const table = document.querySelector<HTMLElement>('main [data-table-room] > table')!;
+      const room = table.parentElement!;
+      room.style.removeProperty('width');
+      if (!room.style.length) room.removeAttribute('style');
+      if (spare === null) return 0;
+      table.dataset.measure = '';
+      const style = getComputedStyle(table);
+      const needed =
+        table.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+      delete table.dataset.measure;
+      room.style.setProperty('width', `${needed + spare}px`);
+      return needed;
+    }, spare);
+  try {
+    for (const spaced of [false, true]) {
+      await textSpacing(page, spaced);
+      for (const [spare, fit] of [
+        [0.25, 'stacked'],
+        [2.25, 'columns'],
+      ] as const) {
+        const needed = await roomOf(spare);
+        await tablesDecided(page);
+        const at = `${label} in a room ${spare} px wider than the ${needed.toFixed(2)} px its columns need${spaced ? ', with text spacing' : ''}`;
+        expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
+        await expect(page.locator('main [data-table-room] > table').first(), at).toHaveAttribute(
+          'data-fit',
+          fit,
+        );
+      }
+    }
+  } finally {
+    await roomOf(null);
+    await textSpacing(page, false);
+  }
+}
+
+/**
  * WCAG 1.4.10 under 1.4.12, as the preset pages check it: nothing scrolls sideways at 320 px, nor
  * with text spacing there and at 640 px (1280 px at 200% zoom), and no table splits a word that fits
  * a line of it, there or at the page's own width; with `axe`, then axe in all three themes at 320 px,

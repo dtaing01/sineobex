@@ -60,7 +60,7 @@ values carry each run's random family name).
   `finally`) fails the second on its viewport assertion.
 - **Departures.** None.
 
-### C2. A table draws columns only where its words fit, decided in the page (in progress)
+### C2. A table draws columns only where its words fit, decided in the page
 
 - **The component** (`apps/portal/src/components/StackedTable.tsx`, a client component in its own
   file): every rule table is drawn by `<StackedTable>`, a `<table>` in a box (`data-table-room`)
@@ -156,6 +156,42 @@ values carry each run's random family name).
   The rule is now `overflow-wrap: inherit !important`, as its comment says why: whatever a page's
   own rule says, a cell's descendants wrap as the cell does. Notes not complete and the two
   queues (`SignatureQueue`) hold `.plain` lists in a cell. Bite `c2-cell-inherit`.
+- **The 2 px to spare** (RB-2: a column held at its narrowest is rounded down to the pixel).
+  Measured first with the margin taken out (`if (needed <= width)`), every data-set case's pages
+  swept so each table's room stood within its first pixel above its need (`bites-run/c2-margin/`,
+  `margin.jsonl`): Notes not complete split "Older" (of "Older than a day") with 0.06 px to spare
+  plain and 0.11 px spaced, and the duplicates queue "Possibly" with 0.48 px plain and 0.41 px
+  spaced; no other table split there. None of the 23 data-set cases failed under that bite: none
+  puts a table that close to its need. So a case of its own holds the margin:
+  `encounters.spec.ts`, "Notes not complete stacks until its columns have 2 px to spare, where a
+  column rounded down would split a word", through `expectRoomToSpare` (`e2e/helpers.ts`): the
+  first table in main is given a box of its need (measured as the page measures it) plus 0.25 px,
+  then plus 2.25 px, at the viewport's own width, plain and spaced, so no breakpoint of the page's
+  comes into it; stacked in the first, columns in the second, with no word split in either. A
+  first version that moved the viewport instead met the page's 640 px breakpoint on a fresh
+  database (Notes' edge was 645 px there), so it set the box. Under the bite it fails on its
+  assertion: "notes not complete in a room 0.25 px wider than the 596.72 px its columns need: table
+  words split that fit a line", `["Older", "Older", "Older", "Older"]`. Ten times
+  (`--repeat-each=10`): 10 passed.
+- **Bites** (each built into a scratch worktree at `15f3c5f` and the 23 data-set cases run alone
+  against it, `bites-run/<id>/summary.tsv`; C6's script runs the file's):
+  - `c2-measure` (columns from 640 px whatever they need): 20 of 23 fail at 640 px, both sets,
+    each on its assertion ("notes not complete at 640 px: table words split that fit a line",
+    "/audit, a long name at 640 px scrolls sideways at 640 px"). The file names Notes not
+    complete's two.
+  - `c2-anywhere` (the stacked cells' `anywhere` taken out): 18 of 23 fail, set (a)'s at 320 px
+    (RA-1; the queue, Notes not complete, both signature queues, Members, the audit log spaced),
+    set (b)'s at 320 or 640 px (RB-1), and the scripts-off case at 320 px. The file names Notes
+    not complete's two and the scripts-off case.
+  - `c2-margin` (columns when the need fits with nothing to spare): the case above.
+  - `c2-contain` (the box's containment taken out): none can fail, and the file lists it retired
+    with the reason. The card asks for a case where text spacing makes a table that fit stop
+    fitting. There, a table drawn in columns widens a box without containment to exactly what its
+    columns need, so the page reads a room not 2 px wider than the need, stacks the table before
+    paint, and main shrinks back: the margin holds the case. Taken out together, `c2-contain` and
+    `c2-margin` fail 17 of the 23 at 640 px (scrolls sideways, or a word split;
+    `bites-run/c2-contain+c2-margin/`); either alone, none.
+  - `c2-cell-inherit`, above.
 - **Found by the cases, not built** (outside the tables, files not this unit's; probes in the work
   folder):
   - A patient's page: the Details list (`dl.px-facts`, `globals.css`) keeps a one-word name or
@@ -253,6 +289,44 @@ values carry each run's random family name).
 - **Departures.** The cases take the search form out of the page before the checks at 320 px:
   with it, the Person list (not the table) widens the page, whatever the table does.
 
+### C5. What the comments and the report say (RA-6, RA-7, RB-4)
+
+- **Changed** (comments only; no rule, value or copy):
+  - `SideBySide.module.css`: the header says the rule as C2 builds it (the page decides, before it
+    paints and again when the room or the table changes size; what it measures and when; no width
+    chosen by hand but the first guess); the cells' comment says why a stacked cell wraps anywhere
+    (RB-1: `break-word` kept a long name in the width main is sized by) and why a cell's descendants
+    inherit with `!important`; the `.whole` comment says what a value kept whole costs (RB-4).
+  - `SideBySide.tsx`: `WHOLE_VALUE`'s comment says its cost (each one moves up the width from which
+    the table draws columns). Its old doc, with `FREE_TEXT` and "so nothing scrolls sideways at
+    320 px", went with C2's first part (`ccdb7bd`); `StackedTable`'s doc is the rule's now, and says
+    what a page gives it and that no width is measured by hand any more but the first guess.
+  - `FieldHistory.tsx` line 9 (RA-7): the table stacks wherever the columns' words don't fit, and
+    below 1280 px until the page has measured, no longer "below 640 px".
+  - Each page's comment on its width says what the width is now and what the cases measured
+    (RA-6): WIDTH_COMMENTS
+  - `e2e/helpers.ts`, `expectTableWords`' doc: its widths named for what they are now (640 px, the
+    narrowest that may draw columns; 800 and 1024 px, where a first guess draws them before the page
+    has measured; 960 px; 1280 px), and `StackedTable` in place of `STACKED_TABLE`.
+- **Corrections of I0-words' report** (`reports/i0-words.md`, not edited; for the coordinator to
+  carry into the landing documents, review B's RB-4):
+  - Open question 2 says a cell that keeps its words whole and holds a typed word wider than its
+    table widens it "in columns", that "Stacked (below each table's width) it breaks, as
+    everything does", and that a name of one 80-character word "would scroll the page sideways
+    from 640 px". Both premises were wrong at I0-words' head: a stacked cell that is not free text
+    wrapped with `break-word`, which keeps a word in the cell's narrowest width, so a long word
+    widened main and the page from 320 px. Members scrolled 285 px at 320 px with a display name
+    typed as an email address, Patients 239, the queues 188 to 207, Notes not complete 167, a pair
+    159 (this report's reproductions, RB-1); with text spacing an 18-letter word did too (RA-1). With
+    C2 the question is gone: stacked, every cell wraps anywhere, and a table draws columns only
+    where every word fits. Don't copy the question's premise into 13.4, risk 14 or
+    `accessibility.md`.
+  - The card table's last row says Members is "unchanged". Its cells went from wrapping anywhere
+    (the stacked table pattern's rule before I0-words, `de23687`) to `break-word` with the rest of
+    the pattern, and it was RB-1's largest case. The row should read: Members, 640 px, no free text,
+    its cells' rule changed (anywhere to break-word), and with a display name typed as an email it
+    scrolled 285 px at 320 px.
+
 ## How C2's component decides, for a page's author
 
 Draw the table with `<StackedTable>` (`apps/portal/src/components/StackedTable.tsx`) where you
@@ -334,3 +408,29 @@ spacing.*
   text outside a table wraps anywhere (`BREAKS_ANYWHERE`, or a global rule beside the one it
   changes)" (C3).
 - Not to copy anywhere: the premise of I0-words' open question 2 (C5's correction, below).
+
+## Findings beyond the cards (not built: files not this unit's; probes in the work folder)
+
+- **The audit log's Person list widens the page at 320 px** (`AuditSearch.tsx`'s form, drawn by
+  `globals.css`'s `.px-form--inline` and `.px-field` rules). A `<select>` is as wide as its longest
+  option, so once a member's display name is long the page scrolls sideways at 320 px whatever the
+  table does: 112 px plain and 194 px with text spacing, with the members' set (b) name
+  `quinn.<tag>.outreach.desk@example.org` in the list (the select 384 and 466 px wide). Hiding the
+  Person list, or the whole form, takes it to 0; scripts off, the same 112 px; `min-width: 0` on
+  each field does not shrink it (`c4/zz-c4-diag.spec.ts`, `c4/zz-c4-ablate.spec.ts`,
+  `c4/zz-c4-off.spec.ts`; `c4/diag.log`, `c4/ablate.log`, `c4/off.log`). The C4 cases take the form
+  out of the page before their checks at 320 px for that reason. A select limited to its field's
+  width (`max-width: 100%`) is the likely fix, untried: a question for whoever owns the form rules.
+  Today no other check reflows `/audit` at 320 px, and CI gives each shard a fresh database, so
+  the names the members' cases leave reach no other check; a later one at 320 px on `/audit` after
+  `admin.spec.ts` would meet them.
+- **With scripts off, a server action answers 500.** The audit search posts to a server action;
+  with scripts off the browser posts the form itself, and since every response carries
+  `Referrer-Policy: no-referrer` (`apps/portal/src/proxy.ts` line 14) it sends `Origin: null`. Next
+  refuses the action ("`x-forwarded-host` header with value `localhost:3191` does not match `origin`
+  header with value `null`", "Invalid Server Actions request") and the page answers 500
+  (`c4/zz-c4-off2.spec.ts`, `c4/off2.log`; the portal's log). Every form on a server action does
+  the same with scripts off. So with scripts off no server HTML ever holds the audit table, and C4
+  gives it no first guess. Whether the portal should work without scripts is a question for its
+  owner; `no-referrer` is a deliberate privacy rule, and `strict-origin` would keep the path out of
+  the header while sending the origin.

@@ -117,5 +117,98 @@
         "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
       }
     ]
+  },
+  {
+    "id": "c2-measure",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "if (needed + 2 <= width) fit = columns;",
+    "new": "fit = columns;",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      }
+    ],
+    "note": "Columns from 640 px whatever they need: both data sets split a word at 640 px."
+  },
+  {
+    "id": "c2-anywhere",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".stacked :is(th, td) {\n  overflow-wrap: anywhere;\n}",
+    "new": ".stacked :is(th, td) {\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "with scripts off, the members list scrolls nowhere at 320 and 640 px beside a name typed as an email"
+      }
+    ],
+    "note": "RA-1, RB-1: a stacked cell that may not break a word scrolls the page at 320 px."
+  },
+  {
+    "id": "c2-margin",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "if (needed + 2 <= width) fit = columns;",
+    "new": "if (needed <= width) fit = columns;",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete stacks until its columns have 2 px to spare, where a column rounded down would split a word"
+      }
+    ]
+  },
+  {
+    "id": "c2-contain",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".room {\n  contain: inline-size;\n}",
+    "new": ".room {\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      }
+    ],
+    "retired": "Cannot bite alone: the 2 px margin holds the same case. A table drawn in columns that stops fitting (text spacing put on) widens a room without containment to exactly what its columns need, so the page reads a room that is not 2 px wider than the need and stacks it before paint, and main shrinks back. Taken out with c2-margin, 17 of the 23 data-set cases fail at 640 px (scrolls sideways, or a word split), these two among them; either rule alone keeps all 23 passing."
+  },
+  {
+    "id": "c4-audit",
+    "file": "apps/portal/src/components/AuditSearch.tsx",
+    "old": "import { StackedTable } from './StackedTable';",
+    "new": "import type { ReactNode } from 'react';\n\n// The bite: the results drawn as a plain table again, off the rule.\nconst StackedTable = ({ children }: { children: ReactNode }) => <table className=\"px-table\">{children}</table>;",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the audit log keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the audit log breaks only a word longer than its line: a name typed as an email"
+      }
+    ]
   }
 ]

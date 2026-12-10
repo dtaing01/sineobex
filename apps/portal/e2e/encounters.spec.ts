@@ -10,6 +10,7 @@ import {
   expectNothingStored,
   expectReflow,
   expectReflowWithSpacing,
+  expectRoomToSpare,
   expectTableWords,
   IDP,
   LONG,
@@ -1424,5 +1425,20 @@ test('Notes not complete breaks only a word longer than its line: a one-word nam
     await expect(row).toContainText(LONG.staffEmail('Jordan'));
     await expectTableWords(page, 'notes not complete, one long word');
     await expectReflowWithSpacing(page, 'notes not complete, one long word', { axe: true });
+  });
+});
+
+// The 2 px the page leaves to spare: drawn in columns a quarter of a pixel wider than they need, this
+// table's "Older" (of "Older than a day") splits by a fraction of a pixel. The widths expectTableWords
+// checks never put a table that close to its need.
+test('Notes not complete stacks until its columns have 2 px to spare, where a column rounded down would split a word', async ({
+  page,
+}) => {
+  const name = await draftNote('a');
+  await withStaffNamed({ 'clinician@example.com': LONG.staff('Jordan') }, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/team/incomplete-notes');
+    await expect(page.getByRole('row').filter({ hasText: name })).toContainText('Older than a day');
+    await expectRoomToSpare(page, 'notes not complete');
   });
 });
