@@ -12,7 +12,7 @@ import {
   useFormState,
 } from '@/components/ActionForm';
 import { FlagPill } from '@/components/presets/FlagPill';
-import { FREE_TEXT, STACKED_TABLE } from '@/components/SideBySide';
+import { FREE_TEXT, stackedTable } from '@/components/SideBySide';
 import type { ListedFlag } from '@/lib/flags';
 import styles from './patients.module.css';
 
@@ -36,7 +36,10 @@ function Results() {
   const rows = state.rows;
   if (!rows?.length) return null;
   return (
-    <table ref={table} tabIndex={-1} className={STACKED_TABLE}>
+    // Stacked below 800 px. In columns, Usually found and a description, free text, have what the
+    // names, birth, last seen and why it matched leave: with long places and text spacing, their
+    // words split up to 696 px.
+    <table ref={table} tabIndex={-1} className={stackedTable(800)}>
       <caption>Search results</caption>
       <thead>
         <tr>

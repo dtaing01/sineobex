@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, expectNothingStored, expectReflow, signIn, watchTraffic } from './helpers';
-import { phoneOf } from './phone-records';
+import {
+  expectAccessible,
+  expectNothingStored,
+  expectReflow,
+  expectReflowWithSpacing,
+  expectTableWords,
+  signIn,
+  watchTraffic,
+} from './helpers';
+import { newBirthDate, newPatient, newSurname, phoneOf } from './phone-records';
 
 // Phase 3 design 13.7: search, the profile as each role sees it, field reviews and history, against
 // the seeded demo team (made-up people, db/seed/demo-patients.ts).
@@ -230,4 +238,56 @@ test('a merged record’s address opens the chart it was merged into, with the b
   ]);
   for (const token of ['DemoCardToken000000009', 'DemoCardToken000000008'])
     expect(await traffic.carrying(token)).toEqual([]);
+});
+
+// Phase 5's second verification (VR6): beside long names, descriptions and places, the results split
+// their short words mid-word ("Smit|ty", "Like|ly:") up to 1280 px with text spacing.
+test('the results keep their short words whole beside long names, descriptions and places, in columns and stacked', async ({
+  page,
+}) => {
+  const family = newSurname();
+  const pasted = `Demo:${'x'.repeat(160)}`;
+  const phone = await phoneOf('admin@example.com');
+  const juniper = newPatient(
+    {
+      preferredName: `Juniper Marigold ${family}`,
+      legalName: { given: 'Juniper Rosalind', family },
+      birth: { precision: 'day', date: newBirthDate() },
+      visualDescriptor:
+        'Demo: tall, green army jacket with a torn sleeve, red knit hat, and a made-up cart of cans',
+      usualArea: 'Demo: under the made-up Fifth Street overpass near the old rail yard, most evenings',
+    },
+    30,
+  );
+  const smitty = newPatient(
+    {
+      preferredName: `Smitty ${family}`,
+      birth: { precision: 'year', year: 1961 },
+      visualDescriptor: `Demo: short, a grey beard, ${pasted}`,
+      usualArea: `Demo: near ${pasted}`,
+    },
+    29,
+  );
+  await phone.send(juniper, smitty, {
+    entity: 'patient_alias',
+    recordId: randomUUID(),
+    op: 'create',
+    value: { patientId: juniper.recordId, alias: 'Junebug the Gardener' },
+    minutesAgo: 28,
+  });
+
+  await signIn(page, 'admin@example.com');
+  await page.goto('/patients');
+  await page.getByLabel(/^Name, street name or description/).fill(family);
+  await page.getByRole('button', { name: 'Search' }).click();
+  const results = page.getByRole('table', { name: 'Search results' });
+  await expect(
+    results.getByRole('link', { name: new RegExp(`^Open chart: Juniper Marigold ${family}`) }),
+  ).toBeVisible();
+  await expect(
+    results.getByRole('link', { name: new RegExp(`^Open chart: Smitty ${family}`) }),
+  ).toBeVisible();
+  await expectTableWords(page, 'search results');
+  await expectReflowWithSpacing(page, 'search results', { axe: true });
+  await expectNothingStored(page, 'search results');
 });
