@@ -3113,5 +3113,270 @@
         "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
       }
     ]
+  },
+  {
+    "id": "review-key",
+    "file": "services/api/src/routes/orders.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['team.view_audit'] });",
+    "new": "const scope = await teamScope(c, deps);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "needs team.view_audit, refused and logged without it"
+      }
+    ]
+  },
+  {
+    "id": "review-flagged",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "and (cardinality(o.review_flags) > 0 or o.override_allergy_ids is not null)",
+    "new": "and (o.override_allergy_ids is not null)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "lists each flagged or overridden order the reader may read, newest first, with its IDs, flags, author and time"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "leaves out each order the order rule hides from the reader, a treatment item’s from a Program Admin with no Medical credential among them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "logs each read as order.review_viewed with every patient it lists and how many orders, and nothing more"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-overridden",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "and (cardinality(o.review_flags) > 0 or o.override_allergy_ids is not null)",
+    "new": "and (cardinality(o.review_flags) > 0)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "lists each flagged or overridden order the reader may read, newest first, with its IDs, flags, author and time"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "never sends a reason: neither an override’s nor a void’s, even to a reader who may read both"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "leaves out each order the order rule hides from the reader, a treatment item’s from a Program Admin with no Medical credential among them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "logs each read as order.review_viewed with every patient it lists and how many orders, and nothing more"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-only-flagged",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "and (cardinality(o.review_flags) > 0 or o.override_allergy_ids is not null)",
+    "new": "and true",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "lists each flagged or overridden order the reader may read, newest first, with its IDs, flags, author and time"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "leaves out each order the order rule hides from the reader, a treatment item’s from a Program Admin with no Medical credential among them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-shown",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "const order = stored ? await orderShown(tx, reader, stored) : null;",
+    "new": "const order = stored;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "leaves out each order the order rule hides from the reader, a treatment item’s from a Program Admin with no Medical credential among them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "logs each read as order.review_viewed with every patient it lists and how many orders, and nothing more"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-newest-first",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "order by o.ordered_at desc, o.id desc",
+    "new": "order by o.ordered_at, o.id",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "lists each flagged or overridden order the reader may read, newest first, with its IDs, flags, author and time"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "leaves out each order the order rule hides from the reader, a treatment item’s from a Program Admin with no Medical credential among them"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-no-override-reason",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "overriddenAllergyIds: override ? override.allergyIds : null,",
+    "new": "overriddenAllergyIds: override ? (override as never) : null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "never sends a reason: neither an override’s nor a void’s, even to a reader who may read both"
+      }
+    ]
+  },
+  {
+    "id": "review-no-void-reason",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "voided: order.values.voided !== null,",
+    "new": "voided: (order.values.voided ?? false) as never,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "never sends a reason: neither an override’s nor a void’s, even to a reader who may read both"
+      }
+    ]
+  },
+  {
+    "id": "review-logged",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "    await audit({ action: 'order.review_viewed', details: { patientIds, count: orders.length } });\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "logs each read as order.review_viewed with every patient it lists and how many orders, and nothing more"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "refuses the list when its read cannot be logged"
+      }
+    ]
+  },
+  {
+    "id": "review-logged-patients",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "details: { patientIds, count: orders.length }",
+    "new": "details: { patientIds: [], count: orders.length }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "logs each read as order.review_viewed with every patient it lists and how many orders, and nothing more"
+      }
+    ]
+  },
+  {
+    "id": "review-logged-count",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "details: { patientIds, count: orders.length }",
+    "new": "details: { patientIds, count: 0 }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "logs each read as order.review_viewed with every patient it lists and how many orders, and nothing more"
+      }
+    ]
+  },
+  {
+    "id": "review-reads-on",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "      if (more || rows.length <= ORDERS_TO_REVIEW_PAGE) break;\n",
+    "new": "      break;\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-next",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "return { orders, nextAfterId: more ? orders.at(-1)!.id : null };",
+    "new": "return { orders, nextAfterId: null };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-cursor",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "and (o.ordered_at, o.id) < (",
+    "new": "and (o.ordered_at, o.id) > (",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "pages fifty orders at a time, reading on past those left out, each page after the last order of the one before"
+      }
+    ]
+  },
+  {
+    "id": "review-cursor-team",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "where a.team_id = ${teamId} and a.id = ${after})`",
+    "new": "where a.id = ${after})`",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts",
+        "name": "reads only the team’s own orders, and a cursor naming another team’s order as one it never had, on the bypass scope"
+      }
+    ]
   }
 ]
