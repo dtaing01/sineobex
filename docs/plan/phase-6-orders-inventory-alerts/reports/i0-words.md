@@ -29,6 +29,7 @@ Listed in each copy as of the commit before it; the last copy lists them all.
 - `336987d602521d9973fc63874d900eeb80d350cb` Check a stacked table's words where its columns have least room; stack up to 1280 px
 - `0abdd45d7eeaf545686290a6a8fb59073bdb3e77` Say at the Phones and a member's history tables why they are drawn as they are
 - `0a6b950c4c3d2f71e53d4dda4e0312727f9d165a` Patients: stack the search results below 800 px; a case with long places and descriptions
+- `a02685d0b31d210fd03d56b81274d37dabbad2f3` A patient's page: the Flags history stacked below 1280 px, the allergies below 800 px
 
 ## The earlier agent's work, as found (Dec 10, 01:50 UTC)
 

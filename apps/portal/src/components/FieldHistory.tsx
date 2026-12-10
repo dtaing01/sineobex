@@ -2,7 +2,7 @@ import type { Schemas } from '@sineobex/contract';
 import { fieldValueText, historyFieldLabel, historyHow } from '@/app/(app)/patients/format';
 import styles from '@/app/(app)/patients/patients.module.css';
 import { formatDateTime } from '@/lib/labels';
-import { FREE_TEXT, STACKED_TABLE } from './SideBySide';
+import { FREE_TEXT, stackedTable } from './SideBySide';
 
 /**
  * Every recorded value of a chart's fields, old and new, with who, when and how (design 11.7,
@@ -21,7 +21,11 @@ export function FieldHistory({
   caption: string;
 }) {
   return (
-    <table className={STACKED_TABLE}>
+    // Stacked below 1280 px. The old and new values are free text (a value may be a pasted word or
+    // a reason) and have what the field, who, when and how leave: with a long place beside a pasted
+    // one and text spacing, their words split up to 1024 px, past 960 px, where the navigation
+    // takes a column.
+    <table className={stackedTable(1280)}>
       <caption>{caption}</caption>
       <thead>
         <tr>
