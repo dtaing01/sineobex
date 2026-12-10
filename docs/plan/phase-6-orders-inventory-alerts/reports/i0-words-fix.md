@@ -248,7 +248,8 @@ values carry each run's random family name).
   second search finds the first at least, waiting for its answer to be drawn; the first row's row
   header and its Who are checked; then `expectTableWords` (640 to 1280 px, plain and spaced) and,
   with the search form taken out of the page (the Person list's own finding, below),
-  `expectReflowWithSpacing` with axe in three themes at 320 px.
+  `expectReflowWithSpacing` with axe in three themes at 320 px. Ten times each on a fresh
+  database, 20 passed (`repeat2/audit-x10.log`, 3.6 minutes).
 - **Departures.** The cases take the search form out of the page before the checks at 320 px:
   with it, the Person list (not the table) widens the page, whatever the table does.
 

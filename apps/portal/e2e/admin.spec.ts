@@ -289,6 +289,50 @@ test('with scripts off, the members list scrolls nowhere at 320 and 640 px besid
   });
 });
 
+/**
+ * The audit log's entries by one person, named as each set names staff: When is the row header, and
+ * Who is a display name beside the action's code, the record and where from (the table was drawn
+ * outside the rule until this round's C4).
+ */
+async function longAudit(page: Page, set: 'a' | 'b', label: string) {
+  const name = MEMBER_STAFF[set]['admin@example.com'];
+  await withStaffNamed(MEMBER_STAFF[set], async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/audit');
+    // Everything the person did in the team, searched twice so that the second search finds the
+    // first at least (a sign-in belongs to no team, so a team's log never lists one).
+    await page.getByLabel('Person').selectOption({ label: name });
+    const search = page.getByRole('button', { name: 'Search', exact: true });
+    const results = page.getByRole('table', { name: /entr(y|ies), newest first/ });
+    await search.click();
+    await expect(results).toBeVisible();
+    // The second search's answer, drawn: the button is back once the page has the entries.
+    await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST'), search.click()]);
+    await expect(search).toBeEnabled();
+    const first = results.getByRole('row').nth(1);
+    await expect(first.getByRole('rowheader')).toHaveCount(1);
+    await expect(first.getByRole('cell').first()).toHaveText(name);
+    await expectTableWords(page, `/audit, ${label}`);
+    // The Person list is as wide as the longest name it offers, so at 320 px a long name widens the
+    // page by itself (a finding apart from the table, in this round's report): the checks at 320 px
+    // are the table's, with the search form out of the page.
+    await page
+      .getByRole('form', { name: 'Search the audit log' })
+      .evaluate((form) => form.style.setProperty('display', 'none'));
+    await expectReflowWithSpacing(page, `/audit, ${label}`, { axe: true });
+  });
+}
+
+test('the audit log keeps its short words whole beside a long name, in columns and stacked', async ({
+  page,
+}) => {
+  await longAudit(page, 'a', 'a long name');
+});
+
+test('the audit log breaks only a word longer than its line: a name typed as an email', async ({ page }) => {
+  await longAudit(page, 'b', 'one long word');
+});
+
 test('roles page lists standard roles and builds custom ones from existing permissions', async ({ page }) => {
   await signIn(page, 'admin@example.com');
   await page.goto('/team/roles');
