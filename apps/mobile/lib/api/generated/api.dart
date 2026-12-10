@@ -8056,6 +8056,8 @@ class SignoffView {
 class StockAlert {
   const StockAlert({
     this.balance,
+    required this.day,
+    required this.hidden,
     required this.id,
     required this.item,
     required this.kind,
@@ -8066,33 +8068,41 @@ class StockAlert {
 
   /// On the portal only: where the line stands now
   final int? balance;
+  /// The UTC date it opened
+  final String day;
+  /// Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by location (team stock first, then bags A–Z), item, kind and ID, so neither its place nor the list tells its time (CO-19)
+  final bool hidden;
   final String id;
   final StockAlertItem item;
   final StockAlertKind kind;
   final StockAlertLocation location;
   /// On the portal only: who was out with the bag when it opened; null for none
   final StockAlertOuting? outing;
-  /// When it opened
-  final DateTime since;
+  /// When it opened; null on an alert shown by its day only
+  final DateTime? since;
 
   factory StockAlert.fromJson(Map<String, dynamic> json) => StockAlert(
         balance: json['balance'] == null ? null : (json['balance'] as num).toInt(),
+        day: json['day'] as String,
+        hidden: json['hidden'] as bool,
         id: json['id'] as String,
         item: StockAlertItem.fromJson(json['item'] as Map<String, dynamic>),
         kind: StockAlertKind.fromJson(json['kind'] as String),
         location: StockAlertLocation.fromJson(json['location'] as Map<String, dynamic>),
         outing: json['outing'] == null ? null : StockAlertOuting.fromJson(json['outing'] as Map<String, dynamic>),
-        since: DateTime.parse(json['since'] as String),
+        since: json['since'] == null ? null : DateTime.parse(json['since'] as String),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         if (balance != null) 'balance': balance!,
+        'day': day,
+        'hidden': hidden,
         'id': id,
         'item': item.toJson(),
         'kind': kind.toJson(),
         'location': location.toJson(),
         if (outing != null) 'outing': outing == null ? null : outing!.toJson(),
-        'since': since.toUtc().toIso8601String(),
+        'since': since == null ? null : since!.toUtc().toIso8601String(),
       };
 }
 
@@ -8229,7 +8239,7 @@ class StockAlerts {
     required this.onRun,
   });
 
-  /// Newest first, then by ID
+  /// By UTC day, newest first; in a day, its alerts with a minute newest first, then by ID, then those shown by their day only
   final List<StockAlert> alerts;
   /// Whether the caller is on an outing under way: the same whether or not an alert waits for them, so a page can say why it is empty without telling that one does
   final bool onRun;
@@ -8299,7 +8309,7 @@ class StockLine {
     required this.unit,
   });
 
-  /// Its open alerts the caller is shown on the portal now (5.6), oldest first
+  /// Its open alerts the caller is shown on the portal now (5.6): by UTC day, oldest first; in a day, its alerts with a minute oldest first, then by ID, then those shown by their day only
   final List<StockLineAlertsItem> alerts;
   /// The sum of its movements here; it may be under 0
   final int balance;
@@ -8339,26 +8349,36 @@ class StockLine {
 
 class StockLineAlertsItem {
   const StockLineAlertsItem({
+    required this.day,
+    required this.hidden,
     required this.id,
     required this.kind,
     required this.since,
   });
 
+  /// The UTC date it opened
+  final String day;
+  /// Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by kind and ID, so neither its place nor the line tells its time (CO-19)
+  final bool hidden;
   final String id;
   final StockLineAlertsItemKind kind;
-  /// When it opened
-  final DateTime since;
+  /// When it opened; null on an alert shown by its day only
+  final DateTime? since;
 
   factory StockLineAlertsItem.fromJson(Map<String, dynamic> json) => StockLineAlertsItem(
+        day: json['day'] as String,
+        hidden: json['hidden'] as bool,
         id: json['id'] as String,
         kind: StockLineAlertsItemKind.fromJson(json['kind'] as String),
-        since: DateTime.parse(json['since'] as String),
+        since: json['since'] == null ? null : DateTime.parse(json['since'] as String),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
+        'day': day,
+        'hidden': hidden,
         'id': id,
         'kind': kind.toJson(),
-        'since': since.toUtc().toIso8601String(),
+        'since': since == null ? null : since!.toUtc().toIso8601String(),
       };
 }
 

@@ -56,7 +56,8 @@ const at = (hours: number) => new Date(h.clock.now.getTime() + hours * HOUR);
 describe('GET /v1/inventory/locations/{id}/stock', () => {
   it('lists what a location holds A–Z, with its balance, minimum and the alerts the caller is shown', async () => {
     const t = await inventoryTeam(h, 'Stock Team (demo)', { bagMinimumsOn: true });
-    const viewer = await memberWith(h, t.teamId, ['inventory.view']);
+    // Reads patients too, so the order that took masks below 0 is one they may read.
+    const viewer = await memberWith(h, t.teamId, ['inventory.view', 'patients.view']);
     const [water, socks, apples, masks, wipes] = [
       await newItem(h, t, 'Demo: water', { unit: 'bottle' }),
       await newItem(h, t, 'Demo: socks', { unit: 'pair' }),
@@ -99,7 +100,8 @@ describe('GET /v1/inventory/locations/{id}/stock', () => {
       const [a] = await h.scratch.owner<{ id: string; kind: string; openedAt: Date }[]>`
         select id, kind, opened_at as "openedAt" from sineobex.stock_alerts
         where team_id = ${t.teamId} and location_id = ${bag} and item_id = ${itemId} and closed_at is null`;
-      return [{ id: a!.id, kind: a!.kind, since: a!.openedAt.toISOString() }];
+      const since = a!.openedAt.toISOString();
+      return [{ id: a!.id, kind: a!.kind, since, day: since.slice(0, 10), hidden: false }];
     };
     expect(below.opened).toEqual(['below_minimum']);
     expect(r.body.items).toEqual([
@@ -204,6 +206,132 @@ describe('GET /v1/inventory/locations/{id}/stock', () => {
         a.since,
       ]),
     ).toEqual(opened.map((a) => [a.id, a.kind, a.openedAt.toISOString()]));
+  });
+
+  it('an alert opened by a dispense the reader may not read is shown by its day only', async () => {
+    const was = h.clock.now;
+    try {
+      // One clock, the database's, as production has it: an alert opens by it, an order here by the
+      // harness's.
+      const [database] = await h.scratch.owner<{ now: Date }[]>`select now() as now`;
+      h.clock.set(database!.now);
+      const t = await inventoryTeam(h, 'CO-19 Stock Team (demo)', { bagMinimumsOn: false });
+      const giver = await memberWith(
+        h,
+        t.teamId,
+        ['patients.view', 'patients.view_sensitive', 'encounters.chart', 'inventory.view'],
+        { displayName: 'Demo co19 giver', credential: 'attending' },
+      );
+      // Review B's probe's reader: Logistics without patients.view_sensitive, who may not read the
+      // kit's order.
+      const logistics = await memberWith(h, t.teamId, [
+        'patients.view',
+        'inventory.view',
+        'inventory.manage',
+      ]);
+      const programAdmin = await memberWith(h, t.teamId, [
+        'team.manage_users',
+        'patients.view',
+        'patients.view_sensitive',
+        'encounters.chart',
+        'inventory.view',
+      ]);
+      const kit = await newItem(h, t, 'Demo: co19 safer use kit', { sensitivity: 'sensitive' });
+      const bag = await newBag(h, t, 'Demo: co19 stock bag', [{ itemId: kit, min: 5 }]);
+      // Two more bags whose kit line the kit's orders take below its minimum and below 0, one in each
+      // order.
+      const first = await newBag(h, t, 'Demo: co19 reminder first bag', [{ itemId: kit, min: 5 }]);
+      const last = await newBag(h, t, 'Demo: co19 reminder last bag', [{ itemId: kit, min: 5 }]);
+      const give = (bagId: string, quantity: number) =>
+        dispensed(h, t, { itemId: kit, bagId, quantity, author: giver.userId });
+      await setUp(h, t, bag, kit, 1, { receivedAt: at(-1) });
+      await setUp(h, t, last, kit, 1, { receivedAt: at(-1) });
+      const given = await give(bag, 3);
+      expect(given.movement.opened).toEqual(['negative']);
+      expect((await give(last, 3)).movement.opened).toEqual(['negative']);
+      // Minimums on: the last bag's line opens its reminder; the first bag's opens it, then goes below
+      // 0. Then a restock that leaves the stock bag's line below 0 opens its reminder after, with its
+      // minute, and takes team stock below 0.
+      await setSettings(h, t, { bagMinimumsOn: true });
+      expect((await give(last, 1)).movement.opened).toEqual(['below_minimum']);
+      await setUp(h, t, first, kit, 6, { receivedAt: at(-1) });
+      expect((await give(first, 2)).movement.opened).toEqual(['below_minimum']);
+      expect((await give(first, 5)).movement.opened).toEqual(['negative']);
+      const restocked = await send(h, logistics, t.teamId, 'POST', '/v1/inventory/restocks', {
+        id: randomUUID(),
+        bagId: bag,
+        source: 'team_stock',
+        lines: [{ itemId: kit, quantity: 1 }],
+      });
+      expect(restocked.status, JSON.stringify(restocked.body)).toBe(200);
+      const stored = await h.scratch.owner<
+        { id: string; locationId: string; kind: string; openedAt: Date }[]
+      >`
+        select id, location_id as "locationId", kind, opened_at as "openedAt" from sineobex.stock_alerts
+        where team_id = ${t.teamId} and item_id = ${kit} and closed_at is null order by opened_at`;
+      const ofBag = stored.filter((a) => a.locationId === bag);
+      expect(ofBag.map((a) => a.kind)).toEqual(['negative', 'below_minimum']);
+      const [negative, below] = ofBag.map((a) => ({
+        id: a.id,
+        kind: a.kind,
+        since: a.openedAt.toISOString(),
+        day: a.openedAt.toISOString().slice(0, 10),
+      }));
+      const [order] = await h.scratch.owner<{ orderedAt: Date }[]>`
+        select ordered_at as "orderedAt" from sineobex.encounter_orders
+        where team_id = ${t.teamId} and id = ${given.orderId}`;
+      const orderDay = order!.orderedAt.toISOString().slice(0, 10);
+      expect(negative!.day).toBe(orderDay);
+
+      // Logistics reads the dispense's by its day, after the line's alert with a minute that day.
+      const page = await stockOf(logistics, t.teamId, bag);
+      expect(page.status, JSON.stringify(page.body)).toBe(200);
+      expect(page.body.items).toHaveLength(1);
+      expect(page.body.items[0].alerts).toEqual([
+        { ...below!, hidden: false },
+        { id: negative!.id, kind: 'negative', since: null, day: orderDay, hidden: true },
+      ]);
+      // A Program Admin with patients.view_sensitive reads both minutes, oldest first.
+      const admin = await stockOf(programAdmin, t.teamId, bag);
+      expect(admin.body.items[0].alerts).toEqual([
+        { ...negative!, hidden: false },
+        { ...below!, hidden: false },
+      ]);
+      // Two it reads by their day on one line list by kind, whichever opened first.
+      const openedAt = (bagId: string) => stored.filter((a) => a.locationId === bagId);
+      expect(openedAt(first).map((a) => a.kind)).toEqual(['below_minimum', 'negative']);
+      expect(openedAt(last).map((a) => a.kind)).toEqual(['negative', 'below_minimum']);
+      for (const bagId of [first, last]) {
+        const line = await stockOf(logistics, t.teamId, bagId);
+        expect(line.body.items[0].alerts).toEqual(
+          ['below_minimum', 'negative'].map((kind) => ({
+            id: openedAt(bagId).find((a) => a.kind === kind)!.id,
+            kind,
+            since: null,
+            day: orderDay,
+            hidden: true,
+          })),
+        );
+      }
+      // Team stock's line went below 0 by the restock, which keeps its minute.
+      const ofTeamStock = stored.filter((a) => ![bag, first, last].includes(a.locationId));
+      expect(ofTeamStock).toHaveLength(1);
+      const [teamStock] = ofTeamStock;
+      const stock = await stockOf(logistics, t.teamId, teamStock!.locationId);
+      expect(stock.body.items.map((i: { alerts: unknown[] }) => i.alerts)).toEqual([
+        [
+          {
+            id: teamStock!.id,
+            kind: 'negative',
+            since: teamStock!.openedAt.toISOString(),
+            day: teamStock!.openedAt.toISOString().slice(0, 10),
+            hidden: false,
+          },
+        ],
+      ]);
+    } finally {
+      h.clock.set(was);
+    }
   });
 
   it('shows team stock by its ID, a bag nothing has moved at as holding nothing, and 404 for anything else', async () => {

@@ -87,8 +87,8 @@
   {
     "id": "stock-alerts-oldest-first",
     "file": "services/api/src/inventory/reads.ts",
-    "old": "    .sort((a, b) => a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id));",
-    "new": "    .sort((a, b) => b.openedAt.getTime() - a.openedAt.getTime() || cmp(a.id, b.id));",
+    "old": "        : a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id)),",
+    "new": "        : b.openedAt.getTime() - a.openedAt.getTime() || cmp(a.id, b.id)),",
     "tests": [
       {
         "runner": "vitest",
@@ -96,6 +96,129 @@
         "name": "lists a line’s two alerts oldest first"
       }
     ],
-    "note": "F5 (review A, I2A-5): review A's mutation from probes-a/mutations-rules.json; a line's alerts newest first"
+    "note": "F5 (review A, I2A-5): review A's mutation from probes-a/mutations-rules.json; a line's alerts newest first",
+    "was": "Written at 40094871 on the line sort F8 replaced; re-pointed to the minute branch of stockAt’s placement in F8’s commit."
+  },
+  {
+    "id": "order-line-hidden",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "    return isOrderLine && (orderId === null || orders.get(orderId) === null);",
+    "new": "    return false;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order"
+      }
+    ],
+    "note": "F8: the one predicate (orderLinesRead, D99) never true: the alerts list, a location’s alerts and the supply log each tell what they hid."
+  },
+  {
+    "id": "order-line-hidden-test-server",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    return order == null ||\n        order.entity != entityOrder ||\n        !_inTeam(order, teamId) ||\n        _orderShown(userId, perms, order) == null;\n",
+    "new": "    return false;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the test server’s predicate (_orderLineHidden) never true."
+  },
+  {
+    "id": "alerts-day-only-placement",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "    const listed = [...rows].sort(\n      (a, b) =>\n        cmp(dayOpened(b), dayOpened(a)) ||\n",
+    "new": "    const listed = [...rows].sort(\n      (a, b) =>\n        b.openedAt.getTime() - a.openedAt.getTime() ||\n        cmp(dayOpened(b), dayOpened(a)) ||\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the alerts list placed by the minute, newest first, as before: an alert shown by its day only falls where its minute puts it."
+  },
+  {
+    "id": "alerts-day-only-by-place",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "          ? Number(a.locationKind === 'bag') - Number(b.locationKind === 'bag') ||\n            byName(bagName(a), bagName(b)) ||\n            cmp(a.locationId, b.locationId) ||\n            byName(itemName(a), itemName(b)) ||\n            cmp(a.itemId, b.itemId) ||\n            cmp(a.kind, b.kind) ||\n            cmp(a.id, b.id)\n",
+    "new": "          ? b.openedAt.getTime() - a.openedAt.getTime() || cmp(a.id, b.id)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the alerts the list shows by their day only placed among themselves by their minute, newest first, not by location, item, kind and ID."
+  },
+  {
+    "id": "alerts-day-only-placement-test-server",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      final hidden = (byDay.contains(a.id) ? 1 : 0).compareTo(byDay.contains(b.id) ? 1 : 0);\n      if (hidden != 0) return hidden;\n      if (byDay.contains(a.id)) return byPlace(a, b);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the test server places an alert shown by its day only by its minute, newest first."
+  },
+  {
+    "id": "alerts-day-only-by-place-test-server",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      if (byDay.contains(a.id)) return byPlace(a, b);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the test server places the alerts it shows by their day only among themselves by their minute, newest first."
+  },
+  {
+    "id": "stock-alerts-day-only-placement",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "      cmp(dayOpened(a), dayOpened(b)) ||\n      Number(byDay.has(a.id)) - Number(byDay.has(b.id)) ||\n",
+    "new": "      a.openedAt.getTime() - b.openedAt.getTime() ||\n      cmp(dayOpened(a), dayOpened(b)) ||\n      Number(byDay.has(a.id)) - Number(byDay.has(b.id)) ||\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: a location’s alerts placed by the minute, oldest first, as before."
+  },
+  {
+    "id": "stock-alerts-day-only-by-kind",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "        ? cmp(a.kind, b.kind) || cmp(a.id, b.id)\n",
+    "new": "        ? a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: two alerts a line shows by their day only placed by their minute, not by kind and ID."
   }
 ]

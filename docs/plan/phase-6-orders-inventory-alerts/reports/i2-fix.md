@@ -173,3 +173,120 @@ step 4's order, as it is in the field; in production the API's and the database'
 - Tests and bites: none, as the card says.
 - Departure: none. For I7-server's brief: walk the story with the harness clock set from `select now()`
   before step 1 (the probe's `h.clock.set(new Date())` stands in for it on one machine).
+
+### F8. A stock alert opened by an order line the reader may not read is shown by its day only (B: L-1, CO-19): done
+
+The rule, as the card gives it. An alert whose opening movement (`stock_alerts.opened_by_movement_id`)
+is a dispense, a void, or the `count_absorbed` that gives one back, whose order the reader may not
+read, is shown with `since` null, `day` its UTC date and `hidden` true; every other alert keeps its
+minute and gains `day`, with `hidden` false. Home's number is unchanged (it counts rows).
+
+- One predicate (D99). `orderLinesRead` (`services/api/src/inventory/alerts.ts`) is the supply log's
+  `orderOf`, the `orderShown` loop and `hiddenRow`, moved out of `reads.ts` unchanged: the absorbed
+  movements' orders read by the team, each order loaded in the team and read once by `orderShown`, an
+  order line hidden when its order is none, or one the read did not find or may not show. The supply
+  log now calls it (`const { orderOf, orders, hidden: hiddenRow } = await orderLinesRead(...)`), and
+  `alertsByDay` asks it of each shown alert's opener, which `openAlertsShown` now reads with the
+  alert (`m.reason`, `m.order_id`, `m.absorbs_movement_id`, joined by the team). The `PLAN-OPEN
+  (CO-19):` marker is on `alertsByDay`, in the card's words.
+- Placement. `listAlerts` sorts by UTC day, newest first; in a day the alerts with a minute newest
+  first, then by ID, then those shown by their day only, by location (team stock first, then bags
+  A–Z by `byName`), the location's ID, item (A–Z, then ID), kind and ID. `stockAt` sorts a line's
+  alerts by day, oldest first; in a day those with a minute oldest first, then by ID, then those
+  shown by their day only, by kind and ID. `alertsListed` (Home's count) returns the shown rows
+  unsorted now, since `listAlerts` places them; nothing else read its order.
+- Contract. `StockAlert` and `AlertRef`: `since` nullable (date-time, "null on an alert shown by its
+  day only"), `day` ("The UTC date it opened") and `hidden` added, described as the supply log's line
+  is. `pnpm contract:generate` wrote `packages/contract/openapi.json`,
+  `packages/contract/src/generated/api.ts` and `apps/mobile/lib/api/generated/api.dart` (the Dart
+  `StockAlert` and `StockLineAlertsItem` gain `String day`, `bool hidden`, `DateTime? since`). No app
+  code reads either yet.
+- The test server (D52). `_stockAlerts` asks `_orderLineHidden` (its own reading of the rule: the
+  movement's order, or the order of the movement it gives back; hidden when the team holds no such
+  order or `_orderShown` hides it; an alert a test made by hand, naming no movement, opened on no
+  order line), and places and sends the alerts as `listAlerts` does.
+- `docs/decisions-for-review.md`: CO-19's Where cell gains `services/api/src/inventory/alerts.ts`
+  after `reads.ts`, the round's one edit there. `node tools/decisions-check.mjs` passes.
+
+Tests, one name on each side, "an alert opened by a dispense the reader may not read is shown by its
+day only". Each API case sets the harness clock to the database's (`select now()`) and back after,
+so an order's day and its alert's are one day, as in production.
+
+- `services/api/test/inventory-alerts.test.ts`, describe "an alert opened by an order line its reader
+  may not read (CO-19)": review B's reader (Logistics with `patients.view`, `inventory.view` and
+  `inventory.manage`, not `patients.view_sensitive`). Bag A's water counted below its minimum and
+  team stock's water taken below 0 by a restock, each with its minute; then a member of today's run
+  gives 2 of a sensitive kit from team stock and from bags A and B (1 each), in that order. Logistics'
+  portal list: the restock's, then the count's, each with its minute, then the kit's three by their
+  day (`since` null, `day` the order's UTC date, `hidden` true), team stock's, A's, B's; the rest of a
+  hidden alert as any other (balance -1, the outing). A Program Admin with
+  `patients.view_sensitive` reads all five minutes, newest first. A second team, the kit given in the
+  other order (B, A, team stock), lists the same places. The phone's surface: Logistics as the
+  portal, with the phone's seven keys only; an `inventory.manage` holder who may read the orders,
+  every minute; the run's lead without `patients.view_sensitive`, nothing while the run is under way
+  (`onRun` true), then the count's alert with its minute and the kit's three by their day (team
+  stock's water fell on no run).
+- `services/api/test/inventory-stock.test.ts`: a bag whose kit line a sensitive kit's order takes
+  below 0 (minimums off), then a restock from team stock, minimums on, opens its reminder with its
+  minute: Logistics reads `[reminder with its minute, negative by its day]`, a Program Admin both
+  minutes oldest first, team stock's restock alert its minute. Two more bags whose kit line the kit's
+  orders take below the minimum and below 0, one in each order: each reads both by their day,
+  `below_minimum` then `negative`, whichever opened first.
+- `apps/mobile/test/sync/fake_reads_test.dart`, the stock alerts group: a sensitive kit given from team
+  stock by someone on no run, then from the run's bag. Logistics (no `patients.view_sensitive`) reads
+  the two alerts with a minute, then the kit's two by their day, team stock's first though it opened
+  first (`since` null in the raw answer); the lead, nothing while the run is under way, then the
+  socks' alert with its minute and the bag's kit by its day; a keeper with `inventory.manage` who may
+  read the orders, every minute, newest first.
+- Existing cases: each reader that reads an alert opened by an order now holds `patients.view` (said
+  in a comment), so its alerts keep their minute; every expected alert gains `day` and `hidden: false`;
+  the phone's raw keys are `day, hidden, id, item, kind, location, since`. The test server's
+  "lists only the team’s own alerts…" twin's reader gains `patients.view` for the same reason.
+- Before the change both API files failed for the right reason (`since` given, no `day` or `hidden`,
+  the alerts placed by their minute); the test server's group failed on the regenerated client (`day`
+  missing).
+
+Bites (`bites.json`), each run after the commit:
+
+- `order-line-hidden`: `orderLinesRead`'s predicate never true. The alerts case, the stock case and
+  the supply log's "shows a dispense’s visit only to a reader of its order…" each fail: one predicate.
+- `order-line-hidden-test-server`: `_orderLineHidden` never true; the test server's twin fails.
+- `alerts-day-only-placement` and `alerts-day-only-placement-test-server`: the list placed by the
+  minute, newest first, as before. `alerts-day-only-by-place` and
+  `alerts-day-only-by-place-test-server`: the alerts shown by their day only placed among themselves
+  by their minute.
+- `stock-alerts-day-only-placement`: a line's alerts by the minute, oldest first, as before;
+  `stock-alerts-day-only-by-kind`: those shown by their day only placed by their minute.
+- F5's `stock-alerts-oldest-first` re-pointed: its line sort is now the minute branch of `stockAt`'s
+  placement (`was` in the entry).
+
+Review B's differential, again (`probes-b/rev-b-diff.probe.test.ts` and `rev_b_diff_probe_test.dart`
+copied into the worktree for the run and removed after, never committed; `diff_compare.py`). The
+probes map `since` to `SINCE`; the copies map `day` to `DAY` too, since the API's alert opens by the
+database's clock and the test server's by its own, as `since` does. Result
+(`<work>/i2-fix/diff/diff-compare.out`): the same 20 differences as review B's run, line for line, all
+the bag names' order (L-2), and nothing else. Both sides give the probe's `manageOnly` reader (no
+`patients.view`) its two order-opened alerts with `hidden` true, team stock's before bag alpha's, in
+both of the probe's reads.
+
+Departures, and what the card leaves open:
+
+- None from the rule. Beyond the card's list: the stock case's two bags (two alerts by their day on
+  one line, in either order) and the test server's Logistics (two by their day across locations),
+  each with a bite, since a place rule with one hidden alert in its case is not held.
+- `day` is the alert's own UTC date, its `opened_at`: an online order's is its transaction's, a
+  phone's the day the server received the push. The supply log's line has its movement's day, the
+  order's own time held to its receipt, so the two can differ by a day for an order given before
+  midnight and synced after it. Neither tells the minute.
+- The portal keeps a hidden alert's `balance` and `outing` (its name, date, lead and members), as the
+  card's rule names only `since`. The supply log's hidden line keeps its bag and day, from which that
+  day's outing follows, so nothing new is told; an open question all the same (below).
+
+Words for the coordinator, as the card gives them:
+
+- CO-19's Choice gains: "An alert opened by an order line the reader may not read is shown by its day
+  only, as its supply log line is."
+- The design's 5.6 and section 7's alerts row (`GET /v1/inventory/alerts?surface=`, "bag, item, kind,
+  since when, …") gain "by its day only, when its opener is an order line the reader may not read."
+  Section 8's "Restock alerts, and a count on Home" row ("bag, item, balance, since when, who was out
+  with it") says "since when" too, and is stale the same way.

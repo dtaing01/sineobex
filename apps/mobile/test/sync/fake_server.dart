@@ -175,7 +175,8 @@ import 'test_note_types.dart';
 /// encounters.chart or inventory.view, with the outings of the server's UTC date and the day either
 /// side, the active bags the caller owns, and the items each bag lists, whether it holds any and no
 /// number; a phone's stock alerts (`surface=phone`, [_stockAlerts]), any member's, as [alertVisibleTo]
-/// shows them, with `onRun` ([_onRun]), the surface read before the team is, so one that is neither is
+/// shows them, one opened by an order line the caller may not read by its day only ([_orderLineHidden],
+/// CO-19), with `onRun` ([_onRun]), the surface read before the team is, so one that is neither is
 /// 422 whoever asks; and a chart's patient alerts and lab orders ([_alertsAndLabOrders]), each at its
 /// row's version and times ([_rowSnapshot]), each lab order sent logged as a `patient.viewed` of it.
 /// None names a patient but the chart, so neither stock read logs anything. Not mirrored: the
@@ -4890,12 +4891,15 @@ class FakeSyncServer {
   }
 
   /// GET /v1/inventory/alerts?surface=phone (alerts.ts listAlerts, design 5.6, 7), any member's: the
-  /// team's open stock alerts [alertVisibleTo] shows the caller on a phone now, newest first, then by
-  /// ID, each with its bag and item and nothing more, and `onRun`, the same whether or not one is held.
-  /// An alert is told to whoever holds inventory.manage and to the lead of the outing it opened on,
-  /// held from anyone on an outing under way ([_onRun]); a below-minimum one is hidden while its
-  /// minimum does not hold. The portal's surface (`surface=portal`) is the portal's: the catch-all 404.
-  /// Names no patient: logs nothing.
+  /// team's open stock alerts [alertVisibleTo] shows the caller on a phone now, each with its bag and
+  /// item and nothing more, and `onRun`, the same whether or not one is held. An alert is told to
+  /// whoever holds inventory.manage and to the lead of the outing it opened on, held from anyone on an
+  /// outing under way ([_onRun]); a below-minimum one is hidden while its minimum does not hold. One
+  /// opened by an order line the caller may not read ([_orderLineHidden]) is shown by its day only
+  /// (alerts.ts alertsByDay, CO-19). By UTC day, newest first; in a day, the alerts with a minute
+  /// newest first, then by ID, then those shown by their day only, by location (team stock first,
+  /// then bags A–Z), item, kind and ID. The portal's surface (`surface=portal`) is the portal's: the
+  /// catch-all 404. Names no patient: logs nothing.
   Map<String, Object?> _stockAlerts(String userId, String teamId, String surface) {
     if (surface != 'phone') throw ApiException(404, 'not_found', 'no route GET /v1/inventory/alerts?surface=$surface');
     final team = teamId.toLowerCase();
@@ -4925,14 +4929,42 @@ class FakeSyncServer {
       );
     }
 
-    final shown =
-        [
-          for (final a in stockAlerts)
-            if (a.teamId == team && a.closedAt == null && shownOf(a) == AlertShown.shown) a,
-        ]..sort((a, b) {
-          final newest = b.openedAt.millisecondsSinceEpoch.compareTo(a.openedAt.millisecondsSinceEpoch);
-          return newest != 0 ? newest : a.id.compareTo(b.id);
-        });
+    final shown = [
+      for (final a in stockAlerts)
+        if (a.teamId == team && a.closedAt == null && shownOf(a) == AlertShown.shown) a,
+    ];
+    final byDay = {
+      for (final a in shown)
+        if (_orderLineHidden(userId, perms, team, a.openedByMovement)) a.id,
+    };
+    String dayOf(FakeStockAlert a) => _isoMs(a.openedAt).substring(0, 10);
+    String bagName(FakeStockAlert a) => a.bagId == null ? '' : _teamBag(team, a.bagId!)?.name ?? '';
+    String itemName(FakeStockAlert a) => (_alertItem(team, a.itemId)['name'] as String?) ?? '';
+    int byPlace(FakeStockAlert a, FakeStockAlert b) {
+      for (final c in <int Function()>[
+        () => (a.bagId == null ? 0 : 1).compareTo(b.bagId == null ? 0 : 1),
+        () => _byName(bagName(a), bagName(b)),
+        () => _locationId(team, a.bagId).compareTo(_locationId(team, b.bagId)),
+        () => _byName(itemName(a), itemName(b)),
+        () => a.itemId.compareTo(b.itemId),
+        () => a.kind.compareTo(b.kind),
+        () => a.id.compareTo(b.id),
+      ]) {
+        final order = c();
+        if (order != 0) return order;
+      }
+      return 0;
+    }
+
+    shown.sort((a, b) {
+      final day = dayOf(b).compareTo(dayOf(a));
+      if (day != 0) return day;
+      final hidden = (byDay.contains(a.id) ? 1 : 0).compareTo(byDay.contains(b.id) ? 1 : 0);
+      if (hidden != 0) return hidden;
+      if (byDay.contains(a.id)) return byPlace(a, b);
+      final newest = b.openedAt.millisecondsSinceEpoch.compareTo(a.openedAt.millisecondsSinceEpoch);
+      return newest != 0 ? newest : a.id.compareTo(b.id);
+    });
     return {
       'onRun': onRun,
       'alerts': [
@@ -4940,7 +4972,9 @@ class FakeSyncServer {
           {
             'id': a.id,
             'kind': a.kind,
-            'since': _isoMs(a.openedAt),
+            'since': byDay.contains(a.id) ? null : _isoMs(a.openedAt),
+            'day': dayOf(a),
+            'hidden': byDay.contains(a.id),
             'location': {
               'id': _locationId(team, a.bagId),
               'kind': a.bagId == null ? 'team_stock' : 'bag',
@@ -4951,6 +4985,22 @@ class FakeSyncServer {
           },
       ],
     };
+  }
+
+  /// Whether [userId] reads movement [movementId] of [teamId] by its day only (alerts.ts
+  /// orderLinesRead, CO-19, D99): a dispense, a void or a `count_absorbed` whose order, its own or the
+  /// order of the movement it gives back, they may not read ([_orderShown]), or which the team does not
+  /// hold, which tells nothing either. An alert a test made by hand may name no movement here: it opened
+  /// on no order line.
+  bool _orderLineHidden(String userId, Set<String> perms, String teamId, String movementId) {
+    final m = movements.where((m) => m.id == movementId).firstOrNull;
+    if (m == null || !const {'dispense', 'void', 'count_absorbed'}.contains(m.reason)) return false;
+    final orderId = m.orderId ?? movements.where((x) => x.id == m.absorbs).firstOrNull?.orderId;
+    final order = orderId == null ? null : records[orderId];
+    return order == null ||
+        order.entity != entityOrder ||
+        !_inTeam(order, teamId) ||
+        _orderShown(userId, perms, order) == null;
   }
 
   /// An alert's item as the team holds it now (locations.ts teamItems): its name, and its unit, none

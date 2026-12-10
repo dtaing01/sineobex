@@ -2538,10 +2538,12 @@ void main() {
       for (final user in [alex, rider]) {
         await register(user);
       }
+      // Logistics and the runner read patients too, so each may read the orders that opened these
+      // alerts and reads each alert's minute; one they may not read is CO-19's case, below.
       server.permissions
         ..[desk] = {'inventory.view'}
-        ..[logistics] = {'inventory.view', 'inventory.manage'}
-        ..[runner] = {'routes.view', 'inventory.view', 'inventory.manage'};
+        ..[logistics] = {'inventory.view', 'inventory.manage', 'patients.view'}
+        ..[runner] = {'routes.view', 'inventory.view', 'inventory.manage', 'patients.view'};
       presets = givePlatformPresets(server, team);
       bag = server.addPreset(team, 'bag', {'name': 'Demo: alert bag', 'minimums': <Object?>[]});
       socks = server.addPreset(team, 'item', itemBody(presets, 'Demo: alert socks', {'unit': 'pair'}));
@@ -2581,6 +2583,8 @@ void main() {
       a.id,
       a.kind,
       a.since,
+      a.day,
+      a.hidden,
       a.location.id,
       a.location.kind,
       a.location.bagId,
@@ -2596,6 +2600,9 @@ void main() {
       [for (final a in s.alerts) rowOf(a)],
     ];
 
+    /// The UTC date an alert opened.
+    String openedOn(FakeStockAlert a) => a.openedAt.toUtc().toIso8601String().substring(0, 10);
+
     /// Each alert as a phone is sent it: its bag, item, kind and since when, nothing more. Team stock's
     /// location is made when it is first read ([stockLocation]).
     List<Object?> onPhone(String which, [String? stockLocation]) => which == 'bag'
@@ -2603,6 +2610,8 @@ void main() {
             bagAlert.id,
             StockAlertKind.negative,
             bagAlert.openedAt,
+            openedOn(bagAlert),
+            false,
             bag,
             StockAlertLocationKind.bag,
             bag,
@@ -2617,6 +2626,8 @@ void main() {
             stockAlert.id,
             StockAlertKind.negative,
             stockAlert.openedAt,
+            openedOn(stockAlert),
+            false,
             stockLocation,
             StockAlertLocationKind.teamStock,
             null,
@@ -2661,7 +2672,7 @@ void main() {
       ) as Map<String, Object?>;
       expect([
         for (final a in (raw['alerts']! as List<Object?>).cast<Map<String, Object?>>()) a.keys.toList()..sort(),
-      ], List.filled(2, ['id', 'item', 'kind', 'location', 'since']));
+      ], List.filled(2, ['day', 'hidden', 'id', 'item', 'kind', 'location', 'since']));
       // inventory.view alone tells the portal, not a phone.
       expect(shown(await alertsOf(desk)), [false, isEmpty]);
       // On the run, the lead and the rider are told nothing, and know only that they are on it.
@@ -2712,6 +2723,86 @@ void main() {
         ]);
       },
     );
+
+    // The API's twin also reads the portal's surface, three kits given in either order, a count's and a
+    // restock's alerts and a Program Admin; here the phone's: Logistics, who may not read the kit's
+    // orders, reads both kits by their day after that day's alerts with a minute, team stock's first
+    // though it opened first; the run's lead without patients.view_sensitive reads the bag's once the
+    // run is over; and an inventory.manage holder who may read the orders reads every minute.
+    test('an alert opened by a dispense the reader may not read is shown by its day only', () async {
+      const keeper = 'e8000000-0000-4000-8000-0000000000e8';
+      server.permissions
+        ..[lead] = FakeSyncServer.healthcareStaff.difference({'patients.view_sensitive'})
+        ..[keeper] = {'patients.view', 'patients.view_sensitive', 'encounters.chart', 'inventory.manage'};
+      final kit = server.addPreset(
+        team,
+        'item',
+        itemBody(presets, 'Demo: co19 safer use kit', {'sensitivity': 'sensitive'}),
+      );
+      server.countLine(team, bag, kit, 1, at: earlier);
+      // Given from team stock by someone on no outing, then from the bag on the run.
+      expect(statusesOf(await push(alex, [change(entityOrder, 'create', orderOf(visit, kit))])), ['accepted']);
+      expect(
+        statusesOf(
+          await push(rider, [
+            change(entityOrder, 'create', orderOf(visit, kit, {'quantity': 2, 'locationId': bag})),
+          ]),
+        ),
+        ['accepted'],
+      );
+      FakeStockAlert kitAt(String? bagId) =>
+          server.stockAlerts.singleWhere((a) => a.itemId == kit && a.bagId == bagId && a.closedAt == null);
+      final stockKit = kitAt(null);
+      final bagKit = kitAt(bag);
+      expect([stockKit.kind, bagKit.kind], ['negative', 'negative']);
+      expect([stockKit.outingId, bagKit.outingId], [null, outingId]);
+      expect(stockKit.openedAt.isAfter(stockAlert.openedAt), isTrue);
+      expect(bagKit.openedAt.isAfter(stockKit.openedAt), isTrue);
+      final location = await stockLocation();
+      List<Object?> kitRow(FakeStockAlert a, {required bool byDay}) => [
+        a.id,
+        StockAlertKind.negative,
+        byDay ? null : a.openedAt,
+        openedOn(a),
+        byDay,
+        a.bagId ?? location,
+        a.bagId == null ? StockAlertLocationKind.teamStock : StockAlertLocationKind.bag,
+        a.bagId,
+        a.bagId == null ? null : 'Demo: alert bag',
+        kit,
+        'Demo: co19 safer use kit',
+        'each',
+        null,
+        null,
+      ];
+      expect([openedOn(stockKit), openedOn(bagKit)], [openedOn(bagAlert), openedOn(bagAlert)]);
+      expect(shown(await alertsOf(logistics)), [
+        false,
+        [onPhone('stock', location), onPhone('bag'), kitRow(stockKit, byDay: true), kitRow(bagKit, byDay: true)],
+      ]);
+      final raw = await server.handle(
+        logistics,
+        team,
+        'GET',
+        '/v1/inventory/alerts',
+        null,
+        query: const {'surface': 'phone'},
+      ) as Map<String, Object?>;
+      expect((raw['alerts']! as List<Object?>).last, containsPair('since', null));
+      // Held from the lead while the run is under way, as every alert is.
+      expect(shown(await alertsOf(lead)), [true, isEmpty]);
+      server.endOuting(outingId, by: lead);
+      // Then the run's alerts: the socks' with its minute, then the kit's by its day.
+      expect(shown(await alertsOf(lead)), [
+        false,
+        [onPhone('bag'), kitRow(bagKit, byDay: true)],
+      ]);
+      // An inventory.manage holder who may read the orders reads every minute, newest first.
+      expect(shown(await alertsOf(keeper)), [
+        false,
+        [kitRow(bagKit, byDay: false), kitRow(stockKit, byDay: false), onPhone('stock', location), onPhone('bag')],
+      ]);
+    });
 
     // The API's twin's one act is a restock from team stock, a portal route; here it is one dispense
     // that takes a kit's line below 0 and below its minimum at once.
@@ -2817,7 +2908,9 @@ void main() {
     // The API's twin holds it on a connection that bypasses row-level security.
     test('lists only the team’s own alerts, and onRun only for the team’s own outings', () async {
       const me = 'e8000000-0000-4000-8000-0000000000e8';
-      server.permissions[me] = {'routes.view', 'inventory.view', 'inventory.manage'};
+      // patients.view too, so they read the orders that opened their own team's alerts, and each one's
+      // minute.
+      server.permissions[me] = {'routes.view', 'inventory.view', 'inventory.manage', 'patients.view'};
       // The same person on another team, out on its run today, which an alert of its bag opened on.
       final theirPresets = givePlatformPresets(server, theirTeam);
       final theirBag = server.addPreset(theirTeam, 'bag', {'name': 'Demo: their alert bag', 'minimums': <Object?>[]});

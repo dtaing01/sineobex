@@ -3,9 +3,7 @@ import type { TeamScope } from '../auth/context.ts';
 import type { Tx } from '../db/database.ts';
 import { notFound } from '../lib/errors.ts';
 import { Uuid } from '../routes/schemas.ts';
-import { RULES } from '../sync/entities/index.ts';
-import { orderShown, scopeReader } from '../sync/read-rules.ts';
-import { openAlertsShown } from './alerts.ts';
+import { alertsByDay, dayOpened, openAlertsShown, orderLinesRead } from './alerts.ts';
 import {
   byName,
   InventoryLocation,
@@ -24,9 +22,9 @@ import { STOCK_ALERT_KINDS } from './rules.ts';
  * What a location holds, and the supply log (phase 6 design 4.2, 5.2, 7), both for inventory.view,
  * which the routes checked. A location's stock names no patient, so it logs nothing. The supply log
  * is `stock_movements` itself: a dispense or a void shows its visit only to a reader `orderShown`
- * gives its order, and a read that showed one is logged with every patient it showed, in its
- * transaction, so one whose event cannot be written shows nothing. Every read names the team
- * (D146).
+ * gives its order (orderLinesRead, whose predicate a stock alert's opener is read by too), and a read
+ * that showed one is logged with every patient it showed, in its transaction, so one whose event
+ * cannot be written shows nothing. Every read names the team (D146).
  */
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -38,7 +36,15 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const AlertRef = z.object({
   id: Uuid,
   kind: z.enum(STOCK_ALERT_KINDS),
-  since: z.string().openapi({ format: 'date-time', description: 'When it opened' }),
+  since: z.string().nullable().openapi({
+    format: 'date-time',
+    description: 'When it opened; null on an alert shown by its day only',
+  }),
+  day: z.string().openapi({ description: 'The UTC date it opened' }),
+  hidden: z.boolean().openapi({
+    description:
+      'Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by kind and ID, so neither its place nor the line tells its time (CO-19)',
+  }),
 });
 
 export const StockLine = z
@@ -57,7 +63,8 @@ export const StockLine = z
         'The bag’s minimum for it while the team’s minimums are on and the bag carries it; null otherwise, and for team stock',
     }),
     alerts: z.array(AlertRef).openapi({
-      description: 'Its open alerts the caller is shown on the portal now (5.6), oldest first',
+      description:
+        'Its open alerts the caller is shown on the portal now (5.6): by UTC day, oldest first; in a day, its alerts with a minute oldest first, then by ID, then those shown by their day only',
     }),
   })
   .openapi('StockLine');
@@ -73,7 +80,8 @@ export type LocationStockValue = z.infer<typeof LocationStock>;
 /**
  * A location's page as [scope] reads it now: the location as the list gives it, and each item it
  * carries, or holds a balance of without carrying it, with its balance, its minimum and its open
- * alerts as alertVisibleTo shows them on the portal. A bag nothing has moved at holds nothing yet.
+ * alerts as alertVisibleTo shows them on the portal, one opened by an order line [scope] may not read
+ * by its day only (alertsByDay). A bag nothing has moved at holds nothing yet.
  */
 export async function stockAt(
   tx: Tx,
@@ -97,9 +105,18 @@ export async function stockAt(
     openAlertsShown(tx, scope, 'portal'),
   ]);
   const bag = named.bagId ? bags.get(named.bagId) : undefined;
-  const shown = alerts.rows
-    .filter((a) => a.shown === 'shown' && a.locationId === named.locationId)
-    .sort((a, b) => a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id));
+  const shown = alerts.rows.filter((a) => a.shown === 'shown' && a.locationId === named.locationId);
+  const byDay = await alertsByDay(tx, scope, shown);
+  // By day, oldest first; in a day, the alerts with a minute oldest first, then those shown by their
+  // day only, by kind and ID, so neither their place nor the line tells their time.
+  shown.sort(
+    (a, b) =>
+      cmp(dayOpened(a), dayOpened(b)) ||
+      Number(byDay.has(a.id)) - Number(byDay.has(b.id)) ||
+      (byDay.has(a.id)
+        ? cmp(a.kind, b.kind) || cmp(a.id, b.id)
+        : a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id)),
+  );
   const lines = balances.map((b) => {
     const item = items.get(b.itemId);
     return {
@@ -112,7 +129,16 @@ export async function stockAt(
       minimum: b.carried ? minimumOf(settings, bag, b.itemId) : null,
       alerts: shown
         .filter((a) => a.itemId === b.itemId)
-        .map((a) => ({ id: a.id, kind: a.kind, since: a.openedAt.toISOString() })),
+        .map((a) => {
+          const hidden = byDay.has(a.id);
+          return {
+            id: a.id,
+            kind: a.kind,
+            since: hidden ? null : a.openedAt.toISOString(),
+            day: dayOpened(a),
+            hidden,
+          };
+        }),
     };
   });
   lines.sort((a, b) => byName(a.name ?? '', b.name ?? '') || cmp(a.itemId, b.itemId));
@@ -283,35 +309,9 @@ export function supplyLog(scope: TeamScope, q: MovementsQueryValue): Promise<z.i
       -- Lines of one instant in an order that holds from read to read: a restock's in above its out.
       order by m.effective_at desc, m.received_at desc, m.reason collate "C", m.location_id, m.item_id, m.id`;
 
-    // The order each line moved for: its own, or for a count_absorbed row the order of the movement
-    // it gives back.
-    const absorbedIds = [...new Set(rows.flatMap((r) => (r.absorbsMovementId ? [r.absorbsMovementId] : [])))];
-    const absorbed =
-      absorbedIds.length === 0
-        ? []
-        : await tx<{ id: string; orderId: string | null }[]>`
-            select id, order_id from sineobex.stock_movements
-            where team_id = ${teamId} and id = any (${absorbedIds}::uuid[])`;
-    const orderOfAbsorbed = new Map(absorbed.map((a) => [a.id, a.orderId]));
-    const orderOf = (r: LogRow) =>
-      r.orderId ?? (r.absorbsMovementId ? (orderOfAbsorbed.get(r.absorbsMovementId) ?? null) : null);
-    const reader = scopeReader(scope);
-    const orders = new Map<string, { encounterId: string; patientId: string | null } | null>();
-    for (const orderId of new Set(rows.flatMap((r) => [orderOf(r)].filter((x): x is string => x !== null)))) {
-      const record = await RULES.encounter_order.load(tx, teamId, orderId, false);
-      const shown = record ? await orderShown(tx, reader, record) : null;
-      orders.set(
-        orderId,
-        shown ? { encounterId: shown.attributes.encounterId as string, patientId: shown.patientId } : null,
-      );
-    }
-    // An order line the caller may not read, the absorbing row of one included; and one whose order
-    // the read could not find, which tells nothing either.
-    const hiddenRow = (r: LogRow) => {
-      const orderId = orderOf(r);
-      const isOrderLine = r.reason === 'dispense' || r.reason === 'void' || r.reason === 'count_absorbed';
-      return isOrderLine && (orderId === null || orders.get(orderId) === null);
-    };
+    // The order each line moved for, as the caller reads it, and the order lines they may not read,
+    // the absorbing row of one included: the stock alerts' predicate too (orderLinesRead).
+    const { orderOf, orders, hidden: hiddenRow } = await orderLinesRead(tx, scope, rows);
 
     const [bags, items, people] = await Promise.all([
       teamBags(tx, teamId),

@@ -2,7 +2,10 @@ import { z } from '@hono/zod-openapi';
 import type { TeamScope } from '../auth/context.ts';
 import type { Tx } from '../db/database.ts';
 import { Uuid } from '../routes/schemas.ts';
+import { RULES } from '../sync/entities/index.ts';
+import { orderShown, scopeReader } from '../sync/read-rules.ts';
 import { byName, inventorySettings, minimumOf, teamBags, teamItems, userRefs } from './locations.ts';
+import type { MovementReason } from './movements.ts';
 import {
   alertVisibleTo,
   OUTING_WINDOW_HOURS,
@@ -19,7 +22,9 @@ import {
  * alerted" (PRD main 126). Every read of an open alert asks alertVisibleTo, once, here: the
  * portal's Restock alerts and its counts on the Inventory page and a location's page, a phone's
  * list, and Home's Supplies to restock number (counts.ts), so none can show what another would not.
- * Names a bag and an item, never a patient: nothing is logged.
+ * An alert opened by an order line its reader may not read is shown by its day only, by the supply
+ * log's own predicate (orderLinesRead, CO-19). Names a bag and an item, never a patient: nothing is
+ * logged.
  *
  * PLAN-OPEN (PL-27): who counts as "Program Admin" and "Logistics" when a stock alert is sent, with
  * custom roles and no new keys? On a phone, whoever holds inventory.manage, and the lead of the
@@ -29,6 +34,8 @@ import {
  * PLAN-OPEN (BM-87): does "nothing shown to the field user during the run" cover the portal? Yes:
  * the portal holds a stock alert from anyone on an outing under way, as a phone does.
  */
+
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * How many days before now's UTC date an outing's window can still hold now: a window runs
@@ -64,6 +71,10 @@ export interface OpenAlert {
   outingId: string | null;
   balance: number;
   carried: boolean;
+  /** The movement that opened it (0028's opened_by_movement_id), as orderLinesRead reads one. */
+  openerReason: MovementReason;
+  openerOrderId: string | null;
+  openerAbsorbsMovementId: string | null;
 }
 
 export interface AlertAsShown extends OpenAlert {
@@ -84,9 +95,12 @@ export async function openAlertsShown(
   const userId = scope.principal.userId;
   const open = await tx<OpenAlert[]>`
     select a.id, a.location_id, l.kind as location_kind, l.bag_id, a.item_id, a.kind, a.opened_at,
-           a.outing_id, coalesce(b.quantity, 0)::int as balance, coalesce(b.carried, false) as carried
+           a.outing_id, coalesce(b.quantity, 0)::int as balance, coalesce(b.carried, false) as carried,
+           m.reason as opener_reason, m.order_id as opener_order_id,
+           m.absorbs_movement_id as opener_absorbs_movement_id
     from sineobex.stock_alerts a
     join sineobex.stock_locations l on l.team_id = a.team_id and l.id = a.location_id
+    join sineobex.stock_movements m on m.team_id = a.team_id and m.id = a.opened_by_movement_id
     left join sineobex.stock_balances b
       on b.team_id = a.team_id and b.location_id = a.location_id and b.item_id = a.item_id
     where a.team_id = ${teamId} and a.closed_at is null`;
@@ -118,6 +132,93 @@ export async function openAlertsShown(
   return { onRun, rows };
 }
 
+/** A movement as CO-19 reads it: why it moved, the order it moved for, and the movement it gives back. */
+export interface OrderLine {
+  reason: MovementReason;
+  orderId: string | null;
+  absorbsMovementId: string | null;
+}
+
+/** What [scope]'s person reads of the orders some movements moved for (orderLinesRead). */
+export interface OrderLinesRead {
+  /** The order a movement moved for: its own, or for a count_absorbed row the order of the one it gives back. */
+  orderOf: (line: OrderLine) => string | null;
+  /** Each such order's visit and patient as orderShown gives them; null for one they may not read or the read did not find. */
+  orders: ReadonlyMap<string, { encounterId: string; patientId: string | null } | null>;
+  /**
+   * Whether a movement is shown by its day only: a dispense, a void or a count_absorbed whose order
+   * the reader may not read, or whose order the read could not find, which tells nothing either.
+   */
+  hidden: (line: OrderLine) => boolean;
+}
+
+/**
+ * The one predicate the supply log and the alerts ask (CO-19, D99): which of [lines] are order lines
+ * [scope]'s person may not read, and what they read of the others' orders. Such a line's minute and
+ * user are its visit's time and author, which a reader of the timeline holds, so it, and an alert it
+ * opened, is shown by its day only. Each order is read once, by the read rule (orderShown), and every
+ * read names the team.
+ */
+export async function orderLinesRead(
+  tx: Tx,
+  scope: TeamScope,
+  lines: readonly OrderLine[],
+): Promise<OrderLinesRead> {
+  const teamId = scope.team.teamId;
+  const absorbedIds = [...new Set(lines.flatMap((l) => (l.absorbsMovementId ? [l.absorbsMovementId] : [])))];
+  const absorbed =
+    absorbedIds.length === 0
+      ? []
+      : await tx<{ id: string; orderId: string | null }[]>`
+          select id, order_id from sineobex.stock_movements
+          where team_id = ${teamId} and id = any (${absorbedIds}::uuid[])`;
+  const orderOfAbsorbed = new Map(absorbed.map((a) => [a.id, a.orderId]));
+  const orderOf = (l: OrderLine) =>
+    l.orderId ?? (l.absorbsMovementId ? (orderOfAbsorbed.get(l.absorbsMovementId) ?? null) : null);
+  const reader = scopeReader(scope);
+  const orders = new Map<string, { encounterId: string; patientId: string | null } | null>();
+  for (const orderId of new Set(lines.flatMap((l) => [orderOf(l)].filter((x): x is string => x !== null)))) {
+    const record = await RULES.encounter_order.load(tx, teamId, orderId, false);
+    const shown = record ? await orderShown(tx, reader, record) : null;
+    orders.set(
+      orderId,
+      shown ? { encounterId: shown.attributes.encounterId as string, patientId: shown.patientId } : null,
+    );
+  }
+  const hidden = (l: OrderLine) => {
+    const orderId = orderOf(l);
+    const isOrderLine = l.reason === 'dispense' || l.reason === 'void' || l.reason === 'count_absorbed';
+    return isOrderLine && (orderId === null || orders.get(orderId) === null);
+  };
+  return { orderOf, orders, hidden };
+}
+
+/**
+ * Which of [rows] [scope]'s person is shown by its day only: an alert whose opening movement is an
+ * order line they may not read (orderLinesRead), since the minute it opened is that line's own, or
+ * when the server received it. Such an alert has no `since`, only its `day`, and is listed after its
+ * day's alerts with a minute. Home's number counts it as any other.
+ *
+ * PLAN-OPEN (CO-19): An alert opened by an order line the reader may not read is shown by its day
+ * only, as its supply log line is.
+ */
+export async function alertsByDay(
+  tx: Tx,
+  scope: TeamScope,
+  rows: readonly OpenAlert[],
+): Promise<Set<string>> {
+  const opener = (a: OpenAlert): OrderLine => ({
+    reason: a.openerReason,
+    orderId: a.openerOrderId,
+    absorbsMovementId: a.openerAbsorbsMovementId,
+  });
+  const read = await orderLinesRead(tx, scope, rows.map(opener));
+  return new Set(rows.filter((a) => read.hidden(opener(a))).map((a) => a.id));
+}
+
+/** The UTC date an alert opened: all of its time an alert shown by its day only tells. */
+export const dayOpened = (a: { openedAt: Date }) => a.openedAt.toISOString().slice(0, 10);
+
 const Named = z.object({ id: Uuid, name: z.string().nullable() });
 const Person = z.object({ userId: Uuid, displayName: z.string() });
 
@@ -125,7 +226,15 @@ export const StockAlert = z
   .object({
     id: Uuid,
     kind: z.enum(STOCK_ALERT_KINDS),
-    since: z.string().openapi({ format: 'date-time', description: 'When it opened' }),
+    since: z.string().nullable().openapi({
+      format: 'date-time',
+      description: 'When it opened; null on an alert shown by its day only',
+    }),
+    day: z.string().openapi({ description: 'The UTC date it opened' }),
+    hidden: z.boolean().openapi({
+      description:
+        'Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by location (team stock first, then bags A–Z), item, kind and ID, so neither its place nor the list tells its time (CO-19)',
+    }),
     location: z.object({
       id: Uuid,
       kind: z.enum(['team_stock', 'bag']),
@@ -159,7 +268,10 @@ export const StockAlerts = z
       description:
         'Whether the caller is on an outing under way: the same whether or not an alert waits for them, so a page can say why it is empty without telling that one does',
     }),
-    alerts: z.array(StockAlert).openapi({ description: 'Newest first, then by ID' }),
+    alerts: z.array(StockAlert).openapi({
+      description:
+        'By UTC day, newest first; in a day, its alerts with a minute newest first, then by ID, then those shown by their day only',
+    }),
   })
   .openapi('StockAlerts');
 
@@ -171,35 +283,52 @@ export const AlertsQuery = z.object({
 });
 
 /**
- * The rows the alerts list shows [scope]'s person on [surface]: its `shown` alerts, newest first.
- * Home's number is their count (counts.ts), so the two never drift.
+ * The rows the alerts list shows [scope]'s person on [surface]: its `shown` alerts, which listAlerts
+ * places. Home's number is their count (counts.ts), so the two never drift.
  */
 export async function alertsListed(tx: Tx, scope: TeamScope, surface: AlertSurface) {
   const { onRun, rows } = await openAlertsShown(tx, scope, surface);
-  const shown = rows
-    .filter((r) => r.shown === 'shown')
-    .sort((a, b) => b.openedAt.getTime() - a.openedAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { onRun, rows: shown };
+  return { onRun, rows: rows.filter((r) => r.shown === 'shown') };
 }
 
 /**
  * GET /v1/inventory/alerts?surface=: the portal's for inventory.view, which the route checked; a
  * phone's for any member. Each alert names its bag and item; the portal's also its balance and who
- * was out with the bag. Names no patient: no audit.
+ * was out with the bag. One opened by an order line the caller may not read is shown by its day
+ * only (alertsByDay). Names no patient: no audit.
  */
 export function listAlerts(scope: TeamScope, surface: AlertSurface): Promise<z.infer<typeof StockAlerts>> {
   return scope.tx(async (tx) => {
     const teamId = scope.team.teamId;
     const { onRun, rows } = await alertsListed(tx, scope, surface);
-    const [bags, items] = await Promise.all([
+    const [bags, items, byDay] = await Promise.all([
       teamBags(tx, teamId),
       teamItems(
         tx,
         teamId,
         rows.map((r) => r.itemId),
       ),
+      alertsByDay(tx, scope, rows),
     ]);
-    const outingIds = [...new Set(rows.flatMap((r) => (r.outingId ? [r.outingId] : [])))];
+    const bagName = (r: OpenAlert) => (r.bagId ? (bags.get(r.bagId)?.name ?? '') : '');
+    const itemName = (r: OpenAlert) => items.get(r.itemId)?.name ?? '';
+    // By day, newest first; in a day, the alerts with a minute newest first, then those shown by their
+    // day only, by where and what they are, so neither their place nor the list tells their time.
+    const listed = [...rows].sort(
+      (a, b) =>
+        cmp(dayOpened(b), dayOpened(a)) ||
+        Number(byDay.has(a.id)) - Number(byDay.has(b.id)) ||
+        (byDay.has(a.id)
+          ? Number(a.locationKind === 'bag') - Number(b.locationKind === 'bag') ||
+            byName(bagName(a), bagName(b)) ||
+            cmp(a.locationId, b.locationId) ||
+            byName(itemName(a), itemName(b)) ||
+            cmp(a.itemId, b.itemId) ||
+            cmp(a.kind, b.kind) ||
+            cmp(a.id, b.id)
+          : b.openedAt.getTime() - a.openedAt.getTime() || cmp(a.id, b.id)),
+    );
+    const outingIds = [...new Set(listed.flatMap((r) => (r.outingId ? [r.outingId] : [])))];
     const outings =
       surface === 'portal' && outingIds.length > 0
         ? await tx<{ id: string; name: string | null; serviceDate: string; leadUserId: string }[]>`
@@ -214,12 +343,15 @@ export function listAlerts(scope: TeamScope, surface: AlertSurface): Promise<z.i
         : [];
     const people = await userRefs(tx, [...outings.map((o) => o.leadUserId), ...members.map((m) => m.userId)]);
     const person = (id: string) => people.get(id) ?? { userId: id, displayName: '' };
-    const alerts = rows.map((r): StockAlertValue => {
+    const alerts = listed.map((r): StockAlertValue => {
       const item = items.get(r.itemId);
+      const hidden = byDay.has(r.id);
       const base: StockAlertValue = {
         id: r.id,
         kind: r.kind,
-        since: r.openedAt.toISOString(),
+        since: hidden ? null : r.openedAt.toISOString(),
+        day: dayOpened(r),
+        hidden,
         location: {
           id: r.locationId,
           kind: r.locationKind,

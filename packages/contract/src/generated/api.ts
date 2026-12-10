@@ -3895,6 +3895,10 @@ export interface components {
         StockAlert: {
             /** @description On the portal only: where the line stands now */
             balance?: number;
+            /** @description The UTC date it opened */
+            day: string;
+            /** @description Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by location (team stock first, then bags A–Z), item, kind and ID, so neither its place nor the list tells its time (CO-19) */
+            hidden: boolean;
             /** Format: uuid */
             id: string;
             item: {
@@ -3935,12 +3939,12 @@ export interface components {
             } | null;
             /**
              * Format: date-time
-             * @description When it opened
+             * @description When it opened; null on an alert shown by its day only
              */
-            since: string;
+            since: string | null;
         };
         StockAlerts: {
-            /** @description Newest first, then by ID */
+            /** @description By UTC day, newest first; in a day, its alerts with a minute newest first, then by ID, then those shown by their day only */
             alerts: components["schemas"]["StockAlert"][];
             /** @description Whether the caller is on an outing under way: the same whether or not an alert waits for them, so a page can say why it is empty without telling that one does */
             onRun: boolean;
@@ -3958,17 +3962,21 @@ export interface components {
             balances: components["schemas"]["StockBalance"][];
         };
         StockLine: {
-            /** @description Its open alerts the caller is shown on the portal now (5.6), oldest first */
+            /** @description Its open alerts the caller is shown on the portal now (5.6): by UTC day, oldest first; in a day, its alerts with a minute oldest first, then by ID, then those shown by their day only */
             alerts: {
+                /** @description The UTC date it opened */
+                day: string;
+                /** @description Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by kind and ID, so neither its place nor the line tells its time (CO-19) */
+                hidden: boolean;
                 /** Format: uuid */
                 id: string;
                 /** @enum {string} */
                 kind: "negative" | "below_minimum";
                 /**
                  * Format: date-time
-                 * @description When it opened
+                 * @description When it opened; null on an alert shown by its day only
                  */
-                since: string;
+                since: string | null;
             }[];
             /** @description The sum of its movements here; it may be under 0 */
             balance: number;

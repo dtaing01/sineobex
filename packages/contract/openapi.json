@@ -7160,6 +7160,14 @@
             "description": "On the portal only: where the line stands now",
             "type": "integer"
           },
+          "day": {
+            "description": "The UTC date it opened",
+            "type": "string"
+          },
+          "hidden": {
+            "description": "Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by location (team stock first, then bags A–Z), item, kind and ID, so neither its place nor the list tells its time (CO-19)",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -7299,15 +7307,20 @@
             ]
           },
           "since": {
-            "description": "When it opened",
+            "description": "When it opened; null on an alert shown by its day only",
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
           "kind",
           "since",
+          "day",
+          "hidden",
           "location",
           "item"
         ],
@@ -7316,7 +7329,7 @@
       "StockAlerts": {
         "properties": {
           "alerts": {
-            "description": "Newest first, then by ID",
+            "description": "By UTC day, newest first; in a day, its alerts with a minute newest first, then by ID, then those shown by their day only",
             "items": {
               "$ref": "#/components/schemas/StockAlert"
             },
@@ -7373,9 +7386,17 @@
       "StockLine": {
         "properties": {
           "alerts": {
-            "description": "Its open alerts the caller is shown on the portal now (5.6), oldest first",
+            "description": "Its open alerts the caller is shown on the portal now (5.6): by UTC day, oldest first; in a day, its alerts with a minute oldest first, then by ID, then those shown by their day only",
             "items": {
               "properties": {
+                "day": {
+                  "description": "The UTC date it opened",
+                  "type": "string"
+                },
+                "hidden": {
+                  "description": "Opened by a dispense or void whose order the caller may not read, or by the count_absorbed that followed one: shown by its day only, after that day’s alerts with a minute, by kind and ID, so neither its place nor the line tells its time (CO-19)",
+                  "type": "boolean"
+                },
                 "id": {
                   "format": "uuid",
                   "type": "string"
@@ -7388,15 +7409,20 @@
                   "type": "string"
                 },
                 "since": {
-                  "description": "When it opened",
+                  "description": "When it opened; null on an alert shown by its day only",
                   "format": "date-time",
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
                 "id",
                 "kind",
-                "since"
+                "since",
+                "day",
+                "hidden"
               ],
               "type": "object"
             },
