@@ -12,6 +12,7 @@ import {
   useFormState,
 } from '@/components/ActionForm';
 import { FlagPill } from '@/components/presets/FlagPill';
+import { FREE_TEXT, STACKED_TABLE } from '@/components/SideBySide';
 import type { ListedFlag } from '@/lib/flags';
 import styles from './patients.module.css';
 
@@ -35,7 +36,7 @@ function Results() {
   const rows = state.rows;
   if (!rows?.length) return null;
   return (
-    <table ref={table} tabIndex={-1} className={`px-table ${styles.stack}`}>
+    <table ref={table} tabIndex={-1} className={STACKED_TABLE}>
       <caption>Search results</caption>
       <thead>
         <tr>
@@ -61,11 +62,13 @@ function Results() {
                 {r.name}
               </Link>
               {r.legalName && <span className={styles.meta}>Legal name: {r.legalName}</span>}
-              {r.descriptor && <span className={styles.meta}>{r.descriptor}</span>}
+              {r.descriptor && <span className={`${styles.meta} ${FREE_TEXT}`}>{r.descriptor}</span>}
             </th>
             <td data-label="Also known as">{r.aliases}</td>
             <td data-label="Born">{r.born}</td>
-            <td data-label="Usually found">{r.usualArea}</td>
+            <td data-label="Usually found" className={FREE_TEXT}>
+              {r.usualArea}
+            </td>
             <td data-label="Last seen">{r.lastSeen}</td>
             <td data-label="Why it matched">{r.why}</td>
           </tr>

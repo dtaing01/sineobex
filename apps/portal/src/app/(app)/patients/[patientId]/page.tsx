@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { IdCardPanel, type CardView } from '@/components/IdCardPanel';
 import { chartValue, PatientHeader } from '@/components/PatientHeader';
 import { ReviewForm } from '@/components/ReviewForm';
+import { FREE_TEXT, STACKED_TABLE } from '@/components/SideBySide';
 import { teamToday } from '@/lib/dob';
 import { referralRows, TIMELINE_PAGE, visitRow } from '@/lib/encounters';
 import { flagChoices, listFlags, markableChanges } from '@/lib/flags';
@@ -234,7 +235,7 @@ export default async function PatientPage({
             {chartValue(chart, 'allergyScreen') === 'none_known' ? 'No known allergies.' : 'Not asked yet.'}
           </p>
         ) : (
-          <table className={`px-table ${styles.stack}`}>
+          <table className={STACKED_TABLE}>
             <caption className="sr-only">Allergies on the chart</caption>
             <thead>
               <tr>
@@ -255,7 +256,9 @@ export default async function PatientPage({
                   <td data-label="Severity">
                     {ALLERGY_SEVERITY[attr(a, 'severity') as Schemas['AllergySeverity']] ?? '—'}
                   </td>
-                  <td data-label="Reaction">{(attr(a, 'reaction') as string | null) || 'Not recorded'}</td>
+                  <td data-label="Reaction" className={FREE_TEXT}>
+                    {(attr(a, 'reaction') as string | null) || 'Not recorded'}
+                  </td>
                   <td data-label="Recorded">{formatDayOf(String(attr(a, 'recordedAt')))}</td>
                 </tr>
               ))}

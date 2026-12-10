@@ -2,10 +2,9 @@ import type { Schemas } from '@sineobex/contract';
 import type { Metadata } from 'next';
 import { wipeDevice } from '@/app/actions/devices';
 import { ActionForm, SubmitButton, TextField } from '@/components/ActionForm';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { stackedTable } from '@/components/SideBySide';
 import { api, unwrap } from '@/lib/api';
 import { formatDateTime, unsyncedSummary } from '@/lib/labels';
-import styles from './devices.module.css';
 
 export const metadata: Metadata = { title: 'Phones' };
 
@@ -76,7 +75,7 @@ export default async function DevicesPage() {
         {devices.length === 0 ? (
           <p>No phone has synced with this team yet.</p>
         ) : (
-          <table className={`${STACKED_TABLE} ${styles.phones}`}>
+          <table className={stackedTable(800)}>
             <caption className="sr-only">Phones, their sync status and what they still hold</caption>
             <thead>
               <tr>

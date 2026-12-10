@@ -7,8 +7,33 @@ type Detail = Schemas['DuplicatePairDetail'];
 type Side = Schemas['PairSide'];
 type Summary = Schemas['PatientSummary'];
 
-/** Below 640 px a table with this class becomes stacked blocks; each cell needs a `data-label`. */
+/**
+ * The portal's table. In columns, a cell's words wrap at spaces only, so no short word is split
+ * mid-word; below 640 px each row becomes a block, its row header (`<th scope="row">`) first and
+ * every other cell labelled by its `data-label`, so nothing scrolls sideways at 320 px.
+ *
+ * - A cell, or a part of one, of text someone typed that may be one long word (a reason, a note,
+ *   a description, a pasted address) takes `FREE_TEXT`: it still breaks anywhere, so it never
+ *   widens the page. Names, dates and listed values don't: their words stay whole.
+ * - A short value read as one (a time, a button) may take `WHOLE_VALUE`: one line in columns,
+ *   wrapped at its spaces when stacked. It widens its column, so only where the table has room.
+ * - A table whose columns need more room than 640 px gives stays stacked up to 800 or 1024 px:
+ *   `stackedTable(800)`. Find the width with `expectTableWords` (e2e/helpers.ts) on the page with
+ *   long values in every column: the narrowest width at which it passes with text spacing, rounded
+ *   up to one of these. Say in the page why, with what you measured.
+ */
 export const STACKED_TABLE = `px-table ${styles.stacked}`;
+
+/** `STACKED_TABLE`, stacked below `width` px instead of 640 (see there for how to choose it). */
+export function stackedTable(width: 800 | 1024): string {
+  return `${STACKED_TABLE} ${width === 800 ? styles.to800 : styles.to1024}`;
+}
+
+/** A stacked table's cell, or part of one, of typed text that may be one long word. */
+export const FREE_TEXT = styles.free;
+
+/** A short value a stacked table keeps on one line in columns. */
+export const WHOLE_VALUE = styles.whole;
 
 const TEAM_DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'America/Detroit' });
 const CALENDAR_DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -208,7 +233,7 @@ function comparison(row: Row): string {
 
 function Cell({ values, blank, label }: { values: string[]; blank: string; label: string }) {
   return (
-    <td data-label={label}>
+    <td data-label={label} className={FREE_TEXT}>
       {values.length === 0 ? (
         blank
       ) : values.length === 1 ? (

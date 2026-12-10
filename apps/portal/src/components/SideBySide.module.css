@@ -1,10 +1,29 @@
-/* The pair table and the duplicate queue: a real table on wide screens. Below 640 px each row
-   becomes a block, its row header first and every cell labelled, so nothing scrolls sideways at
-   320 px (WCAG 1.4.10). */
+/* The portal's tables (STACKED_TABLE and stackedTable() in SideBySide.tsx, whose doc comment says
+   how a page uses them): a real table on wide screens. Below a width each row becomes a block, its
+   row header first and every cell labelled, so nothing scrolls sideways at 320 px (WCAG 1.4.10).
+
+   In columns, a cell's words wrap at spaces only, so a column is at least as wide as its longest
+   word. Wrapped anywhere, one long value took the width and split the short words of every other
+   column mid-word ("Act|ive", the headings: review R3, phase 5's VR6). A list in a cell wraps as
+   its cell does, whatever the page's own list says. */
 .stacked th,
 .stacked td {
+  overflow-wrap: break-word;
+}
+.stacked :is(th, td) :is(ul, ol, li) {
+  overflow-wrap: inherit;
+}
+/* Text someone typed, which may be one long word (a reason, a note, a pasted address): it still
+   breaks anywhere, and leaves that word out of its column's narrowest width, so it never widens the
+   page. */
+.stacked .free {
   overflow-wrap: anywhere;
 }
+/* A short value read as one (a time, a button): on one line in columns. */
+.stacked .whole {
+  white-space: nowrap;
+}
+
 .lines {
   margin: 0;
   padding-left: var(--space-4);
@@ -13,8 +32,14 @@
 .provenance {
   display: none;
 }
+
+/* Stacked: below 640 px every table, below 800 or 1024 px a table whose columns need the room
+   (stackedTable). The three blocks say the same. A table drawn as a block would otherwise wrap its
+   caption in a box as narrow as its longest word; a whole value wraps at its spaces like any other
+   line. */
 @media (max-width: 639.98px) {
   .stacked,
+  .stacked > caption,
   .stacked tbody,
   .stacked tr,
   .stacked th,
@@ -43,7 +68,80 @@
     content: attr(data-label) ': ';
     font-weight: 700;
   }
+  .stacked .whole {
+    white-space: normal;
+  }
   .provenance {
     display: block;
+  }
+}
+@media (max-width: 799.98px) {
+  .to800,
+  .to800 > caption,
+  .to800 tbody,
+  .to800 tr,
+  .to800 th,
+  .to800 td {
+    display: block;
+  }
+  .to800 thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .to800 tbody tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+  }
+  .to800 tbody td {
+    border-bottom: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .to800 td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+  .to800 .whole {
+    white-space: normal;
+  }
+}
+@media (max-width: 1023.98px) {
+  .to1024,
+  .to1024 > caption,
+  .to1024 tbody,
+  .to1024 tr,
+  .to1024 th,
+  .to1024 td {
+    display: block;
+  }
+  .to1024 thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .to1024 tbody tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+  }
+  .to1024 tbody td {
+    border-bottom: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .to1024 td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+  .to1024 .whole {
+    white-space: normal;
   }
 }
