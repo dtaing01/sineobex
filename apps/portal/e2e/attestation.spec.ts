@@ -15,6 +15,8 @@ import {
   expectAccessible,
   expectNothingStored,
   expectReflow,
+  expectReflowWithSpacing,
+  expectTableWords,
   portalNav,
   signIn,
   staffToken,
@@ -1172,4 +1174,71 @@ test('@responsive with nothing waiting, each queue and its Home card say so', as
     await expectAccessible(page, `${name}, empty`);
     await expectReflow(page, `${name}, empty`);
   }
+});
+
+/**
+ * A long name for the visit's patient, set by Casey's phone, as phase 5's second verification
+ * (VR6) found the queues splitting a patient's name mid-word at 640 px with text spacing, beside
+ * the lines of the notes waiting.
+ */
+async function longName(v: Charted): Promise<string> {
+  const name = `${v.name} Marigold Thistlewood`;
+  await (
+    await phoneOf('resident@example.com')
+  ).send({
+    entity: 'patient',
+    recordId: v.patient,
+    op: 'set',
+    field: 'preferredName',
+    value: name,
+    baseVersion: 1,
+    minutesAgo: 0,
+  });
+  return name;
+}
+
+test('the co-sign queue keeps its short words whole beside a long name and the notes’ lines, in columns and stacked', async ({
+  page,
+}) => {
+  const name = await longName(
+    await residentVisit('complete', [
+      ['red_flags_disposition', RED_FLAGS],
+      ['quick_encounter', QUICK],
+    ]),
+  );
+  await signIn(page, 'clinician@example.com');
+  await page.goto('/team/cosign');
+  await expect(queueRow(page, name).locator('strong')).toHaveText([
+    'Red flags and disposition',
+    'Quick encounter',
+  ]);
+  await expectTableWords(page, 'co-sign queue');
+  await expectReflowWithSpacing(page, 'co-sign queue', { axe: true });
+});
+
+test('the attestation queue keeps its short words whole beside a long name and a note back after a correction, in columns and stacked', async ({
+  page,
+}) => {
+  const v = await residentVisit('sign', [
+    ['red_flags_disposition', { ...RED_FLAGS, 'follow_up.details': 'Demo: come back on Tuesday' }],
+  ]);
+  const attested = await apiCall(
+    await staffToken('admin@example.com'),
+    'POST',
+    `/v1/encounters/${v.id}/attest`,
+    {
+      notes: planOf(await visitAs('admin@example.com', v.id), 'attest'),
+      statementVersion: 'attest-2026-11',
+    },
+  );
+  expect(attested.status).toBe(200);
+  await correct(v.notes.red_flags_disposition!, 'follow_up.details', 'Demo: come back on Thursday');
+  const name = await longName(v);
+  await signIn(page, 'clinician@example.com');
+  await page.goto('/team/attestation');
+  await expect(queueRow(page, name).getByRole('listitem')).toContainText(
+    'Back after a correction. Attested before by Alex Rivera (demo).',
+  );
+  await expectTableWords(page, 'attestation queue');
+  await expectReflowWithSpacing(page, 'attestation queue', { axe: true });
 });
