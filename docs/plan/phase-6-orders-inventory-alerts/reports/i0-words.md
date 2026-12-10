@@ -16,13 +16,16 @@ commits card by card.
 - Cards 1 and 2 (the rule and the moves): committed once the three moved tables' specs passed
   unchanged (Checks so far). The new cases and `expectTableWords` stay out of that commit: they go
   in with each page's card 3 commit.
-- Card 3: measured on Dec 10 (below, "Measuring card 3"); each page is committed with its case.
-- Cards 4 and 5: `expectTableWords` is kept; the cases' data is being corrected where the first
-  run showed it tested something else (below).
+- Card 3: measured in three runs on Dec 10 ("Measuring card 3"); each table's choice is in "Card 3,
+  table by table". Each page is committed with its case once the specs pass whole.
+- Cards 4 and 5: `expectTableWords` is kept (with 960 px: Departures); the cases' data was
+  corrected where the first run showed it tested something else.
 
 ## Commits
 
 Listed in each copy as of the commit before it; the last copy lists them all.
+
+- `3ceee3d1538d46a9bcab5cc0328e0e12bae14c1a` Keep a table's short words whole: one rule for the portal's stacked tables
 
 ## The earlier agent's work, as found (Dec 10, 01:50 UTC)
 
@@ -72,6 +75,117 @@ below. What the static probes show, re-run on Dec 10:
 The types: the portal's `tsconfig.json` includes `**/*.ts`, so `pnpm -s typecheck` from the root
 checks `e2e` (16 files listed by `tsc --listFilesOnly`).
 
+## Measuring card 3
+
+The probe (`<work>/i0-words/probes/measure.ts`, run by `<work>/i0-words/measure-run.sh` under the
+lock) takes each new case as written, with `expectTableWords` swapped for a sweep: from 600 to
+1440 px in steps of 8 px (and 640, 800, 960, 1024, 1280), plain and with text spacing, it records
+every word that `tableWordsSplit` would report (with its table, its column, its width and the
+line's), whether the page scrolls sideways, and each table's column widths at the five checked
+widths. From the second run it sweeps twice: as the page draws its tables, and with each table's
+stacking width class taken off, so that every table is in columns from 640 px; the second sweep is
+the one that chooses a table's width. The probe and its copies of the specs never go in the
+repository (`zz-probe-*`, removed on exit).
+
+### First run (m1, Dec 10 02:01 UTC), with the earlier agent's data
+
+Desktop project, under the lock, 8 cases (`<work>/i0-words/logs/m1.jsonl`; summary by
+`<work>/i0-words/tools/summarize.mjs`). What it showed:
+
+- The co-sign and attestation queues and Notes not complete: no word split and no sideways scroll
+  at any width from 600 to 1440 px, plain or with text spacing, at 640 px's default.
+- The duplicates queue: no short word split anywhere. Only the case's pasted word (95 characters)
+  split, from 896 px plain and 1328 px with spacing, where it fits a line of the table: the data
+  was not testing what it meant to (below).
+- Patients (search results), in columns from 640 px: with text spacing, Usually found (free text)
+  split "overpass", "evenings", "library" and "porch," from 640 to 696 px; nothing above.
+- A chart's history, in columns from 640 px: plain, "otherwise" split at 640 px; with text spacing,
+  the old and new values (free text) split "otherwise", "backpack", "recorded", "Thistlewood" and
+  others up to 1000 px, among them at 960 to 1000 px, where the navigation's column leaves main
+  narrower than at 800 px.
+- A patient's page, the Flags history in columns from 640 px (its 1024 px class taken off): its
+  columns' narrowest widths come to 701 px plain and 842 px with spacing (the time, kept whole, is
+  187 and 239 px; the Entered in error button, whole, 183 and 221 px; the Why column, free text,
+  49 and 51 px), so the page scrolled sideways up to 1032 px plain and 1176 px with spacing, and
+  the Why column split "because:", "patient", "Entered", "outside" and others up to 1240 px with
+  spacing: phase 5's VR6 split, still there with the Flags history's own remedy (stacked below
+  1024 px). Stacked below 1024 px is not enough for that table.
+- A duplicate pair: the page scrolled sideways from 600 to 1104 px plain (1296 px with spacing), by
+  the width of the pasted word in the field note, which the pair page shows in a paragraph outside
+  its table (see Open questions). The case's data moved the pasted word out of that note.
+- Every case's pasted word (90 x's) fit a line of its table at 1440 px, so the free text cell's
+  `anywhere` split it there and `expectReflowWithSpacing`'s own check at the page's width (1440 px)
+  failed five cases. A pasted word must be wider than every line it is checked against (about
+  1128 px at 1440 px) to show what "A word wider than its table still breaks" means: the cases now
+  paste 150 to 160 characters (1289 px and more), within each field's limit.
+
+### Second run (m2, Dec 10 02:23 UTC), the data corrected
+
+The pasted words lengthened (150 x's in a reaction, a chart's place and a pair's place; 160 after
+"Demo:" in a description and a place in the search results), each wider than any line it is
+checked against; the pair's case keeps the pasted word out of its note for field staff (the queue's
+case still pastes it, in a table cell). Provisional widths: Patients 800 px, a chart's history
+1024 px, the Flags history 1280 px (a fourth width: see Departures). 8 cases, 6 passed and 2
+failed, as below (`<work>/i0-words/logs/m2.jsonl`, `m2.log`):
+
+- The co-sign and attestation queues, the duplicates queue (with the pasted note in its Notes) and
+  Notes not complete: nothing at any width, plain or with text spacing. They stay stacked below
+  640 px.
+- Patients: as drawn (800 px), nothing. In columns from 640 px, Usually found still split
+  "overpass" and "evenings" from 640 to 696 px with spacing: the narrowest width from which it
+  passes is 704 px, rounded up to 800 px.
+- A chart's history: in columns from 640 px, with spacing, the old value's words split from 640 to
+  1024 px ("otherwise" up to 1024 px, "backpack" to 1008 px, "recorded" to 992 px), beside the
+  new value's pasted word; as drawn at 1024 px, "otherwise" still split at 1024 px itself. The
+  narrowest width from which it passes is 1032 px, rounded up to 1280 px.
+- A patient's page: the Flags history as drawn (1280 px), nothing; in columns from 640 px, as m1
+  (the page scrolled sideways up to 1176 px and the reason split up to 1240 px with spacing): it
+  needs 1280 px. The allergies, stacked below 640 px, were wider than their panel from 640 to
+  664 px with spacing (the page scrolled sideways by up to 25 px), and the reaction (free text)
+  split "swelling", "trouble", "breathing" and "written" up to 696 px: the narrowest width from
+  which they pass is 704 px, rounded up to 800 px.
+- A duplicate pair, stacked below 640 px, every value free text: with spacing, Record B split the
+  names "Thistlewood" (640 to 648 px) and "Bartholomew" (640 to 680 px). The rule's own doc says
+  names keep their words whole: only the pair's typed fields (a description, a place, a living
+  situation) are free text now, every other row wraps at spaces.
+
+### Third run (m3, Dec 10 02:26 UTC), the widths chosen
+
+The widths and free-text cells below, as built (a chart's history stacked below 1280 px, the pair's
+free text by row). 8 cases, 8 passed in 52.9 s, exit 0 (`<work>/i0-words/logs/m3.jsonl`, `m3.log`):
+
+- As drawn, every case: no word split and no sideways scroll at any width from 600 to 1440 px,
+  plain or with text spacing: the co-sign and attestation queues, a chart's history, the duplicates
+  queue, a duplicate pair, Notes not complete, a patient's page (the Flags history and the
+  allergies) and the search results.
+- In columns from 640 px (each table's width class taken off), as m2: the search results split
+  "overpass" and "evenings" from 640 to 696 px with spacing; a chart's history split the old and
+  new values' words up to 1024 px with spacing ("otherwise" at 672 to 1024 px, "backpack" at 640
+  to 1008 px, "recorded" at 712 to 992 px, the surname "Xnwveq" at 680 to 704 px) and up to 664 px
+  plain; the Flags history made the page scroll sideways up to 1176 px with spacing (1032 px plain)
+  and split the reason's words up to 1240 px (1080 px plain). With both of the patient page's
+  classes taken off, the Flags history widens the panel, so the allergies' own measure is m2's,
+  where the Flags history was stacked.
+
+## Card 3, table by table
+
+Each table's width is the narrowest from which its case passes in columns with text spacing,
+rounded up to 640, 800, 1024 or 1280 px; each page says why where the table is drawn.
+
+| Table (file) | Stacked below | Free text (wraps anywhere) | Whole values | Measured |
+|---|---|---|---|---|
+| Search results (`patients/SearchForm.tsx`) | 800 px (was 640) | a description under the name, Usually found | none | splits to 696 px with spacing (m2, m3) |
+| Flags history (`patients/[patientId]/FlagsPanel.tsx`) | 1280 px (was 1024, its own remedy) | Why | the time; Entered in error | sideways scroll to 1176 px, splits to 1240 px with spacing (m1 to m3) |
+| Allergies (`patients/[patientId]/page.tsx`) | 800 px (was 640) | Reaction | none | sideways scroll to 664 px, splits to 696 px with spacing (m2) |
+| A chart's history (`components/FieldHistory.tsx`, on `patients/[patientId]/history`) | 1280 px (was 640) | Old value, New value | none | splits to 1024 px with spacing, past 960 px (m2, m3) |
+| A duplicate pair (`components/SideBySide.tsx`) | 640 px | a description, a place, a living situation (by row) | none | nothing in columns once names are not free text (m3); with every value free text, names split to 680 px (m2) |
+| Duplicates queue (`team/duplicates/page.tsx`) | 640 px | Notes | none | nothing (m1 to m3) |
+| Co-sign and attestation queues (`team/cosign/SignatureQueue.tsx`) | 640 px | none | none | nothing (m1 to m3) |
+| Notes not complete (`team/incomplete-notes/page.tsx`) | 640 px | none | none | nothing (m1 to m3) |
+| Phones (`team/devices/page.tsx`, moved) | 800 px, as before | none | none | its own measure, carried from `devices.module.css` |
+| A member's history (`team/members/[membershipId]/page.tsx`, moved) | 640 px | Reason | none | review R3's case, unchanged |
+| Members (`team/members/page.tsx`) | 640 px | none | none | unchanged |
+
 ## Checks so far
 
 | Check | When | Exit |
@@ -81,6 +195,7 @@ checks `e2e` (16 files listed by `tsc --listFilesOnly`).
 | `pnpm -s format:check` | same | 0 |
 | `pnpm -s --filter @sineobex/portal test` | same: 56 files, 603 tests passed | 0 |
 | The moved tables' specs, unchanged, under the lock: `patient-flags.spec.ts`, `phones.spec.ts`, `admin.spec.ts`, desktop and narrow projects, the new cases left out (`--grep-invert "short words whole"`, a phrase only they carry) | Dec 10, 01:55 to 01:59 UTC: 32 passed in 3.3 min, among them R3's "the Flags history splits no word with a reason of 500 characters, at 1280 and 640 px and on a phone" (`<work>/i0-words/logs/moved1.log`) | 0 |
+| The eight pages' specs and `a11y.spec.ts`, whole, desktop and narrow projects, under the lock: `patients`, `patient-flags`, `duplicates`, `attestation`, `encounters`, `corrections`, `phones`, `admin`, `a11y` | Dec 10, 02:30 to 02:42 UTC, on the tree committed next (cards 3 to 5): 140 passed in 11.1 min, the 8 new cases among them (`<work>/i0-words/logs/whole1.log`) | 0 |
 
 ## Departures
 
