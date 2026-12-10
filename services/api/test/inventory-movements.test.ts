@@ -706,6 +706,13 @@ describe('the outing a movement is on', () => {
 
   it('finds a bag’s outing by the bag', async () => {
     expect((await given(at(3), at(3), null)).outingId).toBe(today);
+    // Yesterday's run, which takes another bag, holds 06:00 today too and would come first by its
+    // date: the bag is what finds today's.
+    const otherBag = await newBag('Demo: other route bag', []);
+    await h.scratch.owner`
+      insert into sineobex.stock_locations (id, team_id, kind, bag_id) values (${otherBag}, ${teamId}, 'bag', ${otherBag})`;
+    await newOuting(dayOf(-1), elsewhere.userId, [elsewhere.userId], [otherBag]);
+    expect((await given(at(-9), at(-9), null)).outingId).toBe(today);
   });
 
   it('puts an evening order on today’s run when the bag is on tomorrow’s too', async () => {

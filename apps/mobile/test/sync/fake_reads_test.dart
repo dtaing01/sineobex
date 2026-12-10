@@ -2153,9 +2153,9 @@ void main() {
       },
     );
 
-    // Sent through a push, where their twins call the movement writer itself. The twin's runs all take
-    // the bag; here yesterday's, which does not, holds the order's time too and would come first by its
-    // date, so the bag is what finds today's.
+    // Sent through a push, where their twins call the movement writer itself. As in the twin, yesterday's
+    // run, which does not take the bag, holds the order's time too and would come first by its date, so
+    // the bag is what finds today's. The twin's takes another bag, since its read joins an outing's bags.
     test('finds a bag’s outing by the bag', () async {
       final bag = bagOut('Demo: route bag');
       server.addOuting(team, serviceDate: dayOf(-1), members: [alex]);
@@ -2189,6 +2189,18 @@ void main() {
       expect(server.records[idOf(given)]!.attributes['outingId'], isNull);
       expect(outingsOf(idOf(given)), [('dispense', null, kim)]);
       expect([for (final m in server.movements) m.teamId], isNot(contains(theirTeam)));
+    });
+
+    // The test server answers three of stock-rules.json's functions by its own code: outingOf, read
+    // below, and alertEffect and absorbs, read by fake_parity_test.dart.
+    test('answers exactly the functions stock-rules.json gives the test server', () {
+      final vectors = jsonDecode(
+        File('../../packages/contract/test-vectors/stock-rules.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect([
+        for (final MapEntry(:key, :value) in (vectors['answeredBy']! as Map<String, Object?>).entries)
+          if ((value! as List<Object?>).contains('apps/mobile/test/sync/fake_server.dart')) key,
+      ], unorderedEquals(['outingOf', 'alertEffect', 'absorbs']));
     });
 
     test('finds the outing a movement is on as stock-rules.json holds', () {

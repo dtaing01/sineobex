@@ -290,3 +290,35 @@ Words for the coordinator, as the card gives them:
   since when, …") gain "by its day only, when its opener is an order line the reader may not read."
   Section 8's "Restock alerts, and a count on Home" row ("bag, item, balance, since when, who was out
   with it") says "since when" too, and is stale the same way.
+
+### F9. Three small things from I2's report: done
+
+- `apps/mobile/test/sync/fake_parity_test.dart` (the sentence was at line 8801): "The test server
+  holds no outings: theirs is one the team does not hold" now says what the case does: its twin's
+  outing is another team's; here it is an ID no team holds, which the order stores as none all the
+  same, since the test server finds an order's outing in its own team alone (`_outing`). The case is
+  as it was.
+- `outingFor`'s bag filter. With `and b.location_id = ${on.locationId}` taken out of
+  `services/api/src/inventory/movements.ts` by hand (the file copied aside, put back, `git diff
+  --quiet` after; never committed), all 17 cases of `services/api/test/inventory-movements.test.ts`
+  passed: every outing of the case's describe takes the one bag. So "finds a bag’s outing by the bag"
+  gains the test server's twin's run: yesterday's, which takes another bag and holds 06:00 today too,
+  would come first by its date; an order at 06:00 from the bag is on today's. The API's run takes
+  another bag rather than none, as the twin's does, since `outingFor` joins an outing's bags, so a run
+  with none is never read whatever the filter. Bite `outing-for-bag-filter`. `movements.ts` is as it
+  was. The twin's comment (`fake_reads_test.dart`), which said the API's runs all take the bag, says
+  the twin now has the same run.
+- `packages/contract/test-vectors/stock-rules.json`: `answeredBy` lists
+  `apps/mobile/test/sync/fake_server.dart` under `outingOf`, and under `alertEffect` and `absorbs`
+  too, and the note's sentence on `answeredBy` names it and its two readers. A new test-server case,
+  "answers exactly the functions stock-rules.json gives the test server" (`fake_reads_test.dart`,
+  before its `outingOf` reader), checks that `answeredBy` gives that file exactly those three. With
+  the file taken out of `outingOf`'s list it fails (`Actual: ['alertEffect', 'absorbs']`); bite
+  `answered-by-test-server`. The TypeScript and Dart readers are unchanged and pass.
+- Departure, with its evidence: the card lists the test server under `outingOf` alone, but
+  `fake_parity_test.dart` ("opens and closes a line’s alerts, and takes a count to hold a movement, as
+  stock-rules.json holds") reads every `alertEffect` and `absorbs` case with the test server's own
+  `FakeSyncServer.alertEffect` and `FakeSyncServer.absorbs`. Listed under `outingOf` alone, the check
+  "as the other two do" (exactly the functions `answeredBy` gives the file) would hold a list that
+  leaves out two functions the file answers. The one check sits in the `outingOf` reader's file,
+  naming the other reader; `fake_parity_test.dart`'s reader is as it was.

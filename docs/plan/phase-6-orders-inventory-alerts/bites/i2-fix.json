@@ -220,5 +220,33 @@
       }
     ],
     "note": "F8: two alerts a line shows by their day only placed by their minute, not by kind and ID."
+  },
+  {
+    "id": "outing-for-bag-filter",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "          where o.team_id = ${teamId} and b.location_id = ${on.locationId}\n",
+    "new": "          where o.team_id = ${teamId}\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "finds a bag’s outing by the bag"
+      }
+    ],
+    "note": "F9: outingFor reads every outing of the team, whatever bags it takes. Before F9 no case failed (the whole file passed with the filter out)."
+  },
+  {
+    "id": "answered-by-test-server",
+    "file": "packages/contract/test-vectors/stock-rules.json",
+    "old": "    \"outingOf\": [\"services/api/src/inventory/rules.ts\", \"apps/mobile/test/sync/fake_server.dart\"],\n",
+    "new": "    \"outingOf\": [\"services/api/src/inventory/rules.ts\"],\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "answers exactly the functions stock-rules.json gives the test server"
+      }
+    ],
+    "note": "F9: answeredBy no longer names the test server under outingOf, which it answers."
   }
 ]
