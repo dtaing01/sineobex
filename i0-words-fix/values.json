@@ -1,0 +1,15 @@
+{
+  "PHASE": "6",
+  "DESIGN": "docs/design/phase-6-orders-inventory-alerts.md",
+  "UNIT": "i0-words-fix",
+  "CHECKOUT": "/home/user/sineobex",
+  "WT": "/home/user/sineobex/.claude/worktrees/p6-i0-words-fix",
+  "BRANCH": "p6/i0-words-fix",
+  "BASE": "2c6f95c7fc527c7a45166e4522db91c07214a26a",
+  "BASE_DESC": "the PR branch's head as pushed (`de23687`) with I0-words' 11 commits cherry-picked on top, unchanged",
+  "BACKUP": "claude/p6-wip-i0-words-fix",
+  "LOCK": "<scratch>/ci.lock",
+  "WORK": "<scratch>/p6",
+  "PLAN_DIR": "docs/plan/phase-6-orders-inventory-alerts",
+  "TRAILER": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n  Claude-Session: https://claude.ai/code/session_01JRsGT4Ga9ERtW7nXZy8rUC"
+}

@@ -1,0 +1,65 @@
+import json, sys
+S = '<scratch>'
+R = f'{S}/p6/i2'
+W = '/home/user/sineobex/.claude/worktrees/p6-i2'
+BASE = 'de23687037122a15557a2483e76f679dc7a95446'
+v = {
+ 'ROLE': 'a build',
+ 'STOPPED': ('on Dec 10 at about 04:58 UTC by a usage limit, after 297 steps: cards 1, 3, 4 and 5 are '
+             'committed, card 6 (I2-counts) is written and its tests pass but it is not committed, and '
+             'cards 7 to 17 are not started'),
+ 'STATE': (f'The worktree is {W}, branch p6/i2, at `d676c8d`, five commits past the base {BASE}; the '
+           'backup branch claude/p6-wip-i2 is at `d676c8d` too. Uncommitted, file by file, all of it card 6 '
+           '(I2-counts, `POST /v1/inventory/counts` and Not carried):\n'
+           '  - `services/api/src/inventory/counts.ts` (new, staged, 294 lines): `recordCount` and '
+           '`markNotCarried`;\n'
+           '  - `services/api/test/inventory-counts.test.ts` (new, staged, 597 lines): its 14 cases passed '
+           f'at 04:55 UTC (`{R}/t-counts.log`);\n'
+           '  - `services/api/src/routes/inventory.ts` (+63 lines, unstaged): the two routes;\n'
+           '  - `docs/decisions-for-review.md` (2 lines, unstaged): card 6\'s Where cells. '
+           f'`node tools/decisions-check.mjs` was clean on this tree (`{R}/dc.log`).\n'
+           '  Lint and format have not run on these files, and card 6 has no bites yet: the earlier agent '
+           'was reading the bites file\'s format and `whileLocked` (`services/api/test/presets-fixtures.ts`) '
+           'to write them when it stopped.'),
+ 'DONE': ('\n'
+          '  - `a73aafd`: card 1, I2-done-when (`packages/contract/test-vectors/inventory-done-when.json`), '
+          'and the report\'s start;\n'
+          '  - `6a56395`, with `8b5b265` (prettier\'s formatting of its files): card 3, I2-locations, with '
+          'the shared fixtures `services/api/test/inventory-fixtures.ts`, and the parts of `alerts.ts` '
+          '(the alerts each reader is shown, by `alertVisibleTo`) and `outings.ts` (`onRunNow`) that a '
+          'location\'s page needed. Cards 7 and 9 build on those files; read them before you write either '
+          'card;\n'
+          '  - `41dd9d6`: card 4, I2-stock-log (`reads.ts`, `inventory-stock.test.ts`);\n'
+          '  - `d676c8d`: card 5, I2-restock (`restock.ts`, `inventory-restock.test.ts`).\n'
+          '  Card 2, I2-tests, is written card by card, each route\'s test file with its route (the report '
+          'says so under "I2-tests"): it is done for cards 3 to 6 and goes on with each card. Each commit '
+          'carries the report\'s and the bites file\'s copies (`docs/plan/phase-6-orders-inventory-alerts/'
+          'reports/i2.md` and `bites/i2.json`)'),
+ 'REPORT': (f'{S}/p6/reports/i2.md (the same as the copy `d676c8d` carries)'),
+ 'BITES': (f'{R}/bites.json, 51 bites of cards 3 to 5 (the copy `d676c8d` carries is the same but for '
+           f'its last newline). The earlier agent made them with the scripts beside it in {R}/ '
+           '(`mk-stock-bites.py`, `mk-restock-bites.py`, `add-bites.py`, `check-bites.py`) and ran them '
+           'with `tools/bites.mjs` (`bites-*.log`); its other logs and commit messages are there too'),
+ 'NEXT': ('in this order:\n'
+          '  1. Card 6: read the whole uncommitted diff and judge it against the card, the design\'s '
+          'sections the card names and "What I1a and I1b left for your cards". Run lint and format on it, '
+          'write its bites and run them with `tools/bites.mjs` (each must bite on an assertion), then commit '
+          'card 6 with the report\'s and the bites file\'s copies, run the secret scan and push the '
+          'backup.\n'
+          '  2. Cards 7 to 17, in the brief\'s order, each committed once its own tests pass and its bites '
+          'bite, the backup pushed after each.\n'
+          '  3. The whole suites at the end, under the lock, as the brief gives them, then the report\'s '
+          'last copy committed and the backup pushed.\n\n'
+          '  What changed since the brief: the unit beside you is now I0-words-fix (I0-words\' fix round, '
+          '`apps/portal/**` only) instead of I0-words. It takes the lock for the portal\'s end-to-end specs '
+          'and for one whole local CI run at its end, so a `flock` may wait up to an hour. Let it wait; '
+          'never break the lock or run a suite that needs it outside it. A third unit, IF-keep-fix, may '
+          'start later on the phone (`apps/mobile/lib/**` and a few test files); it never touches '
+          '`fake_server.dart` or `fake_reads_test.dart`, which stay yours. The PR head is still the base '
+          f'{BASE}: nothing has landed since your brief was written'),
+ 'FIELDS': ('the standing fields under "Report": the report\'s path; `head`; every commit past '
+            f'{BASE} (`commits`), the earlier agent\'s five included; cards 1 to 17 in `cards`, each with its '
+            'status, tests, bites and any departure; `checks`; `staleDesignLines`; `needsOtherUnit`; and '
+            '`openQuestions`'),
+}
+json.dump(v, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1)
