@@ -26,6 +26,7 @@ commits card by card.
 Listed in each copy as of the commit before it; the last copy lists them all.
 
 - `3ceee3d1538d46a9bcab5cc0328e0e12bae14c1a` Keep a table's short words whole: one rule for the portal's stacked tables
+- `336987d602521d9973fc63874d900eeb80d350cb` Check a stacked table's words where its columns have least room; stack up to 1280 px
 
 ## The earlier agent's work, as found (Dec 10, 01:50 UTC)
 

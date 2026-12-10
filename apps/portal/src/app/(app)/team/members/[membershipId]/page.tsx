@@ -119,6 +119,7 @@ export default async function MemberPage({ params }: { params: Promise<{ members
         <h2 id="history-heading" className="px-h2">
           History
         </h2>
+        {/* A reason may be one long word; the other columns keep theirs whole (review R3). */}
         <table className={STACKED_TABLE}>
           <caption className="sr-only">Changes to this person’s access, newest first</caption>
           <thead>
