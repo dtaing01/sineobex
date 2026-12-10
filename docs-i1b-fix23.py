@@ -92,8 +92,10 @@ fix2_built = (
     "senders, alerts marked sensitive or not, and an end pushed, accepted and rejected (36 cells, the "
     "API and the test server alike), and N-1 for an order, an alert's end, a flag change and a "
     "visit's field. It found one defect that was there before them, F1: a reject of a handed-over "
-    "change the chart already held told its sender it wasn't applied, for every kind and on both "
-    "sides, and an order's notice would invite a second order of the same thing. The third round "
+    "change the chart already held told its sender it wasn't applied, on both sides, for every kind "
+    "with a not-applied notice (an order, an alert's end, a flag change and a Complete, probed; a "
+    "correction, by the code; a visit's field has none), and an order's notice would invite a second "
+    "order of the same thing. The third round "
     "takes it where the item enters the queue (\"As built (I1b-fix3)\", below). Limits, as built: an "
     "end whose value is invalid is refused `validation` before H1's hold, saying nothing of the "
     "alert; an end naming an alert hidden from its sender is held where one naming an unknown ID is "
@@ -117,7 +119,8 @@ fix3_built = (
     "found F1 closed and the rule exact. Of 217 hand-over cases, run on the API and on the test "
     "server, only this phone's accepted changes under the value they were taken with are answered "
     "otherwise than before (`recorded`, with no item, no event and nothing in the queue), and the two "
-    "sides agree on every case. No route it tried brings a change the chart holds as sent into the "
+    "sides answer every hand-over alike (their decisions differ only where the limits below say). No "
+    "route it tried brings a change the chart holds as sent into the "
     "queue: a push and a hand-over racing on two connections in either order, a lost answer then a "
     "re-invite and a push, and one change handed over twice in a row, twice at once and again after "
     "an accept. Limits, as built: an item held before the round landed, for a change the chart holds "
@@ -127,8 +130,13 @@ fix3_built = (
     "second phone would reach such an item, held under that phone, but no app flow copies an outbox "
     "and change IDs are random per phone. And the test server's decide helpers don't model a "
     "change's owner or a hidden change (`change_id_taken`, `change_hidden`): where another phone, "
-    "person or team holds a receipt under the ID, which no phone reaches, they answer otherwise than "
-    "the route, as before the round. The verification's one finding is the phone's (V3-1): after a "
+    "person or team holds a receipt under the ID, or this phone's own accepted receipt is for another "
+    "record (a void's or an alert's end's), which no phone reaches, they answer otherwise than the "
+    "route, as before the round. The races were run on the API alone, since the test server answers "
+    "one request at a time, and the verification didn't run the phone's test against the real API "
+    "(`live_api_test.dart`, through `tools/live-sync.sh`), which the landing's CI runs; its one held "
+    "change is a permission hold at a push, not a hand-over. The verification's one finding is the "
+    "phone's (V3-1): after a "
     "removal whose hand-over the server held nothing of, the phone still signs its person out "
     "saying their records went to a Program Admin to review. It goes to IF-keep's fix round, "
     "IF-keep-fix, as its card C5.\n\n")
@@ -270,6 +278,9 @@ apply(HANDOFF, [
      f"  brief's reading when they landed ({DATE}): they change an alert's end rule, the test server's\n"
      "  `acceptHeld` and the hand-over's answer, which I2's parity cases can meet."),
 ])
+in_row(HANDOFF, 'I2', "Brief drafted; not started. Starts once I1b has landed with CI green",
+       "Brief drafted; not started. Starts from this landing's head: I1b's second and third fix "
+       "rounds, with IF-keep")
 line_of(HANDOFF, "  reader new to the kit, is on the work branch (`kit/cold-read-brief.md`): a start, not reviewed.",
         after=(
             "- **I4** (not written). I1b-fix2's verification asks two questions of its screens\n"
@@ -282,14 +293,32 @@ line_of(HANDOFF, "  reader new to the kit, is on the work branch (`kit/cold-read
             "  (I1b-fix2's report, open question 3)."))
 
 BITES_INDEX = 'docs/plan/phase-6-orders-inventory-alerts/bites/README.md'
+apply(BITES_INDEX, [(
+    "From I2 on, a builder's commits carry its own file here, `<unit>.json`, and a fix round's carry\n"
+    "`<unit>-fix.json` (`docs/plan/templates/unit-brief.md`, \"Commits and backups\"), so the file lands\n"
+    "with its unit and a stop never loses it. The files below were committed by the coordinator, each\n"
+    "at its unit's landing.\n",
+    "From I1b's second fix round on, a builder's commits carry its own file here, named for its unit or\n"
+    "round (`<unit>.json`, `i1b-fix2.json`) (`docs/plan/templates/unit-brief.md`, \"Commits and\n"
+    "backups\"), so the file lands with its unit and a stop never loses it. `i1b-fix2.json` and\n"
+    "`i1b-fix3.json` came that way; the coordinator committed the others, each at its unit's landing.\n")])
 line_of(BITES_INDEX, '| `i1b-fix.json` |', after=(
     "| `i1b-fix2.json` | I1b's second fix round: H1, an end of an alert hidden from its sender held for "
     f"review; N-1, the test server's accept of a change the chart holds | {E['B2']} | At "
-    f"`{E['RUN']}` ({DATE}), the landing's code head (the two rounds and IF-keep): ⟦the run's outcome⟧ |\n"
+    f"`{E['RUN']}` ({DATE}), the landing's code head (the two rounds and IF-keep): all 4 bit |\n"
     "| `i1b-fix3.json` | I1b's third fix round: R1, a hand-over of a change the chart holds as sent "
-    f"answered `recorded` | {E['B3']} | At `{E['RUN']}` ({DATE}): ⟦the run's outcome⟧ |"))
-# ⟦the earlier files re-run with --changed-since the pushed head: each row whose files the rounds
-# changed⟧
+    f"answered `recorded` | {E['B3']} | At `{E['RUN']}` ({DATE}): all 10 bit |"))
+# The earlier files, re-run at the landing's code head with --changed-since the pushed head.
+in_row(BITES_INDEX, '`i1a.json`', "I1b changed none of their files |",
+       f"I1b changed none of their files, nor did the landing of {DATE} |")
+in_row(BITES_INDEX, '`kit.json`', "I1b changed none of their files |",
+       f"I1b changed none of their files, nor did the landing of {DATE} |")
+in_row(BITES_INDEX, '`i1b.json`', "Each re-pointed or retired entry's `note` says why |",
+       f"Each re-pointed or retired entry's `note` says why. At `{E['RUN']}` ({DATE}), the landing's code head, the 98 whose files "
+       "the landing changed all bit |")
+in_row(BITES_INDEX, '`i1b-fix.json`', "At `e6b6005` (Dec 9): all 67 bit |",
+       f"At `e6b6005` (Dec 9): all 67 bit. At `{E['RUN']}` ({DATE}), the landing's code head, the 47 whose files "
+       "the landing changed all bit |")
 
 I2 = 'docs/plan/phase-6-orders-inventory-alerts/units/i2.md'
 apply(I2, [

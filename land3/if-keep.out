@@ -1,0 +1,97 @@
+Each test run's report and output: /tmp/bites-jqnLyM/<run>.json and <run>.log
+
+k-tiles-keepalive: ok
+  flutter test/design/tab_order_test.dart -t "Home, from the bar (day, 200% text)": bites (1/1 failed on an assertion) [run 1]
+  flutter test/features/encounters/queue_screen_test.dart -t "at 200% text, scrolled far past and back, the tiles show at once and the server is asked no more often": bites (1/1 failed on an assertion) [run 2]
+k-pin-save: ok
+  flutter test/features/app_flow_test.dart -t "Save PIN, the two PINs differ (day)": bites (1/1 failed on an assertion) [run 3]
+k-signin-continue: ok
+  flutter test/features/app_flow_test.dart -t "Continue, nothing typed (day)": bites (1/1 failed on an assertion) [run 4]
+k-add-problem: ok
+  flutter test/features/patients/add_problem_screen_test.dart -t "Add problem pressed from the keyboard with no status": bites (3/3 failed on an assertion) [run 5]
+k-summary-save-and-close: ok
+  flutter test/features/encounters/summary_screen_test.dart -t "a sync bringing in a teammate’s change while the keyboard is on Save & Close": bites (3/3 failed on an assertion) [run 6]
+k-addendum-add: ok
+  flutter test/features/encounters/addendum_sheet_test.dart -t "Add addendum pressed from the keyboard with nothing written": bites (3/3 failed on an assertion) [run 7]
+k-chart-problem-rows: ok
+  flutter test/features/patients/patient_screen_test.dart -t "a problem going in above the one the keyboard is on leaves the keyboard on it (day)": bites (1/1 failed on an assertion) [run 8]
+k-chart-street-names: ok
+  flutter test/features/patients/patient_screen_test.dart -t "Add street name refused": bites (2/2 failed on an assertion) [run 9]
+k-chart-allergies: ok
+  flutter test/features/patients/patient_screen_test.dart -t "Add allergy refused": bites (2/2 failed on an assertion) [run 10]
+k-problem-status: ok
+  flutter test/features/patients/problem_screen_test.dart -t "Mark as Resolved refused": bites (2/2 failed on an assertion) [run 11]
+k-problem-still-has-this: ok
+  flutter test/features/patients/problem_screen_test.dart -t "Still has this? refused": bites (2/2 failed on an assertion) [run 12]
+k-problem-entered-in-error: ok
+  flutter test/features/patients/problem_screen_test.dart -t "Entered in error refused": bites (2/2 failed on an assertion) [run 13]
+k-idcard-make: ok
+  flutter test/features/patients/id_card_screen_test.dart -t "Make a new card from the keyboard": bites (2/2 failed on an assertion) [run 14]
+k-flags-choose-level: ok
+  flutter test/features/patients/flag_sheet_test.dart -t "offline: a risk level and a condition chosen, a reason, Save; it says so and focus returns (day)": bites (1/1 failed on an assertion) [run 15]
+k-intake-alias: ok
+  flutter test/features/patients/intake_screen_edit_test.dart -t "Remove on a street name the chart holds": bites (2/2 failed on an assertion) [run 16]
+k-picker-hit: ok
+  flutter test/features/patients/patient_picker_test.dart -t "with a patient found, the sheet passes a screen’s checks": bites (1/1 failed on an assertion) [run 17]
+k-patients-hit: ok
+  flutter test/features/patients/patients_screen_test.dart -t "a misspelled street name finds Del offline, audited, with no legal name (day)": bites (1/1 failed on an assertion) [run 18]
+k-home-tiles: ok
+  flutter test/features/encounters/queue_screen_test.dart -t "Notes to finish coming in above the co-sign tile": bites (1/1 failed on an assertion) [run 19]
+k-encounter-add-note-type: ok
+  flutter test/features/encounters/encounter_screen_test.dart -t "Add another note type from the keyboard": bites (2/2 failed on an assertion) [run 20]
+k-encounter-note-rows: ok
+  flutter test/features/encounters/encounter_screen_test.dart -t "Remove this note refused": bites (2/2 failed on an assertion) [run 21]
+k-visit-change-notes: ok
+  flutter test/features/encounters/visit_screen_test.dart -t "Add or remove notes from the keyboard": bites (2/2 failed on an assertion) [run 22]
+k-attention-notice: ok
+  flutter test/features/encounters/needs_attention_test.dart -t "a refusal a sync brings goes in above the notice the keyboard is on": bites (2/2 failed on an assertion) [run 23]
+k-attention-index-callback: ok
+  flutter test/features/encounters/needs_attention_test.dart -t "a refusal a sync brings goes in above the notice the keyboard is on": bites (2/2 failed on an assertion) [run 24]
+k-choose-flag: ok
+  flutter test/features/patients/needs_attention_patients_test.dart -t "Choose a flag: its tier’s flags, the reason shown and editable; sent again, it settles (day)": bites (1/1 failed on an assertion) [run 25]
+r-guidelines-call: ok
+  flutter test/design/row_keys_test.dart -t "every screen’s guidelines hold it: expectGuidelines fails the same row": bites (1/1 failed on an assertion) [run 26]
+r-flutter-lists: ok
+  flutter test/design/row_keys_test.dart -t "Flutter’s own lists are left out": bites (1/1 failed on an assertion) [run 27]
+r-index-callback: ok
+  flutter test/design/row_keys_test.dart -t "a builder list fails without an index callback": bites (1/1 failed on an assertion) [run 28]
+r-same-key: ok
+  flutter test/design/row_keys_test.dart -t "two rows with one key fail": bites (1/1 failed on an assertion) [run 29]
+r-outer-list: ok
+  flutter test/design/row_keys_test.dart -t "a stop nested in a keyed row of a list inside an unkeyed row of another": bites (1/1 failed on an assertion) [run 30]
+r-left-unkeyed: ok
+  flutter test/features/encounters/referrals_sheet_test.dart -t "the referrals, Add referral, and Entered in error (day)": bites (1/1 failed on an assertion) [run 31]
+k-host-conflict: ok
+  flutter test/features/forms/field_host_test.dart -t "a conflict that comes in on the choice, above the Other text’s, leaves the keyboard on the Other text’s choice": bites (1/1 failed on an assertion) [run 32]
+k-form-system-band: ok
+  flutter test/features/forms/note_form_normal_test.dart -t "a system that comes in above the one the keyboard is on leaves the keyboard on its Normal": bites (1/1 failed on an assertion) [run 33]
+k-form-entry: ok
+  flutter test/features/forms/note_form_entries_test.dart -t "an entry that comes in above the one the keyboard is on leaves the keyboard on its Remove": bites (1/1 failed on an assertion) [run 34]
+k-timeline-visit: ok
+  flutter test/features/encounters/profile_timeline_test.dart -t "a visit a sync brings in above the row the keyboard is on leaves the keyboard on that row": bites (1/1 failed on an assertion) [run 35]
+k-timeline-referral: ok
+  flutter test/features/encounters/profile_timeline_test.dart -t "a referral a sync brings in above the referral the keyboard is on leaves the keyboard on it": bites (1/1 failed on an assertion) [run 36]
+k-form-labelled: ok
+  flutter test/features/forms/note_form_test.dart -t "a labelled group whose condition a sync meets, above the group the keyboard is in": bites (1/1 failed on an assertion) [run 37]
+k-grid-row: ok
+  flutter test/features/forms/note_form_test.dart -t "a grid row a sync picks above the row the keyboard is in": bites (1/1 failed on an assertion) [run 38]
+k-form-expand: ok
+  flutter test/features/forms/note_form_test.dart -t "an Expand a read after a sync offers above the one the keyboard is on": bites (1/1 failed on an assertion) [run 39]
+k-duplicates-candidate: ok
+  flutter test/features/patients/intake_screen_test.dart -t "a candidate a later check puts above the card the keyboard is on leaves the keyboard on it": bites (1/1 failed on an assertion) [run 40]
+k-patients-filters: ok
+  flutter test/features/patients/patients_screen_test.dart -t "the team’s first risk level, synced while the keyboard is on Conditions, leaves it on Conditions": bites (1/1 failed on an assertion) [run 41]
+k-problem-status-rows: ok
+  flutter test/features/patients/problem_screen_test.dart -t "a move to Ongoing synced from another phone, the keyboard on Move to Resolved, leaves it there": bites (1/1 failed on an assertion) [run 42]
+  flutter test/features/patients/problem_screen_test.dart -t "a move to Ongoing leaves TalkBack’s node on its row, now the current status": bites (1/1 failed on an assertion) [run 43]
+k-choice-other: ok
+  flutter test/features/forms/choice_field_test.dart -t "a refused pick’s line, coming and going above the box the keyboard is in, leaves the keyboard and what is typed there": bites (1/1 failed on an assertion) [run 44]
+k-read-item: ok
+  flutter test/features/forms/note_read_view_test.dart -t "an answer, an entry or a section a correction brings in above the Correct the keyboard is on leaves the keyboard on that Correct": bites (1/1 failed on an assertion) [run 45]
+k-read-section: ok
+  flutter test/features/forms/note_read_view_test.dart -t "an answer, an entry or a section a correction brings in above the Correct the keyboard is on leaves the keyboard on that Correct": bites (1/1 failed on an assertion) [run 46]
+k-read-entry: ok
+  flutter test/features/forms/note_read_view_test.dart -t "an answer, an entry or a section a correction brings in above the Correct the keyboard is on leaves the keyboard on that Correct": bites (1/1 failed on an assertion) [run 47]
+
+45 bites run, 45 bite, 0 failed; 0 retired
+exit 0

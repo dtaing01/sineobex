@@ -1,0 +1,121 @@
+Each test run's report and output: /tmp/bites-X1pb9C/<run>.json and <run>.log
+
+g1-api-pending-alert: ok
+  vitest test/sync-patient-alerts.test.ts -t "own create a reviewer rejected": bites (1/1 failed on an assertion) [run 1]
+g1-api-pending-visit: ok
+  vitest test/sync.test.ts -t "own create a reviewer rejected": bites (1/1 failed on an assertion) [run 2]
+g1-fake-rejected: ok
+  flutter test/sync/fake_parity_test.dart -t "own create a reviewer rejected": bites (3/3 failed on an assertion) [run 3]
+g1-fake-team: ok
+  flutter test/sync/fake_parity_test.dart -t "own create held in another team": bites (1/1 failed on an assertion) [run 4]
+g1-fake-case: ok
+  flutter test/sync/fake_parity_test.dart -t "own create a reviewer rejected": bites (3/3 failed on an assertion) [run 5]
+f2-api-alert-no-patient: ok
+  vitest test/sync-patient-alerts.test.ts -t "while its patient’s create still waits": bites (1/1 failed on an assertion) [run 6]
+  vitest test/sync-orders-read.test.ts -t "no patient for an end of no alert": bites (1/1 failed on an assertion) [run 7]
+  vitest test/sync-orders-read.test.ts -t "a rejected alert’s patient, in the team only": bites (1/1 failed on an assertion) [run 8]
+f3-api-told-again: ok
+  vitest test/sync-orders-read.test.ts -t "held after they read the notice": bites (1/1 failed on an assertion) [run 9]
+  vitest test/sync-flag-change.test.ts -t "is told of again": bites (1/1 failed on an assertion) [run 10]
+f3-api-since-held: ok
+  vitest test/sync-flag-change.test.ts -t "refused at its accept: told once": bites (1/1 failed on an assertion) [run 11]
+  vitest test/sync-orders-read.test.ts -t "held after they read the notice": bites (1/1 failed on an assertion) [run 12]
+f2-fake-alert-no-patient: ok
+  flutter test/sync/fake_parity_test.dart -t "while its patient’s create still waits": bites (1/1 failed on an assertion) [run 13]
+  flutter test/sync/fake_parity_test.dart -t "no patient for an end": bites (1/1 failed on an assertion) [run 14]
+  flutter test/sync/fake_parity_test.dart -t "a rejected alert’s patient, in the team only": bites (1/1 failed on an assertion) [run 15]
+f2-fake-flag-no-patient: ok
+  flutter test/sync/fake_parity_test.dart -t "naming no patient": bites (3/4 failed on an assertion) [run 16]
+f2-fake-flag-refused-accept: ok
+  flutter test/sync/fake_parity_test.dart -t "its accept is refused and tells nobody": bites (1/1 failed on an assertion) [run 17]
+f3-fake-told-again: ok
+  flutter test/sync/fake_parity_test.dart -t "is told of again": bites (1/1 failed on an assertion) [run 18]
+  flutter test/sync/fake_parity_test.dart -t "held after they read the notice": bites (1/1 failed on an assertion) [run 19]
+f3-fake-since-held: ok
+  flutter test/sync/fake_parity_test.dart -t "refused at its accept: told once": bites (1/1 failed on an assertion) [run 20]
+  flutter test/sync/fake_parity_test.dart -t "held after they read the notice": bites (1/1 failed on an assertion) [run 21]
+f5-sender-credential: ok
+  vitest test/sync-orders-read.test.ts -t "sends a CHW credential nothing of a treatment item’s voided order when its held void is taken into history": bites (1/1 failed on an assertion) [run 22]
+g2-fake-visit-note-team: ok
+  flutter test/sync/fake_parity_test.dart -t "another team’s chart": bites (4/4 failed on an assertion) [run 23]
+  flutter test/sync/fake_parity_test.dart -t "finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note": bites (1/1 failed on an assertion) [run 24]
+g2-fake-note-team: ok
+  flutter test/sync/fake_parity_test.dart -t "loads another team’s encounter_note as no record": bites (1/1 failed on an assertion) [run 25]
+  flutter test/sync/fake_parity_test.dart -t "a push changes nothing of another team’s chart": bites (1/1 failed on an assertion) [run 26]
+  flutter test/sync/fake_parity_test.dart -t "the records read fetches none of another team’s records": bites (1/3 failed on an assertion) [run 27]
+  flutter test/sync/fake_parity_test.dart -t "finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note": bites (1/1 failed on an assertion) [run 28]
+g2-fake-visit-team: ok
+  flutter test/sync/fake_parity_test.dart -t "loads another team’s encounter as no record": bites (1/1 failed on an assertion) [run 29]
+  flutter test/sync/fake_parity_test.dart -t "a push changes nothing of another team’s chart": bites (1/1 failed on an assertion) [run 30]
+  flutter test/sync/fake_parity_test.dart -t "the records read fetches none of another team’s records": bites (1/3 failed on an assertion) [run 31]
+  flutter test/sync/fake_parity_test.dart -t "finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note": bites (1/1 failed on an assertion) [run 32]
+g3-api-order-version: ok
+  vitest test/sync-orders-read.test.ts -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 33]
+g3-api-order-created: ok
+  vitest test/sync-orders-read.test.ts -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 34]
+g3-api-order-updated: ok
+  vitest test/sync-orders-read.test.ts -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 35]
+g3-api-alert-updated: ok
+  vitest test/sync-orders-read.test.ts -t "reads an alert at its row’s version, made when the server received it, with its end": bites (1/1 failed on an assertion) [run 36]
+g3-fake-row-version: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 37]
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version, made when the server received it, with its end": bites (1/1 failed on an assertion) [run 38]
+g3-fake-row-created: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 39]
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version, made when the server received it, with its end": bites (1/1 failed on an assertion) [run 40]
+g3-fake-row-updated: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 41]
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version, made when the server received it, with its end": bites (1/1 failed on an assertion) [run 42]
+g3-fake-written-at-write: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 43]
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version, made when the server received it, with its end": bites (1/1 failed on an assertion) [run 44]
+g3-fake-written-at-create: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 45]
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version, made when the server received it, with its end": bites (1/1 failed on an assertion) [run 46]
+g3-fake-order-snapshot: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 47]
+g3-fake-alert-snapshot: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version, made when the server received it, with its end": bites (1/1 failed on an assertion) [run 48]
+g4-fake-order-clock: ok
+  flutter test/sync/fake_parity_test.dart -t "stores an order’s clock mark as sent, and an empty result of an item that takes none as none": bites (1/1 failed on an assertion) [run 49]
+g4-fake-unvoided-field: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an order at its row’s version, made when the server received it, with its void": bites (1/1 failed on an assertion) [run 50]
+g4-fake-lab-result-empty: ok
+  flutter test/sync/fake_parity_test.dart -t "stores an order’s clock mark as sent, and an empty result of an item that takes none as none": bites (1/1 failed on an assertion) [run 51]
+g4-fake-held-visit-patient: ok
+  flutter test/sync/fake_parity_test.dart -t "names the patient of a rejected order on a held visit": bites (1/1 failed on an assertion) [run 52]
+g4-fake-held-order-visit: ok
+  flutter test/sync/fake_parity_test.dart -t "names the patient of a rejected order on a held visit": bites (1/1 failed on an assertion) [run 53]
+g4-fake-void-absorbed: ok
+  flutter test/sync/fake_parity_test.dart -t "absorbs a late void by a count line of 0, and the pair opens only what a changed minimum calls for": bites (1/1 failed on an assertion) [run 54]
+g4-fake-absorbed-date: ok
+  flutter test/sync/fake_parity_test.dart -t "follows a dispense dated before a count with the count that already held it": bites (1/1 failed on an assertion) [run 55]
+g4-fake-void-clock: ok
+  flutter test/sync/fake_parity_test.dart -t "PL-30: reads the credential held at the order’s time when that time is believed, and the credential now when it is not": bites (1/1 failed on an assertion) [run 56]
+g4-fake-dispense-clock: ok
+  flutter test/sync/fake_parity_test.dart -t "PL-30: reads the credential held at the order’s time when that time is believed, and the credential now when it is not": bites (1/1 failed on an assertion) [run 57]
+g4-fake-count-carries: ok
+  flutter test/sync/fake_parity_test.dart -t "lists an item again at a restock, a receipt or a count, and stops at an item no longer carried": bites (1/1 failed on an assertion) [run 58]
+g4-api-unvoided-field: ok
+  vitest test/sync-orders-read.test.ts -t "reads an order at its row’s version": bites (1/1 failed on an assertion) [run 59]
+g4-api-held-visit-patient: ok
+  vitest test/sync-orders-read.test.ts -t "names the patient of a rejected order on a held visit": bites (1/1 failed on an assertion) [run 60]
+g4-api-held-order-visit: ok
+  vitest test/sync-orders-read.test.ts -t "names the patient of a rejected order on a held visit": bites (1/1 failed on an assertion) [run 61]
+g5-fake-receipt-instant: ok
+  flutter test/sync/fake_parity_test.dart -t "receives each order of a push at its own instant, its dispense with it": bites (1/1 failed on an assertion) [run 62]
+g5-fake-missing-unlogged: ok
+  flutter test/sync/fake_parity_test.dart -t "orders (design 6.1) the records read fetches none of another team’s records": bites (1/1 failed on an assertion) [run 63]
+  flutter test/sync/fake_parity_test.dart -t "patient alerts (design 6.2) the records read fetches none of another team’s records": bites (1/1 failed on an assertion) [run 64]
+g6-fake-accept-rejected: ok
+  flutter test/sync/fake_parity_test.dart -t "a held change rejected is decided: accepted or rejected again": bites (1/1 failed on an assertion) [run 65]
+g6-fake-reject-rejected: ok
+  flutter test/sync/fake_parity_test.dart -t "a held change rejected is decided: accepted or rejected again": bites (1/1 failed on an assertion) [run 66]
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected order or alert, naming its patient": bites (1/1 failed on an assertion) [run 67]
+g6-fake-unheld-named: ok
+  flutter test/sync/fake_parity_test.dart -t "deciding a change the test server never held, or one already on the chart, fails naming it": bites (1/1 failed on an assertion) [run 68]
+g6-fake-applied-named: ok
+  flutter test/sync/fake_parity_test.dart -t "deciding a change the test server never held, or one already on the chart, fails naming it": bites (1/1 failed on an assertion) [run 69]
+
+47 bites run, 47 bite, 0 failed; 0 retired; 20 left out, no file of theirs changed since 24ceb45cbab21e0c798d23e22efd40b65ce74e16
+exit 0

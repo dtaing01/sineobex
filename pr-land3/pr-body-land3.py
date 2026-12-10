@@ -62,7 +62,7 @@ lines[i:i] = [
     "the change wasn't applied, so an order's notice would have invited a second order of the same "
     "thing. The third round answers such a hand-over as recorded, with the hash the server holds, and "
     "holds it for no one; another value under the ID is still held. Its verifier ran 217 hand-over "
-    "cases on the API and the test server, which agree on every one, and found no route that still "
+    "cases on the API and the test server, which answer every one alike, and found no route that still "
     "brings such a change into the queue; its one finding, the phone's words after a removal whose "
     "hand-over the server held nothing of, goes to IF-keep's fix round. "
     f"{ROUNDS_BITES} bites, run by script on this head, take out each of the two rounds' rules one at a "
@@ -96,6 +96,11 @@ lines[i:i] = [
     "person moves a problem's status from the keyboard, the focus goes to Back, so a second Enter leaves "
     "the screen, as before the sweep.",
 ]
+
+# The method: when a builder commits (two builders a usage limit stopped on Dec 9 had committed nothing).
+swap("- **Surviving a stop on any machine:** a builder's commits carry its report and bites file;",
+     "- **Surviving a stop on any machine:** a builder commits each card as soon as its own tests pass, "
+     "before the bites and the whole suites, and its commits carry its report and bites file;")
 
 swap(f"It passed on `{before['head']}`, this head,", f"It passed on `{c['head']}`, this head,")
 for old in ["- DB tests ({db}) and API tests ({api})",

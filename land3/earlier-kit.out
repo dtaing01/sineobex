@@ -1,0 +1,5 @@
+Each test run's report and output: /tmp/bites-7e2Ja9/<run>.json and <run>.log
+
+
+0 bites run, 0 bite, 0 failed; 0 retired; 44 left out, no file of theirs changed since 24ceb45cbab21e0c798d23e22efd40b65ce74e16
+exit 0

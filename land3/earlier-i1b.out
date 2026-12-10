@@ -1,0 +1,215 @@
+Each test run's report and output: /tmp/bites-zN5hNF/<run>.json and <run>.log
+
+ord-load-team: ok
+  vitest test/sync.test.ts -t "loads another team.s encounter_order": bites (1/1 failed on an assertion) [run 1]
+alrt-load-team: ok
+  vitest test/sync.test.ts -t "loads another team.s patient_alert": bites (1/1 failed on an assertion) [run 2]
+  vitest test/sync-patient-alerts.test.ts -t "finds nothing of another team": bites (1/1 failed on an assertion) [run 3]
+alrt-exists-team: ok
+  vitest test/sync-patient-alerts.test.ts -t "finds nothing of another team": bites (1/1 failed on an assertion) [run 4]
+  vitest test/sync.test.ts -t "an order.s or an alert.s ID another team holds": bites (1/1 failed on an assertion) [run 5]
+ord-exists-team: ok
+  vitest test/sync.test.ts -t "an order.s or an alert.s ID another team holds": bites (1/1 failed on an assertion) [run 6]
+alrt-permission: ok
+  vitest test/sync-patient-alerts.test.ts -t "a member without encounters.chart": bites (1/1 failed on an assertion) [run 7]
+alrt-team-lock: ok
+  vitest test/sync-patient-alerts.test.ts -t "write lock before anything else": bites (1/1 failed on an assertion) [run 8]
+alrt-created-kind-only: ok
+  vitest test/sync-patient-alerts.test.ts -t "a sensitive alert is stored marked": bites (1/1 failed on an assertion) [run 9]
+alrt-ended-no-reason: ok
+  vitest test/sync-patient-alerts.test.ts -t "is ended once": bites (1/1 failed on an assertion) [run 10]
+alrt-received-held: ok
+  vitest test/sync-patient-alerts.test.ts -t "a patient the server lacks": bites (1/1 failed on an assertion) [run 11]
+  vitest test/sync-patient-alerts.test.ts -t "a member without encounters.chart": bites (1/1 failed on an assertion) [run 12]
+alrt-recorded-at: ok
+  vitest test/sync-patient-alerts.test.ts -t "is taken from anyone who charts": bites (1/1 failed on an assertion) [run 13]
+alrt-ended-at: ok
+  vitest test/sync-patient-alerts.test.ts -t "is ended once": bites (1/1 failed on an assertion) [run 14]
+rd-need-order: ok
+  vitest test/sync-orders-read.test.ts -t "refuses the order read to the CHW": bites (1/1 failed on an assertion) [run 15]
+rd-marks-head: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (4/6 failed on an assertion) [run 16]
+rd-marks-ordered: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (1/6 failed on an assertion) [run 17]
+rd-bundle: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (1/6 failed on an assertion) [run 18]
+  vitest test/sync-orders-read.test.ts -t "lists, hides and leaves out": bites (1/1 failed on an assertion) [run 19]
+rd-note: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (1/6 failed on an assertion) [run 20]
+  vitest test/sync-orders-read.test.ts -t "lists, hides and leaves out": bites (1/1 failed on an assertion) [run 21]
+rd-view-sensitive: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (1/6 failed on an assertion) [run 22]
+rd-charts-medical: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (2/6 failed on an assertion) [run 23]
+  vitest test/sync-orders-read.test.ts -t "lets a reviewer the rules show them": bites (1/1 failed on an assertion) [run 24]
+rd-can-view: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (1/6 failed on an assertion) [run 25]
+rd-reads-medical: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (4/6 failed on an assertion) [run 26]
+rd-program-admin: ok
+  vitest test/sync-orders-read.test.ts -t "carries its reason only": bites (1/1 failed on an assertion) [run 27]
+rd-void-reason: ok
+  vitest test/sync-orders-read.test.ts -t "carries its reason only": bites (1/1 failed on an assertion) [run 28]
+  vitest test/sync-orders-read.test.ts -t "sends a void kept in history back": bites (1/1 failed on an assertion) [run 29]
+rd-author-first: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (1/6 failed on an assertion) [run 30]
+rd-marks-unread: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (5/6 failed on an assertion) [run 31]
+rd-alert-author: ok
+  vitest test/sync-orders-read.test.ts -t "the alerts the rule shows them": bites (1/7 failed on an assertion) [run 32]
+rd-alert-projection: ok
+  vitest test/sync-orders-read.test.ts -t "the alerts the rule shows them": bites (4/7 failed on an assertion) [run 33]
+rd-marks-item-team: ok
+  vitest test/sync-orders-read.test.ts -t "bundle and the bundle": bites (1/1 failed on an assertion) [run 34]
+rd-marks-bundle-team: ok
+  vitest test/sync-orders-read.test.ts -t "bundle and the bundle": bites (1/1 failed on an assertion) [run 35]
+rd-marks-heads-team: ok
+  vitest test/sync-orders-read.test.ts -t "bundle and the bundle": bites (1/1 failed on an assertion) [run 36]
+rd-asread-order: ok
+  vitest test/sync-orders-read.test.ts -t "the orders the rule shows them": bites (5/6 failed on an assertion) [run 37]
+rd-asread-alert: ok
+  vitest test/sync-orders-read.test.ts -t "the alerts the rule shows them": bites (4/7 failed on an assertion) [run 38]
+rv-left-out-order: ok
+  vitest test/sync-orders-read.test.ts -t "lists, hides and leaves out": bites (1/1 failed on an assertion) [run 39]
+  vitest test/sync-orders-read.test.ts -t "names in its people filter": bites (1/1 failed on an assertion) [run 40]
+rv-left-out-alert: ok
+  vitest test/sync-orders-read.test.ts -t "lists, hides and leaves out": bites (1/1 failed on an assertion) [run 41]
+rv-shown-order: ok
+  vitest test/sync-orders-read.test.ts -t "lists, hides and leaves out": bites (1/1 failed on an assertion) [run 42]
+rv-shown-void: ok
+  vitest test/sync-orders-read.test.ts -t "lists, hides and leaves out": bites (1/1 failed on an assertion) [run 43]
+  vitest test/sync-orders-read.test.ts -t "lets a reviewer the rules show them": bites (1/1 failed on an assertion) [run 44]
+rv-shown-alert: ok
+  vitest test/sync-orders-read.test.ts -t "lists, hides and leaves out": bites (1/1 failed on an assertion) [run 45]
+rv-held-create-team: ok
+  vitest test/sync-orders-read.test.ts -t "held void": bites (1/2 failed on an assertion) [run 46]
+rv-notice-call: ok
+  vitest test/sync-orders-read.test.ts -t "tells the sender of a rejected": bites (2/2 failed on an assertion) [run 47]
+rv-notice-patient-team: ok
+  vitest test/sync-orders-read.test.ts -t "held void": bites (1/2 failed on an assertion) [run 48]
+rv-notice-alert-none: retired (Retired at I1b's landing (e6b6005): the rule it held, that a rejected held alert whose patient the chart does not hold tells nobody, was review A's finding A-1, and the fix round's F2 (df9f114) took i)
+rv-people: ok
+  vitest test/sync-orders-read.test.ts -t "names in its people filter": bites (1/1 failed on an assertion) [run 49]
+ap-field-order: ok
+  vitest test/sync-orders-read.test.ts -t "sends a void kept in history back": bites (1/1 failed on an assertion) [run 50]
+ap-field-alert: ok
+  vitest test/sync-orders-read.test.ts -t "sends an end kept in history back": bites (1/1 failed on an assertion) [run 51]
+rv-void-notice: ok
+  vitest test/sync-orders-read.test.ts -t "tells the sender of a rejected order or alert": bites (1/1 failed on an assertion) [run 52]
+fake-void-author: ok
+  flutter test/sync/fake_parity_test.dart -t "a void by anyone else waits for a Program Admin": bites (1/1 failed on an assertion) [run 53]
+fake-absorbs-never: ok
+  flutter test/sync/fake_parity_test.dart -t "a held order a count came after is absorbed when it is accepted": bites (1/1 failed on an assertion) [run 54]
+  flutter test/sync/fake_parity_test.dart -t "opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds": bites (1/1 failed on an assertion) [run 55]
+fake-absorbs-tie: ok
+  flutter test/sync/fake_parity_test.dart -t "opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds": bites (1/1 failed on an assertion) [run 56]
+fake-absorbs-call: ok
+  flutter test/sync/fake_parity_test.dart -t "a held order a count came after is absorbed when it is accepted": bites (1/1 failed on an assertion) [run 57]
+fake-flags-order: ok
+  flutter test/sync/fake_parity_test.dart -t "flags, never refuses, an item the credential may not give": bites (1/1 failed on an assertion) [run 58]
+fake-void-hidden-reason: ok
+  flutter test/sync/fake_parity_test.dart -t "carries its reason only to its author and to holders of team.manage_users": bites (1/1 failed on an assertion) [run 59]
+fake-order-not-applied: ok
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected order or alert, naming its patient": bites (1/1 failed on an assertion) [run 60]
+fake-order-not-applied-patient: ok
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected order or alert, naming its patient": bites (1/1 failed on an assertion) [run 61]
+fake-alert-under: ok
+  flutter test/sync/fake_parity_test.dart -t "opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds": bites (1/1 failed on an assertion) [run 62]
+fake-ordered-at: ok
+  flutter test/sync/fake_parity_test.dart -t "dates an order by its own time, never after its receipt": bites (1/1 failed on an assertion) [run 63]
+fake-void-time-floor: ok
+  flutter test/sync/fake_parity_test.dart -t "dates a void by its own time, never before its order’s nor after its receipt": bites (1/1 failed on an assertion) [run 64]
+fake-allergy-group: ok
+  flutter test/sync/fake_parity_test.dart -t "re-checks allergies over the patient’s merged group": bites (1/1 failed on an assertion) [run 65]
+fake-allergy-eie: ok
+  flutter test/sync/fake_parity_test.dart -t "passes over an allergy entered in error, and reads a word added to the item since": bites (1/1 failed on an assertion) [run 66]
+fake-head-terms: ok
+  flutter test/sync/fake_parity_test.dart -t "passes over an allergy entered in error, and reads a word added to the item since": bites (1/1 failed on an assertion) [run 67]
+fake-unknown-item: ok
+  flutter test/sync/fake_parity_test.dart -t "refuses an item or a bag the team does not hold, a result the item does not take": bites (1/1 failed on an assertion) [run 68]
+fake-unknown-bag: ok
+  flutter test/sync/fake_parity_test.dart -t "refuses an item or a bag the team does not hold, a result the item does not take": bites (1/1 failed on an assertion) [run 69]
+fake-order-problem: ok
+  flutter test/sync/fake_parity_test.dart -t "refuses an item or a bag the team does not hold, a result the item does not take": bites (1/1 failed on an assertion) [run 70]
+fake-note-other-visit: ok
+  flutter test/sync/fake_parity_test.dart -t "refuses an item or a bag the team does not hold, a result the item does not take": bites (1/1 failed on an assertion) [run 71]
+fake-bundle-kept: ok
+  flutter test/sync/fake_parity_test.dart -t "takes an archived item, bundle, map or bag, an older version and a finished visit": bites (1/1 failed on an assertion) [run 72]
+fake-map-kept: ok
+  flutter test/sync/fake_parity_test.dart -t "takes an archived item, bundle, map or bag, an older version and a finished visit": bites (1/1 failed on an assertion) [run 73]
+fake-signed-under: ok
+  flutter test/sync/fake_parity_test.dart -t "PL-30: reads the credential held at the order’s time": bites (1/1 failed on an assertion) [run 74]
+fake-category-definition: ok
+  flutter test/sync/fake_parity_test.dart -t "a version the team does not hold, a body that does not parse or a category it does not hold": bites (1/1 failed on an assertion) [run 75]
+fake-read-marks-head: ok
+  flutter test/sync/fake_parity_test.dart -t "the orders the rule shows them, and reports the rest missing": bites (4/6 failed on an assertion) [run 76]
+fake-read-bundle-items: ok
+  flutter test/sync/fake_parity_test.dart -t "the orders the rule shows them, and reports the rest missing": bites (1/6 failed on an assertion) [run 77]
+fake-read-from-note: ok
+  flutter test/sync/fake_parity_test.dart -t "the orders the rule shows them, and reports the rest missing": bites (1/6 failed on an assertion) [run 78]
+fake-read-definition: ok
+  flutter test/sync/fake_parity_test.dart -t "the orders the rule shows them, and reports the rest missing": bites (5/6 failed on an assertion) [run 79]
+fake-read-admin: ok
+  flutter test/sync/fake_parity_test.dart -t "carries its reason only to its author and to holders of team.manage_users": bites (1/1 failed on an assertion) [run 80]
+fake-dispense-sign: ok
+  flutter test/sync/fake_parity_test.dart -t "takes a valid order at its own time: its row, one dispense": bites (1/1 failed on an assertion) [run 81]
+fake-void-moves: ok
+  flutter test/sync/fake_parity_test.dart -t "a void by its author gives the stock back once": bites (1/1 failed on an assertion) [run 82]
+fake-flags-notice: ok
+  flutter test/sync/fake_parity_test.dart -t "flags, never refuses, an item the credential may not give": bites (1/1 failed on an assertion) [run 83]
+fake-flags-details: ok
+  flutter test/sync/fake_parity_test.dart -t "flags, never refuses, an item the credential may not give": bites (1/1 failed on an assertion) [run 84]
+fake-current-minimum-off: ok
+  flutter test/sync/fake_parity_test.dart -t "opens the restock reminder only while the team’s minimums are on": bites (1/1 failed on an assertion) [run 85]
+fake-balance-carried: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an item the bag never held as not carried, and opens only its negative alert": bites (1/1 failed on an assertion) [run 86]
+fake-carried-first: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an item the bag never held as not carried, and opens only its negative alert": bites (1/1 failed on an assertion) [run 87]
+fake-receipt-dispense: ok
+  flutter test/sync/fake_parity_test.dart -t "receives each order of a push at its own instant, its dispense with it": bites (1/1 failed on an assertion) [run 88]
+fake-alert-shown-mark: ok
+  flutter test/sync/fake_parity_test.dart -t "gives a member who charts with no sensitive key the alerts the rule shows them": bites (1/1 failed on an assertion) [run 89]
+fake-alert-shown-author: ok
+  flutter test/sync/fake_parity_test.dart -t "gives a member who charts with no sensitive key the alerts the rule shows them": bites (1/1 failed on an assertion) [run 90]
+fake-alert-projection: ok
+  flutter test/sync/fake_parity_test.dart -t "gives a member with the sensitive key who reads no problems the alerts the rule shows them": bites (1/1 failed on an assertion) [run 91]
+fake-alert-answer-hidden: ok
+  flutter test/sync/fake_parity_test.dart -t "sends an end kept in history back only as the sender may read the alert": bites (1/1 failed on an assertion) [run 92]
+fake-alert-read-hidden: ok
+  flutter test/sync/fake_parity_test.dart -t "gives a member who charts with no sensitive key the alerts the rule shows them": bites (1/1 failed on an assertion) [run 93]
+fake-alert-read-version: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version": bites (1/1 failed on an assertion) [run 94]
+fake-alert-read-created: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version": bites (1/1 failed on an assertion) [run 95]
+fake-alert-snapshot-fields: ok
+  flutter test/sync/fake_parity_test.dart -t "reads an alert at its row’s version": bites (1/1 failed on an assertion) [run 96]
+fake-alert-recorded-at: ok
+  flutter test/sync/fake_parity_test.dart -t "is taken from anyone who charts, at its own time": bites (1/1 failed on an assertion) [run 97]
+fake-alert-team: ok
+  flutter test/sync/fake_parity_test.dart -t "phase 6: patient alerts (design 6.2) the records read fetches none of another team’s records": bites (1/1 failed on an assertion) [run 98]
+  flutter test/sync/fake_parity_test.dart -t "is taken from anyone who charts, at its own time": bites (1/1 failed on an assertion) [run 99]
+fake-alert-ended-status: ok
+  flutter test/sync/fake_parity_test.dart -t "is ended once, with a reason, by anyone who charts": bites (1/1 failed on an assertion) [run 100]
+fake-set-team: ok
+  flutter test/sync/fake_parity_test.dart -t "finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID": bites (1/1 failed on an assertion) [run 101]
+fake-exists-team: ok
+  flutter test/sync/fake_parity_test.dart -t "finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID": bites (1/1 failed on an assertion) [run 102]
+fake-alert-not-applied-kind: ok
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected order or alert": bites (1/1 failed on an assertion) [run 103]
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected end": bites (1/1 failed on an assertion) [run 104]
+fake-alert-no-patient: retired (Retired at I1b's landing (e6b6005): the rule it held, the test server's early return that told nobody of a rejected held alert whose patient the chart does not hold, was review A's finding A-1, and th)
+fake-alert-patient-stored: ok
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected end": bites (1/1 failed on an assertion) [run 105]
+fake-alert-patient-held-create: ok
+  flutter test/sync/fake_parity_test.dart -t "tells the sender of a rejected end": bites (1/1 failed on an assertion) [run 106]
+api-alert-projection: ok
+  vitest test/sync-orders-read.test.ts -t "gives a member with the sensitive key who reads no problems": bites (1/1 failed on an assertion) [run 107]
+api-alert-held-create: ok
+  vitest test/sync-orders-read.test.ts -t "tells the sender of a rejected end": bites (1/1 failed on an assertion) [run 108]
+api-alert-version: ok
+  vitest test/sync-orders-read.test.ts -t "reads an alert at its row’s version": bites (1/1 failed on an assertion) [run 109]
+api-alert-created-at: ok
+  vitest test/sync-orders-read.test.ts -t "reads an alert at its row’s version": bites (1/1 failed on an assertion) [run 110]
+
+98 bites run, 98 bite, 0 failed; 2 retired; 55 left out, no file of theirs changed since 24ceb45cbab21e0c798d23e22efd40b65ce74e16
+exit 0

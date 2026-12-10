@@ -95,7 +95,9 @@ ifkeep_built = (
     "text, a line taller than the list's cache room, put in above a control near the list's foot, "
     "pushes the keyed row past what the list lays out. The row has no place there, so the focus stays "
     "on the control out of sight, with no ring and no TalkBack node. This is the limit IF-ring's As "
-    "built names; seven routes' cases and Sign in's Continue check only the focus at 200%. (2) The "
+    "built names. At 200% text six routes' cases check only that the focus stayed on the control, and "
+    "Edit details' Keep street name the focus and TalkBack's node, skipping the ring there (its row "
+    "grows round its button); Sign in's Continue has no 200% run. (2) The "
     "Referrals sheet's Add referral form is left unkeyed: a focused text field in a keyed row moved "
     "past what its list lays out throws when it shows its caret (Flutter's `getOffsetToReveal`). So a "
     "second add from the keyboard loses the focus, and a sync that brings a referral in above the form "
@@ -103,7 +105,16 @@ ifkeep_built = (
     "file. (4) After a person's own move of a problem's status from the keyboard, the focus goes to "
     "Back, where a second Enter leaves the screen, as it did before the unit. The verification also "
     "asks whether a button drawn busy keeps its focus on a phone, where a frame can show it busy "
-    "before a refusal comes back; the tests' fakes answer at once, so none has shown it.\n\n")
+    "before a refusal comes back; the tests' fakes answer at once, so none has shown it, and "
+    "IF-keep-fix takes that too (its card C4). Needs attention's card actions, a `Wrap` of buttons in "
+    "`needs_attention_screen.dart`, carry no keys: no way was found for one to go in above another, "
+    "and I4-needs-attention keys them if it adds one that can. Left unkeyed, as limits: "
+    "`group_field.dart`'s `FieldsInRow` wraps each field of a row group in an unkeyed `SizedBox`, safe "
+    "only while no row group has a conditional field (none of the five shipped has one, and the "
+    "portal doesn't author `showWhen`); `grid_field.dart` switches between a Column and a Row at a "
+    "width and remakes its cells; and two for-loops judged low risk, `intake_screen.dart`'s things to "
+    "fix (changed only at Save) and `problem_field.dart`'s matches (changed as the box above them is "
+    "typed in, or once when the code list loads).\n\n")
 apply(DESIGN, [
     ("and I1 (I1a in wave 3, I1b in wave 4); IF-keep in flight, the rest not started",
      "I1 (I1a in wave 3, I1b in wave 4) and IF-keep (wave 3); I0-words in flight, the rest not "
@@ -135,6 +146,9 @@ apply(DESIGN, [
      "IF-keep (a Tab stop in a list's child has a key), which landed in the unit's own commits, with "
      "one named exemption (the Referrals sheet's form) for its fix round to take out; it also keyed "
      "the one row of `forms_test_helpers.dart`'s `pumpField`."),
+    ("it lands in a push of its own too.",
+     f"it landed with I1b's second and third fix rounds, in one push ({DATE}), sharing no file with "
+     "them."),
 ])
 in_row(DESIGN, 'IF-keep', "and on the summary when a sync's notice goes in above Save & Close |",
        "and on the summary when a sync's notice goes in above Save & Close. As built: 2.3, \"As built "
@@ -156,24 +170,58 @@ apply('IMPLEMENTATION_PLAN.md', [
     ("a new control needs nothing of its own.",
      f"a new control needs nothing of its own. Since IF-keep ({DATE}), a control keeps its focus when "
      "a line or a row goes in above it in a list, and every screen's test checks that its row is "
-     "keyed."),
+     "keyed, but for what its fix round, IF-keep-fix, takes: the Referrals sheet's Add referral form, "
+     "left unkeyed and out of the check, and a control pushed out of sight at 200% text (phase 6's "
+     "design 2.3, \"As built (IF-keep)\")."),
+    ("Its card list is 95 cards (T 27, R 36, X 32, no S) in nine waves",
+     "Its card list is 96 cards (T 27, R 37, X 32, no S; wave 2's ring rounds added IF-keep) in nine "
+     "waves"),
 ])
 apply('docs/compliance/accessibility.md', [
     ("correction sheet's buttons are keyed; phase 6's IF-keep sweeps every other screen, with a check\n"
      "  in every screen's test, before this phase's screens are built (its design, 13.4).\n",
      f"correction sheet's buttons were keyed first. Since phase 6's IF-keep ({DATE}), every list row a\n"
-     "  line or a row can go in above is keyed by its role or its record, so the control keeps both\n"
-     "  focuses, and every screen's test fails a Tab stop in an unkeyed list row. Left for its fix\n"
-     "  round: at 200% text a control pushed past what its list lays out keeps the focus out of sight,\n"
-     "  with no ring and no TalkBack node, until the next Tab; the Referrals sheet's Add referral form\n"
-     "  still loses the focus, and the Details being typed, when a referral goes in above it; and after\n"
-     "  a person's own move of a problem's status, the focus goes to Back (the design's 2.3, \"As built\n"
+     "  line or a row can go in above is keyed by its role or its record but one, the Referrals sheet's\n"
+     "  Add referral form, so the control keeps both focuses, and every screen's test fails a Tab stop\n"
+     "  in an unkeyed list row, but in that form's file, which the check leaves out until its fix\n"
+     "  round. Left for that round: at 200% text a control pushed past what its list lays out keeps\n"
+     "  the focus out of sight, with no ring and no TalkBack node, until the next Tab; the form still\n"
+     "  loses the focus, and the Details being typed, when a referral goes in above it; and after a\n"
+     "  person's own move of a problem's status, the focus goes to Back (the design's 2.3, \"As built\n"
      "  (IF-keep)\").\n"),
 ])
+# RD-15: the standing rule's last sentence, now that the check is built.
+apply('docs/plan/standing-rules.md', [(
+    "  `apps/mobile/lib/features/forms/date_field.dart` (`commitTyping`) and the keyed controls' tests;\n"
+    "  phase 6's IF-keep is to make `expectGuidelines` check them.\n",
+    "  `apps/mobile/lib/features/forms/date_field.dart` (`commitTyping`) and the keyed controls' tests;\n"
+    "  since phase 6's IF-keep, `expectGuidelines` checks them (`expectRowsKeyed` in\n"
+    "  `apps/mobile/test/helpers/app_harness.dart`), failing a Tab stop in an unkeyed list row and a\n"
+    "  builder list with no index callback (`findItemIndexCallback`, as Needs attention's has).\n")])
 
 # --- The handoff and the bites index ------------------------------------------------------------
 
 HANDOFF = 'docs/plan/phase-6-orders-inventory-alerts/README.md'
+apply(HANDOFF, [
+    ("  the probes that show a finding, and the reports and bites files of the units built before I2.\n"
+     "  They are on the phase's work branch, `claude/p6-wip-work`, from Dec 4 (`docs/plan/agent-units.md`,\n"
+     "  \"Surviving a stop\"), the earlier ones as far as the coordinator's scratch directory still held\n"
+     "  them. A worktree of that branch is the records folder, each brief's `{{WORK}}`. What later work\n"
+     "  needs from them goes into the design's As built paragraphs when their unit lands.\n",
+     "  the probes that show a finding, and the reports and bites files of the units built before I1b's\n"
+     "  second fix round. They are on the phase's work branch, `claude/p6-wip-work`, from Dec 4\n"
+     "  (`docs/plan/agent-units.md`, \"Surviving a stop\"), the earlier ones as far as the coordinator's\n"
+     "  scratch directory still held them. A worktree of that branch is the records folder, each\n"
+     "  brief's `{{WORK}}`. What later work needs from them goes into the design's As built paragraphs\n"
+     "  when their unit lands.\n"),
+    ("- **Reports and bites.** From I2 on, a builder's commits carry copies of its report and bites file,\n"
+     "  as `reports/<unit>.md` and `bites/<unit>.json` here, so they travel with its backup branch and\n"
+     "  land with the unit. Each landed unit's bites file is in `bites/`, indexed in its `README.md`. A\n",
+     "- **Reports and bites.** From I1b's second fix round on, a builder's commits carry copies of its\n"
+     "  report and bites file, as `reports/<unit>.md` and `bites/<unit>.json` here, so they travel with\n"
+     "  its backup branch and land with the unit; IF-keep's, built before, were added by the coordinator\n"
+     "  at its landing. Each landed unit's bites file is in `bites/`, indexed in its `README.md`. A\n"),
+])
 in_row(HANDOFF, 'IF-keep',
        "Building, from `e4b9c56`. A usage limit stopped it on Dec 4 after six commits; a continuation "
        "took it up on Dec 9 from `7037c79`, and another limit stopped that one the same day after "
@@ -183,9 +231,12 @@ in_row(HANDOFF, 'IF-keep',
        "Built from `e4b9c56`: a usage limit stopped it on Dec 4 after six commits, and two continuations "
        "on Dec 9 finished it at `035df99`, 28 commits. Verified sound but for five findings: the "
        "report's gaps, closed at the landing (`reports/if-keep.md`), and four for its fix round, "
-       f"IF-keep-fix, which runs next from the landed head. Landed {DATE} with I1b's second and third "
+       "IF-keep-fix, which runs next from the landed head (its brief's own part is "
+       "`if-keep-fix/fix-part.md` on the work branch: the four findings, the verification's question on "
+       "a busy button and I1b-fix3's V3-1). "
+       f"Landed {DATE} with I1b's second and third "
        f"fix rounds, in the push after `{E['PUSHED']}`: its 28 commits, cherry-picked unchanged, ending "
-       f"`{E['RUN']}`. ⟦its bites at the landing's code head⟧ (`bites/if-keep.json`) | `p6/if-keep` "
+       f"`{E['RUN']}`, where its 45 bites all bit (`bites/if-keep.json`) | `p6/if-keep` "
        "(`035df99`); `claude/p6-wip-if-keep` (`035df99`) |")
 line_of(HANDOFF, "  (I1b-fix2's report, open question 3).", after=(
     "  IF-keep's verification asks one more of I4-needs-attention (`verify-ifkeep/verify.md`,\n"
@@ -200,14 +251,16 @@ in_row(HANDOFF, 'I0-words', "Brief drafted; not started. Runs beside I2 | None y
 BITES_INDEX = 'docs/plan/phase-6-orders-inventory-alerts/bites/README.md'
 line_of(BITES_INDEX, '| `i1b-fix3.json` |', after=(
     "| `if-keep.json` | IF-keep: each key on a list's row, the index callback, Home's tiles' keep-alive, "
-    "and the check in every screen's guidelines (`expectRowsKeyed`) | 45 | At `035df99` (Dec 9), its "
-    "code head before the landing: all 45 bit, in 47 test runs, by the unit's own runner, whose "
-    f"verdict rules are `tools/bites.mjs`'s. At `{E['RUN']}` ({DATE}), the landing's code head: "
-    "⟦the run's outcome⟧ |"))
+    "and the check in every screen's guidelines (`expectRowsKeyed`) | 45 | Before the landing (Dec 9), "
+    "all 45 bit, in 47 test runs, by the unit's own runner, whose verdict rules are "
+    "`tools/bites.mjs`'s: 42 at `e627b1d` and the three `k-read-*` at `dae2182`, whose code its head, "
+    f"`035df99`, keeps (it adds only a test). At `{E['RUN']}` ({DATE}), the landing's code head: all "
+    "45 bit |"))
 in_row(BITES_INDEX, '`i0-held-and-if-ring.json`', "the 34 whose files I1b changed all bit |",
        "the 34 whose files I1b changed all bit. IF-keep put its keys on the text of two entries, "
        "`r2-preferred-wrapper` and `r4-add-node`, and re-pointed them (`repointed`); "
-       f"⟦at `{E['RUN']}` ({DATE}), the run with --changed-since `{E['PUSHED']}`⟧ |")
+       f"at `{E['RUN']}` ({DATE}), the landing's code head, the 96 whose files the landing "
+       "changed all bit |")
 
 # --- The templates: a report write a tool rule refuses (IF-keep's F1) ---------------------------
 

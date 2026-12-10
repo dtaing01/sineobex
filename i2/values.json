@@ -1,0 +1,15 @@
+{
+  "PHASE": "6",
+  "DESIGN": "docs/design/phase-6-orders-inventory-alerts.md",
+  "UNIT": "i2",
+  "CHECKOUT": "/home/user/sineobex",
+  "WT": "/home/user/sineobex/.claude/worktrees/p6-i2",
+  "BRANCH": "p6/i2",
+  "BASE": "de23687037122a15557a2483e76f679dc7a95446",
+  "BASE_DESC": "the PR branch's head as pushed, with I1b's second and third fix rounds and IF-keep landed",
+  "BACKUP": "claude/p6-wip-i2",
+  "LOCK": "<scratch>/ci.lock",
+  "WORK": "<scratch>/p6",
+  "PLAN_DIR": "docs/plan/phase-6-orders-inventory-alerts",
+  "TRAILER": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n  Claude-Session: https://claude.ai/code/session_01JRsGT4Ga9ERtW7nXZy8rUC"
+}

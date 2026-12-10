@@ -28,7 +28,7 @@ apply('docs/plan/templates/unit-brief.md', [(
     "  changes), with its test, in a focused commit. The bites, the whole suites and the other long\n"
     "  checks come after it; what they find gets a commit of its own on top. A card kept back until\n"
     "  everything has run is lost whole when a usage limit stops you: two of phase 6's builders were\n"
-    "  stopped after 150 and 233 steps with nothing committed. Use a plain message saying what changed\n"
+    "  stopped after 152 and 233 steps with nothing committed. Use a plain message saying what changed\n"
     "  and why, ending after a blank line with:")])
 apply('docs/plan/agent-units.md', [(
     "- Every brief tells its agent to commit each working piece, push the backup after each commit, and\n"

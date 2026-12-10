@@ -1,0 +1,254 @@
+Each test run's report and output: /tmp/bites-BpDnde/<run>.json and <run>.log
+
+r6-sort-place: ok
+  flutter test/design/focus_ring_test.dart -t "Tab goes on in reading order, passing it over": bites (1/1 failed on an assertion) [run 1]
+  flutter test/design/tab_order_test.dart -t "the patient chart, its timeline past what its list lays out (day, 320 wide)": bites (1/1 failed on an assertion) [run 2]
+r6-buildlists-placeless: ok
+  flutter test/design/focus_ring_test.dart -t "Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round it, ringed": bites (1/1 failed on an assertion) [run 3]
+  flutter test/design/tab_order_test.dart -t "go on from it in the page’s order (day, 320 wide)": bites (1/1 failed on an assertion) [run 4]
+r6-place-painted: ok
+  flutter test/design/tab_order_test.dart -t "the patient chart, its timeline past what its list lays out (day, 320 wide)": bites (1/1 failed on an assertion) [run 5]
+r6-placeof-place: ok
+  flutter test/design/focus_ring_test.dart -t "throws nothing and scrolls nothing": bites (3/3 failed on an assertion) [run 6]
+  flutter test/features/encounters/summary_screen_test.dart -t "once the phone has turned": bites (1/1 failed on an assertion) [run 7]
+  flutter test/features/encounters/correction_sheet_test.dart -t "once the phone has turned": bites (1/1 failed on an assertion) [run 8]
+r6-arrows-place: ok
+  flutter test/design/tab_order_test.dart -t "each arrow key from Change flags moves the focus to a control on the page, ringed (day, 320 wide)": bites (1/1 failed on an assertion) [run 9]
+  flutter test/design/focus_ring_test.dart -t "each arrow key goes to the nearest button its way": bites (1/1 failed on an assertion) [run 10]
+v61-chart-round-100: ok
+  flutter test/design/tab_order_test.dart -t "the patient chart, its timeline past what its list lays out (day)": bites (1/1 failed on an assertion) [run 11]
+k1-kit-every-scroll-view: ok
+  flutter test/design/tab_order_test.dart -t "a stop a dialog’s own scroll view cuts off does not pass as shown (K1)": bites (2/2 failed on an assertion) [run 12]
+q2-any-scroll-view: ok
+  flutter test/design/tab_order_test.dart -t "a stop taller than what its scroll view shows shows its top, both ways (question 2) a dialog’s own scroll view": bites (1/1 failed on an assertion) [run 13]
+q2-axis-list: ok
+  flutter test/design/tab_order_test.dart -t "a stop taller than what its scroll view shows shows its top, both ways (question 2) a list across the screen": bites (1/1 failed on an assertion) [run 14]
+q2-axis-scrollable: ok
+  flutter test/design/tab_order_test.dart -t "a stop taller than what its scroll view shows shows its top, both ways (question 2) a SingleChildScrollView across the screen": bites (1/1 failed on an assertion) [run 15]
+r1-keep: ok
+  flutter test/design/focus_ring_test.dart -t "lines going in above the focused button in a list bring it back, with room for its ring": bites (1/1 failed on an assertion) [run 16]
+  flutter test/design/focus_ring_test.dart -t "lines going in above the focused button in a dialog’s own scroll view bring it back too": bites (1/1 failed on an assertion) [run 17]
+  flutter test/design/focus_ring_test.dart -t "lines going in above a stop taller than the list bring its top back, as Tab shows it": bites (1/1 failed on an assertion) [run 18]
+  flutter test/design/focus_ring_test.dart -t "lines taken away above a button bring it back from under a pinned header, below it": bites (1/1 failed on an assertion) [run 19]
+  flutter test/features/encounters/summary_screen_test.dart -t "Complete pressed from the keyboard and refused stays in sight": bites (3/3 failed on an assertion) [run 20]
+  flutter test/features/encounters/correction_sheet_test.dart -t "a button pressed from the keyboard and refused stays in sight": bites (37/41 failed on an assertion) [run 21]
+t2-no-list-at-once: ok
+  flutter test/design/tab_order_test.dart -t "Tab from Home to Patients, in the bottom bar, builds no row and goes in the key’s own event": bites (1/1 failed on an assertion) [run 22]
+  flutter test/design/tab_order_test.dart -t "Shift+Tab from Start to Patients, in the bottom bar, builds no row and goes in the key’s own event": bites (1/1 failed on an assertion) [run 23]
+t2-unbuilt-stops: ok
+  flutter test/design/tab_order_test.dart -t "New patient at 200% text, its list at the top with none of its stops built: Tab from the back button comes to the consent radios, not to Create patient below the list": bites (1/1 failed on an assertion) [run 24]
+t2-keep-press: ok
+  flutter test/design/tab_order_test.dart -t "two Tabs in one frame from Clear search, the first into the results’ list: Born, then the first row": bites (1/1 failed on an assertion) [run 25]
+  flutter test/design/tab_order_test.dart -t "a Tab into the results’ list, a Tab and a Shift+Tab, in one frame: taken in the order sent": bites (1/1 failed on an assertion) [run 26]
+  flutter test/design/tab_order_test.dart -t "a Tab into the results’ list then a Shift+Tab back out, in one frame: Born, then Clear search": bites (1/1 failed on an assertion) [run 27]
+  flutter test/design/tab_order_test.dart -t "two Tabs in one frame from Start, the first round into the page: the search box, then Clear search": bites (1/1 failed on an assertion) [run 28]
+t2-take-after-wait: ok
+  flutter test/design/tab_order_test.dart -t "two Tabs in one frame from Clear search, the first into the results’ list: Born, then the first row": bites (1/1 failed on an assertion) [run 29]
+  flutter test/design/tab_order_test.dart -t "a Tab into the results’ list, a Tab and a Shift+Tab, in one frame: taken in the order sent": bites (1/1 failed on an assertion) [run 30]
+  flutter test/design/tab_order_test.dart -t "a Tab into the results’ list then a Shift+Tab back out, in one frame: Born, then Clear search": bites (1/1 failed on an assertion) [run 31]
+  flutter test/design/tab_order_test.dart -t "two Tabs in one frame from Start, the first round into the page: the search box, then Clear search": bites (1/1 failed on an assertion) [run 32]
+t2-in-order: ok
+  flutter test/design/tab_order_test.dart -t "a Tab into the results’ list, a Tab and a Shift+Tab, in one frame: taken in the order sent": bites (1/1 failed on an assertion) [run 33]
+t2-after-focus-moved: ok
+  flutter test/design/tab_order_test.dart -t "two Tabs in one frame from Start, the first round into the page: the search box, then Clear search": bites (1/1 failed on an assertion) [run 34]
+t3-grid-left-alone: ok
+  flutter test/design/tab_order_test.dart -t "the date picker’s years: Tab into them builds none and goes in the key’s own event": bites (1/1 failed on an assertion) [run 35]
+t3-into-grid: ok
+  flutter test/design/tab_order_test.dart -t "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)": bites (1/1 failed on an assertion) [run 36]
+  flutter test/design/tab_order_test.dart -t "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell": bites (1/1 failed on an assertion) [run 37]
+t3-inside-grid: ok
+  flutter test/design/tab_order_test.dart -t "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)": bites (1/1 failed on an assertion) [run 38]
+  flutter test/design/tab_order_test.dart -t "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell": bites (1/1 failed on an assertion) [run 39]
+t3-grid-shown: ok
+  flutter test/design/tab_order_test.dart -t "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)": bites (1/1 failed on an assertion) [run 40]
+  flutter test/design/tab_order_test.dart -t "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell": bites (1/1 failed on an assertion) [run 41]
+t3-grid-order: ok
+  flutter test/design/tab_order_test.dart -t "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)": bites (1/1 failed on an assertion) [run 42]
+  flutter test/design/tab_order_test.dart -t "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell": bites (1/1 failed on an assertion) [run 43]
+t4-top-part: ok
+  flutter test/design/tab_order_test.dart -t "the Patients tab’s results: Tab down to the twelfth row and Shift+Tab back up, each row its top and name below the search box, ringed (day, 200% text)": bites (1/1 failed on an assertion) [run 44]
+t4-kit-pinned: ok
+  flutter test/design/tab_order_test.dart -t "a row the pinned search box covers the top of does not pass as shown": bites (1/1 failed on an assertion) [run 45]
+t5-rounds-ringed: ok
+  flutter test/design/tab_order_test.dart -t "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day)": bites (1/1 failed on an assertion) [run 46]
+  flutter test/design/tab_order_test.dart -t "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 200% text)": bites (1/1 failed on an assertion) [run 47]
+  flutter test/design/tab_order_test.dart -t "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 320 wide)": bites (1/1 failed on an assertion) [run 48]
+t5-wrap-ringed: ok
+  flutter test/design/tab_order_test.dart -t "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day)": bites (1/1 failed on an assertion) [run 49]
+  flutter test/design/tab_order_test.dart -t "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 200% text)": bites (1/1 failed on an assertion) [run 50]
+  flutter test/design/tab_order_test.dart -t "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 320 wide)": bites (1/1 failed on an assertion) [run 51]
+t6-only-typing: ok
+  flutter test/features/encounters/note_screen_test.dart -t "Continue pressed from the keyboard keeps the focus": bites (1/1 failed on an assertion) [run 52]
+  flutter test/features/encounters/summary_screen_test.dart -t "Complete pressed with nothing on the summary focused, by touch": bites (1/1 failed on an assertion) [run 53]
+  flutter test/features/encounters/summary_screen_test.dart -t "Complete pressed from the keyboard": bites (5/5 failed on an assertion) [run 54]
+  flutter test/features/encounters/summary_screen_test.dart -t "Save & Close pressed from the keyboard, its question cancelled": bites (1/1 failed on an assertion) [run 55]
+  flutter test/features/encounters/correction_sheet_test.dart -t "Save pressed with nothing in the sheet focused, by touch": bites (1/1 failed on an assertion) [run 56]
+  flutter test/features/encounters/correction_sheet_test.dart -t "Save the correction pressed from the keyboard": bites (1/1 failed on an assertion) [run 57]
+  flutter test/features/encounters/correction_sheet_test.dart -t "Make the change pressed from the keyboard": bites (1/1 failed on an assertion) [run 58]
+  flutter test/features/encounters/correction_sheet_test.dart -t "Record that it was declined pressed from the keyboard": bites (2/2 failed on an assertion) [run 59]
+t6-typing-saved: ok
+  flutter test/features/encounters/correction_sheet_test.dart -t "Save pressed while the answer’s box is still being typed in": bites (1/1 failed on an assertion) [run 60]
+  flutter test/features/encounters/summary_screen_test.dart -t "Complete and sign: the assessment typed, every note signed, the chart opens": bites (1/1 failed on an assertion) [run 61]
+t6-summary-key: ok
+  flutter test/features/encounters/summary_screen_test.dart -t "Complete pressed from the keyboard": bites (5/5 failed on an assertion) [run 62]
+t6-correction-save-key: ok
+  flutter test/features/encounters/correction_sheet_test.dart -t "Save the correction pressed from the keyboard": bites (1/1 failed on an assertion) [run 63]
+t6-correction-change-key: ok
+  flutter test/features/encounters/correction_sheet_test.dart -t "Make the change pressed from the keyboard": bites (1/1 failed on an assertion) [run 64]
+t6-correction-declined-key: ok
+  flutter test/features/encounters/correction_sheet_test.dart -t "Record that it was declined pressed from the keyboard": bites (2/2 failed on an assertion) [run 65]
+w2-scroll-groups: ok
+  flutter test/design/tab_order_test.dart -t "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c)": bites (3/3 failed on an assertion) [run 66]
+  flutter test/design/tab_order_test.dart -t "Create patient (day)": bites (1/1 failed on an assertion) [run 67]
+  flutter test/design/tab_order_test.dart -t "Update and save (day)": bites (1/1 failed on an assertion) [run 68]
+  flutter test/design/tab_order_test.dart -t "at every run (V-R2) New patient (day)": bites (1/1 failed on an assertion) [run 69]
+w2-patients-order: ok
+  flutter test/design/tab_order_test.dart -t "the Patients tab: Tab from Start comes round to the search box, then the results (V-R2 b)": bites (1/1 failed on an assertion) [run 70]
+  flutter test/design/tab_order_test.dart -t "at every run (V-R2) the Patients tab’s results (day)": bites (1/1 failed on an assertion) [run 71]
+w2-build-lists: ok
+  flutter test/design/tab_order_test.dart -t "New patient: after the wrap, Tab comes back to the consent radios, the names and Date of birth (V-R2 a)": bites (1/1 failed on an assertion) [run 72]
+  flutter test/design/tab_order_test.dart -t "at every run (V-R2) the Patients tab’s results (day)": bites (1/1 failed on an assertion) [run 73]
+  flutter test/design/tab_order_test.dart -t "at every run (V-R2) edit patient (day)": bites (1/1 failed on an assertion) [run 74]
+  flutter test/design/tab_order_test.dart -t "at every run (V-R2) New patient (day, 200% text)": bites (1/1 failed on an assertion) [run 75]
+w2-step-after-build: ok
+  flutter test/design/tab_order_test.dart -t "New patient: after the wrap, Tab comes back to the consent radios, the names and Date of birth (V-R2 a)": bites (1/1 failed on an assertion) [run 76]
+  flutter test/design/tab_order_test.dart -t "at every run (V-R2) the Patients tab’s results (day)": bites (1/1 failed on an assertion) [run 77]
+r2-preferred-wrapper: ok
+  flutter test/features/patients/intake_screen_test.dart -t "Tab through New patient stops in each name field, never on a box round one": bites (1/1 failed on an assertion) [run 78]
+r2-legal-wrapper: ok
+  flutter test/features/patients/intake_screen_test.dart -t "Tab through New patient stops in each name field, never on a box round one": bites (1/1 failed on an assertion) [run 79]
+r4-heading-skip: ok
+  flutter test/features/patients/intake_screen_test.dart -t "Create’s question opened from the keyboard: no ring on its heading, and Tab never stops there": bites (1/1 failed on an assertion) [run 80]
+r4-add-node: ok
+  flutter test/features/encounters/encounter_screen_test.dart -t "from the keyboard, the Add button that Remove this note leaves focus on is ringed and Enter presses it": bites (1/1 failed on an assertion) [run 81]
+r-pinned-top: ok
+  flutter test/design/focus_ring_test.dart -t "search box keeps its ring and its label whole when pinned": bites (2/2 failed on an assertion) [run 82]
+r-pinned-bottom: ok
+  flutter test/design/focus_ring_test.dart -t "search box keeps its ring and its label whole when pinned": bites (2/2 failed on an assertion) [run 83]
+x-count-stays: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (17/17 failed on an assertion) [run 84]
+x-backoff-never-grows: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (5/17 failed on an assertion) [run 85]
+x-end-keeps-retry: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (2/17 failed on an assertion) [run 86]
+x-no-wait: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (15/17 failed on an assertion) [run 87]
+  flutter test/sync/sync_controller_test.dart -t "a change whose answers keep naming another hash backs off alone": bites (1/1 failed on an assertion) [run 88]
+x-card-heading-not-header: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart: bites (5/26 failed on an assertion) [run 89]
+h-b9-threshold-4: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (2/17 failed on an assertion) [run 90]
+h-b11-no-fault-state: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (5/17 failed on an assertion) [run 91]
+h-b12-no-fault-card: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart: bites (11/26 failed on an assertion) [run 92]
+s1-card-line: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "promises no fix (day)": bites (1/1 failed on an assertion) [run 93]
+s4-hash-refused-branch: ok
+  flutter test/sync/sync_scenarios_test.dart -t "three refusals of the hash it sent make it a sync fault": bites (1/1 failed on an assertion) [run 94]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 95]
+s4-kind-stored: ok
+  flutter test/sync/sync_scenarios_test.dart -t "three refusals of the hash it sent make it a sync fault": bites (1/1 failed on an assertion) [run 96]
+  flutter test/sync/sync_scenarios_test.dart -t "a refusal of the hash it sent is that kind of answer whatever else it carries": bites (1/1 failed on an assertion) [run 97]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 98]
+s4-label: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 99]
+s5-home: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a save leaves a sync fault to its own backoff, and Sync now sends it at once": bites (1/1 failed on an assertion) [run 100]
+s7-fault: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault says what happened and whom to tell, and Home counts it (day)": bites (1/1 failed on an assertion) [run 101]
+s8-made: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault says what happened and whom to tell, and Home counts it (day)": bites (1/1 failed on an assertion) [run 102]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 103]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault with no patient says when it was made, with no button": bites (1/1 failed on an assertion) [run 104]
+s8-chart: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault says what happened and whom to tell, and Home counts it (day)": bites (1/1 failed on an assertion) [run 105]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 106]
+s8-nothing-of-p1: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault says what happened and whom to tell, and Home counts it (day)": bites (1/1 failed on an assertion) [run 107]
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault the server refuses for its hash says so, and whom to tell (day)": bites (1/1 failed on an assertion) [run 108]
+s8-chart-patient: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault with no patient says when it was made, with no button": bites (1/1 failed on an assertion) [run 109]
+s8-chart-route: ok
+  flutter test/features/encounters/needs_attention_fault_test.dart -t "a sync fault says what happened and whom to tell, and Home counts it (day)": bites (1/1 failed on an assertion) [run 110]
+s1-api-entity: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 111]
+s1-api-record: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 112]
+  vitest test/sync.test.ts -t "a change held for review answers only itself": bites (1/1 failed on an assertion) [run 113]
+  vitest test/sync.test.ts -t "a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped": bites (1/1 failed on an assertion) [run 114]
+  vitest test/sync.test.ts -t "an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over": bites (1/1 failed on an assertion) [run 115]
+s1-api-op: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 116]
+s1-api-field: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 117]
+s1-api-lowercase: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 118]
+s1-api-push-receipt: ok
+  vitest test/sync.test.ts -t "a receipt answers only its own change": bites (1/1 failed on an assertion) [run 119]
+s1-api-push-held: ok
+  vitest test/sync.test.ts -t "a change held for review answers only itself": bites (1/1 failed on an assertion) [run 120]
+s1-api-heldFor: ok
+  vitest test/sync.test.ts -t "a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped": bites (1/1 failed on an assertion) [run 121]
+s1-api-recordAudit: ok
+  vitest test/sync.test.ts -t "an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over": bites (1/1 failed on an assertion) [run 122]
+s1-fake-receipt: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a change under an ID the server holds for another record is refused, not confirmed, and says so": bites (1/1 failed on an assertion) [run 123]
+  flutter test/sync/fake_parity_test.dart -t "a receipt or a held change answers only its own change": bites (1/1 failed on an assertion) [run 124]
+s1-fake-held: ok
+  flutter test/sync/fake_parity_test.dart -t "a receipt or a held change answers only its own change": bites (1/1 failed on an assertion) [run 125]
+s1-fake-handover: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a hand-over under an ID the server holds for another record is not counted handed over": bites (1/1 failed on an assertion) [run 126]
+s1-fake-handover-audit: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a hand-over under an ID the server holds for another record is not counted handed over": bites (1/1 failed on an assertion) [run 127]
+s2-api-handover-hash: ok
+  vitest test/sync.test.ts -t "a hand-over of a change held under another value names the hash the server holds": bites (1/1 failed on an assertion) [run 128]
+s3-api-recorded-hash: ok
+  vitest test/sync.test.ts -t "an activity log entry the chain holds under another value is answered with the hash the server holds": bites (1/1 failed on an assertion) [run 129]
+s2-fake-handover-hash: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a sync fault the server holds for review under another value isn’t counted handed over at a removal": bites (1/1 failed on an assertion) [run 130]
+s3-fake-recorded-hash: ok
+  flutter test/sync/sync_scenarios_test.dart -t "an activity log sync fault the chain holds under another value isn’t counted handed over at a removal": bites (1/1 failed on an assertion) [run 131]
+s4-order: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a refusal of the hash it sent is that kind of answer whatever else it carries": bites (1/1 failed on an assertion) [run 132]
+s4-ended: ok
+  flutter test/sync/sync_scenarios_test.dart -t "its count is kept in the outbox across a restart": bites (1/1 failed on an assertion) [run 133]
+s4-engine-backoff: ok
+  flutter test/sync/sync_scenarios_test.dart -t "three refusals of the hash it sent make it a sync fault": bites (1/1 failed on an assertion) [run 134]
+s5-engine: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a forced run that isn’t the person’s own try sends what came after it": bites (1/1 failed on an assertion) [run 135]
+  flutter test/sync/sync_controller_test.dart -t "a save, an unlock and a resolved conflict leave a stuck change to its own backoff": bites (1/1 failed on an assertion) [run 136]
+s7-conflict: ok
+  flutter test/features/encounters/needs_attention_test.dart -t "two people changed a note’s answers: named by the form’s labels, chosen on the note, no codes": bites (1/1 failed on an assertion) [run 137]
+s7-problem: ok
+  flutter test/features/patients/needs_attention_patients_test.dart -t "a problem Resolved on the server while this phone said Ongoing (day)": bites (1/1 failed on an assertion) [run 138]
+s7-rejection: ok
+  flutter test/features/encounters/needs_attention_test.dart -t "a Complete the server refused: its sentence, and Open the note (day)": bites (1/1 failed on an assertion) [run 139]
+  flutter test/features/patients/needs_attention_patients_test.dart -t "Choose a flag: its tier’s flags, the reason shown and editable; sent again, it settles (day)": bites (1/1 failed on an assertion) [run 140]
+h-b1-engine-backoff: ok
+  flutter test/sync/sync_controller_test.dart -t "a change whose answers keep naming another hash backs off alone": bites (1/1 failed on an assertion) [run 141]
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (6/17 failed on an assertion) [run 142]
+h-b2-row-end: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (3/17 failed on an assertion) [run 143]
+h-b3-early-every-batch: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 144]
+h-b3b-report-carries: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (6/17 failed on an assertion) [run 145]
+h-b4-clock-guard: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 146]
+h-b5-stuck-create-releases: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 147]
+h-b6-held-half: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (2/17 failed on an assertion) [run 148]
+h-b7-no-own-backoff: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (15/17 failed on an assertion) [run 149]
+  flutter test/sync/sync_controller_test.dart -t "a change whose answers keep naming another hash backs off alone": bites (1/1 failed on an assertion) [run 150]
+h-b8-threshold-2: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 151]
+h-b13-any-status: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (1/17 failed on an assertion) [run 152]
+h-b14-no-hash: ok
+  flutter test/sync/sync_scenarios_test.dart -t "a stuck change: its answers keep naming another hash, or refusing the one it sent": bites (3/17 failed on an assertion) [run 153]
+
+96 bites run, 96 bite, 0 failed; 0 retired; 96 left out, no file of theirs changed since 24ceb45cbab21e0c798d23e22efd40b65ce74e16
+exit 0

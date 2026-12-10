@@ -1,0 +1,24 @@
+Record I1b's second and third fix rounds and IF-keep in the phase 6 documents
+
+The two rounds and IF-keep land together. The design gets an As built paragraph for each, with its
+limits and where each open finding goes: IF-keep's verification's four findings, its busy-button
+question and the third round's V3-1 (the phone's words after a removal whose hand-over the server
+held nothing of) go to IF-keep-fix; I1b-fix2's two phone questions and IF-keep's question on Needs
+attention's buttons go to I4. D160, D166, BM-96 and PL-36 say how an end of a hidden alert and a
+hand-over of a change the chart holds are answered now. The plan's row, risk 15 and card count, the
+access policy, the accessibility page and the standing rule on keyed rows follow, the last now that
+IF-keep's check enforces it.
+
+The handoff, the bites index and I2's brief name the landed heads and what I2 reads. IF-keep's
+report and bites file are added, and two of wave 2's bites are re-pointed at the keyed text, with
+the same rules and tests. The unit brief, the continuation and agent-units.md say to commit each
+card as soon as its own tests pass, before the bites and the whole suites: two builders stopped by
+usage limits on Dec 9 had committed nothing. The review and verify templates say what to do when a
+tool rule refuses a helper's write of its report.
+
+Bites at the landing's code head, 33a97b4: the two rounds' 14 and IF-keep's 45 all bit, and so did
+every earlier entry whose files the landing changed: wave 2's 96, I1b's 98 and its fix round's
+47. The landing changed none of I1a's or the kit's files.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JRsGT4Ga9ERtW7nXZy8rUC
