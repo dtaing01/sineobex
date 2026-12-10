@@ -226,8 +226,9 @@ Usage limits and restarts stop agents mid-task, and a session's machine can be l
 stopped. What an agent committed and pushed to its backup branch survives; so does what the
 coordinator pushed to the work branch; nothing else is sure to.
 
-- Every brief tells its agent to commit each working piece, push the backup after each commit, and
-  write its report as it goes. A builder's commits carry copies of its report and bites file, so
+- Every brief tells its agent to commit each working piece as soon as its own tests pass, before
+  the bites and the whole suites, to push the backup after each commit, and to write its report
+  as it goes. A builder's commits carry copies of its report and bites file, so
   they survive with its code; a review or a verification lost with a machine is run again.
 - A stopped agent is continued, never started over: a new agent gets the same brief, headed by a
   preamble from `templates/continuation.md` that starts from the report and the last commit, says

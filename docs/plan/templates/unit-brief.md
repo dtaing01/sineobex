@@ -111,8 +111,12 @@ must not touch (your unit's part names them).
 
 ## Commits and backups
 
-- Commit each card when it works, with its test, in a focused commit. Use a plain message saying
-  what changed and why, ending after a blank line with:
+- Commit each card as soon as its own tests pass (the cases it adds and the test files it
+  changes), with its test, in a focused commit. The bites, the whole suites and the other long
+  checks come after it; what they find gets a commit of its own on top. A card kept back until
+  everything has run is lost whole when a usage limit stops you: two of phase 6's builders were
+  stopped after 152 and 233 steps with nothing committed. Use a plain message saying what changed
+  and why, ending after a blank line with:
 
   {{TRAILER}}
 
@@ -183,8 +187,11 @@ that the landing moved), and later units' landings run it again.
 ## Report
 
 Write {{WORK}}/reports/{{UNIT}}.md as you go, and let each commit carry its copy (above), so a stop
-leaves it wherever it happens. Name a file in the repository by its path from the repository's
-root. It holds:
+leaves it wherever it happens. Write it a section at a time: a tool rule can refuse a helper
+agent's write of a whole report file. If a write of it is refused, carry on, and put each section
+you couldn't write in your structured answer; the coordinator copies them into the report when the
+unit lands, as it did for phase 6's IF-keep. Name a file in the repository by its path from the
+repository's root. It holds:
 
 - the commits (SHA, subject);
 - for each card: what changed (files, functions), its tests (file and case name), its bites (what

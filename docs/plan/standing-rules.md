@@ -151,7 +151,9 @@ longer holds is a finding, never a line to drop quietly.
   above (a refusal, a notice) gets a key on the list's own child, as the summary's Complete has
   (`ValueKey('summary.complete')`). From the third ring round's card T6 (design 2.3). Held by
   `apps/mobile/lib/features/forms/date_field.dart` (`commitTyping`) and the keyed controls' tests;
-  phase 6's IF-keep is to make `expectGuidelines` check them.
+  since phase 6's IF-keep, `expectGuidelines` checks them (`expectRowsKeyed` in
+  `apps/mobile/test/helpers/app_harness.dart`), failing a Tab stop in an unkeyed list row and a
+  builder list with no index callback (`findItemIndexCallback`, as Needs attention's has).
 
 ## The portal's tests
 

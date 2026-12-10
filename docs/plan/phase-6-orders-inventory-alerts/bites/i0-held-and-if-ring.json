@@ -1399,15 +1399,16 @@
   {
     "id": "r2-preferred-wrapper",
     "file": "apps/mobile/lib/features/patients/intake_screen.dart",
-    "old": "      Focus(\n        canRequestFocus: false,\n        skipTraversal: true,\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
-    "new": "      Focus(\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+    "old": "      Focus(\n        key: const ValueKey('intake.preferred'),\n        canRequestFocus: false,\n        skipTraversal: true,\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+    "new": "      Focus(\n        key: const ValueKey('intake.preferred'),\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
     "tests": [
       {
         "runner": "flutter",
         "file": "test/features/patients/intake_screen_test.dart",
         "name": "Tab through New patient stops in each name field, never on a box round one"
       }
-    ]
+    ],
+    "repointed": "IF-keep put its key, intake.preferred, on this Focus; re-pointed with the key in place. Same rule, same test."
   },
   {
     "id": "r2-legal-wrapper",
@@ -1477,15 +1478,16 @@
   {
     "id": "r4-add-node",
     "file": "apps/mobile/lib/features/encounters/encounter_screen.dart",
-    "old": "          WideButton(\n            label: addAnotherNoteType,\n            icon: LucideIcons.plus,\n            focusNode: _addFocus,\n            onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n          ),",
-    "new": "          Focus(\n            focusNode: _addFocus,\n            skipTraversal: true,\n            child: WideButton(\n              label: addAnotherNoteType,\n              icon: LucideIcons.plus,\n              onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n            ),\n          ),",
+    "old": "          WideButton(\n            key: const ValueKey('encounter.addNoteType'),\n            label: addAnotherNoteType,\n            icon: LucideIcons.plus,\n            focusNode: _addFocus,\n            onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n          ),",
+    "new": "          Focus(\n            key: const ValueKey('encounter.addNoteType'),\n            focusNode: _addFocus,\n            skipTraversal: true,\n            child: WideButton(\n              label: addAnotherNoteType,\n              icon: LucideIcons.plus,\n              onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n            ),\n          ),",
     "tests": [
       {
         "runner": "flutter",
         "file": "test/features/encounters/encounter_screen_test.dart",
         "name": "from the keyboard, the Add button that Remove this note leaves focus on is ringed and Enter presses it"
       }
-    ]
+    ],
+    "repointed": "IF-keep put its key, encounter.addNoteType, on this WideButton; re-pointed with the key in place, which the replacement keeps on the row's Focus. Same rule, same test."
   },
   {
     "id": "x-ring-ignores-clips",

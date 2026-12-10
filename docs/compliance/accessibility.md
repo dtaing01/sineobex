@@ -69,8 +69,15 @@
   `ListView(children: ...)`, which matches its children by place: when a line saying why a press
   was refused, or a notice a sync brings, goes in above a control, the control is built anew and
   the keyboard's focus, and TalkBack's, go elsewhere (WCAG 2.4.3). The summary's Complete and the
-  correction sheet's buttons are keyed; phase 6's IF-keep sweeps every other screen, with a check
-  in every screen's test, before this phase's screens are built (its design, 13.4).
+  correction sheet's buttons were keyed first. Since phase 6's IF-keep (Dec 10), every list row a
+  line or a row can go in above is keyed by its role or its record but one, the Referrals sheet's
+  Add referral form, so the control keeps both focuses, and every screen's test fails a Tab stop
+  in an unkeyed list row, but in that form's file, which the check leaves out until its fix
+  round. Left for that round: at 200% text a control pushed past what its list lays out keeps
+  the focus out of sight, with no ring and no TalkBack node, until the next Tab; the form still
+  loses the focus, and the Details being typed, when a referral goes in above it; and after a
+  person's own move of a problem's status, the focus goes to Back (the design's 2.3, "As built
+  (IF-keep)").
 - **Table cells split short words.** The portal's stacked table pattern breaks a cell's words
   anywhere, as do other tables' cells in columns, so a long value in one column can split short
   words in the others. Phase 5's second verification measured it on seven pages (VR6): the

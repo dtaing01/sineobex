@@ -1073,7 +1073,8 @@ final Map<String, EntityRules> _registry = {
     create: _patientAlertCreate,
     fields: {'ended': (_retraction, FieldClass.setOnce)},
     // PLAN-OPEN (BM-96): who adds and ends a patient alert? Whoever charts (encounters.chart), online
-    // or offline, ending one with a reason, as the server's entity says.
+    // or offline, ending one with a reason, as the server's entity says; the server holds an end
+    // from someone the alert is hidden from for a reviewer who may read it.
     permission: (_, _) => _chart,
     parents: (v) => _refs([(entityPatient, v['patientId'])]),
   ),

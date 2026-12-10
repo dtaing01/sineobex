@@ -135,4 +135,6 @@ Write your report to `{{OUT}}/verify.md` as you go, so a stop leaves it. It hold
 
 If whoever started you asks for a structured answer, give: the report's path; `findings`, each with
 an ID, a title, its severity, its path, the failure, its probe, the fix and whether it changes a
-migration; `questions`, the limits among them, each starting "Limit:"; and `sound`.
+migration; `questions`, the limits among them, each starting "Limit:"; and `sound`. A tool rule
+can refuse a helper agent's write of a whole report file: if a write of yours is refused, carry
+on, and let the structured answer hold all the report would.

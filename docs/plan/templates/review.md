@@ -178,4 +178,6 @@ Write your report to `{{OUT}}/{{REPORT}}` as you go, so a stop leaves it. It hol
 your limits, your questions, what you checked and found sound (one line each), and the probes'
 paths. If whoever started you asks for a structured answer, give: the report's path; `findings`,
 each with an ID, a title, its severity, its path, the failure, its probe and the fix; `questions`,
-the limits among them, each starting "Limit:"; and `sound`, one line per check that held.
+the limits among them, each starting "Limit:"; and `sound`, one line per check that held. A tool
+rule can refuse a helper agent's write of a whole report file: if a write of yours is refused,
+carry on, and let the structured answer hold all the report would.

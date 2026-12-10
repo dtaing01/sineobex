@@ -36,7 +36,7 @@ from it; you do not start over.
   brief and the design, finish it, write its tests, see each fail without its rule, and commit it as
   its own commit before the next card.
 - Your structured answer lists {{FIELDS}}.
-- A usage limit can stop you too. Commit each card once its tests pass, push the backup, and keep
-  the report current as you go.
+- A usage limit can stop you too. Commit each card once its own tests pass, before the bites and
+  the whole suites, push the backup, and keep the report current as you go.
 
 ---
