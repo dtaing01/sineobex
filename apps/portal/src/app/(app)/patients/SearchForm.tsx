@@ -12,7 +12,7 @@ import {
   useFormState,
 } from '@/components/ActionForm';
 import { FlagPill } from '@/components/presets/FlagPill';
-import { FREE_TEXT, stackedTable } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import type { ListedFlag } from '@/lib/flags';
 import styles from './patients.module.css';
 
@@ -39,7 +39,7 @@ function Results() {
     // Stacked below 800 px. In columns, Usually found and a description, free text, have what the
     // names, birth, last seen and why it matched leave: with long places and text spacing, their
     // words split up to 696 px.
-    <table ref={table} tabIndex={-1} className={stackedTable(800)}>
+    <StackedTable ref={table} tabIndex={-1} firstGuess={800}>
       <caption>Search results</caption>
       <thead>
         <tr>
@@ -65,19 +65,17 @@ function Results() {
                 {r.name}
               </Link>
               {r.legalName && <span className={styles.meta}>Legal name: {r.legalName}</span>}
-              {r.descriptor && <span className={`${styles.meta} ${FREE_TEXT}`}>{r.descriptor}</span>}
+              {r.descriptor && <span className={styles.meta}>{r.descriptor}</span>}
             </th>
             <td data-label="Also known as">{r.aliases}</td>
             <td data-label="Born">{r.born}</td>
-            <td data-label="Usually found" className={FREE_TEXT}>
-              {r.usualArea}
-            </td>
+            <td data-label="Usually found">{r.usualArea}</td>
             <td data-label="Last seen">{r.lastSeen}</td>
             <td data-label="Why it matched">{r.why}</td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </StackedTable>
   );
 }
 

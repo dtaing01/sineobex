@@ -1,7 +1,8 @@
 import type { Schemas } from '@sineobex/contract';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatDay, FREE_TEXT, STACKED_TABLE } from '@/components/SideBySide';
+import { formatDay } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { matchReasons } from '@/lib/labels';
 import { ArrivalHeading } from './ArrivalHeading';
@@ -127,7 +128,7 @@ export default async function DuplicatesPage({
         // Stacked below 640 px: with long names and notes and text spacing, its columns have room
         // from there. A note for field staff is typed and may be one long word, so Notes is free
         // text; the rest are names, dates and listed values.
-        <table className={STACKED_TABLE}>
+        <StackedTable>
           <caption>
             {CAPTION[status]}, oldest flagged first. Page {page}: {count} {count === 1 ? 'pair' : 'pairs'}.
           </caption>
@@ -153,14 +154,12 @@ export default async function DuplicatesPage({
                   <td data-label="Flagged">
                     {formatDay(p.firstFlaggedAt)}, {p.sources.map((s) => SOURCE[s]).join('; ')}
                   </td>
-                  <td data-label="Notes" className={FREE_TEXT}>
-                    {said.length === 0 ? 'None' : said.join('. ')}
-                  </td>
+                  <td data-label="Notes">{said.length === 0 ? 'None' : said.join('. ')}</td>
                 </tr>
               );
             })}
           </tbody>
-        </table>
+        </StackedTable>
       )}
       {(page > 1 || queue.nextAfterId) && (
         <nav aria-label="Duplicate pages" className="px-tabs px-pager">

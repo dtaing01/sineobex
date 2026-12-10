@@ -2,7 +2,7 @@ import type { Schemas } from '@sineobex/contract';
 import type { Metadata } from 'next';
 import { wipeDevice } from '@/app/actions/devices';
 import { ActionForm, SubmitButton, TextField } from '@/components/ActionForm';
-import { stackedTable } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { formatDateTime, unsyncedSummary } from '@/lib/labels';
 
@@ -77,7 +77,7 @@ export default async function DevicesPage() {
         ) : (
           // Six columns, each as wide as its longest word, need about 600 px with text spacing: more
           // than main gives them from 640 px, so the phones stay stacked up to 800 px.
-          <table className={stackedTable(800)}>
+          <StackedTable firstGuess={800}>
             <caption className="sr-only">Phones, their sync status and what they still hold</caption>
             <thead>
               <tr>
@@ -121,7 +121,7 @@ export default async function DevicesPage() {
                 );
               })}
             </tbody>
-          </table>
+          </StackedTable>
         )}
       </section>
 

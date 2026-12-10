@@ -59,3 +59,23 @@ values carry each run's random family name).
   assertion (the address reported); `c1-restore-on-failure` (the restore after the checks, not in
   `finally`) fails the second on its viewport assertion.
 - **Departures.** None.
+
+### C2. A table draws columns only where its words fit, decided in the page (in progress)
+
+- **The component** (`apps/portal/src/components/StackedTable.tsx`, a client component in its own
+  file): every rule table is drawn by `<StackedTable>`, a `<table>` in a box (`data-table-room`)
+  with `contain: inline-size`, so the table's room is main's and never its own. No scroll region,
+  no Tab stop, no role or landmark of its own; the caption still names the table.
+- **How it decides.** One ResizeObserver for every table on the page watches each box and table. In
+  its callback (after layout, before paint), from 640 px, the table is drawn in columns at its
+  narrowest (`data-measure`: `width: min-content`, every cell `break-word`, each `WHOLE_VALUE` on
+  one line), its width read, and the attribute taken off; columns (`data-fit="columns"`) when that
+  width plus 2 px fits the box, else stacked (`data-fit="stacked"`, every cell `anywhere`). Below
+  640 px always stacked. A MutationObserver on the table decides again when its words change and
+  its size doesn't. When a decision changes, every table is decided again (a scrollbar that comes or
+  goes changes the others' room), the observer is disconnected and observes again from the next
+  frame: delivered in the same frame, the changed sizes are the loop Chromium reports.
+- **Until it has measured** (the server's HTML, scripts off): every cell wraps anywhere and the
+  table is stacked below its first guess (`firstGuess`, 640 px if none), as the base drew it.
+- **Committed in parts**: the component, the eleven tables moved onto it, and the helpers' wait
+  (`tablesDecided`) first, with every earlier case passing; then the two data sets per table.

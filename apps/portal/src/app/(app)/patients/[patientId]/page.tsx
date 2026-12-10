@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { IdCardPanel, type CardView } from '@/components/IdCardPanel';
 import { chartValue, PatientHeader } from '@/components/PatientHeader';
 import { ReviewForm } from '@/components/ReviewForm';
-import { FREE_TEXT, stackedTable } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { teamToday } from '@/lib/dob';
 import { referralRows, TIMELINE_PAGE, visitRow } from '@/lib/encounters';
 import { flagChoices, listFlags, markableChanges } from '@/lib/flags';
@@ -238,7 +238,7 @@ export default async function PatientPage({
           // Stacked below 800 px. An allergy's name keeps its words whole and the reaction, free
           // text, has what is left: with long names and reactions and text spacing, the columns were
           // wider than the panel up to 664 px and the reaction's words split up to 696 px.
-          <table className={stackedTable(800)}>
+          <StackedTable firstGuess={800}>
             <caption className="sr-only">Allergies on the chart</caption>
             <thead>
               <tr>
@@ -259,14 +259,12 @@ export default async function PatientPage({
                   <td data-label="Severity">
                     {ALLERGY_SEVERITY[attr(a, 'severity') as Schemas['AllergySeverity']] ?? '—'}
                   </td>
-                  <td data-label="Reaction" className={FREE_TEXT}>
-                    {(attr(a, 'reaction') as string | null) || 'Not recorded'}
-                  </td>
+                  <td data-label="Reaction">{(attr(a, 'reaction') as string | null) || 'Not recorded'}</td>
                   <td data-label="Recorded">{formatDayOf(String(attr(a, 'recordedAt')))}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </StackedTable>
         )}
         {allergyErrors.length > 0 && (
           <ul className="px-list">

@@ -2,7 +2,7 @@ import type { Schemas } from '@sineobex/contract';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import styles from '@/app/(app)/encounters/encounters.module.css';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, PortalApiError, unwrap } from '@/lib/api';
 import { formatDateTime } from '@/lib/labels';
 import type { SignAct } from '@/lib/sign';
@@ -60,7 +60,7 @@ export function SignatureQueue({ act, rows }: { act: SignAct; rows: Schemas['Que
         // Stacked below 640 px: beside a long name and the notes' lines, with text spacing, its
         // columns have room from there. Its words are names, dates and set phrases, none typed, so
         // none wraps anywhere.
-        <table className={STACKED_TABLE}>
+        <StackedTable>
           <caption className={styles.caption}>
             {words.caption}: {rows.length} {rows.length === 1 ? 'visit' : 'visits'}.
           </caption>
@@ -105,7 +105,7 @@ export function SignatureQueue({ act, rows }: { act: SignAct; rows: Schemas['Que
               );
             })}
           </tbody>
-        </table>
+        </StackedTable>
       )}
     </>
   );

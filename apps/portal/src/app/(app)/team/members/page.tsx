@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { inviteMember } from '@/app/actions/team';
 import { ActionForm, SelectField, SubmitButton, TextField } from '@/components/ActionForm';
 import { CredentialFields } from '@/components/CredentialFields';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { CREDENTIAL_LABELS, formatDateTime } from '@/lib/labels';
 import { can, currentUser } from '@/lib/me';
@@ -36,7 +36,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
         <h2 id="active-heading" className="px-h2">
           Active ({active.length})
         </h2>
-        <table className={STACKED_TABLE}>
+        <StackedTable>
           <caption className="sr-only">Active team members</caption>
           <thead>
             <tr>
@@ -62,7 +62,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
               </tr>
             ))}
           </tbody>
-        </table>
+        </StackedTable>
       </section>
 
       {manage && (

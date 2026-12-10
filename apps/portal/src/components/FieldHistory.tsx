@@ -2,7 +2,7 @@ import type { Schemas } from '@sineobex/contract';
 import { fieldValueText, historyFieldLabel, historyHow } from '@/app/(app)/patients/format';
 import styles from '@/app/(app)/patients/patients.module.css';
 import { formatDateTime } from '@/lib/labels';
-import { FREE_TEXT, stackedTable } from './SideBySide';
+import { StackedTable } from './StackedTable';
 
 /**
  * Every recorded value of a chart's fields, old and new, with who, when and how (design 11.7,
@@ -25,7 +25,7 @@ export function FieldHistory({
     // a reason) and have what the field, who, when and how leave: with a long place beside a pasted
     // one and text spacing, their words split up to 1024 px, past 960 px, where the navigation
     // takes a column.
-    <table className={stackedTable(1280)}>
+    <StackedTable firstGuess={1280}>
       <caption>{caption}</caption>
       <thead>
         <tr>
@@ -46,12 +46,8 @@ export function FieldHistory({
                 <span className={styles.meta}>On a record merged into this chart</span>
               )}
             </th>
-            <td data-label="Old value" className={FREE_TEXT}>
-              {fieldValueText(e.field, e.previousValue, today)}
-            </td>
-            <td data-label="New value" className={FREE_TEXT}>
-              {fieldValueText(e.field, e.value, today)}
-            </td>
+            <td data-label="Old value">{fieldValueText(e.field, e.previousValue, today)}</td>
+            <td data-label="New value">{fieldValueText(e.field, e.value, today)}</td>
             <td data-label="Who">
               {e.changedBy.displayName}
               {/* An admin's own correction is approved by its author: said once. */}
@@ -64,6 +60,6 @@ export function FieldHistory({
           </tr>
         ))}
       </tbody>
-    </table>
+    </StackedTable>
   );
 }

@@ -2,41 +2,13 @@ import type { Schemas } from '@sineobex/contract';
 import { birthViewReadBack } from '@/lib/dob';
 import { LIVING_SITUATION, PROBLEM_STATUS, syncFieldLabel } from '@/lib/labels';
 import styles from './SideBySide.module.css';
+import { StackedTable } from './StackedTable';
 
 type Detail = Schemas['DuplicatePairDetail'];
 type Side = Schemas['PairSide'];
 type Summary = Schemas['PatientSummary'];
 
-/**
- * The portal's table. In columns, a cell's words wrap at spaces only, so no short word is split
- * mid-word; below 640 px each row becomes a block, its row header (`<th scope="row">`) first and
- * every other cell labelled by its `data-label`, so nothing scrolls sideways at 320 px.
- *
- * - A cell, or a part of one, of text someone typed that may be one long word (a reason, a note,
- *   a description, a pasted address) takes `FREE_TEXT`: it still breaks anywhere, so it never
- *   widens the page. Names, dates and listed values don't: their words stay whole.
- * - A short value read as one (a time, a button) may take `WHOLE_VALUE`: one line in columns,
- *   wrapped at its spaces when stacked. It widens its column, so only where the table has room.
- * - A table whose columns need more room than 640 px gives stays stacked up to 800, 1024 or
- *   1280 px: `stackedTable(800)`. Find the width with `expectTableWords` (e2e/helpers.ts) on the
- *   page with long values in every column, the table drawn in columns from 640 px: the narrowest
- *   width from which it passes with text spacing, rounded up to one of these. From 960 px the
- *   navigation takes a column, so main is narrower there than at 800 px. Say in the page why, with
- *   what you measured.
- */
-export const STACKED_TABLE = `px-table ${styles.stacked}`;
-
-const STACKED_TO = { 800: styles.to800, 1024: styles.to1024, 1280: styles.to1280 };
-
-/** `STACKED_TABLE`, stacked below `width` px instead of 640 (see there for how to choose it). */
-export function stackedTable(width: 800 | 1024 | 1280): string {
-  return `${STACKED_TABLE} ${STACKED_TO[width]}`;
-}
-
-/** A stacked table's cell, or part of one, of typed text that may be one long word. */
-export const FREE_TEXT = styles.free;
-
-/** A short value a stacked table keeps on one line in columns. */
+/** A short value a table keeps on one line in columns: a time, a button (see StackedTable). */
 export const WHOLE_VALUE = styles.whole;
 
 const TEAM_DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'America/Detroit' });
@@ -170,12 +142,7 @@ interface Row {
   blank: string;
   /** The server's comparison, for the fields a merge reconciles. */
   same?: boolean;
-  /** Typed text that may be one long word (FREE_TEXT); names, dates and listed values are not. */
-  free?: boolean;
 }
-
-/** The pair's fields typed as free text: a description, a place, a living situation's own words. */
-const FREE_FIELDS = new Set(['visualDescriptor', 'usualArea', 'livingSituation']);
 
 /** Every row of the pair page, in the order of design 8.3. */
 function rows(detail: Detail, today: string): Row[] {
@@ -190,7 +157,6 @@ function rows(detail: Detail, today: string): Row[] {
           b: fieldText(b, name, today),
           blank: 'Not recorded',
           same: compared.get(name),
-          free: FREE_FIELDS.has(name),
         }
       : null;
   };
@@ -241,19 +207,9 @@ function comparison(row: Row): string {
   return same ? 'Same' : 'Differs';
 }
 
-function Cell({
-  values,
-  blank,
-  label,
-  free,
-}: {
-  values: string[];
-  blank: string;
-  label: string;
-  free?: boolean;
-}) {
+function Cell({ values, blank, label }: { values: string[]; blank: string; label: string }) {
   return (
-    <td data-label={label} className={free ? FREE_TEXT : undefined}>
+    <td data-label={label}>
       {values.length === 0 ? (
         blank
       ) : values.length === 1 ? (
@@ -281,10 +237,7 @@ export function SideBySide({ detail, today }: { detail: Detail; today: string })
         <li>Record A was {provenance(detail.a)}.</li>
         <li>Record B was {provenance(detail.b)}.</li>
       </ul>
-      {/* Stacked below 640 px: with long names, descriptions and places and text spacing, its
-          columns have room from there. Only the typed fields (FREE_FIELDS) wrap anywhere: with
-          every value free text, a name's words split up to 680 px. */}
-      <table className={STACKED_TABLE}>
+      <StackedTable>
         <caption>Two records that may be the same person</caption>
         <thead>
           <tr>
@@ -300,14 +253,14 @@ export function SideBySide({ detail, today }: { detail: Detail; today: string })
             return (
               <tr key={row.label}>
                 <th scope="row">{row.label}</th>
-                <Cell values={row.a} blank={row.blank} label="Record A" free={row.free} />
-                <Cell values={row.b} blank={row.blank} label="Record B" free={row.free} />
+                <Cell values={row.a} blank={row.blank} label="Record A" />
+                <Cell values={row.b} blank={row.blank} label="Record B" />
                 <td data-label="Compared">{compared === 'Differs' ? <strong>Differs</strong> : compared}</td>
               </tr>
             );
           })}
         </tbody>
-      </table>
+      </StackedTable>
     </>
   );
 }

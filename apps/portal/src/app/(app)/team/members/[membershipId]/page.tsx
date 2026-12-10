@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { changeCredential, changeRole, removeMember } from '@/app/actions/team';
 import { ActionForm, SelectField, SubmitButton, TextField } from '@/components/ActionForm';
 import { CredentialFields } from '@/components/CredentialFields';
-import { FREE_TEXT, STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { CREDENTIAL_LABELS, formatDateTime } from '@/lib/labels';
 import { currentUser } from '@/lib/me';
@@ -120,7 +120,7 @@ export default async function MemberPage({ params }: { params: Promise<{ members
           History
         </h2>
         {/* A reason may be one long word; the other columns keep theirs whole (review R3). */}
-        <table className={STACKED_TABLE}>
+        <StackedTable>
           <caption className="sr-only">Changes to this person’s access, newest first</caption>
           <thead>
             <tr>
@@ -136,13 +136,11 @@ export default async function MemberPage({ params }: { params: Promise<{ members
                 <td data-label="When">{formatDateTime(c.changedAt)}</td>
                 <td data-label="Change">{KIND_LABELS[c.kind] ?? c.kind}</td>
                 <td data-label="By">{c.changedBy.displayName}</td>
-                <td data-label="Reason" className={FREE_TEXT}>
-                  {c.reason ?? '—'}
-                </td>
+                <td data-label="Reason">{c.reason ?? '—'}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </StackedTable>
       </section>
     </>
   );

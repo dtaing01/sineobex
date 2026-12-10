@@ -3,7 +3,8 @@
 import type { Schemas } from '@sineobex/contract';
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import styles from '@/app/(app)/patients/patients.module.css';
-import { FREE_TEXT, stackedTable, WHOLE_VALUE } from '@/components/SideBySide';
+import { WHOLE_VALUE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import type { FlagAnswer, FlagChoice } from '@/lib/flags';
 import local from './FlagsPanel.module.css';
 import { formatDateTime } from '@/lib/labels';
@@ -335,7 +336,7 @@ export function FlagsPanel({
         // the flag, the change and who, and the reason, free text, has what is left: with a reason
         // of 500 characters and text spacing the columns need about 840 px, more than the panel has
         // below 1180 px, and the reason's words split up to 1240 px (phase 5's VR6).
-        <table className={stackedTable(1280)}>
+        <StackedTable firstGuess={1280}>
           <caption className="sr-only">Each flag set or cleared, oldest first</caption>
           <thead>
             <tr>
@@ -372,7 +373,7 @@ export function FlagsPanel({
                   <td data-label="When">
                     <span className={WHOLE_VALUE}>{formatDateTime(row.effectiveAt)}</span>
                   </td>
-                  <td data-label="Why" className={FREE_TEXT}>
+                  <td data-label="Why">
                     {row.reason ?? 'Only the person who made it and Program Admins see why.'}
                     {error?.reason && (
                       <span className={styles.meta}>Entered in error because: {error.reason}</span>
@@ -405,7 +406,7 @@ export function FlagsPanel({
               );
             })}
           </tbody>
-        </table>
+        </StackedTable>
       )}
 
       {marked && (

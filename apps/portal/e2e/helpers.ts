@@ -190,11 +190,15 @@ export async function expectNothingStored(page: Page, label: string) {
 export async function expectReflow(page: Page, label: string, width = 320) {
   const before = page.viewportSize();
   await page.setViewportSize({ width, height: before?.height ?? 800 });
+  await tablesDecided(page);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, `${label} scrolls sideways at ${width} px`).toBeLessThanOrEqual(0);
-  if (before) await page.setViewportSize(before);
+  if (before) {
+    await page.setViewportSize(before);
+    await tablesDecided(page);
+  }
 }
 
 /** WCAG 1.4.12's text spacing on every element, as a reader's own style sheet sets it, or taken off. */
@@ -213,6 +217,25 @@ export async function textSpacing(page: Page, on: boolean) {
       }
     }
   }, on);
+  await tablesDecided(page);
+}
+
+/**
+ * Until the page has decided each table in main as it now is, columns or stacked (StackedTable's
+ * data-fit, set before the browser paints the size or the words it decides on), and two frames have
+ * passed, so a table it decided again is drawn as decided. A hidden table is decided once shown.
+ */
+export async function tablesDecided(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLElement>('main [data-table-room] > table')].every(
+      (table) =>
+        table.parentElement!.getBoundingClientRect().width === 0 ||
+        (table.dataset.fit !== undefined && table.dataset.measure === undefined),
+    ),
+  );
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))),
+  );
 }
 
 /**
@@ -267,6 +290,7 @@ export async function expectTableWords(page: Page, label: string) {
       for (const spaced of [false, true]) {
         await textSpacing(page, spaced);
         await page.setViewportSize({ width, height: before?.height ?? 800 });
+        await tablesDecided(page);
         const at = `${label} at ${width} px${spaced ? ', with text spacing' : ''}`;
         expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
         await expectReflow(page, at, width);
@@ -274,7 +298,10 @@ export async function expectTableWords(page: Page, label: string) {
     }
   } finally {
     await textSpacing(page, false);
-    if (before) await page.setViewportSize(before);
+    if (before) {
+      await page.setViewportSize(before);
+      await tablesDecided(page);
+    }
   }
 }
 
@@ -295,6 +322,7 @@ export async function expectReflowWithSpacing(page: Page, label: string, options
     ] as const) {
       await textSpacing(page, spaced);
       await page.setViewportSize({ width, height: before?.height ?? 800 });
+      await tablesDecided(page);
       const at = `${label} at ${width} px${spaced ? ', with text spacing' : ''}`;
       expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
       await expectReflow(page, at, width);
@@ -302,10 +330,14 @@ export async function expectReflowWithSpacing(page: Page, label: string, options
     await textSpacing(page, false);
     if (options.axe) {
       await page.setViewportSize({ width: 320, height: before?.height ?? 800 });
+      await tablesDecided(page);
       await expectAccessible(page, `${label} at 320 px`, { inPlace: true });
     }
   } finally {
     await textSpacing(page, false);
-    if (before) await page.setViewportSize(before);
+    if (before) {
+      await page.setViewportSize(before);
+      await tablesDecided(page);
+    }
   }
 }

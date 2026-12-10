@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import styles from '@/app/(app)/encounters/encounters.module.css';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { formatDateTime } from '@/lib/labels';
 import { can, currentUser } from '@/lib/me';
@@ -55,7 +55,7 @@ export default async function IncompleteNotesPage() {
       ) : (
         // Stacked below 640 px: beside a long name, with text spacing, its columns have room from
         // there. Its words are names, a note's title, dates and links, none typed free text.
-        <table className={STACKED_TABLE}>
+        <StackedTable>
           <caption className={styles.caption}>
             Draft notes, oldest visit first: {notes.length} {notes.length === 1 ? 'note' : 'notes'}, {overdue}{' '}
             older than a day.
@@ -126,7 +126,7 @@ export default async function IncompleteNotesPage() {
               );
             })}
           </tbody>
-        </table>
+        </StackedTable>
       )}
     </>
   );
