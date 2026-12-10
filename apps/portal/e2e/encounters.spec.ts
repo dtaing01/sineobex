@@ -9,6 +9,8 @@ import {
   expectAccessible,
   expectNothingStored,
   expectReflow,
+  expectReflowWithSpacing,
+  expectTableWords,
   IDP,
   MFA_CODE,
   portalNav,
@@ -1353,4 +1355,43 @@ test.describe('notes not complete, and Assign', () => {
       await setRole('billing@example.com', 'billing_data');
     }
   });
+});
+
+// Phase 5's second verification (VR6): beside the other columns, Notes not complete split a
+// patient's name mid-word at 640 px with text spacing.
+test('Notes not complete keeps its short words whole beside a long name, in columns and stacked', async ({
+  page,
+}) => {
+  const phone = await phoneOf('clinician@example.com');
+  const name = `Fern Marigold Thistlewood ${newSurname()}`;
+  const chart = newPatient({ preferredName: name }, 3000);
+  const visit = randomUUID();
+  await phone.send(
+    chart,
+    {
+      entity: 'encounter',
+      recordId: visit,
+      op: 'create',
+      value: { kind: 'non_medical', patientId: chart.recordId },
+      minutesAgo: 2900,
+    },
+    {
+      entity: 'encounter_note',
+      recordId: randomUUID(),
+      op: 'create',
+      value: {
+        encounterId: visit,
+        noteTypeKey: 'outreach',
+        noteTypeVersion: 1,
+        data: { 'outreach.type': 'wellness_check' },
+      },
+      minutesAgo: 2899,
+    },
+  );
+
+  await signIn(page, 'admin@example.com');
+  await page.goto('/team/incomplete-notes');
+  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('Older than a day');
+  await expectTableWords(page, 'notes not complete');
+  await expectReflowWithSpacing(page, 'notes not complete', { axe: true });
 });

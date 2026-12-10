@@ -53,6 +53,8 @@ export default async function IncompleteNotesPage() {
       {notes.length === 0 ? (
         <p className="px-panel">No notes are incomplete.</p>
       ) : (
+        // Stacked below 640 px: beside a long name, with text spacing, its columns have room from
+        // there. Its words are names, a note's title, dates and links, none typed free text.
         <table className={STACKED_TABLE}>
           <caption className={styles.caption}>
             Draft notes, oldest visit first: {notes.length} {notes.length === 1 ? 'note' : 'notes'}, {overdue}{' '}
