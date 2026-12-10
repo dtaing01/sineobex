@@ -6,6 +6,7 @@ import {
   expectReflow,
   expectReflowWithSpacing,
   expectTableWords,
+  LONG,
   signIn,
   watchTraffic,
 } from './helpers';
@@ -240,31 +241,43 @@ test('a merged record’s address opens the chart it was merged into, with the b
     expect(await traffic.carrying(token)).toEqual([]);
 });
 
-// Phase 5's second verification (VR6): beside long names, descriptions and places, the results split
-// their short words mid-word ("Smit|ty", "Like|ly:") up to 1280 px with text spacing.
-test('the results keep their short words whole beside long names, descriptions and places, in columns and stacked', async ({
-  page,
-}) => {
+/**
+ * Two patients the search finds by a family name of this run's (their legal names'), holding the
+ * tables' two data sets (helpers.ts, LONG): (a) names with an 18-letter surname, clinical words and
+ * an email address in what they look like and where they are found, an alias in words; (b) a name
+ * of one 41-letter word and an alias of one, a pasted string of 150 characters in a description and
+ * a place. The names they go by end in a fixed wide surname, so the columns are as wide every run
+ * (review A's RA-2: with a random one, the case passed or failed by the surname drawn).
+ */
+async function longResults(set: 'a' | 'b') {
   const family = newSurname();
-  const pasted = `Demo:${'x'.repeat(160)}`;
   const phone = await phoneOf('admin@example.com');
   const juniper = newPatient(
-    {
-      preferredName: `Juniper Marigold ${family}`,
-      legalName: { given: 'Juniper Rosalind', family },
-      birth: { precision: 'day', date: newBirthDate() },
-      visualDescriptor:
-        'Demo: tall, green army jacket with a torn sleeve, red knit hat, and a made-up cart of cans',
-      usualArea: 'Demo: under the made-up Fifth Street overpass near the old rail yard, most evenings',
-    },
+    set === 'a'
+      ? {
+          preferredName: `Juniper ${LONG.surname} Mmwwmm`,
+          legalName: { given: 'Juniper Rosalind', family },
+          birth: { precision: 'day', date: newBirthDate() },
+          visualDescriptor:
+            'Demo: tall, erythematous patches on both hands, a green army jacket with a torn sleeve',
+          usualArea: 'Demo: the made-up drop-in centre on Elm, ask at dropin.centre@example.org',
+        }
+      : {
+          preferredName: LONG.oneWord,
+          legalName: { given: 'Juniper', family },
+          birth: { precision: 'day', date: newBirthDate() },
+          visualDescriptor: `Demo: short, a grey beard, ${LONG.pasted}`,
+          usualArea: `Demo: near ${LONG.pasted}`,
+        },
     30,
   );
   const smitty = newPatient(
     {
-      preferredName: `Smitty ${family}`,
+      preferredName: set === 'a' ? `Smitty ${LONG.surname} Mmwwmm` : 'Smitty Mmwwmm',
+      legalName: { given: 'Smitty', family },
       birth: { precision: 'year', year: 1961 },
-      visualDescriptor: `Demo: short, a grey beard, ${pasted}`,
-      usualArea: `Demo: near ${pasted}`,
+      visualDescriptor: 'Demo: short, a grey beard and a made-up cart of cans',
+      usualArea: 'Demo: under the made-up Fifth Street overpass near the old rail yard, most evenings',
     },
     29,
   );
@@ -272,22 +285,42 @@ test('the results keep their short words whole beside long names, descriptions a
     entity: 'patient_alias',
     recordId: randomUUID(),
     op: 'create',
-    value: { patientId: juniper.recordId, alias: 'Junebug the Gardener' },
+    value: { patientId: juniper.recordId, alias: set === 'a' ? 'Junebug the Gardener' : LONG.oneWordAlias },
     minutesAgo: 28,
   });
+  return { family, juniper: set === 'a' ? `Juniper ${LONG.surname} Mmwwmm` : LONG.oneWord };
+}
 
+async function searchFor(page: Page, family: string, names: string[]) {
   await signIn(page, 'admin@example.com');
   await page.goto('/patients');
   await page.getByLabel(/^Name, street name or description/).fill(family);
   await page.getByRole('button', { name: 'Search' }).click();
   const results = page.getByRole('table', { name: 'Search results' });
-  await expect(
-    results.getByRole('link', { name: new RegExp(`^Open chart: Juniper Marigold ${family}`) }),
-  ).toBeVisible();
-  await expect(
-    results.getByRole('link', { name: new RegExp(`^Open chart: Smitty ${family}`) }),
-  ).toBeVisible();
+  for (const name of names)
+    await expect(results.getByRole('link', { name: new RegExp(`^Open chart: ${name}`) })).toBeVisible();
+  return results;
+}
+
+// Phase 5's second verification (VR6): beside long names, descriptions and places, the results split
+// their short words mid-word ("Smit|ty", "Like|ly:") up to 1280 px with text spacing.
+test('the results keep their short words whole beside long names, descriptions and places, in columns and stacked', async ({
+  page,
+}) => {
+  const { family, juniper } = await longResults('a');
+  const results = await searchFor(page, family, [juniper, `Smitty ${LONG.surname} Mmwwmm`]);
+  await expect(results).toContainText('dropin.centre@example.org');
   await expectTableWords(page, 'search results');
   await expectReflowWithSpacing(page, 'search results', { axe: true });
   await expectNothingStored(page, 'search results');
+});
+
+test('the results break only a word longer than its line: a one-word name and alias, pasted words', async ({
+  page,
+}) => {
+  const { family, juniper } = await longResults('b');
+  const results = await searchFor(page, family, [juniper, 'Smitty Mmwwmm']);
+  await expect(results).toContainText(LONG.oneWordAlias);
+  await expectTableWords(page, 'search results, one long word');
+  await expectReflowWithSpacing(page, 'search results, one long word', { axe: true });
 });

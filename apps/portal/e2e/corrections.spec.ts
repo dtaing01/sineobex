@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import {
   expectAccessible,
@@ -5,8 +6,10 @@ import {
   expectReflow,
   expectReflowWithSpacing,
   expectTableWords,
+  LONG,
   MFA_CODE,
   signIn,
+  withStaffNamed,
 } from './helpers';
 import { newBirthDate, newPatient, newSurname, phoneOf } from './phone-records';
 
@@ -97,24 +100,27 @@ test('without patients.correct_identity there is no way to a correction', async 
   await expect(page).toHaveURL(/\/home\?denied=1$/);
 });
 
-// Phase 5's second verification (VR6): beside long old and new values, a chart's history split its
-// short words mid-word ("Regis|tered", "Usual|ly") up to 1024 px with text spacing.
-test('a chart’s history keeps its short words whole beside long old and new values, in columns and stacked', async ({
-  page,
-}) => {
+/**
+ * A chart whose history holds the tables' two data sets (helpers.ts, LONG), made on admin's phone:
+ * (a) names with an 18-letter surname, clinical words and an email address in what they look like
+ * and where they are found; (b) a name of one 41-letter word, an alias of one, a pasted string of 150
+ * characters where they are found. Phase 5's second verification (VR6) found a chart's history
+ * splitting its short words ("Regis|tered", "Usual|ly") beside long values up to 1024 px.
+ */
+async function longHistory(set: 'a' | 'b') {
   const phone = await phoneOf('admin@example.com');
   const family = newSurname();
   const chart = newPatient(
     {
       preferredName: `Hazel ${family}`,
-      legalName: { given: 'Hazel Wilhelmina', family },
+      legalName: { given: set === 'a' ? `Hazel ${LONG.surname}` : 'Hazel Wilhelmina', family },
       birth: { precision: 'day', date: newBirthDate() },
       visualDescriptor: 'Demo: short, a grey beard and a blue backpack covered in made-up patches',
       usualArea: 'Demo: the made-up library porch on rainy days, and the bus shelter on Elm otherwise',
     },
     30,
   );
-  const set = (field: string, value: unknown, baseVersion: number, minutesAgo: number) => ({
+  const change = (field: string, value: unknown, baseVersion: number, minutesAgo: number) => ({
     entity: 'patient',
     recordId: chart.recordId,
     op: 'set' as const,
@@ -125,21 +131,67 @@ test('a chart’s history keeps its short words whole beside long old and new va
   });
   await phone.send(
     chart,
-    set('preferredName', `Hazel Marigold Thistlewood ${family}`, 1, 20),
-    set('usualArea', `Demo: near the made-up overpass, ${'x'.repeat(150)}`, 2, 19),
-    set(
-      'visualDescriptor',
-      'Demo: tall now that the made-up boots came, the same blue backpack, no hat',
-      3,
-      18,
-    ),
+    ...(set === 'a'
+      ? [
+          change('preferredName', `Hazel ${LONG.surname} ${family}`, 1, 20),
+          change(
+            'usualArea',
+            'Demo: the made-up drop-in centre on Elm, ask at dropin.centre@example.org',
+            2,
+            19,
+          ),
+          change(
+            'visualDescriptor',
+            'Demo: erythematous patches on both hands, lymphadenopathy, a blue backpack',
+            3,
+            18,
+          ),
+        ]
+      : [
+          change('preferredName', LONG.oneWord, 1, 20),
+          change('usualArea', `Demo: near the made-up overpass, ${LONG.pasted}`, 2, 19),
+          {
+            entity: 'patient_alias',
+            recordId: randomUUID(),
+            op: 'create' as const,
+            value: { patientId: chart.recordId, alias: LONG.oneWordAlias },
+            minutesAgo: 18,
+          },
+        ]),
   );
+  return chart.recordId;
+}
 
-  await signIn(page, 'admin@example.com');
-  await page.goto(`/patients/${chart.recordId}/history`);
-  const table = page.getByRole('table', { name: /^Changes to this chart, newest first/ });
-  await expect(table).toContainText('Demo: near the made-up overpass');
-  await expectTableWords(page, '/patients/[id]/history');
-  await expectReflowWithSpacing(page, '/patients/[id]/history', { axe: true });
-  await expectNothingStored(page, '/patients/[id]/history');
+// Phase 5's second verification (VR6): beside long old and new values, a chart's history split its
+// short words mid-word ("Regis|tered", "Usual|ly") up to 1024 px with text spacing.
+test('a chart’s history keeps its short words whole beside long old and new values, in columns and stacked', async ({
+  page,
+}) => {
+  const id = await longHistory('a');
+  await withStaffNamed({ 'admin@example.com': LONG.staff('Alex') }, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto(`/patients/${id}/history`);
+    const table = page.getByRole('table', { name: /^Changes to this chart, newest first/ });
+    await expect(table).toContainText('dropin.centre@example.org');
+    await expect(table).toContainText(LONG.staff('Alex'));
+    await expectTableWords(page, '/patients/[id]/history');
+    await expectReflowWithSpacing(page, '/patients/[id]/history', { axe: true });
+    await expectNothingStored(page, '/patients/[id]/history');
+  });
+});
+
+test('a chart’s history breaks only a word longer than its line: a one-word name, an email for a name, a pasted place', async ({
+  page,
+}) => {
+  const id = await longHistory('b');
+  await withStaffNamed({ 'admin@example.com': LONG.staffEmail('Alex') }, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto(`/patients/${id}/history`);
+    const table = page.getByRole('table', { name: /^Changes to this chart, newest first/ });
+    await expect(table).toContainText(LONG.oneWord);
+    await expect(table).toContainText(LONG.staffEmail('Alex'));
+    await expect(table).toContainText('Demo: near the made-up overpass, xxx');
+    await expectTableWords(page, '/patients/[id]/history, one long word');
+    await expectReflowWithSpacing(page, '/patients/[id]/history, one long word', { axe: true });
+  });
 });

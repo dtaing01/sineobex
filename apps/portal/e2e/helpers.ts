@@ -202,8 +202,12 @@ export async function expectReflow(page: Page, label: string, width = 320) {
   }
 }
 
-/** WCAG 1.4.12's text spacing on every element, as a reader's own style sheet sets it, or taken off. */
-export async function textSpacing(page: Page, on: boolean) {
+/**
+ * WCAG 1.4.12's text spacing on every element, as a reader's own style sheet sets it, or taken off;
+ * then, unless `decided` is false (a page whose scripts are off decides nothing), until the page has
+ * decided its tables again.
+ */
+export async function textSpacing(page: Page, on: boolean, { decided = true } = {}) {
   await page.evaluate((on) => {
     const spacing: [string, string][] = [
       ['line-height', '1.5'],
@@ -218,7 +222,7 @@ export async function textSpacing(page: Page, on: boolean) {
       }
     }
   }, on);
-  await tablesDecided(page);
+  if (decided) await tablesDecided(page);
 }
 
 /**

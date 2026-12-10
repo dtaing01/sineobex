@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   apiCall,
   expectAccessible,
   expectReflowWithSpacing,
+  expectTableWords,
+  LONG,
   MFA_CODE,
   PASSWORD,
   signIn,
@@ -11,6 +13,7 @@ import {
   tableWordsSplit,
   textSpacing,
   watchCsp,
+  withStaffNamed,
 } from './helpers';
 
 const VALID_NPI = '1234567893';
@@ -169,6 +172,121 @@ test('a stacked cell’s word that doesn’t fit the cell’s own line may break
   expect(at.lines, 'the address breaks, wider than its cell’s line').toBeGreaterThan(1);
   expect(at.word, 'the address fits a line of the table').toBeLessThanOrEqual(at.tableLine - 1);
   expect(await page.evaluate(tableWordsSplit), 'a word wider than its cell’s line may break').toEqual([]);
+});
+
+/**
+ * A member invited under the set's name (helpers.ts, LONG) and moved to another role by Alex with
+ * the set's reason: (a) a name with an 18-letter surname and a reason in clinical words with an
+ * email address; (b) a name typed as an email and a reason pasted as one 150-character word.
+ */
+async function longMember(set: 'a' | 'b') {
+  const admin = await staffToken('admin@example.com');
+  const roles = (await (await apiCall(admin, 'GET', '/v1/team/roles')).json()) as {
+    id: string;
+    key: string;
+  }[];
+  const tag = randomUUID().slice(0, 8);
+  // A short address: the details list above the tables keeps one of 25 characters whole, and at
+  // 320 px with text spacing that widens the page (a finding apart from the tables' words).
+  const email = `${tag}@example.com`;
+  const displayName = set === 'a' ? `Quinn ${LONG.surname} (demo)` : `quinn.${tag}.outreach.desk@example.org`;
+  const invited = await apiCall(admin, 'POST', '/v1/team/members', {
+    email,
+    displayName,
+    roleId: roles.find((r) => r.key === 'healthcare_staff')!.id,
+  });
+  expect(invited.status).toBeLessThan(300);
+  const members = (await (await apiCall(admin, 'GET', '/v1/team/members')).json()) as {
+    membershipId: string;
+    email: string;
+  }[];
+  const id = members.find((m) => m.email === email)!.membershipId;
+  const reason =
+    set === 'a'
+      ? 'Demo: covering the immunizations and thrombocytopenia clinics; ask at dropin.centre@example.org'
+      : `Demo: pasted ${LONG.pasted}`;
+  const changed = await apiCall(admin, 'PUT', `/v1/team/members/${id}/role`, {
+    roleId: roles.find((r) => r.key !== 'healthcare_staff' && r.key !== 'program_admin')!.id,
+    reason,
+  });
+  expect(changed.status).toBeLessThan(300);
+  return { id, displayName, reason };
+}
+
+/** Alex, who made the change, and Jordan, named as each set names staff. */
+const MEMBER_STAFF = {
+  a: { 'admin@example.com': LONG.staff('Alex'), 'clinician@example.com': LONG.staff('Jordan') },
+  b: { 'admin@example.com': LONG.staffEmail('Alex'), 'clinician@example.com': LONG.staffEmail('Jordan') },
+} as const;
+
+async function longMembers(page: Page, set: 'a' | 'b', label: string) {
+  const member = await longMember(set);
+  await withStaffNamed(MEMBER_STAFF[set], async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/team/members');
+    const members = page.getByRole('table', { name: 'Active team members' });
+    await expect(members).toContainText(member.displayName);
+    await expect(members).toContainText(MEMBER_STAFF[set]['clinician@example.com']);
+    await expectTableWords(page, `/team/members, ${label}`);
+    await expectReflowWithSpacing(page, `/team/members, ${label}`, { axe: true });
+
+    await page.goto(`/team/members/${member.id}`);
+    const history = page.getByRole('table', { name: /Changes to this person’s access/ });
+    await expect(history.getByRole('row').nth(1)).toContainText(member.reason);
+    await expect(history.getByRole('row').nth(1)).toContainText(MEMBER_STAFF[set]['admin@example.com']);
+    await expectTableWords(page, `/team/members/[id], ${label}`);
+    await expectReflowWithSpacing(page, `/team/members/[id], ${label}`, { axe: true });
+  });
+}
+
+test('the members list and a member’s history keep their short words whole beside long names and a long reason, in columns and stacked', async ({
+  page,
+}) => {
+  await longMembers(page, 'a', 'long names');
+});
+
+test('the members list and a member’s history break only a word longer than its line: names typed as emails, a pasted reason', async ({
+  page,
+}) => {
+  await longMembers(page, 'b', 'one long word');
+});
+
+// Review B (RB-2): until the page has measured, its server HTML is all a reader without scripts
+// gets. The members list is stacked below its first guess, its cells wrapping anywhere, and in
+// columns above it: a name typed as an email widens nothing at either width.
+test('with scripts off, the members list scrolls nowhere at 320 and 640 px beside a name typed as an email', async ({
+  page,
+  browser,
+}) => {
+  await withStaffNamed(MEMBER_STAFF.b, async () => {
+    await signIn(page, 'admin@example.com');
+    const context = await browser.newContext({
+      baseURL: test.info().project.use.baseURL,
+      javaScriptEnabled: false,
+      storageState: await page.context().storageState(),
+    });
+    try {
+      const off = await context.newPage();
+      for (const width of [320, 640]) {
+        for (const spaced of [false, true]) {
+          await off.setViewportSize({ width, height: 800 });
+          await off.goto('/team/members');
+          const members = off.getByRole('table', { name: 'Active team members' });
+          await expect(members).toContainText(LONG.staffEmail('Jordan'));
+          // The page never decided: no script ran.
+          expect(await members.getAttribute('data-fit')).toBeNull();
+          if (spaced) await textSpacing(off, true, { decided: false });
+          const at = `/team/members, scripts off, at ${width} px${spaced ? ', with text spacing' : ''}`;
+          const overflow = await off.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          );
+          expect(overflow, `${at} scrolls sideways`).toBeLessThanOrEqual(0);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
 });
 
 test('roles page lists standard roles and builds custom ones from existing permissions', async ({ page }) => {
