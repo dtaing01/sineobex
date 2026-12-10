@@ -724,6 +724,14 @@ export const PatientChart = z
         'The group’s flag changes the reader may see, oldest first, as records for the phone’s copy. Sent with every chart; a chart without it holds none',
     }),
     flags: ChartFlags.optional(),
+    alerts: z.array(RecordSnapshot).optional().openapi({
+      description:
+        'The group’s patient alerts the reader may see, active and ended, oldest first, as records for the phone’s copy: one marked sensitive only for its author and a reader with the sensitive projection (phase 6 design 5.5). On the chart and the phone’s cache; absent where a chart is shown beside a decision',
+    }),
+    labOrders: z.array(RecordSnapshot).optional().openapi({
+      description:
+        'The group’s lab orders the reader may read, voided ones too, oldest first, as records: each one recorded in the last 7 days, or after now by a phone whose clock ran ahead, so the phone and the portal draw New test result from the same orders (phase 6 design 5.5). Each one sent is logged patient.viewed. On the chart and the phone’s cache; absent where a chart is shown beside a decision',
+    }),
   })
   .openapi('PatientChart');
 

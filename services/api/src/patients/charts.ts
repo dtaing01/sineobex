@@ -1,16 +1,18 @@
 import type { z } from '@hono/zod-openapi';
 import { problemCheckDue } from '@sineobex/presets';
+import { NEW_RESULT_HOURS } from '../alerts/banners.ts';
 import type { AuditFn, TeamScope } from '../auth/context.ts';
 import type { Tx } from '../db/database.ts';
 import { cachedRecentVisits, chartTimeline } from '../encounters/timeline.ts';
 import { notFound } from '../lib/errors.ts';
+import { RULES } from '../sync/entities/index.ts';
 import {
   flagChangeColumns,
   flagChangeRecord,
   type FlagChangeRow,
 } from '../sync/entities/patient-flag-change.ts';
-import { teamFlags } from '../sync/read-rules.ts';
-import type { FieldMeta } from '../sync/records.ts';
+import { alertShown, orderShown, scopeReader, storedAlert, teamFlags } from '../sync/read-rules.ts';
+import { snapshot, type FieldMeta, type StoredRecord } from '../sync/records.ts';
 import type { FieldStateValue, RecordSnapshotValue } from '../sync/schemas.ts';
 import { idLinkTokenRef, idLinkUrl } from './id-links.ts';
 import {
@@ -611,6 +613,77 @@ async function loadGroupCharts(
   return charts;
 }
 
+/** A chart's patient alerts and lab orders, as its reader may see them. */
+interface AlertsAndLabOrders {
+  alerts: StoredRecord[];
+  labOrders: StoredRecord[];
+}
+
+/**
+ * The patient alerts and lab orders of these groups as the reader may see them, by canonical ID
+ * (phase 6 design 5.5, 6.4, 7): every alert of the group, active or ended, that the alert rule gives
+ * the reader (alertShown), oldest first; and the group's lab orders, voided ones too, that the order
+ * rule gives them (orderShown), oldest first: each order whose item records a result, which only a
+ * lab test's does (orderProblem), recorded in the last 7 days or after now, by a phone whose clock
+ * ran ahead. Those are the orders that make "New test result" (chartBanners), so the portal and the
+ * phone draw it from the same orders, not the phone from its last three visits alone (DK16). Each as
+ * the records read sends it, so the phone imports it as a record. The caller logs each lab order it
+ * sends (logLabOrders).
+ */
+async function alertsAndLabOrders(
+  tx: Tx,
+  scope: TeamScope,
+  canonicalIds: readonly string[],
+): Promise<Map<string, AlertsAndLabOrders>> {
+  const out = new Map<string, AlertsAndLabOrders>(
+    canonicalIds.map((id) => [id, { alerts: [], labOrders: [] }]),
+  );
+  if (canonicalIds.length === 0) return out;
+  const ids = [...canonicalIds];
+  const teamId = scope.team.teamId;
+  const reader = scopeReader(scope);
+  const alerts = await tx<{ id: string; groupId: string }[]>`
+    select a.id, p.canonical_id as group_id from sineobex.patient_alerts a
+    join sineobex.patients p on p.team_id = a.team_id and p.id = a.patient_id
+    where a.team_id = sineobex.current_team_id() and p.canonical_id = any (${ids}::uuid[])
+    order by a.recorded_at, a.id`;
+  for (const a of alerts) {
+    const record = await RULES.patient_alert.load(tx, teamId, a.id, false);
+    if (record && alertShown(reader, storedAlert(record))) out.get(a.groupId)!.alerts.push(record);
+  }
+  // A result older than this is new to no one, here or on a phone whose clock is right.
+  const since = new Date(scope.deps.now().getTime() - NEW_RESULT_HOURS * 3_600_000);
+  const orders = await tx<{ id: string; groupId: string }[]>`
+    select o.id, p.canonical_id as group_id from sineobex.encounter_orders o
+    join sineobex.encounters e on e.team_id = o.team_id and e.id = o.encounter_id
+    join sineobex.patients p on p.team_id = e.team_id and p.id = e.patient_id
+    where o.team_id = sineobex.current_team_id() and p.canonical_id = any (${ids}::uuid[])
+      and o.lab_result is not null and o.ordered_at > ${since}
+    order by o.ordered_at, o.id`;
+  for (const o of orders) {
+    const record = await RULES.encounter_order.load(tx, teamId, o.id, false);
+    const shown = record && (await orderShown(tx, reader, record));
+    if (shown) out.get(o.groupId)!.labOrders.push(shown);
+  }
+  return out;
+}
+
+/**
+ * Each lab order a chart sends is a read of that order, logged as the visit read logs a record made
+ * at a visit: `patient.viewed` on its entity and ID, naming its own visit's patient, in the chart's
+ * transaction, so a chart whose order's view can't be logged is refused (phase 6 design 7).
+ */
+async function logLabOrders(audit: AuditFn, orders: readonly StoredRecord[], source: string): Promise<void> {
+  for (const o of orders)
+    await audit({
+      action: 'patient.viewed',
+      entity: o.entity,
+      entityId: o.id,
+      patientId: o.patientId,
+      details: { source },
+    });
+}
+
 /**
  * The projected chart of a patient's group inside the caller's transaction, without auditing (the
  * caller audits what it shows, as the duplicate pair page does). Null when the team has no such patient.
@@ -655,7 +728,8 @@ async function auditLinkViews(audit: AuditFn, chart: PatientChartValue, source: 
  * GET /v1/patients/{patientId}: the projected chart of the patient's group. A merged ID answers the
  * survivor's chart with `redirectedFrom`. Audited as `patient.viewed {source}` with the canonical ID.
  * With the group's timeline (phase 4 lifecycle 5.2), part of that read; no visit in full, which
- * only the phone's cache carries (fetchCharts), so nothing is read or logged that is not shown.
+ * only the phone's cache carries (fetchCharts), so nothing is read or logged that is not shown. With
+ * its alerts and lab orders (phase 6 design 7), each lab order logged (logLabOrders).
  */
 export async function getChart(scope: TeamScope, patientId: string): Promise<PatientChartValue> {
   return scope.tx(async (tx, audit) => {
@@ -669,14 +743,24 @@ export async function getChart(scope: TeamScope, patientId: string): Promise<Pat
       details: { source: viewSource(scope) },
     });
     await auditLinkViews(audit, chart, viewSource(scope));
-    return { ...chart, timeline: await chartTimeline(tx, scope, chart.canonicalId) };
+    const { alerts, labOrders } = (await alertsAndLabOrders(tx, scope, [chart.canonicalId])).get(
+      chart.canonicalId,
+    )!;
+    await logLabOrders(audit, labOrders, viewSource(scope));
+    return {
+      ...chart,
+      timeline: await chartTimeline(tx, scope, chart.canonicalId),
+      alerts: alerts.map(snapshot),
+      labOrders: labOrders.map(snapshot),
+    };
   });
 }
 
 /**
  * POST /v1/patients/charts: charts for the phone's cache, with every live redirect into or out of
  * the requested IDs and the returned groups. One `patient.viewed {source: 'cache', reason}` per chart,
- * and the recent visits each carries logged as GET /v1/encounters/{id} logs them, from the cache.
+ * and the recent visits each carries logged as GET /v1/encounters/{id} logs them, from the cache, as
+ * is each lab order it carries (logLabOrders).
  */
 export async function fetchCharts(scope: TeamScope, input: FetchChartsInput): Promise<ChartBundleValue> {
   return scope.tx(async (tx, audit) => {
@@ -684,6 +768,7 @@ export async function fetchCharts(scope: TeamScope, input: FetchChartsInput): Pr
     const canonical = await canonicalOf(tx, requested);
     const groups = [...new Set(canonical.values())];
     const full = await loadGroupCharts(tx, scope, groups);
+    const extras = await alertsAndLabOrders(tx, scope, [...full.keys()]);
     const charts: PatientChartValue[] = [];
     for (const id of groups) {
       const chart = full.get(id);
@@ -697,6 +782,8 @@ export async function fetchCharts(scope: TeamScope, input: FetchChartsInput): Pr
         details: { source: 'cache', reason: input.reason },
       });
       await auditLinkViews(audit, projected, 'cache');
+      const { alerts, labOrders } = extras.get(id)!;
+      await logLabOrders(audit, labOrders, 'cache');
       // The recent visits follow the reader's keys and credential as they are now. The projection
       // key names neither view_sensitive_exams nor the credential, and is kept so: a cached chart's
       // visits follow a change of either at the chart's next refresh, and a phone offline keeps what
@@ -707,6 +794,8 @@ export async function fetchCharts(scope: TeamScope, input: FetchChartsInput): Pr
         ...projected,
         timeline,
         recentVisits: await cachedRecentVisits(tx, scope, audit, timeline),
+        alerts: alerts.map(snapshot),
+        labOrders: labOrders.map(snapshot),
       });
     }
     return {

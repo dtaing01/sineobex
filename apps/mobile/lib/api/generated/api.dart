@@ -5934,6 +5934,7 @@ class PairSideRecentEncountersItem {
 
 class PatientChart {
   const PatientChart({
+    this.alerts,
     required this.aliases,
     required this.allergies,
     required this.canonicalId,
@@ -5942,6 +5943,7 @@ class PatientChart {
     this.flagChanges,
     this.flags,
     required this.idLinks,
+    this.labOrders,
     required this.mergedFrom,
     required this.patient,
     this.problemHistory,
@@ -5954,6 +5956,8 @@ class PatientChart {
     this.timeline,
   });
 
+  /// The group’s patient alerts the reader may see, active and ended, oldest first, as records for the phone’s copy: one marked sensitive only for its author and a reader with the sensitive projection (phase 6 design 5.5). On the chart and the phone’s cache; absent where a chart is shown beside a decision
+  final List<RecordSnapshot>? alerts;
   final List<RecordSnapshot> aliases;
   final List<RecordSnapshot> allergies;
   final String canonicalId;
@@ -5964,6 +5968,8 @@ class PatientChart {
   final ChartFlags? flags;
   /// Active links of the group: usually one; one per merged record that had a card until the next new card
   final List<IdLinkSummary> idLinks;
+  /// The group’s lab orders the reader may read, voided ones too, oldest first, as records: each one recorded in the last 7 days, or after now by a phone whose clock ran ahead, so the phone and the portal draw New test result from the same orders (phase 6 design 5.5). Each one sent is logged patient.viewed. On the chart and the phone’s cache; absent where a chart is shown beside a decision
+  final List<RecordSnapshot>? labOrders;
   final List<PatientChartMergedFromItem> mergedFrom;
   final RecordSnapshot patient;
   final List<ProblemStatusEvent>? problemHistory;
@@ -5979,6 +5985,7 @@ class PatientChart {
   final Timeline? timeline;
 
   factory PatientChart.fromJson(Map<String, dynamic> json) => PatientChart(
+        alerts: json['alerts'] == null ? null : (json['alerts'] as List<dynamic>).map((e) => RecordSnapshot.fromJson(e as Map<String, dynamic>)).toList(),
         aliases: (json['aliases'] as List<dynamic>).map((e) => RecordSnapshot.fromJson(e as Map<String, dynamic>)).toList(),
         allergies: (json['allergies'] as List<dynamic>).map((e) => RecordSnapshot.fromJson(e as Map<String, dynamic>)).toList(),
         canonicalId: json['canonicalId'] as String,
@@ -5987,6 +5994,7 @@ class PatientChart {
         flagChanges: json['flagChanges'] == null ? null : (json['flagChanges'] as List<dynamic>).map((e) => RecordSnapshot.fromJson(e as Map<String, dynamic>)).toList(),
         flags: json['flags'] == null ? null : ChartFlags.fromJson(json['flags'] as Map<String, dynamic>),
         idLinks: (json['idLinks'] as List<dynamic>).map((e) => IdLinkSummary.fromJson(e as Map<String, dynamic>)).toList(),
+        labOrders: json['labOrders'] == null ? null : (json['labOrders'] as List<dynamic>).map((e) => RecordSnapshot.fromJson(e as Map<String, dynamic>)).toList(),
         mergedFrom: (json['mergedFrom'] as List<dynamic>).map((e) => PatientChartMergedFromItem.fromJson(e as Map<String, dynamic>)).toList(),
         patient: RecordSnapshot.fromJson(json['patient'] as Map<String, dynamic>),
         problemHistory: json['problemHistory'] == null ? null : (json['problemHistory'] as List<dynamic>).map((e) => ProblemStatusEvent.fromJson(e as Map<String, dynamic>)).toList(),
@@ -6000,6 +6008,7 @@ class PatientChart {
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
+        if (alerts != null) 'alerts': alerts!.map((e) => e.toJson()).toList(),
         'aliases': aliases.map((e) => e.toJson()).toList(),
         'allergies': allergies.map((e) => e.toJson()).toList(),
         'canonicalId': canonicalId,
@@ -6008,6 +6017,7 @@ class PatientChart {
         if (flagChanges != null) 'flagChanges': flagChanges!.map((e) => e.toJson()).toList(),
         if (flags != null) 'flags': flags!.toJson(),
         'idLinks': idLinks.map((e) => e.toJson()).toList(),
+        if (labOrders != null) 'labOrders': labOrders!.map((e) => e.toJson()).toList(),
         'mergedFrom': mergedFrom.map((e) => e.toJson()).toList(),
         'patient': patient.toJson(),
         if (problemHistory != null) 'problemHistory': problemHistory!.map((e) => e.toJson()).toList(),

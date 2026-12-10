@@ -252,12 +252,21 @@ export async function send(
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
 
-/** Runs [act] while the audit chain refuses [action], and answers what [act] answers. */
-export async function withAuditRefused<T>(h: Harness, action: string, act: () => Promise<T>): Promise<T> {
+/**
+ * Runs [act] while the audit chain refuses [action] (on [entity] alone, when named), and answers what
+ * [act] answers.
+ */
+export async function withAuditRefused<T>(
+  h: Harness,
+  action: string,
+  act: () => Promise<T>,
+  entity?: string,
+): Promise<T> {
+  const on = entity === undefined ? '' : ` and new.entity = '${entity}'`;
   await h.scratch.owner.unsafe(`
     create function sineobex.test_fail_inventory_audit() returns trigger language plpgsql as $$
     begin
-      if new.action = '${action}' then raise exception 'refused for the test'; end if;
+      if new.action = '${action}'${on} then raise exception 'refused for the test'; end if;
       return new;
     end $$;
     create trigger test_fail_inventory_audit before insert on sineobex.audit_events
