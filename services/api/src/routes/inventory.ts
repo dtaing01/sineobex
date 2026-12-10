@@ -10,6 +10,7 @@ import {
   setBagOwner,
 } from '../inventory/locations.ts';
 import { LocationStock, locationStock, MovementsQuery, SupplyLog, supplyLog } from '../inventory/reads.ts';
+import { ReceiptBody, receive, restock, RestockBody, StockBalances } from '../inventory/restock.ts';
 import type { App } from '../app.ts';
 import type { Deps } from '../types.ts';
 import { errors } from './schemas.ts';
@@ -93,6 +94,43 @@ const movementsRoute = createRoute({
   responses: { 200: { description: 'A page of the log', ...json(SupplyLog) }, ...errors(401, 403) },
 });
 
+const restockRoute = createRoute({
+  method: 'post',
+  path: '/v1/inventory/restocks',
+  operationId: 'restockBag',
+  tags: ['inventory'],
+  summary: 'Restock a bag, from team stock or from outside',
+  description:
+    'Needs inventory.manage. From team stock, team stock gives each line and the bag gains it; from outside, ' +
+    'the bag gains it alone. The same act sent again answers its balances and writes nothing more; an id another ' +
+    'act holds is 409 id_taken. 404 for a bag the team does not hold; 409 bag_archived; 422 item_unknown for an ' +
+    'item that is not one of the team’s active supplies. Logged as inventory.restocked.',
+  security: [{ bearer: [] }],
+  request: { body: { required: true, ...json(RestockBody) } },
+  responses: {
+    200: { description: 'The balances it moved', ...json(StockBalances) },
+    ...errors(401, 403, 404, 409, 422),
+  },
+});
+
+const receiptRoute = createRoute({
+  method: 'post',
+  path: '/v1/inventory/receipts',
+  operationId: 'receiveStock',
+  tags: ['inventory'],
+  summary: 'Receive supplies into team stock',
+  description:
+    'Needs inventory.manage. Team stock gains each line. The same act sent again answers its balances and writes ' +
+    'nothing more; an id another act holds is 409 id_taken. 422 item_unknown for an item that is not one of the ' +
+    'team’s active supplies. Logged as inventory.received.',
+  security: [{ bearer: [] }],
+  request: { body: { required: true, ...json(ReceiptBody) } },
+  responses: {
+    200: { description: 'The balances it moved', ...json(StockBalances) },
+    ...errors(401, 403, 409, 422),
+  },
+});
+
 export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(listLocationsRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
@@ -112,5 +150,15 @@ export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(movementsRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
     return c.json(await supplyLog(scope, c.req.valid('query')), 200);
+  });
+
+  app.openapi(restockRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['inventory.manage'] });
+    return c.json(await restock(scope, c.req.valid('json')), 200);
+  });
+
+  app.openapi(receiptRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['inventory.manage'] });
+    return c.json(await receive(scope, c.req.valid('json')), 200);
   });
 }

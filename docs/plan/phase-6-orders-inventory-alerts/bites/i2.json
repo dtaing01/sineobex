@@ -260,7 +260,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "reads no other team’s movements or orders, with row-level security out of the way (D146)"
+        "name": "reads no other team’s movements or orders, with row-level security out of the way"
       }
     ]
   },
@@ -325,7 +325,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines"
       },
       {
         "runner": "vitest",
@@ -343,7 +343,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines"
       }
     ]
   },
@@ -356,7 +356,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines"
       },
       {
         "runner": "vitest",
@@ -400,7 +400,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines"
       },
       {
         "runner": "vitest",
@@ -418,7 +418,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines"
       }
     ]
   },
@@ -431,7 +431,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines"
       },
       {
         "runner": "vitest",
@@ -449,7 +449,7 @@
       {
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
-        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines (CO-19)"
+        "name": "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines"
       },
       {
         "runner": "vitest",
@@ -468,6 +468,267 @@
         "runner": "vitest",
         "file": "test/inventory-stock.test.ts",
         "name": "refuses a day that is not one"
+      }
+    ]
+  },
+  {
+    "id": "restock-lock",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "    await lockTeamWrites(tx, teamId);\n    const sent = await actRows(tx, teamId, actId);\n    if (sent.length > 0) {\n      if (!sameAct(sent, want, moveKey, scope.principal.userId)) throw idTaken();\n      return { balances: await balancesOf(tx, teamId, linePairs(lines, sent)) };\n    }\n    const bag",
+    "new": "    const sent = await actRows(tx, teamId, actId);\n    if (sent.length > 0) {\n      if (!sameAct(sent, want, moveKey, scope.principal.userId)) throw idTaken();\n      return { balances: await balancesOf(tx, teamId, linePairs(lines, sent)) };\n    }\n    const bag",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "takes the team lock before it reads anything"
+      }
+    ]
+  },
+  {
+    "id": "receipt-lock",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "    await lockTeamWrites(tx, teamId);\n    const sent = await actRows(tx, teamId, actId);\n    if (sent.length > 0) {\n      if (!sameAct(sent, want, moveKey, scope.principal.userId)) throw idTaken();\n      return { balances: await balancesOf(tx, teamId, linePairs(lines, sent)) };\n    }\n    await activeItems(",
+    "new": "    const sent = await actRows(tx, teamId, actId);\n    if (sent.length > 0) {\n      if (!sameAct(sent, want, moveKey, scope.principal.userId)) throw idTaken();\n      return { balances: await balancesOf(tx, teamId, linePairs(lines, sent)) };\n    }\n    await activeItems(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "takes the team lock before it reads anything, and writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "act-team",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "where m.team_id = ${teamId} and m.act_id = ${actId}`;",
+    "new": "where m.act_id = ${actId}`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "find no other team’s bag, item or act, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "act-found",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "where m.team_id = ${teamId} and m.act_id = ${actId}`;",
+    "new": "where m.team_id = ${teamId} and m.act_id = ${actId} and false`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "answers the same restock sent again with its balances now and writes nothing more"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "receives into team stock, a received row a line, making team stock at its first movement"
+      }
+    ]
+  },
+  {
+    "id": "act-same-user",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "  if (rows.some((r) => r.recordedBy !== userId)) return false;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "answers the same restock sent again with its balances now and writes nothing more"
+      }
+    ]
+  },
+  {
+    "id": "act-same-lines",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "return have.length === wanted.length && have.every((k, i) => k === wanted[i]);",
+    "new": "return true;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "answers the same restock sent again with its balances now and writes nothing more"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "receives into team stock, a received row a line, making team stock at its first movement"
+      }
+    ]
+  },
+  {
+    "id": "restock-bag-unknown",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "if (!bag) throw notFound('bag');",
+    "new": "if (!bag) return { balances: [] };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "refuses a bag it does not hold or archived and an item it does not offer"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "find no other team’s bag, item or act, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "restock-bag-archived",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "    if (bag.state === 'archived')\n",
+    "new": "    if (false)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "refuses a bag it does not hold or archived and an item it does not offer"
+      }
+    ]
+  },
+  {
+    "id": "items-active",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "if (itemIds.some((id) => items.get(id)?.state !== 'active'))",
+    "new": "if (itemIds.some((id) => !items.get(id)))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "refuses a bag it does not hold or archived and an item it does not offer"
+      }
+    ]
+  },
+  {
+    "id": "items-known",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "if (itemIds.some((id) => items.get(id)?.state !== 'active'))",
+    "new": "if (false)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "refuses a bag it does not hold or archived and an item it does not offer"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "receives into team stock, a received row a line, making team stock at its first movement"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "find no other team’s bag, item or act, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "restock-pair",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "const pairId = fromStock ? randomUUID() : null;",
+    "new": "const pairId = null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "restocks a bag from team stock, each line two rows of one pair"
+      }
+    ]
+  },
+  {
+    "id": "restock-outside-alone",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "      if (fromStock) {\n        const out",
+    "new": "      if (true) {\n        const out",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "restocks from outside with a restock_in alone, of no pair, and team stock gives nothing"
+      }
+    ]
+  },
+  {
+    "id": "restock-each-item-once",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": ".refine(eachItemOnce, { message: 'each item once' })",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "refuses a bag it does not hold or archived and an item it does not offer"
+      }
+    ]
+  },
+  {
+    "id": "restock-quantity-positive",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "quantity: z.number().int().min(1).max(LINE_QUANTITY_MAX)",
+    "new": "quantity: z.number().int().min(0).max(LINE_QUANTITY_MAX)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "refuses a bag it does not hold or archived and an item it does not offer"
+      }
+    ]
+  },
+  {
+    "id": "restock-audit-action",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "await logAct(audit, 'inventory.restocked', bagId, {",
+    "new": "await logAct(audit, 'inventory.bag_restocked', bagId, {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "restocks a bag from team stock, each line two rows of one pair"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "restock-audit-details",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "      source: input.source,\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "restocks a bag from team stock, each line two rows of one pair"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "restocks from outside with a restock_in alone, of no pair, and team stock gives nothing"
+      }
+    ]
+  },
+  {
+    "id": "receipt-audit-action",
+    "file": "services/api/src/inventory/restock.ts",
+    "old": "await logAct(audit, 'inventory.received', written[0]!.locationId, {",
+    "new": "await logAct(audit, 'inventory.stock_received', written[0]!.locationId, {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "receives into team stock, a received row a line, making team stock at its first movement"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-restock.test.ts",
+        "name": "takes the team lock before it reads anything, and writes nothing when its audit event cannot be written"
       }
     ]
   }
