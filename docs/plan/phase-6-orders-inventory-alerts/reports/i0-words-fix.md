@@ -304,7 +304,8 @@ values carry each run's random family name).
   - `FieldHistory.tsx` line 9 (RA-7): the table stacks wherever the columns' words don't fit, and
     below 1280 px until the page has measured, no longer "below 640 px".
   - Each page's comment on its width says what the width is now and what the cases measured
-    (RA-6): WIDTH_COMMENTS
+    (RA-6): in C5's second part, after the two fixes the measuring found (below, "Found by this
+    round's measuring"), which change what each page measures.
   - `e2e/helpers.ts`, `expectTableWords`' doc: its widths named for what they are now (640 px, the
     narrowest that may draw columns; 800 and 1024 px, where a first guess draws them before the page
     has measured; 960 px; 1280 px), and `StackedTable` in place of `STACKED_TABLE`.
@@ -326,6 +327,36 @@ values carry each run's random family name).
     the pattern, and it was RB-1's largest case. The row should read: Members, 640 px, no free text,
     its cells' rule changed (anywhere to break-word), and with a display name typed as an email it
     scrolled 285 px at 320 px.
+
+## Found by this round's measuring (C2's component, fixed in this round)
+
+Measuring each table for C5 (every data-set case run spec by spec on my stack with three hooks:
+each table's decision at every 8 px from 640 to 1440 px, plain and spaced, `meas/widths.jsonl`;
+each table's room set 2 px above its need at the first width that draws columns, `meas/margin2.jsonl`;
+the accessibility tree and the Tab order against the base's at 1280 and 320 px, `meas/keep.jsonl`)
+found two faults in C2's component, both fixed in their own commits (below):
+
+1. **2 px to spare does not hold a column's words.** The duplicates queue with set (a) and text
+   spacing, its room 2.67 px wider than its columns need (659 px, need 656.33): columns, and
+   "Possibly" split (`meas/margin2.jsonl`). A probe (`margin3/zz-dup-margin.spec.ts`,
+   `margin3/out-a.jsonl`) set the queue's room at 0 to 30 px above its need and read each column:
+   Chromium gives the "How alike" column a narrowest width (60.734 px of content plain, 77.047 px
+   spaced) a little short of its own longest word ("Possibly", 60.891 and 77.219 px), and shares
+   the room's excess among the columns by how much each could grow, so a column beside a long note
+   gets almost none of it: "Possibly" split at 2, 2.25, 2.5, 2.75 and 3 px to spare, plain and
+   spaced, and stayed whole from 3.5 px. No margin is safe for every table. With the cells'
+   `overflow-wrap: normal` set after the page's decision (a word never breaks in columns), no word
+   split and no cell's content went past its cell, at any spare from 0 px.
+2. **Main shrank to what is not the table.** `.px-main` is centred by auto margins in the shell's
+   grid, so it is as wide as its content asks, up to its track; with `contain: inline-size` the
+   table's box asks for nothing, so on a page whose other content is short, main shrank and the
+   table stacked where the base drew columns (`mainw/mainw.mjs`, `mainw/mainw.out`, the seeded
+   data, head against base): at 1440 px Team members' main is 656 px with the table stacked in
+   558 (base: 1098, columns 1000), a chart's history 749 (base 1179), a pair 728 (base 1023), the
+   co-sign queue 1003 (base 1184), the duplicates queue 1071 with the table stacked (base 1200,
+   columns); Patients' results for "Jon" in 630 px at every width from 800 px
+   (`mainw/search.mjs`, `mainw/search-jon.out`; base 702 to 1102). The keep comparison's tree
+   differences at 1280 px (a chart's history, a patient's page, the results) were this.
 
 ## How C2's component decides, for a page's author
 

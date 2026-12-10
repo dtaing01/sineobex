@@ -121,8 +121,8 @@
   {
     "id": "c2-measure",
     "file": "apps/portal/src/components/StackedTable.tsx",
-    "old": "if (needed + 2 <= width) fit = columns;",
-    "new": "fit = columns;",
+    "old": "if (needed + 2 <= width) fit = 'columns';",
+    "new": "fit = 'columns';",
     "tests": [
       {
         "runner": "playwright",
@@ -164,8 +164,8 @@
   {
     "id": "c2-margin",
     "file": "apps/portal/src/components/StackedTable.tsx",
-    "old": "if (needed + 2 <= width) fit = columns;",
-    "new": "if (needed <= width) fit = columns;",
+    "old": "if (needed + 2 <= width) fit = 'columns';",
+    "new": "if (needed <= width) fit = 'columns';",
     "tests": [
       {
         "runner": "playwright",

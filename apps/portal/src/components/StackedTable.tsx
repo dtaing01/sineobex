@@ -71,17 +71,24 @@ function resized(entries: ResizeObserverEntry[]) {
  * The portal's table: in columns where every word of every cell fits, each row a block everywhere
  * else, its row header (`<th scope="row">`) first and every other cell labelled by its
  * `data-label`. The page decides which before it paints, and again whenever the room or the table
- * changes (the window, zoom, text spacing, rows or words coming and going): columns only where the
- * table's narrowest width with every word whole, each `WHOLE_VALUE` on one line, fits the room main
- * gives it with 2 px to spare; below 640 px always stacked. Stacked, a word longer than its line
- * breaks anywhere, so the table never scrolls sideways or widens the page.
+ * changes size (the window, zoom, a reader's text spacing, fonts, rows or words coming and going).
+ * From 640 px it reads the table's narrowest width in columns, every word of every cell whole (free
+ * text too) and each `WHOLE_VALUE` on one line, and draws columns where that fits the room main
+ * gives the table with 2 px to spare. Below 640 px, and wherever the columns don't fit, the table is
+ * stacked: each cell is a line of its own and breaks only a word longer than the line. The table is
+ * never wider than its room, whatever its words; a line outside it has its own rule (the headings',
+ * `BREAKS_ANYWHERE`).
  *
+ * No width is measured by hand any more but the first guess. A page gives the table:
  * - `firstGuess`: until the page has measured (its server HTML, before scripts run), the table is
- *   stacked below this width (640 px if none), and its cells wrap anywhere. Choose the width from
- *   which the page draws it in columns with the data a team usually has, so a first paint seldom
- *   changes; say in the page what you measured.
+ *   stacked below this width (640 px if none), and its cells wrap anywhere, so a short word may split
+ *   for that moment. Choose the width from which the page draws the table in columns with the data
+ *   a team usually has, so the first paint seldom changes, and say in the page what you measured. A
+ *   table that only the page's script draws (a search's answer) needs none: it is decided before its
+ *   first paint.
  * - `WHOLE_VALUE` (SideBySide.tsx) on a short value read as one, a time or a button: one line in
- *   columns. It widens what the table needs, so only where that is short by nature.
+ *   columns. Its whole width counts in what the table needs, so each one moves up the width from
+ *   which the table draws columns: only on a value short by nature.
  */
 export function StackedTable({
   firstGuess = 640,

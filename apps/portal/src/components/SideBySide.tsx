@@ -8,7 +8,11 @@ type Detail = Schemas['DuplicatePairDetail'];
 type Side = Schemas['PairSide'];
 type Summary = Schemas['PatientSummary'];
 
-/** A short value a table keeps on one line in columns: a time, a button (see StackedTable). */
+/**
+ * A short value a table keeps on one line in columns: a time, a button (see StackedTable). Its whole
+ * width counts in what the table needs for columns, so each one moves up the width from which the
+ * table draws them; stacked, it wraps at its spaces like any other line.
+ */
 export const WHOLE_VALUE = styles.whole;
 
 /** A line outside a table that may hold one long word someone typed: it breaks the word. */

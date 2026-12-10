@@ -6,7 +6,8 @@ import { StackedTable } from './StackedTable';
 
 /**
  * Every recorded value of a chart's fields, old and new, with who, when and how (design 11.7,
- * 12.2). A row header names the field; below 640 px each row stacks, naming its columns.
+ * 12.2). A row header names the field; wherever the columns' words don't fit, and below 1280 px until
+ * the page has measured, each row stacks, naming its columns (StackedTable).
  */
 export function FieldHistory({
   entries,

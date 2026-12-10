@@ -2,11 +2,13 @@
    real table where its columns have room for every word, each row a block everywhere else, its row
    header first and every other cell labelled.
 
-   The page decides which (data-fit on the table): columns only where the table's narrowest width
-   with every word whole fits the room main gives it, with 2 px to spare; below 640 px, stacked. To
-   read that width the table is drawn in columns at its narrowest (data-measure) for as long as the
-   reading takes, never painted. Until the page has measured (its server HTML, before scripts run),
-   a table is stacked below its first guess (.to800, .to1024, .to1280) or 640 px.
+   The page decides which (data-fit on the table), before it paints and again whenever the room or
+   the table changes size: columns only where the table's narrowest width with every word whole
+   fits the room main gives it, with 2 px to spare; below 640 px, stacked. To read that width the
+   table is drawn in columns at its narrowest (data-measure) for as long as the reading takes,
+   never painted. No width is chosen by hand but the first guess: until the page has measured (its
+   server HTML, before scripts run), a table is stacked below its first guess (.to800, .to1024,
+   .to1280) or 640 px.
 
    The room never comes from the table: the box around it (.room) is sized by main alone, so a
    word too long for the room can't widen main and the shell's grid track (review finding X3). */
@@ -14,21 +16,24 @@
   contain: inline-size;
 }
 
-/* Stacked, and until measured, a cell wraps anywhere: a word longer than its line breaks, one that
-   fits stays whole, and nothing scrolls sideways. In columns every word fits, so a cell wraps at
-   spaces and keeps each word whole (a column squeezed below its words split them: review R3, phase
-   5's VR6). A list, a link or a pill in a cell wraps as its cell does, whatever its own rule says:
-   important, as a page's rule as specific as this one and loaded after it (the visits' .plain > li)
-   would otherwise win, and a word that breaks anywhere is left out of the width the page measures,
-   so its column is drawn narrower than the word. */
+/* Stacked, and until measured, a cell wraps anywhere: a word longer than its line breaks and one
+   that fits stays whole, so no word makes the table wider than its room (break-word would count a
+   long name in the width main is sized by, and at 320 px it scrolled the page: review RB-1). In
+   columns every word fits, so a cell wraps at spaces and keeps each word whole (a column squeezed
+   below its words split them: review R3, phase 5's VR6). A list, a link or a pill in a cell wraps
+   as its cell does, whatever its own rule says: important, as a page's rule as specific as this
+   one and loaded after it (the visits' .plain > li) would otherwise win, and a word that breaks
+   anywhere is left out of the width the page measures, so its column is drawn narrower than the
+   word. */
 .stacked :is(th, td) {
   overflow-wrap: anywhere;
 }
 .stacked :is(th, td) * {
   overflow-wrap: inherit !important;
 }
-/* A short value read as one (WHOLE_VALUE: a time, a button): on one line in columns, where it
-   counts in the width the table needs; stacked, it wraps at its spaces like any other line. */
+/* A short value read as one (WHOLE_VALUE: a time, a button): on one line in columns, where its
+   whole width counts in what the table needs, so each one moves up the width from which the table
+   draws columns; stacked, it wraps at its spaces like any other line. */
 .stacked .whole {
   white-space: nowrap;
 }

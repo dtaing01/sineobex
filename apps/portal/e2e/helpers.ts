@@ -339,11 +339,12 @@ export function tableWordsSplit(): string[] {
 }
 
 /**
- * A stacked table's words where its columns have the least room (SideBySide.tsx, STACKED_TABLE):
- * at 640, 800 and 1024 px, where a table stacked below each starts to draw columns; at 960 px,
- * where the navigation takes a column and main is narrower than at 800 px; and at 1280 px. At each,
- * plain and with text spacing, no table splits a word that fits a line of it and nothing scrolls
- * sideways. The spacing is taken off and the viewport put back after, as the check fails or passes.
+ * A table's words where its columns have the least room (StackedTable): at 640 px, the narrowest
+ * width at which a table may draw columns; at 800 and 1024 px, where a first guess lets a table draw
+ * them before the page has measured; at 960 px, where the navigation takes a column and main is
+ * narrower than at 800 px; and at 1280 px. At each, plain and with text spacing, no table splits a
+ * word that fits a line of it and nothing scrolls sideways. The spacing is taken off and the viewport
+ * put back after, as the check fails or passes.
  */
 export async function expectTableWords(page: Page, label: string) {
   const before = page.viewportSize();
