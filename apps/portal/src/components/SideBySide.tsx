@@ -170,7 +170,12 @@ interface Row {
   blank: string;
   /** The server's comparison, for the fields a merge reconciles. */
   same?: boolean;
+  /** Typed text that may be one long word (FREE_TEXT); names, dates and listed values are not. */
+  free?: boolean;
 }
+
+/** The pair's fields typed as free text: a description, a place, a living situation's own words. */
+const FREE_FIELDS = new Set(['visualDescriptor', 'usualArea', 'livingSituation']);
 
 /** Every row of the pair page, in the order of design 8.3. */
 function rows(detail: Detail, today: string): Row[] {
@@ -185,6 +190,7 @@ function rows(detail: Detail, today: string): Row[] {
           b: fieldText(b, name, today),
           blank: 'Not recorded',
           same: compared.get(name),
+          free: FREE_FIELDS.has(name),
         }
       : null;
   };
@@ -235,9 +241,19 @@ function comparison(row: Row): string {
   return same ? 'Same' : 'Differs';
 }
 
-function Cell({ values, blank, label }: { values: string[]; blank: string; label: string }) {
+function Cell({
+  values,
+  blank,
+  label,
+  free,
+}: {
+  values: string[];
+  blank: string;
+  label: string;
+  free?: boolean;
+}) {
   return (
-    <td data-label={label} className={FREE_TEXT}>
+    <td data-label={label} className={free ? FREE_TEXT : undefined}>
       {values.length === 0 ? (
         blank
       ) : values.length === 1 ? (
@@ -265,6 +281,9 @@ export function SideBySide({ detail, today }: { detail: Detail; today: string })
         <li>Record A was {provenance(detail.a)}.</li>
         <li>Record B was {provenance(detail.b)}.</li>
       </ul>
+      {/* Stacked below 640 px: with long names, descriptions and places and text spacing, its
+          columns have room from there. Only the typed fields (FREE_FIELDS) wrap anywhere: with
+          every value free text, a name's words split up to 680 px. */}
       <table className={STACKED_TABLE}>
         <caption>Two records that may be the same person</caption>
         <thead>
@@ -281,8 +300,8 @@ export function SideBySide({ detail, today }: { detail: Detail; today: string })
             return (
               <tr key={row.label}>
                 <th scope="row">{row.label}</th>
-                <Cell values={row.a} blank={row.blank} label="Record A" />
-                <Cell values={row.b} blank={row.blank} label="Record B" />
+                <Cell values={row.a} blank={row.blank} label="Record A" free={row.free} />
+                <Cell values={row.b} blank={row.blank} label="Record B" free={row.free} />
                 <td data-label="Compared">{compared === 'Differs' ? <strong>Differs</strong> : compared}</td>
               </tr>
             );

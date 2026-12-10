@@ -124,6 +124,9 @@ export default async function DuplicatesPage({
               : 'No pairs here.'}
         </p>
       ) : (
+        // Stacked below 640 px: with long names and notes and text spacing, its columns have room
+        // from there. A note for field staff is typed and may be one long word, so Notes is free
+        // text; the rest are names, dates and listed values.
         <table className={STACKED_TABLE}>
           <caption>
             {CAPTION[status]}, oldest flagged first. Page {page}: {count} {count === 1 ? 'pair' : 'pairs'}.

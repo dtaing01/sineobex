@@ -6,6 +6,8 @@ import {
   expectAccessible,
   expectNothingStored,
   expectReflow,
+  expectReflowWithSpacing,
+  expectTableWords,
   portalNav,
   setRole,
   signIn,
@@ -314,4 +316,93 @@ test('merge through the confirmation; a reviewer without identity corrections se
   await expect(page.locator(`a[href="/team/duplicates/${pair.pairId}"]`)).toBeVisible();
   expectNoNames(traffic.addresses, pair.surname, 'confirmed at the van', 'different people');
   await expectNothingStored(page, '/team/merges');
+});
+
+/**
+ * A pair whose values run long, as phase 5's second verification (VR6) found splitting the short
+ * words of the queue and the pair page from 640 to 1024 px: names of several words, long
+ * descriptions and places, one of them ending in a pasted string with no space in it and wider than
+ * any table, and a note for field staff from a Not sure decision, long or (`pastedNote`) that pasted
+ * string. The pair page shows the note outside its table, so only the queue's case pastes it.
+ */
+async function longPair({ pastedNote = false } = {}) {
+  const family = newSurname();
+  const birth = { precision: 'day', date: newBirthDate() };
+  const pasted = 'x'.repeat(150);
+  const older = newPatient(
+    {
+      preferredName: `Oz Marigold Thistlewood ${family}`,
+      legalName: { given: 'Ozias Bartholomew', family },
+      birth,
+      visualDescriptor:
+        'Demo: tall, grey beard, green army jacket with a torn left sleeve, red knit hat, walks with a cane',
+      usualArea: `Demo: near the made-up overpass, ${pasted}`,
+      livingSituation: { kind: 'other', other: 'Demo: sleeps in a made-up tent behind the library' },
+      preferredLanguage: 'es',
+    },
+    4,
+  );
+  const newer = newPatient(
+    {
+      preferredName: `Ozzie Marigold Thistlewood ${family}`,
+      legalName: { given: 'Ozias Bartholomew', family },
+      birth,
+      visualDescriptor: 'Demo: grey beard, army jacket, a cane, and a made-up dog called Biscuit',
+      usualArea: 'Demo: by the made-up river steps, most mornings, and the soup kitchen after noon',
+      livingSituation: { kind: 'emergency_shelter' },
+      preferredLanguage: 'pt',
+    },
+    1,
+  );
+  const phone = await phoneOf('admin@example.com');
+  await phone.send(older, newer);
+  const admin = await staffToken('admin@example.com');
+  const flagged = await apiCall(admin, 'POST', '/v1/team/duplicates', {
+    patientA: older.recordId,
+    patientB: newer.recordId,
+    comment: 'Demo: the same person, registered twice',
+  });
+  expect(flagged.status).toBe(200);
+  const pairId = ((await flagged.json()) as { id: string }).id;
+  const detail = (await (await apiCall(admin, 'GET', `/v1/team/duplicates/${pairId}`)).json()) as {
+    a: { version: number };
+    b: { version: number };
+  };
+  const decided = await apiCall(admin, 'POST', `/v1/team/duplicates/${pairId}/decision`, {
+    decision: 'not_sure',
+    comment: 'Demo: the charts don’t settle it',
+    versions: { a: detail.a.version, b: detail.b.version },
+    fieldNote: pastedNote
+      ? `Demo: check ${pasted}`
+      : 'Demo: ask about the made-up shelter card and the dog, and whether the made-up clinic has seen him',
+  });
+  expect(decided.status).toBe(200);
+  return { pairId, name: `Oz Marigold Thistlewood ${family}` };
+}
+
+test('the queue keeps its short words whole beside long names and a long note, in columns and stacked', async ({
+  page,
+}) => {
+  const pair = await longPair({ pastedNote: true });
+  await signIn(page, 'admin@example.com');
+  await page.goto('/team/duplicates');
+  const row = page
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href="/team/duplicates/${pair.pairId}"]`) });
+  await expect(row).toContainText('Note for field staff: Demo: check xxx');
+  await expectTableWords(page, '/team/duplicates');
+  await expectReflowWithSpacing(page, '/team/duplicates', { axe: true });
+});
+
+test('the pair keeps its short words whole beside long descriptions and places, in columns and stacked', async ({
+  page,
+}) => {
+  const pair = await longPair();
+  await signIn(page, 'admin@example.com');
+  await page.goto(`/team/duplicates/${pair.pairId}`);
+  const table = page.getByRole('table', { name: 'Two records that may be the same person' });
+  await expect(table).toContainText('Demo: near the made-up overpass');
+  await expectTableWords(page, '/team/duplicates/[pairId]');
+  await expectReflowWithSpacing(page, '/team/duplicates/[pairId]', { axe: true });
+  await expectNothingStored(page, '/team/duplicates/[pairId]');
 });
