@@ -1,0 +1,28 @@
+[
+  {
+    "id": "c1-stacked-line",
+    "file": "apps/portal/e2e/helpers.ts",
+    "old": "    const line =\n      style.display === 'table-cell'\n        ? cell.closest('table')!.clientWidth - padding\n        : cell.getBoundingClientRect().width -\n          padding -\n          parseFloat(style.borderLeftWidth) -\n          parseFloat(style.borderRightWidth);\n",
+    "new": "    const line = cell.closest('table')!.clientWidth - padding;\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "a stacked cell’s word that doesn’t fit the cell’s own line may break: the check measures the cell, not the table"
+      }
+    ]
+  },
+  {
+    "id": "c1-restore-on-failure",
+    "file": "apps/portal/e2e/helpers.ts",
+    "old": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n    await textSpacing(page, false);\n    if (before) await page.setViewportSize(before);\n  }\n",
+    "new": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n  }\n  await textSpacing(page, false);\n  if (before) await page.setViewportSize(before);\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/a11y.spec.ts",
+        "name": "the reflow check puts the viewport and the text spacing back when it fails"
+      }
+    ]
+  }
+]

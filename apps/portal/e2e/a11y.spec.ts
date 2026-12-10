@@ -359,3 +359,29 @@ test('a phone holding patient and problem work says so in words on the Phones pa
     await phone.push([], {});
   }
 });
+
+test('the reflow check puts the viewport and the text spacing back when it fails', async ({ page }) => {
+  await signIn(page, 'admin@example.com');
+  // A line that fits main at 320 px but not with text spacing: the check fails there, narrow and
+  // spaced, the state a failure must not leave behind for the rest of a case.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    const style = getComputedStyle(main);
+    const room = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const line = document.createElement('span');
+    line.style.whiteSpace = 'nowrap';
+    const p = document.createElement('p');
+    p.append(line);
+    main.prepend(p);
+    for (line.textContent = 'x'; line.getBoundingClientRect().width < room - 24;) line.textContent += 'x';
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(expectReflowWithSpacing(page, 'a line too wide with text spacing')).rejects.toThrow(
+    /at 320 px, with text spacing scrolls sideways/,
+  );
+  expect(page.viewportSize()).toEqual({ width: 1440, height: 900 });
+  expect(
+    await page.evaluate(() => document.querySelector('main')!.style.getPropertyValue('letter-spacing')),
+  ).toBe('');
+});

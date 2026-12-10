@@ -1,5 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { expectAccessible, expectReflowWithSpacing, MFA_CODE, PASSWORD, signIn, watchCsp } from './helpers';
+import {
+  apiCall,
+  expectAccessible,
+  expectReflowWithSpacing,
+  MFA_CODE,
+  PASSWORD,
+  signIn,
+  staffToken,
+  tableWordsSplit,
+  textSpacing,
+  watchCsp,
+} from './helpers';
 
 const VALID_NPI = '1234567893';
 
@@ -90,6 +102,73 @@ test('done when: a Program Admin invites a user, upgrades a student to resident 
   await expect(page.getByText(/^Intact: \d+ entries checked\.$/)).toBeVisible();
 
   expect(csp).toEqual([]);
+});
+
+test('a stacked cell’s word that doesn’t fit the cell’s own line may break: the check measures the cell, not the table', async ({
+  page,
+}) => {
+  const admin = await staffToken('admin@example.com');
+  const roles = (await (await apiCall(admin, 'GET', '/v1/team/roles')).json()) as {
+    id: string;
+    key: string;
+  }[];
+  const email = `demo.${randomUUID().slice(0, 8)}@example.com`;
+  const invited = await apiCall(admin, 'POST', '/v1/team/members', {
+    email,
+    displayName: 'Demo Member (demo)',
+    roleId: roles.find((r) => r.key === 'healthcare_staff')!.id,
+  });
+  expect(invited.status).toBeLessThan(300);
+  const members = (await (await apiCall(admin, 'GET', '/v1/team/members')).json()) as {
+    membershipId: string;
+    email: string;
+  }[];
+  const id = members.find((m) => m.email === email)!.membershipId;
+  // Review B saw this address reported split at 448 px with text spacing, a pixel within the table's
+  // line but past its cell's: a stacked row's borders take two pixels from the table's width.
+  const address = 'outreach.coordinator@example.org';
+  const changed = await apiCall(admin, 'PUT', `/v1/team/members/${id}/role`, {
+    roleId: roles.find((r) => r.key !== 'healthcare_staff' && r.key !== 'program_admin')!.id,
+    reason: `Demo: asked by ${address}`,
+  });
+  expect(changed.status).toBeLessThan(300);
+
+  await signIn(page, 'admin@example.com');
+  await page.goto(`/team/members/${id}`);
+  await expect(page.getByRole('table', { name: /Changes to this person’s access/ })).toContainText(address);
+  const measure = (address: string) => {
+    const cell = [...document.querySelectorAll<HTMLElement>('main table td')].find((td) =>
+      td.textContent!.includes(address),
+    )!;
+    const node = [...cell.childNodes].find(
+      (n) => n.nodeType === Node.TEXT_NODE && n.textContent!.includes(address),
+    )!;
+    const range = document.createRange();
+    range.setStart(node, node.textContent!.indexOf(address));
+    range.setEnd(node, node.textContent!.indexOf(address) + address.length);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+    const style = getComputedStyle(cell);
+    const across = (...properties: string[]) =>
+      properties.reduce((sum, p) => sum + parseFloat(style.getPropertyValue(p)), 0);
+    return {
+      word: rects.reduce((width, r) => width + r.width, 0),
+      lines: new Set(rects.map((r) => Math.round(r.top))).size,
+      cellLine:
+        cell.getBoundingClientRect().width -
+        across('border-left-width', 'border-right-width', 'padding-left', 'padding-right'),
+      tableLine: cell.closest('table')!.clientWidth - across('padding-left', 'padding-right'),
+    };
+  };
+  await page.setViewportSize({ width: 448, height: 900 });
+  await textSpacing(page, true);
+  // Stacked, the cell's line grows with the window: the width at which the address is just wider
+  // than the cell's line, so it breaks, and still within the table's line less a pixel.
+  const first = await page.evaluate(measure, address);
+  await page.setViewportSize({ width: 448 + Math.ceil(first.word - 1 - first.cellLine), height: 900 });
+  const at = await page.evaluate(measure, address);
+  expect(at.lines, 'the address breaks, wider than its cell’s line').toBeGreaterThan(1);
+  expect(at.word, 'the address fits a line of the table').toBeLessThanOrEqual(at.tableLine - 1);
+  expect(await page.evaluate(tableWordsSplit), 'a word wider than its cell’s line may break').toEqual([]);
 });
 
 test('roles page lists standard roles and builds custom ones from existing permissions', async ({ page }) => {
