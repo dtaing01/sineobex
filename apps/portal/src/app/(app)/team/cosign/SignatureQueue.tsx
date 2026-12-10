@@ -57,6 +57,9 @@ export function SignatureQueue({ act, rows }: { act: SignAct; rows: Schemas['Que
       {rows.length === 0 ? (
         <p className="px-panel">{words.empty}</p>
       ) : (
+        // Stacked below 640 px: beside a long name and the notes' lines, with text spacing, its
+        // columns have room from there. Its words are names, dates and set phrases, none typed, so
+        // none wraps anywhere.
         <table className={STACKED_TABLE}>
           <caption className={styles.caption}>
             {words.caption}: {rows.length} {rows.length === 1 ? 'visit' : 'visits'}.
