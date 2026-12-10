@@ -2,6 +2,7 @@ import type { Schemas } from '@sineobex/contract';
 import { fieldValueText, historyFieldLabel, historyHow } from '@/app/(app)/patients/format';
 import styles from '@/app/(app)/patients/patients.module.css';
 import { formatDateTime } from '@/lib/labels';
+import { FREE_TEXT, STACKED_TABLE } from './SideBySide';
 
 /**
  * Every recorded value of a chart's fields, old and new, with who, when and how (design 11.7,
@@ -20,7 +21,7 @@ export function FieldHistory({
   caption: string;
 }) {
   return (
-    <table className={`px-table ${styles.stack}`}>
+    <table className={STACKED_TABLE}>
       <caption>{caption}</caption>
       <thead>
         <tr>
@@ -41,8 +42,12 @@ export function FieldHistory({
                 <span className={styles.meta}>On a record merged into this chart</span>
               )}
             </th>
-            <td data-label="Old value">{fieldValueText(e.field, e.previousValue, today)}</td>
-            <td data-label="New value">{fieldValueText(e.field, e.value, today)}</td>
+            <td data-label="Old value" className={FREE_TEXT}>
+              {fieldValueText(e.field, e.previousValue, today)}
+            </td>
+            <td data-label="New value" className={FREE_TEXT}>
+              {fieldValueText(e.field, e.value, today)}
+            </td>
             <td data-label="Who">
               {e.changedBy.displayName}
               {/* An admin's own correction is approved by its author: said once. */}

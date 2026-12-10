@@ -1,7 +1,7 @@
 import type { Schemas } from '@sineobex/contract';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatDay, STACKED_TABLE } from '@/components/SideBySide';
+import { formatDay, FREE_TEXT, STACKED_TABLE } from '@/components/SideBySide';
 import { api, unwrap } from '@/lib/api';
 import { matchReasons } from '@/lib/labels';
 import { ArrivalHeading } from './ArrivalHeading';
@@ -150,7 +150,9 @@ export default async function DuplicatesPage({
                   <td data-label="Flagged">
                     {formatDay(p.firstFlaggedAt)}, {p.sources.map((s) => SOURCE[s]).join('; ')}
                   </td>
-                  <td data-label="Notes">{said.length === 0 ? 'None' : said.join('. ')}</td>
+                  <td data-label="Notes" className={FREE_TEXT}>
+                    {said.length === 0 ? 'None' : said.join('. ')}
+                  </td>
                 </tr>
               );
             })}

@@ -3,6 +3,7 @@
 import type { Schemas } from '@sineobex/contract';
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import styles from '@/app/(app)/patients/patients.module.css';
+import { FREE_TEXT, stackedTable, WHOLE_VALUE } from '@/components/SideBySide';
 import type { FlagAnswer, FlagChoice } from '@/lib/flags';
 import local from './FlagsPanel.module.css';
 import { formatDateTime } from '@/lib/labels';
@@ -330,7 +331,7 @@ export function FlagsPanel({
       {history.length === 0 ? (
         <p>No flag has been set or cleared.</p>
       ) : (
-        <table className={`px-table ${styles.stack} ${local.history}`}>
+        <table className={stackedTable(1024)}>
           <caption className="sr-only">Each flag set or cleared, oldest first</caption>
           <thead>
             <tr>
@@ -365,9 +366,9 @@ export function FlagsPanel({
                   </td>
                   <td data-label="By">{row.authorName}</td>
                   <td data-label="When">
-                    <span className={local.whole}>{formatDateTime(row.effectiveAt)}</span>
+                    <span className={WHOLE_VALUE}>{formatDateTime(row.effectiveAt)}</span>
                   </td>
-                  <td data-label="Why" className={local.why}>
+                  <td data-label="Why" className={FREE_TEXT}>
                     {row.reason ?? 'Only the person who made it and Program Admins see why.'}
                     {error?.reason && (
                       <span className={styles.meta}>Entered in error because: {error.reason}</span>
@@ -382,7 +383,7 @@ export function FlagsPanel({
                             if (el) markButtons.current.set(row.changeId, el);
                             else markButtons.current.delete(row.changeId);
                           }}
-                          className={`sx-btn sx-btn--secondary ${local.whole}`}
+                          className={`sx-btn sx-btn--secondary ${WHOLE_VALUE}`}
                           aria-expanded={marking === row.changeId}
                           aria-controls={marking === row.changeId ? 'flags-mark' : undefined}
                           onClick={() => openMark(row)}
