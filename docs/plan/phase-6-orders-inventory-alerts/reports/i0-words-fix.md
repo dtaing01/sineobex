@@ -25,6 +25,7 @@ Work folder: `<work>/i0-words-fix/`
 | `96ae1e1` | Tables: the window's width decides every table again | C2 (finding 3) |
 | `f988f55` | Tables' width comments say what each page measured; four first guesses follow usual data | C5 |
 | `ecfb445` | A script that runs the round's portal bites until tools/bites.mjs can | C6 |
+| `05f6d21` | Bites: c2-anywhere names only the cases that fail without its rule | C6 |
 
 Each commit carries this report's copy and the bites file as they then stood; the last commit adds
 only the report's last copy.
@@ -91,7 +92,7 @@ checks pass. RA-6, RA-7 and RA-8 are not probes (C5 and C6); RA-10 is decided (t
 | C3 | RA-5, RA-9, review B's Limits | `5524556` | `a11y.spec.ts`, "a signed-in name typed as one long word breaks in the top bar, at 320 px and with text spacing"; `patient-flags.spec.ts`, "a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing"; `duplicates.spec.ts`, "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words" | `c3-who`, `c3-alert`, `c3-warn`, `c3-pair-note`, `c3-pair-charts`, `c3-pair-dismissed`: bit | Done |
 | C4 | The audit log's entries (probe first): the page scrolled sideways at 320 and 640 px with any names, and up to 1280 px with long ones | `15f3c5f` | `admin.spec.ts`, "the audit log keeps its short words whole beside a long name, in columns and stacked" and "the audit log breaks only a word longer than its line: a name typed as an email" | `c4-audit`: bit | Done; the form's Person list at 320 px is a finding beyond the card |
 | C5 | RA-6, RA-7, RB-4 | `fd6631e`, `f988f55` | Comments only; the four pages whose first guess changed passed their cases again (`c5b/`) | None (no rule) | Done |
-| C6 | RA-8 | `ecfb445` (the bites file in every commit) | The script runs every bite at the head (C6's section) | The 17 that run: BITES_SUMMARY | Done; `tools/bites.mjs`'s Playwright runner is the coordinator's |
+| C6 | RA-8 | `ecfb445`, `05f6d21` (the bites file in every commit) | The script runs every bite at the head (C6's section) | The 17 that run: all bit, 16 at `ecfb445` and `c2-anywhere`, narrowed to its two cases that fail without its rule, at `05f6d21` | Done; `tools/bites.mjs`'s Playwright runner is the coordinator's |
 
 ### C1. The check measures what a person sees (review B's Limits)
 
@@ -501,7 +502,10 @@ checks pass. RA-6, RA-7 and RA-8 are not probes (C5 and C6); RA-10 is decided (t
   In between the room became a grid that asks main for the table's widest (`f6329bc`); which of its
   effects keeps the word in its line I did not measure. The bite is narrowed to its other two cases,
   which bit, with a `note` and `repointed` saying so (as the other bites files do), and run again
-  at the commit that narrows it: C6_RERUN
+  at the commit that narrows it, `05f6d21` (`c6b/run.out`, logs in `c6b/wt-logs/`; 42 s, one
+  build): **bit**, both cases on their expect (Notes not complete (b): "notes not complete, one
+  long word at 320 px scrolls sideways at 320 px"; the scripts-off case: "/team/members, scripts
+  off, at 320 px scrolls sideways"). So all 17 bites that run bite.
 
 ## Found by this round's measuring (C2's component, fixed in this round)
 
@@ -639,7 +643,61 @@ found three faults in C2's component, each fixed in its own commit (below):
   decides on a change of size, zoom, text spacing, rows or words; never on scroll or input.
 - **The presets' tables are unchanged**: no presets file differs from 2c6f95c, and
   `VersionHistory` and `UpdateOffer` keep `ScrollTable` (`apps/portal/src/components/presets/`).
-- **The four shards**: SHARDS_STANDIN
+- **The four shards** (the run of `tools/ci-local.sh` at `05f6d21` under Checks, below: each shard
+  on a fresh database, as CI runs it; each time Playwright's own): 280 cases, every one passed.
+  Shard 1, 70 cases in 5.7 min; shard 2, 76 in 8.8 min; shard 3, 66 in 4.5 min; shard 4, 68 in
+  7.5 min. Before, at the base (I0-words' own run of `tools/ci-local.sh` at `d62ee88`, whose portal
+  is the base's: `<work>/i0-words/logs/ci-local.log`): 258 cases, 74 in 5.5 min, 59 in 5.2, 61 in 3.6 and
+  64 in 5.8; on CI at `de23687` the shards took 5.5 to 7.5 min. The longest now, shard 2, is
+  16.2 min inside CI's limit of 25 min a shard (`timeout-minutes: 25`); CI took up to 1.3 times the
+  local times at `de23687` (4.2 to 6.3 min here), which would put shard 2 near 11.5 min there,
+  13.5 min inside the limit. Playwright cuts the ordered list of cases into shards of about one
+  count, so the 22 new cases (1.9 min in all: 14 in shard 1, 8 in shard 2) move every cut: shard 2 now runs from `encounters.spec.ts`
+  through `note-types.spec.ts`, `patient-flags.spec.ts`, `patients.spec.ts` and most of
+  `phones.spec.ts`, where at the base it began at `id-card.spec.ts`. The 258 cases both runs hold
+  took 24.2 min against 19.8 min (22% more), every spec slower, those whose pages this round
+  leaves alone too (the presets' pages by 18%). Little of that is this round's: on one build, on
+  my own stack, four specs it leaves alone (`note-types`, `problems`, `id-card` and `presets`, 24
+  cases) took 183.4 s with the head's helpers against 181.5 and 178.9 s with the base's, run in
+  turn on fresh databases after a first run that warmed the portal (`helpcost/run.sh`,
+  `helpcost/summary.txt`): the helpers' new waits for the tables' decision cost 1 to 2.5% there.
+  The same 24 cases took 214.3 s in this run of `tools/ci-local.sh` and 170.7 s in the base's:
+  the rest is the machine (the two runs were on different boots of it).
+
+## Checks
+
+At `05f6d21`, the last commit that changes more than this report's copy, from the worktree:
+
+| Check | Exit | Result |
+|---|---|---|
+| `pnpm -s lint` | 0 | |
+| `pnpm -s format:check` | 0 | |
+| `pnpm -s typecheck` | 0 | |
+| `pnpm -s --filter @sineobex/portal test` | 0 | 56 files: 603 passed, none skipped or failed |
+| `node tools/phi-guard.mjs` | 0 | 1311 files clean |
+| `node tools/card-check.mjs` | 0 | 3 cards clean |
+| `node tools/decisions-check.mjs` | 0 | 375 markers clean |
+| `git diff --check 2c6f95c7fc527c7a45166e4522db91c07214a26a..HEAD` | 0 | |
+| `pnpm --filter @sineobex/portal build` | 0 | built with no `e2e-own` or `e2e-repro` in the tree (`checks.out`) |
+| gitleaks on `2c6f95c..HEAD`, after each commit | 0 | 15 commits at `05f6d21`, no leaks; each commit pushed to `claude/p6-wip-i0-words-fix` |
+| C6's script, every bite | 1 at `ecfb445`, 0 at `05f6d21` | 16 bit at `ecfb445`; `c2-anywhere` failed there on its set (a) case, was narrowed and bit at `05f6d21` (C6) |
+| `flock <lock> env ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres PORTAL_ENV=test PW_CHROMIUM_PATH=/opt/pw-browsers/chromium tools/ci-local.sh` | 0 | "All local CI checks passed.", 13:41 to 14:26 UTC (`ci-local.out`) |
+
+The suites in that run of `tools/ci-local.sh` (passed / skipped / failed):
+
+- The secret scan over the whole history (2221 commits): no leaks. The PHI guard, the cards and the
+  decisions document as above; lint, format and types.
+- The unit tests of the contract, tools, forms, presets and portal packages: exit 0 (pnpm prints
+  nothing of a run over several packages under `-s`; the portal's alone, above, 603 / 0 / 0).
+- Migrations, then the database tests, 497 / 0 / 0 (28 files), and the API's, 2156 / 0 / 0
+  (70 files).
+- The edge bundle under Deno (its smoke test passed) and the allergy readings under Deno; no
+  contract drift, no forms drift.
+- The phone: format, analyze, then 4792 / 29 / 0.
+- The portal's build, then its end-to-end suite in CI's four shards, each on a fresh database:
+  70, 76, 66 and 68 passed, none skipped, failed or flaky (280; times above).
+- The phone against the real API (`tools/live-sync.sh`): 29 / 0 / 0, in five files.
+- The website's types and build; actionlint and shellcheck.
 
 ## How C2's component decides, for a page's author
 
