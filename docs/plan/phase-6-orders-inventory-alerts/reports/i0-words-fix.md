@@ -64,7 +64,9 @@ values carry each run's random family name).
 
 - **The component** (`apps/portal/src/components/StackedTable.tsx`, a client component in its own
   file): every rule table is drawn by `<StackedTable>`, a `<table>` in a box (`data-table-room`)
-  with `contain: inline-size`, so the table's room is main's and never its own. No scroll region,
+  whose narrowest asks main for nothing, so the table's room is main's and never its own (C2's first
+  build used `contain: inline-size`; the measuring's second finding, below, replaced it with a grid
+  whose one column may shrink to nothing). No scroll region,
   no Tab stop, no role or landmark of its own; the caption still names the table.
 - **How it decides.** In a layout effect when the table mounts (before the browser paints it), and
   then in the callback of one ResizeObserver for every table on the page, which watches each box
@@ -373,6 +375,25 @@ found two faults in C2's component, both fixed in their own commits (below):
    columns); Patients' results for "Jon" in 630 px at every width from 800 px
    (`mainw/search.mjs`, `mainw/search-jon.out`; base 702 to 1102). The keep comparison's tree
    differences at 1280 px (a chart's history, a patient's page, the results) were this.
+
+   **Fixed** ("Tables: the room asks main for the table's widest, as a table in main did"): the
+   table's box is a grid whose one column may shrink to nothing (`display: grid;
+   grid-template-columns: minmax(0, 1fr)`, `SideBySide.module.css`). At its narrowest it asks main
+   for nothing, so a long word still can't widen main or the shell's track (X3); at its widest it
+   asks for what the table does, so main is as wide as it was with a plain table in it. The page
+   reads the room while the table is drawn at its narrowest (`data-measure`, `StackedTable.tsx`),
+   when the table asks main for no more than its columns need: the most main can give it. Read as
+   the table is drawn, a stacked table that asks for less than its columns need would keep main
+   narrow and itself stacked on a window wide enough for its columns. No extra layout: the room is
+   read in the same one as the need. Patients' results for "Jon" are in 1102 px again at 1440 px,
+   942 at 1280, 686 at 1024 and 702 at 800, as the base drew them (`mainw/search.mjs`). Case
+   `patients.spec.ts`, "the results have the room a table in main had, on a wide window and after a
+   narrow one", through `expectRoomAsInMain` (`e2e/helpers.ts`): the table draws columns exactly
+   where their need fits the room at main's widest, and in columns the room is as wide as the
+   table's widest (each cell on one line) asks; at 1440 px, then 640, 1024 and 1440 px. 3 passed
+   in a row (`room-fix/new.log`). Bites `c2-room-asks` (C2's containment back), `c2-room-most` (the
+   room read as the table is drawn) and `c2-room-grid` (a plain box); `c2-contain` retired with the
+   reason.
 
 ## How C2's component decides, for a page's author
 

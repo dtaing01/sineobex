@@ -5,9 +5,11 @@ import {
   expectNothingStored,
   expectReflow,
   expectReflowWithSpacing,
+  expectRoomAsInMain,
   expectTableWords,
   LONG,
   signIn,
+  tablesDecided,
   watchTraffic,
 } from './helpers';
 import { newBirthDate, newPatient, newSurname, phoneOf } from './phone-records';
@@ -326,6 +328,23 @@ test('the results keep their short words whole beside long names, descriptions a
   await expectTableWords(page, 'search results');
   await expectReflowWithSpacing(page, 'search results', { axe: true });
   await expectNothingStored(page, 'search results');
+});
+
+// This round's measuring: the results' box asked main for nothing (contain: inline-size), so main
+// shrank to the search form and drew the results in 630 px at 1440 px, where the base drew them in
+// 1102. Read as the table is drawn, the room would keep a stacked table stacked after a narrow window.
+test('the results have the room a table in main had, on a wide window and after a narrow one', async ({
+  page,
+}) => {
+  const { family, rows } = await longResults('a');
+  await searchFor(page, family, rows);
+  await tablesDecided(page);
+  await expectRoomAsInMain(page, 'search results at 1440 px');
+  for (const width of [640, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await tablesDecided(page);
+    await expectRoomAsInMain(page, `search results at ${width} px${width === 640 ? '' : ', after 640 px'}`);
+  }
 });
 
 test('the results break only a word longer than its line: a one-word name and alias, pasted words', async ({

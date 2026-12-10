@@ -424,6 +424,44 @@ export async function expectRoomToSpare(page: Page, label: string) {
 }
 
 /**
+ * The first table in main has the room a plain table in main had: main is centred by auto margins,
+ * so it is as wide as its content asks, up to its own widest, and the table's box asks for what the
+ * table does. So the table draws columns exactly where what its columns need fits main at its
+ * widest, and in columns main is as wide as the table's widest (each cell on one line) asks. A box
+ * that asked for nothing (this round's measuring) left main as narrow as its other content: Patients'
+ * results in 630 px at 1440 px, where the base drew them in 1102.
+ */
+export async function expectRoomAsInMain(page: Page, label: string) {
+  const m = await page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    const table = main.querySelector<HTMLElement>('[data-table-room] > table')!;
+    const room = table.parentElement!;
+    const style = getComputedStyle(main);
+    const tracks = getComputedStyle(main.parentElement!).gridTemplateColumns.split(' ');
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    // The room at main's widest: main's grid track or its max-width, whichever is less, less its
+    // padding and whatever sits between main's content and the room (a section's own padding).
+    const inset = main.getBoundingClientRect().width - padding - room.getBoundingClientRect().width;
+    const most =
+      Math.min(parseFloat(tracks[tracks.length - 1]!), parseFloat(style.maxWidth)) - padding - inset;
+    const fit = table.dataset.fit;
+    table.dataset.measure = '';
+    const needed = table.getBoundingClientRect().width;
+    table.style.setProperty('width', 'max-content');
+    const widest = table.getBoundingClientRect().width;
+    table.style.removeProperty('width');
+    if (!table.style.length) table.removeAttribute('style');
+    delete table.dataset.measure;
+    return { fit, needed, widest, most, room: room.getBoundingClientRect().width };
+  });
+  const at = `${label}: columns needing ${m.needed.toFixed(2)} px, ${m.widest.toFixed(2)} at their widest, the room at most ${m.most.toFixed(2)}`;
+  // A need within a pixel of main's most is left to expectRoomToSpare.
+  if (Math.abs(m.needed - m.most) >= 1) expect(m.fit, at).toBe(m.needed <= m.most ? 'columns' : 'stacked');
+  if (m.fit === 'columns')
+    expect(m.room, `${at}: the table's room`).toBeGreaterThanOrEqual(Math.min(m.most, m.widest) - 0.5);
+}
+
+/**
  * WCAG 1.4.10 under 1.4.12, as the preset pages check it: nothing scrolls sideways at 320 px, nor
  * with text spacing there and at 640 px (1280 px at 200% zoom), and no table splits a word that fits
  * a line of it, there or at the page's own width; with `axe`, then axe in all three themes at 320 px,

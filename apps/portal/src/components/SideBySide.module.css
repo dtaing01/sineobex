@@ -9,10 +9,15 @@
    server HTML, before scripts run), a table is stacked below its first guess (.to800, .to1024,
    .to1280) or 640 px.
 
-   The room never comes from the table: the box around it (.room) is sized by main alone, so a
-   word too long for the room can't widen main and the shell's grid track (review finding X3). */
+   The room never comes from the table's narrowest: the box around it (.room) is a grid whose one
+   column may shrink to nothing, so a word too long for the room can't widen main and the shell's
+   grid track (review finding X3). It asks main for the table's widest, as a table in main did:
+   main is centred by auto margins, so it is as wide as its content asks, up to its track. A box
+   that asked for nothing (contain: inline-size, this round's first build) left main as narrow as
+   its other content, and the table stacked or squeezed where the base drew columns. */
 .room {
-  contain: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Stacked, and until measured, a cell wraps anywhere: a word longer than its line breaks and one

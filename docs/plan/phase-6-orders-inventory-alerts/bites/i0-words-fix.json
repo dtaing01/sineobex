@@ -121,7 +121,7 @@
   {
     "id": "c2-measure",
     "file": "apps/portal/src/components/StackedTable.tsx",
-    "old": "if (needed <= width) fit = 'columns';",
+    "old": "if (needed <= most) fit = 'columns';",
     "new": "fit = 'columns';",
     "tests": [
       {
@@ -195,6 +195,53 @@
     "retired": "The margin is gone: in columns no word breaks (overflow-wrap: normal), so a table draws columns from the very width its words need, and no room to spare is left to take out. 2 px did not hold anyway: the duplicates queue split \"Possibly\" with 2 to 3 px to spare (this round's measuring). c2-columns-normal holds what the margin was for."
   },
   {
+    "id": "c2-room-asks",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".room {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n}",
+    "new": ".room {\n  contain: inline-size;\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/patients.spec.ts",
+        "name": "the results have the room a table in main had, on a wide window and after a narrow one"
+      }
+    ],
+    "note": "C2's first build's box, which asked main for nothing: main shrank to its other content."
+  },
+  {
+    "id": "c2-room-most",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "    const most = room.getBoundingClientRect().width;\n    delete table.dataset.measure;\n",
+    "new": "    delete table.dataset.measure;\n    const most = room.getBoundingClientRect().width;\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/patients.spec.ts",
+        "name": "the results have the room a table in main had, on a wide window and after a narrow one"
+      }
+    ],
+    "note": "The room read as the table is drawn: stacked, it asks main for less than its columns need, and stays stacked on a wide window."
+  },
+  {
+    "id": "c2-room-grid",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".room {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n}",
+    "new": ".room {\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      }
+    ],
+    "note": "A plain box: the table's narrowest, read in columns, widens main and the shell's track, so the page reads room for columns it doesn't have."
+  },
+  {
     "id": "c2-contain",
     "file": "apps/portal/src/components/SideBySide.module.css",
     "old": ".room {\n  contain: inline-size;\n}",
@@ -211,7 +258,7 @@
         "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
       }
     ],
-    "retired": "Cannot bite alone: the 2 px margin holds the same case. A table drawn in columns that stops fitting (text spacing put on) widens a room without containment to exactly what its columns need, so the page reads a room that is not 2 px wider than the need and stacks it before paint, and main shrinks back. Taken out with c2-margin, 17 of the 23 data-set cases fail at 640 px (scrolls sideways, or a word split), these two among them; either rule alone keeps all 23 passing."
+    "retired": "Containment is gone (this round's measuring: a box that asked main for nothing left main as narrow as its other content). The box is a grid whose one column may shrink to nothing, which c2-room-grid holds, and asks main for the table's widest, which c2-room-asks holds."
   },
   {
     "id": "c4-audit",
