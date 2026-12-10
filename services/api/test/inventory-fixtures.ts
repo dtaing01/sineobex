@@ -49,7 +49,11 @@ export const ADMIN_KEYS: readonly Permission[] = [
 ];
 
 /** A team with an item category, its settings ([settings]) and a member who holds every key here. */
-export async function inventoryTeam(h: Harness, name: string, settings: SettingsShape = {}): Promise<InventoryTeam> {
+export async function inventoryTeam(
+  h: Harness,
+  name: string,
+  settings: SettingsShape = {},
+): Promise<InventoryTeam> {
   const teamId = await createTeam(h, name);
   const admin = await memberWith(h, teamId, ADMIN_KEYS, { displayName: `Demo Admin ${name.slice(0, 12)}` });
   const categoryId = (
@@ -140,7 +144,13 @@ export const dayOf = (h: Harness, days = 0) =>
 export async function newOuting(
   h: Harness,
   teamId: string,
-  o: { serviceDate: string; lead: string; members: readonly string[]; bags: readonly string[]; name?: string | null },
+  o: {
+    serviceDate: string;
+    lead: string;
+    members: readonly string[];
+    bags: readonly string[];
+    name?: string | null;
+  },
 ): Promise<string> {
   const id = randomUUID();
   const sql = h.scratch.owner;
@@ -226,7 +236,12 @@ export async function inventoryFootprint(h: Harness, teamId: string): Promise<st
 }
 
 /** Asserts a write refused for its audit event answered 500 and left the team's rows as they were. */
-export async function expectUndone(h: Harness, teamId: string, before: string, answer: Answer): Promise<void> {
+export async function expectUndone(
+  h: Harness,
+  teamId: string,
+  before: string,
+  answer: Answer,
+): Promise<void> {
   expect(answer.status, JSON.stringify(answer.body)).toBe(500);
   expect(await inventoryFootprint(h, teamId)).toBe(before);
 }

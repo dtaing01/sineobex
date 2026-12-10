@@ -163,8 +163,8 @@
   {
     "id": "loc-recount-due-off",
     "file": "services/api/src/inventory/locations.ts",
-    "old": "settings.recountDays !== null && lastCount !== null &&",
-    "new": "lastCount !== null &&",
+    "old": "    settings.recountDays !== null &&\n    lastCount !== null &&\n",
+    "new": "    lastCount !== null &&\n",
     "tests": [
       {
         "runner": "vitest",

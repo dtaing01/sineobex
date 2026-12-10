@@ -41,7 +41,10 @@ export async function teamBags(tx: Tx, teamId: string): Promise<Map<string, Team
   return new Map(
     rows.map((r) => {
       const parsed = BODY_SCHEMAS.bag.safeParse(r.body);
-      return [r.id, { id: r.id, name: r.name, state: r.state, minimums: parsed.success ? parsed.data.minimums : [] }];
+      return [
+        r.id,
+        { id: r.id, name: r.name, state: r.state, minimums: parsed.success ? parsed.data.minimums : [] },
+      ];
     }),
   );
 }
@@ -54,7 +57,11 @@ export interface TeamItem {
 }
 
 /** The team's item presets, by ID; [ids] narrows the read. */
-export async function teamItems(tx: Tx, teamId: string, ids?: readonly string[]): Promise<Map<string, TeamItem>> {
+export async function teamItems(
+  tx: Tx,
+  teamId: string,
+  ids?: readonly string[],
+): Promise<Map<string, TeamItem>> {
   if (ids && ids.length === 0) return new Map();
   const rows = await tx<{ id: string; name: string; state: 'active' | 'archived'; body: unknown }[]>`
     select p.id, p.name, p.state, v.body from sineobex.team_presets p
@@ -65,7 +72,10 @@ export async function teamItems(tx: Tx, teamId: string, ids?: readonly string[])
   return new Map(
     rows.map((r) => {
       const parsed = BODY_SCHEMAS.item.safeParse(r.body);
-      return [r.id, { id: r.id, name: r.name, state: r.state, unit: parsed.success ? parsed.data.unit : null }];
+      return [
+        r.id,
+        { id: r.id, name: r.name, state: r.state, unit: parsed.success ? parsed.data.unit : null },
+      ];
     }),
   );
 }
@@ -89,7 +99,11 @@ export async function inventorySettings(tx: Tx, teamId: string): Promise<Invento
 }
 
 /** A bag's current minimum for an item while minimums are on (5.2), else null. */
-export function minimumOf(settings: InventorySettings, bag: TeamBag | undefined, itemId: string): number | null {
+export function minimumOf(
+  settings: InventorySettings,
+  bag: TeamBag | undefined,
+  itemId: string,
+): number | null {
   if (!settings.bagMinimumsOn || !bag) return null;
   const wanted = itemId.toLowerCase();
   return bag.minimums.find((m) => m.itemId.toLowerCase() === wanted)?.min ?? null;
@@ -142,7 +156,10 @@ export const InventoryLocation = z
     kind: z.enum(['team_stock', 'bag']),
     bagId: Uuid.nullable(),
     name: z.string().nullable().openapi({ description: 'The bag’s name now; null for team stock' }),
-    state: z.enum(['active', 'archived']).nullable().openapi({ description: 'The bag preset’s; null for team stock' }),
+    state: z
+      .enum(['active', 'archived'])
+      .nullable()
+      .openapi({ description: 'The bag preset’s; null for team stock' }),
     owner: UserRef.nullable().openapi({ description: 'Who carries the bag themselves (PRD main 474)' }),
     setUp: z.boolean().openapi({ description: 'A set-up count was recorded here' }),
     recountDue: z.boolean().openapi({
@@ -151,18 +168,24 @@ export const InventoryLocation = z
     }),
     itemCount: z.number().int().nonnegative().openapi({ description: 'The items it lists (carries)' }),
     openAlerts: z.number().int().nonnegative().openapi({
-      description: 'Its open stock alerts the caller is shown on the portal now (design 5.6): none while they are on a run',
+      description:
+        'Its open stock alerts the caller is shown on the portal now (design 5.6): none while they are on a run',
     }),
   })
   .openapi('InventoryLocation');
 export type InventoryLocationValue = z.infer<typeof InventoryLocation>;
 
 export const InventoryLocations = z
-  .object({ locations: z.array(InventoryLocation).openapi({ description: 'Team stock first, then the bags A–Z' }) })
+  .object({
+    locations: z.array(InventoryLocation).openapi({ description: 'Team stock first, then the bags A–Z' }),
+  })
   .openapi('InventoryLocations');
 
 export const LocationParam = z.object({
-  id: Uuid.openapi({ param: { name: 'id', in: 'path' }, description: 'A location’s ID; a bag’s is its preset’s' }),
+  id: Uuid.openapi({
+    param: { name: 'id', in: 'path' },
+    description: 'A location’s ID; a bag’s is its preset’s',
+  }),
 });
 
 export const SetBagOwner = z
@@ -175,7 +198,8 @@ export const SetBagOwner = z
   })
   .openapi('SetBagOwner');
 
-const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' }) || (a < b ? -1 : a > b ? 1 : 0);
+const byName = (a: string, b: string) =>
+  a.localeCompare(b, 'en', { sensitivity: 'base' }) || (a < b ? -1 : a > b ? 1 : 0);
 
 const DAY_MS = 86_400_000;
 
@@ -218,7 +242,9 @@ export async function locationsAsListed(
   // than it is due. A location never set up is shown as not set up, not as due; nothing blocks, and
   // nothing of it reaches a phone.
   const due = (lastCount: Date | null) =>
-    settings.recountDays !== null && lastCount !== null && lastCount.getTime() < now - settings.recountDays * DAY_MS;
+    settings.recountDays !== null &&
+    lastCount !== null &&
+    lastCount.getTime() < now - settings.recountDays * DAY_MS;
   const view = (row: LocationRow | undefined, kind: 'bag' | 'team_stock', bagId: string | null) => {
     const s = row ? statOf.get(row.id) : undefined;
     const bag = bagId ? bags.get(bagId) : undefined;
@@ -237,7 +263,14 @@ export async function locationsAsListed(
   };
   const byBag = new Map(rows.filter((r) => r.kind === 'bag').map((r) => [r.bagId!, r]));
   const out: InventoryLocationValue[] = [];
-  if (!only || only.bagId === null) out.push(view(rows.find((r) => r.kind === 'team_stock'), 'team_stock', null));
+  if (!only || only.bagId === null)
+    out.push(
+      view(
+        rows.find((r) => r.kind === 'team_stock'),
+        'team_stock',
+        null,
+      ),
+    );
   const listed = [...bags.values()]
     .filter((b) => !only || b.id === only.bagId)
     .sort((a, b) => byName(a.name, b.name) || (a.id < b.id ? -1 : 1));

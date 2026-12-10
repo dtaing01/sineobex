@@ -4,7 +4,13 @@ import type { Tx } from '../db/database.ts';
 import { Uuid } from '../routes/schemas.ts';
 import { inventorySettings, minimumOf, teamBags, teamItems, userRefs } from './locations.ts';
 import { onRunNow } from './outings.ts';
-import { alertVisibleTo, STOCK_ALERT_KINDS, type AlertShown, type AlertSurface, type StockAlertKind } from './rules.ts';
+import {
+  alertVisibleTo,
+  STOCK_ALERT_KINDS,
+  type AlertShown,
+  type AlertSurface,
+  type StockAlertKind,
+} from './rules.ts';
 
 /**
  * Stock alerts as each reader is shown them (phase 6 design 5.6, 7): "the field user sees no alert
@@ -103,9 +109,19 @@ export const StockAlert = z
       name: z.string().nullable().openapi({ description: 'The bag’s name now; null for team stock' }),
     }),
     item: Named.extend({ unit: z.string().nullable() }),
-    balance: z.number().int().optional().openapi({ description: 'On the portal only: where the line stands now' }),
+    balance: z
+      .number()
+      .int()
+      .optional()
+      .openapi({ description: 'On the portal only: where the line stands now' }),
     outing: z
-      .object({ id: Uuid, name: z.string().nullable(), serviceDate: z.string(), lead: Person, members: z.array(Person) })
+      .object({
+        id: Uuid,
+        name: z.string().nullable(),
+        serviceDate: z.string(),
+        lead: Person,
+        members: z.array(Person),
+      })
       .nullable()
       .optional()
       .openapi({ description: 'On the portal only: who was out with the bag when it opened; null for none' }),

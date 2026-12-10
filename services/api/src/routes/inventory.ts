@@ -1,7 +1,14 @@
 import type { z } from '@hono/zod-openapi';
 import { createRoute } from '@hono/zod-openapi';
 import { teamScope } from '../auth/context.ts';
-import { InventoryLocation, InventoryLocations, listLocations, LocationParam, SetBagOwner, setBagOwner } from '../inventory/locations.ts';
+import {
+  InventoryLocation,
+  InventoryLocations,
+  listLocations,
+  LocationParam,
+  SetBagOwner,
+  setBagOwner,
+} from '../inventory/locations.ts';
 import type { App } from '../app.ts';
 import type { Deps } from '../types.ts';
 import { errors } from './schemas.ts';
