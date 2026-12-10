@@ -731,5 +731,504 @@
         "name": "takes the team lock before it reads anything, and writes nothing when its audit event cannot be written"
       }
     ]
+  },
+  {
+    "id": "count-correction-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "if (body.kind === 'correction') await scope.require('team.manage_users', c.req.routePath);",
+    "new": "if (false) await scope.require('team.manage_users', c.req.routePath);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction to anyone without team.manage_users"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "permissions: ['inventory.manage', 'team.manage_users'] });\n    const { id, itemId }",
+    "new": "permissions: ['inventory.manage'] });\n    const { id, itemId }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction to anyone without team.manage_users"
+      }
+    ]
+  },
+  {
+    "id": "count-lock",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    await lockTeamWrites(tx, teamId);\n    const sent = await actRows(tx, teamId, actId);\n    const at = await countedLocation(",
+    "new": "    const sent = await actRows(tx, teamId, actId);\n    const at = await countedLocation(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes the team lock first and reads each balance under it"
+      }
+    ]
+  },
+  {
+    "id": "count-balance-under-lock",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    await lockTeamWrites(tx, teamId);\n    const sent = await actRows(tx, teamId, actId);\n    const at = await countedLocation(tx, teamId, input.locationId?.toLowerCase() ?? null);\n    if (sent.length > 0) {\n      const want = lines.map((l) => countKey({ reason, bagId: at?.bagId ?? null, ...l, note }));\n      if (!at || !sameAct(sent, want, countKey, scope.principal.userId)) throw idTaken();\n      return { balances: await balancesOf(tx, teamId, linesAt(sent[0]!.locationId, lines)) };\n    }\n    if (!at) throw notFound('location');\n    const [counted] =\n      at.locationId === null\n        ? []\n        : await tx`\n            select 1 from sineobex.stock_movements\n            where team_id = ${teamId} and location_id = ${at.locationId} and reason = 'setup_count' limit 1`;\n    if (setup && counted)\n      throw conflict(\n        'already_set_up',\n        'Someone set this up while you were counting. Open it again to see its count.',\n      );\n    if (!setup && !counted)\n      throw conflict(\n        'not_set_up',\n        'This hasn’t been set up yet, so there’s no count to correct. Set it up first.',\n      );\n    const items = await teamItems(\n      tx,\n      teamId,\n      lines.map((l) => l.itemId),\n    );\n    if (lines.some((l) => !items.has(l.itemId)))\n      throw invalid(\n        'item_unknown',\n        'An item in this list isn’t one of your team’s supplies. Open the page again.',\n      );\n    // Read under the team lock: a movement written while this count waited for it is counted.\n    const before = await balancesAt(\n      tx,\n      teamId,\n      at.locationId,\n      lines.map((l) => l.itemId),\n    );\n",
+    "new": "    const sent = await actRows(tx, teamId, actId);\n    const at = await countedLocation(tx, teamId, input.locationId?.toLowerCase() ?? null);\n    if (sent.length > 0) {\n      const want = lines.map((l) => countKey({ reason, bagId: at?.bagId ?? null, ...l, note }));\n      if (!at || !sameAct(sent, want, countKey, scope.principal.userId)) throw idTaken();\n      return { balances: await balancesOf(tx, teamId, linesAt(sent[0]!.locationId, lines)) };\n    }\n    if (!at) throw notFound('location');\n    const [counted] =\n      at.locationId === null\n        ? []\n        : await tx`\n            select 1 from sineobex.stock_movements\n            where team_id = ${teamId} and location_id = ${at.locationId} and reason = 'setup_count' limit 1`;\n    if (setup && counted)\n      throw conflict(\n        'already_set_up',\n        'Someone set this up while you were counting. Open it again to see its count.',\n      );\n    if (!setup && !counted)\n      throw conflict(\n        'not_set_up',\n        'This hasn’t been set up yet, so there’s no count to correct. Set it up first.',\n      );\n    const items = await teamItems(\n      tx,\n      teamId,\n      lines.map((l) => l.itemId),\n    );\n    if (lines.some((l) => !items.has(l.itemId)))\n      throw invalid(\n        'item_unknown',\n        'An item in this list isn’t one of your team’s supplies. Open the page again.',\n      );\n    // Read under the team lock: a movement written while this count waited for it is counted.\n    const before = await balancesAt(\n      tx,\n      teamId,\n      at.locationId,\n      lines.map((l) => l.itemId),\n    );\n    await lockTeamWrites(tx, teamId);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes the team lock first and reads each balance under it"
+      }
+    ]
+  },
+  {
+    "id": "count-team-stock-team",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "select id from sineobex.stock_locations where team_id = ${teamId} and kind = 'team_stock'`;\n    return { locationId: stock?.id ?? null, bagId: null };",
+    "new": "select id from sineobex.stock_locations where kind = 'team_stock'`;\n    return { locationId: stock?.id ?? null, bagId: null };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "find no other team’s location or item, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "count-act-found",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    if (sent.length > 0) {\n      const want = lines.map(",
+    "new": "    if (false) {\n      const want = lines.map(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "answers the same count sent again with its balances now and writes nothing more"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "writes a row of 0 for each line that matches"
+      }
+    ]
+  },
+  {
+    "id": "count-same-act",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (!at || !sameAct(sent, want, countKey, scope.principal.userId)) throw idTaken();",
+    "new": "if (!at) throw idTaken();",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "answers the same count sent again with its balances now and writes nothing more"
+      }
+    ]
+  },
+  {
+    "id": "count-key-counted",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "`${r.reason}|${r.bagId ?? 'team_stock'}|${r.itemId}|${r.counted}|${r.note ?? ''}`",
+    "new": "`${r.reason}|${r.bagId ?? 'team_stock'}|${r.itemId}|${r.note ?? ''}`",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "answers the same count sent again with its balances now and writes nothing more"
+      }
+    ]
+  },
+  {
+    "id": "count-key-note",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "`${r.reason}|${r.bagId ?? 'team_stock'}|${r.itemId}|${r.counted}|${r.note ?? ''}`",
+    "new": "`${r.reason}|${r.bagId ?? 'team_stock'}|${r.itemId}|${r.counted}`",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes an item off a location with what is left of it"
+      }
+    ]
+  },
+  {
+    "id": "count-not-found",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (!at) throw notFound('location');",
+    "new": "if (!at) return { balances: [] };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction of a location never set up, a reason where none goes"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "find no other team’s location or item, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "count-already-set-up",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    if (setup && counted)\n",
+    "new": "    if (false)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a second set-up of one bag as already_set_up"
+      }
+    ]
+  },
+  {
+    "id": "count-not-set-up",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    if (!setup && !counted)\n",
+    "new": "    if (false)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction of a location never set up, a reason where none goes"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "find no other team’s location or item, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "count-item-unknown",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (lines.some((l) => !items.has(l.itemId)))",
+    "new": "if (false)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction of a location never set up, a reason where none goes"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "find no other team’s location or item, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "count-reason-setup",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (setup && (input.reason ?? '').trim() !== '')",
+    "new": "if (false)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction of a location never set up, a reason where none goes"
+      }
+    ]
+  },
+  {
+    "id": "count-reason-min",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (length < 3 || length > 300)",
+    "new": "if (length < 1 || length > 300)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction of a location never set up, a reason where none goes"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses an item the location never held, a location the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "count-reason-max",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (length < 3 || length > 300)",
+    "new": "if (length < 3 || length > 1000)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction of a location never set up, a reason where none goes"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses an item the location never held, a location the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "count-note-on-correction",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "const note = setup ? null : reasonOf(input.reason);",
+    "new": "const note = setup ? null : (reasonOf(input.reason), null);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "corrects a count with its reason on each recount row"
+      }
+    ]
+  },
+  {
+    "id": "count-delta",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "quantity: countDelta({ counted: l.counted, current: before.get(l.itemId)! }),",
+    "new": "quantity: countDelta({ counted: l.counted, current: 0 }),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "sets a location up, a setup_count row a line of counted"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "corrects a count with its reason on each recount row"
+      }
+    ]
+  },
+  {
+    "id": "count-row-of-zero",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    for (const m of moves) {\n",
+    "new": "    for (const m of moves.filter((x) => x.quantity !== 0)) {\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "sets a location up, a setup_count row a line of counted"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "writes a row of 0 for each line that matches"
+      }
+    ]
+  },
+  {
+    "id": "count-out-of-range",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    if (moves.some((m) => Math.abs(m.quantity) > LINE_QUANTITY_MAX)) throw outOfRange();\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses a correction of a location never set up, a reason where none goes"
+      }
+    ]
+  },
+  {
+    "id": "count-act-id-stored",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "        note,\n        actId,\n        at: null,",
+    "new": "        note,\n        actId: null,\n        at: null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "sets a location up, a setup_count row a line of counted"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "answers the same count sent again with its balances now and writes nothing more"
+      }
+    ]
+  },
+  {
+    "id": "count-audit-set-up",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "setup ? 'inventory.set_up' : 'inventory.recounted',",
+    "new": "setup ? 'inventory.setup_counted' : 'inventory.recounted',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "sets a location up, a setup_count row a line of counted"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "count-audit-recounted",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "setup ? 'inventory.set_up' : 'inventory.recounted',",
+    "new": "setup ? 'inventory.set_up' : 'inventory.count_corrected',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "corrects a count with its reason on each recount row"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "count-audit-lines",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "lines: moves.map((m) => ({ itemId: m.itemId, before: m.before, after: m.counted }))",
+    "new": "lines: moves.map((m) => ({ itemId: m.itemId, before: m.counted, after: m.counted }))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "corrects a count with its reason on each recount row"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-lock",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    await lockTeamWrites(tx, teamId);\n    const sent = await actRows(tx, teamId, actId);\n    const named = await namedLocation(",
+    "new": "    const sent = await actRows(tx, teamId, actId);\n    const named = await namedLocation(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes the team lock before it reads anything, and writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-act-found",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "    if (sent.length > 0) {\n      const want = [\n",
+    "new": "    if (false) {\n      const want = [\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes an item off a location with what is left of it"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-same-act",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (!named || !sameAct(sent, want, countKey, scope.principal.userId)) throw idTaken();",
+    "new": "if (!named) throw idTaken();",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes an item off a location with what is left of it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "answers the same count sent again with its balances now and writes nothing more"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-location",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (!named) throw notFound('location');",
+    "new": "if (!named) return stockAt(tx, scope, { locationId: null, bagId: null });",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses an item the location never held, a location the team does not hold"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "find no other team’s location or item, with row-level security out of the way"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-item",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "if (!held) throw notFound('item');",
+    "new": "if (!held) return stockAt(tx, scope, named);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses an item the location never held, a location the team does not hold"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-quantity",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "quantity: -held.quantity,",
+    "new": "quantity: 0,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes an item off a location with what is left of it"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-audit-action",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "await logAct(audit, 'inventory.not_carried', written.locationId, {",
+    "new": "await logAct(audit, 'inventory.item_not_carried', written.locationId, {",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes an item off a location with what is left of it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes the team lock before it reads anything, and writes nothing when its audit event cannot be written"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-audit-before",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "      before: held.quantity,\n",
+    "new": "      before: 0,\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "takes an item off a location with what is left of it"
+      }
+    ]
+  },
+  {
+    "id": "not-carried-reason",
+    "file": "services/api/src/inventory/counts.ts",
+    "old": "  const note = reasonOf(input.reason);\n  return scope.tx(",
+    "new": "  const note = input.reason.trim();\n  return scope.tx(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-counts.test.ts",
+        "name": "refuses an item the location never held, a location the team does not hold"
+      }
+    ]
   }
 ]
