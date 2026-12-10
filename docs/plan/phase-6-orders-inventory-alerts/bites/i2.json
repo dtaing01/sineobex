@@ -4791,5 +4791,398 @@
       }
     ],
     "note": "the outings list taking no date, so its exception is left behind"
+  },
+  {
+    "id": "seed-act-once",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  if (counted) return { movements: 0, outings: 0 };\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes nothing on a second run, and says what each run wrote"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes it once though two runs meet: the second waits for the first, then finds its count"
+      }
+    ],
+    "note": "a second run not finding the set-up it wrote"
+  },
+  {
+    "id": "seed-location-made",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  if (made) return none('the demo bag was moved, owned or taken out already');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "works only once it holds the team lock: it waits for a writer holding it, then leaves the bag that writer moved"
+      }
+    ],
+    "note": "the seed writing at a bag a person moved, owned or took out first"
+  },
+  {
+    "id": "seed-lock-first",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  await lockTeam(tx, teamId);\n  const [counted]",
+    "new": "  const [counted]",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "works only once it holds the team lock: it waits for a writer holding it, then leaves the bag that writer moved"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes it once though two runs meet: the second waits for the first, then finds its count"
+      }
+    ],
+    "note": "the seed reading before it holds the team lock"
+  },
+  {
+    "id": "seed-archived",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  if (bag.state !== 'active') return none('the demo bag is archived');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none where the demo bag is archived, as an outing refuses it \\(bag_archived\\)"
+      }
+    ],
+    "note": "an archived bag counted and taken out"
+  },
+  {
+    "id": "seed-settings-unread",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  if (!settings.success) return null;\n",
+    "new": "  if (!settings.success) return () => null;\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none where the team’s settings do not read as their kind, as the counts route fails on them"
+      }
+    ],
+    "note": "settings that do not parse read as minimums off, where the counts route fails"
+  },
+  {
+    "id": "seed-bag-unread",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  if (!bag.success) return null;\n",
+    "new": "  if (!bag.success) return () => null;\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none where a line would open a stock alert by alertEffect, or the bag does not read as its kind while minimums count"
+      }
+    ],
+    "note": "a bag that does not parse read as no minimums while minimums count"
+  },
+  {
+    "id": "seed-under-minimum",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "    if (opensAlert(line.counted, minimumOf(items.get(line.n)!)))\n      return none('a line of the set-up would open a stock alert');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none where a line would open a stock alert by alertEffect, or the bag does not read as its kind while minimums count"
+      }
+    ],
+    "note": "a set-up written though a line would open a stock alert"
+  },
+  {
+    "id": "seed-at-minimum",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "after < 0 || (minimum !== null && after < minimum)",
+    "new": "after < 0 || (minimum !== null && after <= minimum)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "opens no alert at a line its count leaves at its minimum, as alertEffect and the API’s reads have it"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes it once though two runs meet: the second waits for the first, then finds its count"
+      }
+    ],
+    "note": "a line at its minimum taken as under it, which alertEffect does not"
+  },
+  {
+    "id": "seed-counter-key",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "    if (!staff.get(DEMO_SET_UP.by)!.permissions.has('inventory.manage'))",
+    "new": "    if (!staff.get(DEMO_SET_UP.by)!.permissions.has('inventory.view'))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none where its counter may not count \\(inventory\\.manage\\), or one who goes out may not go on runs \\(member_not_field\\)"
+      }
+    ],
+    "note": "a counter with inventory.view alone counting"
+  },
+  {
+    "id": "seed-member-field",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "    if (DEMO_OUTING.members.some((m) => !staff.get(m)!.permissions.has('routes.view')))",
+    "new": "    if (DEMO_OUTING.members.some((m) => !staff.get(m)!.permissions.has('patients.view')))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none where its counter may not count \\(inventory\\.manage\\), or one who goes out may not go on runs \\(member_not_field\\)"
+      }
+    ],
+    "note": "someone without routes.view going out"
+  },
+  {
+    "id": "seed-recorder",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  const recorder = byStaff ? staff.get(DEMO_SET_UP.by)!.userId : seedAuthorId;",
+    "new": "  const recorder = seedAuthorId;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "sets the demo bag up with each item it lists, one act of the counts route, as it writes one"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "is the counts route’s own act: its counter’s form sent again is answered and writes nothing, anyone else’s is refused"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "shows in the supply log as its counter’s set-up, on no visit, and the read logs nothing"
+      }
+    ],
+    "note": "the seed's author recording the count where Logistics is a member"
+  },
+  {
+    "id": "seed-quantity",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "${items.get(line.n)!}, ${line.counted},",
+    "new": "${items.get(line.n)!}, ${line.counted * 2},",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "sets the demo bag up with each item it lists, one act of the counts route, as it writes one"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "keeps each balance the sum of its movements, the item carried, and the stock the bag’s alone"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "is the counts route’s own act: its counter’s form sent again is answered and writes nothing, anyone else’s is refused"
+      }
+    ],
+    "note": "a line's row not countDelta of its count"
+  },
+  {
+    "id": "seed-dated-by-receipt",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "${DEMO_SET_UP_ACT_ID}, null, ${DEMO_SET_UP.at},",
+    "new": "${DEMO_SET_UP_ACT_ID}, null, ${'2026-10-23T17:00:00Z'},",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "sets the demo bag up with each item it lists, one act of the counts route, as it writes one"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "shows in the supply log as its counter’s set-up, on no visit, and the read logs nothing"
+      }
+    ],
+    "note": "an online act dated before its receipt"
+  },
+  {
+    "id": "seed-clock",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "        ${recorder}, true, null, null, ${DEMO_SET_UP.at}, ${DEMO_SET_UP.at})",
+    "new": "        ${recorder}, false, null, null, ${DEMO_SET_UP.at}, ${DEMO_SET_UP.at})",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "sets the demo bag up with each item it lists, one act of the counts route, as it writes one"
+      }
+    ],
+    "note": "an online act's clock not the server's"
+  },
+  {
+    "id": "seed-one-act",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "${line.counted}, null, ${DEMO_SET_UP_ACT_ID}, null,",
+    "new": "${line.counted}, null, ${demoMovementId(line.n)}, null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "sets the demo bag up with each item it lists, one act of the counts route, as it writes one"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "is the counts route’s own act: its counter’s form sent again is answered and writes nothing, anyone else’s is refused"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes nothing on a second run, and says what each run wrote"
+      }
+    ],
+    "note": "each line its own act, so the counts route does not take the form as its own"
+  },
+  {
+    "id": "seed-owner",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "      ${byStaff ? staff.get(DEMO_BAG_OWNER)!.userId : null}, ${DEMO_SET_UP.at})",
+    "new": "      ${null}, ${DEMO_SET_UP.at})",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "gives the bag its owner as the owner route leaves it: the same owner given again writes nothing"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "gives the bag to its owner’s phone on a day no outing takes it, and to its outing’s people on its day"
+      }
+    ],
+    "note": "the bag left with no owner"
+  },
+  {
+    "id": "seed-preview-no-owner",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "${byStaff ? staff.get(DEMO_BAG_OWNER)!.userId : null}",
+    "new": "${byStaff ? staff.get(DEMO_BAG_OWNER)!.userId : seedAuthorId}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "is set up there too, by the seed’s own author, who is no member, with no owner and no outing, and once"
+      }
+    ],
+    "note": "the preview's bag owned by the seed's author, who is no member"
+  },
+  {
+    "id": "seed-ended-by-lead",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "      ${DEMO_OUTING.endedAt}, ${lead}, ${DEMO_OUTING.madeAt})",
+    "new": "      ${DEMO_OUTING.endedAt}, ${staff.get(DEMO_SET_UP.by)!.userId}, ${DEMO_OUTING.madeAt})",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "takes the bag out on a past evening’s outing of three, its lead among them, as the outings route makes one and its lead ends it"
+      }
+    ],
+    "note": "the outing ended by someone other than its lead"
+  },
+  {
+    "id": "seed-outing-members",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  for (const email of DEMO_OUTING.members)\n    await tx`",
+    "new": "  for (const email of DEMO_OUTING.members.slice(1))\n    await tx`",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "takes the bag out on a past evening’s outing of three, its lead among them, as the outings route makes one and its lead ends it"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "gives the bag to its owner’s phone on a day no outing takes it, and to its outing’s people on its day"
+      }
+    ],
+    "note": "a member left off the outing"
+  },
+  {
+    "id": "seed-outing-bag",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  await tx`\n    insert into sineobex.bag_outing_bags",
+    "new": "  if (false) await tx`\n    insert into sineobex.bag_outing_bags",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "takes the bag out on a past evening’s outing of three, its lead among them, as the outings route makes one and its lead ends it"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "gives the bag to its owner’s phone on a day no outing takes it, and to its outing’s people on its day"
+      }
+    ],
+    "note": "the outing taking no bag"
+  },
+  {
+    "id": "seed-set-up-on-no-outing",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "  serviceDate: '2026-10-24',",
+    "new": "  serviceDate: '2026-10-23',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "puts the set-up on no outing and the demo wound visit on the outing, as outingOf reads their times"
+      }
+    ],
+    "note": "the outing on the set-up's day, whose window holds the count the seed writes on no outing"
   }
 ]
