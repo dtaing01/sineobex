@@ -4415,5 +4415,303 @@
       }
     ],
     "note": "a lab order's view naming the group's patient, not its own visit's"
+  },
+  {
+    "id": "perm-locations-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });\n    return c.json(await listLocations(",
+    "new": "const scope = await teamScope(c, deps);\n    return c.json(await listLocations(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/locations refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-owner-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "{ permissions: ['team.manage_presets'] }",
+    "new": "{}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "PATCH /v1/inventory/locations/\\{id\\} refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-stock-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });\n    return c.json(await locationStock(",
+    "new": "const scope = await teamScope(c, deps);\n    return c.json(await locationStock(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/locations/\\{id\\}/stock refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-movements-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });\n    return c.json(await supplyLog(",
+    "new": "const scope = await teamScope(c, deps);\n    return c.json(await supplyLog(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/movements refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-restock-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['inventory.manage'] });\n    return c.json(await restock(",
+    "new": "const scope = await teamScope(c, deps);\n    return c.json(await restock(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/restocks refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-receipts-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['inventory.manage'] });\n    return c.json(await receive(",
+    "new": "const scope = await teamScope(c, deps);\n    return c.json(await receive(",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/receipts refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-counts-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['inventory.manage'] });\n    const body = c.req.valid('json');",
+    "new": "const scope = await teamScope(c, deps);\n    const body = c.req.valid('json');",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/counts \\(a set-up\\) refuses a role without what it needs, and logs it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/counts \\(a correction, without inventory\\.manage\\) refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-correction-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    if (body.kind === 'correction') await scope.require('team.manage_users', c.req.routePath);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/counts \\(a correction, refused to Logistics\\) refuses a role without what it needs, and logs it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "refuses Logistics a count correction and Not carried, and lets it set up a count"
+      }
+    ]
+  },
+  {
+    "id": "perm-setup-open",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    if (body.kind === 'correction') await scope.require('team.manage_users', c.req.routePath);\n",
+    "new": "    await scope.require('team.manage_users', c.req.routePath);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/counts \\(a set-up\\) lets a role with what it needs past the check"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "refuses Logistics a count correction and Not carried, and lets it set up a count"
+      }
+    ]
+  },
+  {
+    "id": "perm-not-carried-users",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "{ permissions: ['inventory.manage', 'team.manage_users'] }",
+    "new": "{ permissions: ['inventory.manage'] }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/locations/\\{id\\}/items/\\{id\\}/not-carried \\(refused to Logistics\\) refuses a role without what it needs, and logs it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "refuses Logistics a count correction and Not carried, and lets it set up a count"
+      }
+    ]
+  },
+  {
+    "id": "perm-not-carried-manage",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "{ permissions: ['inventory.manage', 'team.manage_users'] }",
+    "new": "{ permissions: ['team.manage_users'] }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/locations/\\{id\\}/items/\\{id\\}/not-carried \\(without inventory\\.manage\\) refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-outings-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "{ permissions: ['routes.view'] }",
+    "new": "{}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/outings\\?date=2026-10-20 refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-outing-create-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "{ permissions: ['routes.manage'] }",
+    "new": "{}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/outings refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-outing-end-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    await scope.requireAny(['routes.manage', 'routes.view'], c.req.routePath);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/outings/\\{id\\}/end refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-outing-end-view",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    await scope.requireAny(['routes.manage', 'routes.view'], c.req.routePath);\n",
+    "new": "    await scope.requireAny(['routes.manage'], c.req.routePath);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "POST /v1/inventory/outings/\\{id\\}/end lets a role with what it needs past the check"
+      }
+    ]
+  },
+  {
+    "id": "perm-bundle-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    await scope.requireAny(['encounters.chart', 'inventory.view'], c.req.routePath);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/field-bundle refuses a role without what it needs, and logs it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/field-bundle \\(with encounters\\.chart\\) refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-bundle-chart",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    await scope.requireAny(['encounters.chart', 'inventory.view'], c.req.routePath);\n",
+    "new": "    await scope.requireAny(['inventory.view'], c.req.routePath);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/field-bundle \\(with encounters\\.chart\\) lets a role with what it needs past the check"
+      }
+    ]
+  },
+  {
+    "id": "perm-bundle-view",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "    await scope.requireAny(['encounters.chart', 'inventory.view'], c.req.routePath);\n",
+    "new": "    await scope.requireAny(['encounters.chart'], c.req.routePath);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/field-bundle lets a role with what it needs past the check"
+      }
+    ]
+  },
+  {
+    "id": "perm-alerts-portal-key",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "surface === 'portal' ? { permissions: ['inventory.view'] } : {}",
+    "new": "{}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/alerts\\?surface=portal refuses a role without what it needs, and logs it"
+      }
+    ]
+  },
+  {
+    "id": "perm-alerts-phone-open",
+    "file": "services/api/src/routes/inventory.ts",
+    "old": "surface === 'portal' ? { permissions: ['inventory.view'] } : {}",
+    "new": "{ permissions: ['inventory.view'] }",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/inventory/alerts\\?surface=phone lets every role past, one with no permission included, and refuses none"
+      }
+    ]
+  },
+  {
+    "id": "perm-review-key",
+    "file": "services/api/src/routes/orders.ts",
+    "old": "const scope = await teamScope(c, deps, { permissions: ['team.view_audit'] });",
+    "new": "const scope = await teamScope(c, deps);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/permissions.test.ts",
+        "name": "GET /v1/team/orders-to-review refuses a role without what it needs, and logs it"
+      }
+    ]
   }
 ]
