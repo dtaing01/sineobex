@@ -2701,5 +2701,92 @@
         "name": "counts the alerts a phone shows the caller, as that list does, for every member, 0 on a run"
       }
     ]
+  },
+  {
+    "id": "visit-orders-listed",
+    "file": "services/api/src/encounters/read.ts",
+    "old": "    union all\n    select 'encounter_order', id, ordered_at from sineobex.encounter_orders\n    where team_id = ${visit.teamId} and encounter_id = ${visit.id}\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "lists each order made at the visit as a record with its versions, as its author may see it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "leaves out an order the reader may not see, and a void’s reason that is not theirs to read"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "logs each order shown as a view of its patient, and none it leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "carries the same orders in the phone’s cached chart, each visit as the visit read answers it"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "reads only the team’s own visit and its orders, on the bypass scope"
+      }
+    ]
+  },
+  {
+    "id": "visit-orders-shown",
+    "file": "services/api/src/encounters/read.ts",
+    "old": "const shown = record && r.entity === 'encounter_order' ? await orderShown(tx, reader, record) : record;",
+    "new": "const shown = record;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "leaves out an order the reader may not see, and a void’s reason that is not theirs to read"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "logs each order shown as a view of its patient, and none it leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "carries the same orders in the phone’s cached chart, each visit as the visit read answers it"
+      }
+    ]
+  },
+  {
+    "id": "visit-orders-shown-value",
+    "file": "services/api/src/encounters/read.ts",
+    "old": "if (shown) out.push({ entity: r.entity, record: shown });",
+    "new": "if (shown) out.push({ entity: r.entity, record: record! });",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "leaves out an order the reader may not see, and a void’s reason that is not theirs to read"
+      }
+    ]
+  },
+  {
+    "id": "visit-orders-viewed",
+    "file": "services/api/src/encounters/read.ts",
+    "old": "  for (const r of records) await viewed('patient.viewed', r.entity, r.record.id, r.record.patientId);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "logs each order shown as a view of its patient, and none it leaves out"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/orders-visit-read.test.ts",
+        "name": "refuses the read when an order’s view cannot be logged"
+      }
+    ]
   }
 ]
