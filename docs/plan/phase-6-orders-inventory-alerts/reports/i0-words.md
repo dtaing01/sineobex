@@ -32,6 +32,7 @@ Listed in each copy as of the commit before it; the last copy lists them all.
 - `a02685d0b31d210fd03d56b81274d37dabbad2f3` A patient's page: the Flags history stacked below 1280 px, the allergies below 800 px
 - `e9df0cbb3f63419849eb3c4a3a8587205ef4549e` A chart's history: stack below 1280 px; a case with long old and new values
 - `78b20ea6766c626688005afecd03de6f105808f8` Duplicates: only a pair's typed fields wrap anywhere; cases for the queue and a pair
+- `625cd9e040a5f4941af0e0ca684d422b29a8f616` Co-sign and attestation queues: cases with a long name beside the notes' lines
 
 ## The earlier agent's work, as found (Dec 10, 01:50 UTC)
 
