@@ -4713,5 +4713,83 @@
         "name": "GET /v1/team/orders-to-review refuses a role without what it needs, and logs it"
       }
     ]
+  },
+  {
+    "id": "contract-outings-date",
+    "file": "packages/contract/openapi.json",
+    "old": "              \"description\": \"The day (UTC) whose outings are listed\",\n              \"example\": \"2026-10-20\",\n              \"pattern\": \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\n",
+    "new": "              \"description\": \"The day (UTC) whose outings are listed\",\n              \"example\": \"2026-10-20\",\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "takes no name, birth date or search text outside a POST body"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "takes a day or a time zone on exactly the queries that take one, with the API’s pattern"
+      }
+    ],
+    "note": "the outings date taken as any text"
+  },
+  {
+    "id": "contract-log-from",
+    "file": "packages/contract/openapi.json",
+    "old": "              \"description\": \"The first day (UTC) the log reaches back to\",\n              \"pattern\": \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\n",
+    "new": "              \"description\": \"The first day (UTC) the log reaches back to\",\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "takes no name, birth date or search text outside a POST body"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "takes a day or a time zone on exactly the queries that take one, with the API’s pattern"
+      }
+    ],
+    "note": "the supply log from taken as any text"
+  },
+  {
+    "id": "contract-log-to",
+    "file": "packages/contract/openapi.json",
+    "old": "              \"description\": \"The last day (UTC) a page starts from: the previous page’s nextTo\",\n              \"pattern\": \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\n",
+    "new": "              \"description\": \"The last day (UTC) a page starts from: the previous page’s nextTo\",\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "takes no name, birth date or search text outside a POST body"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "takes a day or a time zone on exactly the queries that take one, with the API’s pattern"
+      }
+    ],
+    "note": "the supply log to taken as any text"
+  },
+  {
+    "id": "contract-outings-date-gone",
+    "file": "packages/contract/openapi.json",
+    "old": "\"parameters\": [\n          {\n            \"description\": \"The day (UTC) whose outings are listed\",\n            \"in\": \"query\",\n            \"name\": \"date\",\n            \"required\": true,\n            \"schema\": {\n              \"description\": \"The day (UTC) whose outings are listed\",\n              \"example\": \"2026-10-20\",\n              \"pattern\": \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\n              \"type\": \"string\"\n            }\n          }\n        ]",
+    "new": "\"parameters\": []",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "takes a day or a time zone on exactly the queries that take one, with the API’s pattern"
+      }
+    ],
+    "note": "the outings list taking no date, so its exception is left behind"
   }
 ]
