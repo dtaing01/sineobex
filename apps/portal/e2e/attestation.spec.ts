@@ -1177,12 +1177,13 @@ test('@responsive with nothing waiting, each queue and its Home card say so', as
 });
 
 /**
- * A long name for the visit's patient, set by Casey's phone, as phase 5's second verification
- * (VR6) found the queues splitting a patient's name mid-word at 640 px with text spacing, beside
- * the lines of the notes waiting.
+ * A name for the visit's patient with one long word, set by Casey's phone, as phase 5's second
+ * verification (VR6) found the queues splitting a patient's name mid-word at 640 px with text
+ * spacing, beside the lines of the notes waiting: in columns those lines take the width, and a
+ * name's column keeps the room of its longest word only while the rule keeps its words whole.
  */
 async function longName(v: Charted): Promise<string> {
-  const name = `${v.name} Marigold Thistlewood`;
+  const name = `${v.name} Marigoldthistlewood`;
   await (
     await phoneOf('resident@example.com')
   ).send({
