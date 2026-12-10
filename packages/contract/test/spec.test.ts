@@ -61,6 +61,24 @@ describe('openapi.json', () => {
     // Use z.union([Schema, z.null()]) instead of Schema.nullable() for registered schemas.
     expect(bad).toEqual([]);
   });
+
+  // A registered schema's .nullable() can drop the null altogether, leaving a bare $ref that a
+  // client reads as always there and fails on null (the phone's decoder throws). The inventory
+  // fields the API sends null in, each a union (outings.ts, locations.ts).
+  it('lets an outing’s endedBy and a location’s owner be null', async () => {
+    const schemas = (await loadSpec()).components.schemas as Record<
+      string,
+      { properties: Record<string, { anyOf?: unknown[] }> }
+    >;
+    for (const [schema, field] of [
+      ['Outing', 'endedBy'],
+      ['InventoryLocation', 'owner'],
+    ] as const)
+      // A bare $ref has no anyOf: read as none, so the expect says what is missing.
+      expect(schemas[schema]!.properties[field]!.anyOf ?? [], `${schema}.${field}`).toContainEqual({
+        type: 'null',
+      });
+  });
 });
 
 /** Patient details stay out of URLs and out of refusals (phase 3 design 3). */

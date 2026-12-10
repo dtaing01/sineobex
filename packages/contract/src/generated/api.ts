@@ -2531,7 +2531,8 @@ export interface components {
             name: string | null;
             /** @description Its open stock alerts the caller is shown on the portal now (design 5.6): none while they are on a run */
             openAlerts: number;
-            owner: components["schemas"]["InventoryUserRef"];
+            /** @description Who carries the bag themselves (PRD main 474); null for none, and for team stock */
+            owner: components["schemas"]["InventoryUserRef"] | null;
             /** @description The team’s recountDays is set and the last set-up count or correction here is older than it (design 5.2) */
             recountDue: boolean;
             /** @description A set-up count was recorded here */
@@ -2546,12 +2547,11 @@ export interface components {
             /** @description Team stock first, then the bags A–Z */
             locations: components["schemas"]["InventoryLocation"][];
         };
-        /** @description Who carries the bag themselves (PRD main 474) */
         InventoryUserRef: {
             displayName: string;
             /** Format: uuid */
             userId: string;
-        } | null;
+        };
         InviteMember: {
             credential?: components["schemas"]["Credential"];
             credentialFields?: components["schemas"]["CredentialFields"];
@@ -3135,7 +3135,8 @@ export interface components {
              * @description When its bags were back; null while it is not ended
              */
             endedAt: string | null;
-            endedBy: components["schemas"]["InventoryUserRef"];
+            /** @description Who ended it; null while it is not ended */
+            endedBy: components["schemas"]["InventoryUserRef"] | null;
             /** Format: uuid */
             id: string;
             lead: components["schemas"]["InventoryUserRef"];

@@ -2675,7 +2675,15 @@
             "type": "integer"
           },
           "owner": {
-            "$ref": "#/components/schemas/InventoryUserRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryUserRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who carries the bag themselves (PRD main 474); null for none, and for team stock"
           },
           "recountDue": {
             "description": "The team’s recountDays is set and the last set-up count or correction here is older than it (design 5.2)",
@@ -2728,7 +2736,6 @@
         "type": "object"
       },
       "InventoryUserRef": {
-        "description": "Who carries the bag themselves (PRD main 474)",
         "properties": {
           "displayName": {
             "type": "string"
@@ -2742,10 +2749,7 @@
           "userId",
           "displayName"
         ],
-        "type": [
-          "object",
-          "null"
-        ]
+        "type": "object"
       },
       "InviteMember": {
         "properties": {
@@ -4651,7 +4655,15 @@
             ]
           },
           "endedBy": {
-            "$ref": "#/components/schemas/InventoryUserRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryUserRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who ended it; null while it is not ended"
           },
           "id": {
             "format": "uuid",

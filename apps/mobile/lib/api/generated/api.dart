@@ -4277,7 +4277,8 @@ class InventoryLocation {
   final String? name;
   /// Its open stock alerts the caller is shown on the portal now (design 5.6): none while they are on a run
   final int openAlerts;
-  final InventoryUserRef owner;
+  /// Who carries the bag themselves (PRD main 474); null for none, and for team stock
+  final InventoryUserRef? owner;
   /// The team’s recountDays is set and the last set-up count or correction here is older than it (design 5.2)
   final bool recountDue;
   /// A set-up count was recorded here
@@ -4292,7 +4293,7 @@ class InventoryLocation {
         kind: InventoryLocationKind.fromJson(json['kind'] as String),
         name: json['name'] == null ? null : json['name'] as String,
         openAlerts: (json['openAlerts'] as num).toInt(),
-        owner: InventoryUserRef.fromJson(json['owner'] as Map<String, dynamic>),
+        owner: json['owner'] == null ? null : InventoryUserRef.fromJson(json['owner'] as Map<String, dynamic>),
         recountDue: json['recountDue'] as bool,
         setUp: json['setUp'] as bool,
         state: json['state'] == null ? null : json['state'] as String,
@@ -4305,7 +4306,7 @@ class InventoryLocation {
         'kind': kind.toJson(),
         'name': name == null ? null : name!,
         'openAlerts': openAlerts,
-        'owner': owner.toJson(),
+        'owner': owner == null ? null : owner!.toJson(),
         'recountDue': recountDue,
         'setUp': setUp,
         'state': state == null ? null : state!,
@@ -4329,7 +4330,6 @@ class InventoryLocations {
       };
 }
 
-/// Who carries the bag themselves (PRD main 474)
 class InventoryUserRef {
   const InventoryUserRef({
     required this.displayName,
@@ -5767,7 +5767,8 @@ class Outing {
   final List<OutingBag> bags;
   /// When its bags were back; null while it is not ended
   final DateTime? endedAt;
-  final InventoryUserRef endedBy;
+  /// Who ended it; null while it is not ended
+  final InventoryUserRef? endedBy;
   final String id;
   final InventoryUserRef lead;
   /// Who goes out, the lead among them, A–Z
@@ -5780,7 +5781,7 @@ class Outing {
   factory Outing.fromJson(Map<String, dynamic> json) => Outing(
         bags: (json['bags'] as List<dynamic>).map((e) => OutingBag.fromJson(e as Map<String, dynamic>)).toList(),
         endedAt: json['endedAt'] == null ? null : DateTime.parse(json['endedAt'] as String),
-        endedBy: InventoryUserRef.fromJson(json['endedBy'] as Map<String, dynamic>),
+        endedBy: json['endedBy'] == null ? null : InventoryUserRef.fromJson(json['endedBy'] as Map<String, dynamic>),
         id: json['id'] as String,
         lead: InventoryUserRef.fromJson(json['lead'] as Map<String, dynamic>),
         members: (json['members'] as List<dynamic>).map((e) => InventoryUserRef.fromJson(e as Map<String, dynamic>)).toList(),
@@ -5791,7 +5792,7 @@ class Outing {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'bags': bags.map((e) => e.toJson()).toList(),
         'endedAt': endedAt == null ? null : endedAt!.toUtc().toIso8601String(),
-        'endedBy': endedBy.toJson(),
+        'endedBy': endedBy == null ? null : endedBy!.toJson(),
         'id': id,
         'lead': lead.toJson(),
         'members': members.map((e) => e.toJson()).toList(),

@@ -160,7 +160,10 @@ export const InventoryLocation = z
       .enum(['active', 'archived'])
       .nullable()
       .openapi({ description: 'The bag preset’s; null for team stock' }),
-    owner: UserRef.nullable().openapi({ description: 'Who carries the bag themselves (PRD main 474)' }),
+    // A union, not UserRef.nullable(), which for a registered schema drops the null (outings.ts).
+    owner: z.union([UserRef, z.null()]).openapi({
+      description: 'Who carries the bag themselves (PRD main 474); null for none, and for team stock',
+    }),
     setUp: z.boolean().openapi({ description: 'A set-up count was recorded here' }),
     recountDue: z.boolean().openapi({
       description:

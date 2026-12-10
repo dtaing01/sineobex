@@ -100,7 +100,11 @@ export const Outing = z
       .string()
       .nullable()
       .openapi({ format: 'date-time', description: 'When its bags were back; null while it is not ended' }),
-    endedBy: UserRef.nullable(),
+    // Not UserRef.nullable(), which for a registered schema drops the null from the contract: a
+    // union keeps it (sync/schemas.ts QuarantineItem).
+    endedBy: z
+      .union([UserRef, z.null()])
+      .openapi({ description: 'Who ended it; null while it is not ended' }),
   })
   .openapi('Outing');
 export type OutingValue = z.infer<typeof Outing>;

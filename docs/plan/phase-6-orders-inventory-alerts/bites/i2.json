@@ -3378,5 +3378,35 @@
         "name": "reads only the team’s own orders, and a cursor naming another team’s order as one it never had, on the bypass scope"
       }
     ]
+  },
+  {
+    "id": "contract-ended-by-null",
+    "file": "packages/contract/openapi.json",
+    "old": "          \"endedBy\": {\n            \"anyOf\": [\n              {\n                \"$ref\": \"#/components/schemas/InventoryUserRef\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ],\n            \"description\": \"Who ended it; null while it is not ended\"\n          },\n",
+    "new": "          \"endedBy\": {\n            \"$ref\": \"#/components/schemas/InventoryUserRef\"\n          },\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "lets an outing’s endedBy and a location’s owner be null"
+      }
+    ],
+    "note": "the contract as UserRef.nullable() generated it: a bare $ref, which the phone's decoder reads as never null"
+  },
+  {
+    "id": "contract-owner-null",
+    "file": "packages/contract/openapi.json",
+    "old": "          \"owner\": {\n            \"anyOf\": [\n              {\n                \"$ref\": \"#/components/schemas/InventoryUserRef\"\n              },\n              {\n                \"type\": \"null\"\n              }\n            ],\n            \"description\": \"Who carries the bag themselves (PRD main 474); null for none, and for team stock\"\n          },\n",
+    "new": "          \"owner\": {\n            \"$ref\": \"#/components/schemas/InventoryUserRef\"\n          },\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/contract",
+        "file": "test/spec.test.ts",
+        "name": "lets an outing’s endedBy and a location’s owner be null"
+      }
+    ],
+    "note": "the same for a location's owner"
   }
 ]
