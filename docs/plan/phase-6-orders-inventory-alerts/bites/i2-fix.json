@@ -25,5 +25,19 @@
       }
     ],
     "note": "F2 (review A, I2A-2): the batch query's team taken out, as review A's mutations-review-team.json takes it out. The whole file runs: the case reads on from the bypass and paging cases before it"
+  },
+  {
+    "id": "owner-none-no-location",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "    const previous = before?.ownerUserId ?? null;\n    if (previous !== owner) {\n      const locationId = await ensureLocation(tx, teamId, named.bagId);\n",
+    "new": "    const previous = before?.ownerUserId ?? null;\n    const locationId = await ensureLocation(tx, teamId, named.bagId);\n    if (previous !== owner) {\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "an owner set to none on a bag with no location writes no row without its event"
+      }
+    ],
+    "note": "F3 (review A, I2A-3): ensureLocation called before the owners are compared again, as at aae74c8"
   }
 ]

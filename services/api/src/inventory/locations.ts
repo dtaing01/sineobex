@@ -302,9 +302,10 @@ export function listLocations(scope: TeamScope): Promise<{ locations: InventoryL
 /**
  * PATCH /v1/inventory/locations/{id}: gives a bag an owner, or takes it away. Team stock has none
  * (409 team_stock_fixed); the owner is an active member of the team (422 owner_not_member). A bag
- * that never moved has its location made here, after the team lock (4.1). The owner it already has
- * writes nothing and logs nothing, so a form sent again changes nothing. This is the one write of a
- * location's row after it is made, and it changes only its owner.
+ * with no location has no owner. The owner it already has, none for such a bag among them, writes
+ * nothing and logs nothing, so a form sent again changes nothing; only a change of owner makes a
+ * bag's location, after the team lock, as its first movement or outing would (4.1). This is the one
+ * write of a location's row after it is made, and it changes only its owner.
  *
  * PLAN-OPEN (PL-29): who may give a bag an owner? team.manage_presets, the key that adds a bag in
  * phase 5 ("Admins can add bags", PRD main 474); the route checks it before it reads anything.
@@ -328,10 +329,15 @@ export async function setBagOwner(
         where team_id = ${teamId} and user_id = ${owner} and status = 'active'`;
       if (!member) throw invalid('owner_not_member', 'Choose someone on your team.');
     }
-    const locationId = await ensureLocation(tx, teamId, named.bagId);
-    const [before] = await tx<{ ownerUserId: string | null }[]>`
-      select owner_user_id from sineobex.stock_locations where team_id = ${teamId} and id = ${locationId}`;
-    if ((before?.ownerUserId ?? null) !== owner) {
+    const [before] =
+      named.locationId === null
+        ? []
+        : await tx<{ ownerUserId: string | null }[]>`
+            select owner_user_id from sineobex.stock_locations
+            where team_id = ${teamId} and id = ${named.locationId}`;
+    const previous = before?.ownerUserId ?? null;
+    if (previous !== owner) {
+      const locationId = await ensureLocation(tx, teamId, named.bagId);
       await tx`
         update sineobex.stock_locations set owner_user_id = ${owner}
         where team_id = ${teamId} and id = ${locationId}`;
@@ -339,10 +345,10 @@ export async function setBagOwner(
         action: 'inventory.bag_owner_set',
         entity: 'stock_location',
         entityId: locationId,
-        details: { locationId, ownerUserId: owner, previousOwnerUserId: before?.ownerUserId ?? null },
+        details: { locationId, ownerUserId: owner, previousOwnerUserId: previous },
       });
     }
-    const [row] = await locationsAsListed(tx, scope, { locationId, bagId: named.bagId });
+    const [row] = await locationsAsListed(tx, scope, named);
     return row!;
   });
 }

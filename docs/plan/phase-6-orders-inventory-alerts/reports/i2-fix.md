@@ -52,3 +52,25 @@ batch query; nothing held it.
   an assertion (49 orders, not 50) and the other eight pass, as `probes-a/rev-i2-a-review.mutated.out.txt`
   shows.
 - Departure: none. The case's name and comment are the repository's, not the probe's.
+
+### F3. An owner of none on a bag with no location writes nothing (A: I2A-3): done
+
+`setBagOwner` (`services/api/src/inventory/locations.ts`) read the bag's owner only after
+`ensureLocation` had made its location, so none sent for a bag that never moved found the owner it
+had (none), logged nothing, and kept the row it had just made: a write without its event. Now a bag
+with no location has no owner: the owner is read only when the location exists, none for such a bag
+answers the listing and writes nothing, and `ensureLocation` runs only when the owner changes, so
+the location is made with the event that logs it. The answer is read by the bag, as before (the
+listing finds a bag's row by its bag). The doc comment says the same in place of "A bag that never
+moved has its location made here".
+
+- Test: `services/api/test/inventory-locations.test.ts`, "an owner set to none on a bag with no
+  location writes no row without its event" (review A's probe, in the PATCH cases): none for a new bag
+  answers 200 with `owner: null`, leaves no row (`ownerRow` null), the team's inventory footprint as it
+  was and no `inventory.bag_owner_set`; then a real owner makes the location with one event whose
+  details are `{locationId, ownerUserId, previousOwnerUserId: null}`. Before the fix it failed for the
+  right reason: `expected { ownerUserId: null } to be null`.
+- Bite `owner-none-no-location`: `ensureLocation` moved back before the owners are compared, as at
+  `aae74c8`; the case fails on the same assertion.
+- Departure: none. The existing case "writes and logs nothing for the owner a bag already has" ends
+  with "A bag with no owner given none makes no location either", which is now what the code does.

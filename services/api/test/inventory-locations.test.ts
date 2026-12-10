@@ -374,6 +374,36 @@ describe('PATCH /v1/inventory/locations/{id} (PL-29)', () => {
     expect(none.body).toMatchObject({ id: bare, owner: null });
   });
 
+  it('an owner set to none on a bag with no location writes no row without its event', async () => {
+    // A bag with no location has no owner, so none is no owner change: the location is made only at
+    // a bag's first movement, owner change or outing (4.1), and every write logs its event.
+    const bag = await newBag(h, t, 'Demo: never moved bag');
+    const mark = await auditMark(h);
+    const before = await inventoryFootprint(h, t.teamId);
+    const none = await setOwner(t.admin, t.teamId, bag, null);
+    expect(none.status, JSON.stringify(none.body)).toBe(200);
+    expect(none.body).toMatchObject({ id: bag, kind: 'bag', bagId: bag, owner: null, setUp: false });
+    expect(await ownerRow(t.teamId, bag)).toBeNull();
+    expect(await inventoryFootprint(h, t.teamId)).toBe(before);
+    await expectAudit(h, 'inventory.bag_owner_set', { after: mark, teamId: t.teamId, count: 0 });
+
+    // A real owner change makes the location, with its event.
+    const given = await setOwner(t.admin, t.teamId, bag, carrier.userId);
+    expect(given.status, JSON.stringify(given.body)).toBe(200);
+    expect(given.body).toMatchObject({ id: bag, owner: { userId: carrier.userId } });
+    expect(await ownerRow(t.teamId, bag)).toEqual({ ownerUserId: carrier.userId });
+    const [made] = await expectAudit(h, 'inventory.bag_owner_set', {
+      after: mark,
+      teamId: t.teamId,
+      count: 1,
+    });
+    expect(made!.details).toEqual({
+      locationId: bag,
+      ownerUserId: carrier.userId,
+      previousOwnerUserId: null,
+    });
+  });
+
   it('refuses team stock and someone who is not an active member, at the desk, writing nothing', async () => {
     const item = await newItem(h, t, 'Demo: blankets');
     const stock = await move(h, t, { bagId: null, itemId: item, quantity: 1, reason: 'received' });
