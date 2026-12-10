@@ -142,3 +142,19 @@ No code change: both rules were right and nothing held them.
 - Bites: review A's `log-from-inclusive` and `stock-alerts-oldest-first` from
   `probes-a/mutations-rules.json`, each named to its case.
 - Departure: none.
+
+### F6. The story lists an outing's members as the API answers them (B: B-1): done
+
+`packages/contract/test-vectors/inventory-done-when.json`: step 2's field bundle answer lists the
+outing's members `["lead", "fieldUser", "logistics"]`, A–Z by display name, as every outing read
+answers them (`outings.ts`, the test server's `_outingView`); it is the one answer in the story that
+lists them. The story's outing (`outing.members`) and step 2's create request (`memberIds`) keep the
+order they are sent in. The note says so: a request lists an outing's members in the order it sends
+them, an answer A–Z by display name, so this outing answers Casey Nguyen (the lead), Jordan Lee (the
+field user) and Sam Okafor (Logistics), in that order.
+
+- Check: review B's walk (`probes-b/rev-b-story.probe.test.ts`, copied into `services/api/test/` for
+  the run and removed after, never committed) with `ALIGN=1`: 44 `ok`, `BAD 0`; step 2's field bundle
+  line now reads `ok`. Output `<work>/i2-fix/story-walk.aligned.out`.
+- Tests and bites: none, as the card says; no test reads the story yet (I7 walks it).
+- Departure: none.
