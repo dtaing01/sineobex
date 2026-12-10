@@ -3408,5 +3408,1012 @@
       }
     ],
     "note": "the same for a location's owner"
+  },
+  {
+    "id": "fake-void-on-dispense-outing",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    final outingId = reason == 'void'\n        ? _dispenseOuting(teamId, orderId)\n        : _outingFor(teamId, bagId, recordedBy, effectiveAt, namedOuting);\n",
+    "new": "    final outingId = _outingFor(teamId, bagId, recordedBy, effectiveAt, namedOuting);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "puts a void sent when another outing’s window holds its time on its dispense’s outing"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "puts a void by another member, held and accepted, on its dispense’s outing at team stock, recorded by the voider"
+      }
+    ],
+    "note": "a void found on an outing at its own time, by its own recorder"
+  },
+  {
+    "id": "fake-dispense-named-outing",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          namedOuting: order.attributes['outingId'] as String?,\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "puts a dispense on the outing its order names when two take its bag at its time, and its void with it"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds a late void’s count_absorbed at its receipt, on the outing its order names when two hold that time"
+      }
+    ],
+    "note": "the order's outing not passed to the movement writer"
+  },
+  {
+    "id": "fake-order-outing-stored",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        'outingId': outing?.id,\n",
+    "new": "        'outingId': null,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "puts a dispense on the outing its order names when two take its bag at its time, and its void with it"
+      }
+    ],
+    "note": "the order stores no outing"
+  },
+  {
+    "id": "fake-order-outing-team-held",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        'outingId': outing?.id,\n",
+    "new": "        'outingId': lower(v['outingId']),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds no other team’s bag or outing"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "takes an archived item, bundle, map or bag, an older version and a finished visit, and stores a bundle, map or outing the team does not hold as none"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note"
+      }
+    ],
+    "note": "the order stores any outing it names, one the team does not hold included"
+  },
+  {
+    "id": "fake-outing-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    return outings.where((o) => o.teamId == team && o.id == wanted).firstOrNull;\n",
+    "new": "    return outings.where((o) => o.id == wanted).firstOrNull;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds no other team’s bag or outing"
+      }
+    ],
+    "note": "an outing found by its ID in any team"
+  },
+  {
+    "id": "fake-absorbed-named-outing",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        final absorbedOuting = _outingFor(teamId, bagId, recordedBy, receivedAt, namedOuting);\n",
+    "new": "        final absorbedOuting = _outingFor(teamId, bagId, recordedBy, receivedAt, null);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds a late void’s count_absorbed at its receipt, on the outing its order names when two hold that time"
+      }
+    ],
+    "note": "a count_absorbed found with no outing named"
+  },
+  {
+    "id": "fake-alert-on-opener-outing",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    _followBalance(teamId, bagId, itemId, last.id, last.outingId, recordedBy);\n",
+    "new": "    _followBalance(teamId, bagId, itemId, last.id, null, recordedBy);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds them through the outing’s window, 36 hours from its date’s UTC midnight, though no one ends it (TM-37)"
+      }
+    ],
+    "note": "a stock alert opened on no outing"
+  },
+  {
+    "id": "fake-outing-for-bag",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          if (o.teamId == team && (bag == null ? o.members.contains(recordedBy) : o.bags.contains(bag)))\n",
+    "new": "          if (o.teamId == team && (bag == null ? o.members.contains(recordedBy) : true))\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds a bag’s outing by the bag"
+      }
+    ],
+    "note": "a bag's movement found on any outing of the team"
+  },
+  {
+    "id": "fake-outing-for-recorder",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          if (o.teamId == team && (bag == null ? o.members.contains(recordedBy) : o.bags.contains(bag)))\n",
+    "new": "          if (o.teamId == team && (bag == null ? false : o.bags.contains(bag)))\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "puts a void by another member, held and accepted, on its dispense’s outing at team stock, recorded by the voider"
+      }
+    ],
+    "note": "team stock's movement found on no outing"
+  },
+  {
+    "id": "fake-outing-for-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          if (o.teamId == team && (bag == null ? o.members.contains(recordedBy) : o.bags.contains(bag)))\n",
+    "new": "          if ((bag == null ? o.members.contains(recordedBy) : o.bags.contains(bag)))\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds no other team’s bag or outing"
+      }
+    ],
+    "note": "a movement found on another team's outing"
+  },
+  {
+    "id": "fake-outing-of-named",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (named != null && underway.any((o) => o.id == named)) return named;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds the outing a movement is on as stock-rules.json holds"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "puts a dispense on the outing its order names when two take its bag at its time, and its void with it"
+      }
+    ],
+    "note": "the outing named never chosen"
+  },
+  {
+    "id": "fake-outing-of-named-underway",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (named != null && underway.any((o) => o.id == named)) return named;\n",
+    "new": "    if (named != null) return named;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds the outing a movement is on as stock-rules.json holds"
+      }
+    ],
+    "note": "the outing named chosen though not under way"
+  },
+  {
+    "id": "fake-outing-of-underway",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        if (outingUnderway(serviceDate: o.serviceDate, endedAt: o.endedAt, at: at)) o,\n",
+    "new": "        o,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds the outing a movement is on as stock-rules.json holds"
+      }
+    ],
+    "note": "every outing found taken as under way"
+  },
+  {
+    "id": "fake-outing-of-earliest",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      final earlier = first == null || o.serviceDate.compareTo(first.serviceDate) < 0;\n",
+    "new": "      final earlier = first == null || o.serviceDate.compareTo(first.serviceDate) > 0;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds the outing a movement is on as stock-rules.json holds"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "puts a dispense on the outing its order names when two take its bag at its time, and its void with it"
+      }
+    ],
+    "note": "the latest service date chosen"
+  },
+  {
+    "id": "fake-outing-of-lower-id",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      if (earlier || (o.serviceDate == first.serviceDate && o.id.compareTo(first.id) < 0)) first = o;\n",
+    "new": "      if (earlier || (o.serviceDate == first.serviceDate && o.id.compareTo(first.id) > 0)) first = o;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "finds the outing a movement is on as stock-rules.json holds"
+      }
+    ],
+    "note": "the higher ID chosen on a tie"
+  },
+  {
+    "id": "fake-answer-order-rule",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      final shown = _orderShown(userId, perms, rec);\n      if (shown == null) return _nothingShown;\n      return ((shown['fields']! as Map<String, Object?>)[field] as Map<String, Object?>?) ?? rec.state(field);\n    }\n    if (rec.entity == entityPatientAlert",
+    "new": "      final shown = _rowSnapshot(rec, 'voided');\n      if (shown.isEmpty) return _nothingShown;\n      return ((shown['fields']! as Map<String, Object?>)[field] as Map<String, Object?>?) ?? rec.state(field);\n    }\n    if (rec.entity == entityPatientAlert",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "sends a CHW credential nothing of a treatment item’s voided order when its held void is taken into history"
+      }
+    ],
+    "note": "what the server sends back reads the stored order, not the order rule"
+  },
+  {
+    "id": "fake-bundle-keys",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    _requireAny(userId, const ['encounters.chart', 'inventory.view']);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "answers encounters.chart or inventory.view, and refuses anyone with neither"
+      }
+    ],
+    "note": "the bundle asks no key"
+  },
+  {
+    "id": "fake-bundle-key-view",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    _requireAny(userId, const ['encounters.chart', 'inventory.view']);\n",
+    "new": "    _requireAny(userId, const ['encounters.chart']);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "answers encounters.chart or inventory.view, and refuses anyone with neither"
+      }
+    ],
+    "note": "inventory.view alone refused"
+  },
+  {
+    "id": "fake-bundle-key-chart",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    _requireAny(userId, const ['encounters.chart', 'inventory.view']);\n",
+    "new": "    _requireAny(userId, const ['inventory.view']);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "answers encounters.chart or inventory.view, and refuses anyone with neither"
+      }
+    ],
+    "note": "encounters.chart alone refused"
+  },
+  {
+    "id": "fake-bundle-days",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    final days = {dayAt(-1), dayAt(0), dayAt(1)};\n",
+    "new": "    final days = {dayAt(0)};\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      }
+    ],
+    "note": "today's outings alone"
+  },
+  {
+    "id": "fake-bundle-days-wide",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    final days = {dayAt(-1), dayAt(0), dayAt(1)};\n",
+    "new": "    final days = {dayAt(-2), dayAt(-1), dayAt(0), dayAt(1), dayAt(2)};\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      }
+    ],
+    "note": "two days either side"
+  },
+  {
+    "id": "fake-bundle-outing-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            if (o.teamId == team && days.contains(o.serviceDate)) (made: made, outing: o),\n",
+    "new": "            if (days.contains(o.serviceDate)) (made: made, outing: o),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds only the team’s own outings and the bags its caller owns there"
+      }
+    ],
+    "note": "every team's outings"
+  },
+  {
+    "id": "fake-bundle-outings-by-date",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          final byDate = a.outing.serviceDate.compareTo(b.outing.serviceDate);\n",
+    "new": "          final byDate = 0 * a.outing.serviceDate.compareTo(b.outing.serviceDate);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      }
+    ],
+    "note": "the outings as made, whatever their dates"
+  },
+  {
+    "id": "fake-bundle-outings-as-made",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          return byDate != 0 ? byDate : a.made.compareTo(b.made);\n",
+    "new": "          return byDate != 0 ? byDate : b.made.compareTo(a.made);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      }
+    ],
+    "note": "a day's outings last made first"
+  },
+  {
+    "id": "fake-outing-members-sorted",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        return byName != 0 ? byName : (a['userId']! as String).compareTo(b['userId']! as String);\n",
+    "new": "        return byName * 0;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      }
+    ],
+    "note": "an outing's members as listed, not A–Z"
+  },
+  {
+    "id": "fake-outing-ended-at",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    'endedAt': o.endedAt == null ? null : _isoMs(o.endedAt!),\n",
+    "new": "    'endedAt': null,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      }
+    ],
+    "note": "an ended outing sent as not ended"
+  },
+  {
+    "id": "fake-outing-ended-by",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    'endedBy': o.endedBy == null ? null : _user(o.endedBy),\n",
+    "new": "    'endedBy': null,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and no other day’s or team’s"
+      }
+    ],
+    "note": "an ended outing sent with no one who ended it"
+  },
+  {
+    "id": "fake-bundle-owner",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        if (bagTeam == team && owner == userId)\n",
+    "new": "        if (bagTeam == team)\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "names the active bags the caller owns A–Z, with their items, and not another’s or an archived one (BM-101)"
+      }
+    ],
+    "note": "every owned bag of the team, whoever owns it"
+  },
+  {
+    "id": "fake-bundle-owner-active",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          if (_teamBag(team, bagId) case final bag? when bag.state == 'active') (bagId: bagId, name: bag.name),\n",
+    "new": "          if (_teamBag(team, bagId) case final bag?) (bagId: bagId, name: bag.name),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "names the active bags the caller owns A–Z, with their items, and not another’s or an archived one (BM-101)"
+      }
+    ],
+    "note": "an archived bag listed as owned"
+  },
+  {
+    "id": "fake-bundle-bags-sorted",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    final bagIds = named.keys.toList()..sort(aToZ);\n",
+    "new": "    final bagIds = named.keys.toList();\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "names the active bags the caller owns A–Z, with their items, and not another’s or an archived one (BM-101)"
+      }
+    ],
+    "note": "the bags as found, not A–Z"
+  },
+  {
+    "id": "fake-bundle-owned-sorted",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      'ownBagIds': [for (final bag in owned) bag.bagId]..sort(aToZ),\n",
+    "new": "      'ownBagIds': [for (final bag in owned) bag.bagId],\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "names the active bags the caller owns A–Z, with their items, and not another’s or an archived one (BM-101)"
+      }
+    ],
+    "note": "the owned bags as found, not A–Z"
+  },
+  {
+    "id": "fake-bundle-in-stock",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "                {'itemId': itemId, 'inStock': balanceOf(team, bagId, itemId)!.quantity > 0},\n",
+    "new": "                {'itemId': itemId, 'inStock': balanceOf(team, bagId, itemId)!.quantity >= 0},\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists each bag’s carried items by item ID, each with whether it holds any, and no number anywhere"
+      }
+    ],
+    "note": "an empty line in stock"
+  },
+  {
+    "id": "fake-bundle-carried",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      if (balanceOf(teamId, bagId, itemId)!.carried) itemId,\n",
+    "new": "      itemId,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists each bag’s carried items by item ID, each with whether it holds any, and no number anywhere"
+      }
+    ],
+    "note": "every line of the bag listed, carried or not"
+  },
+  {
+    "id": "fake-on-run-underway",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        outingUnderway(serviceDate: o.serviceDate, endedAt: o.endedAt, at: at),\n",
+    "new": "        o.endedAt == null,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds them through the outing’s window, 36 hours from its date’s UTC midnight, though no one ends it (TM-37)"
+      }
+    ],
+    "note": "a run under way until someone ends it"
+  },
+  {
+    "id": "fake-on-run-member",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        o.members.contains(userId) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else"
+      }
+    ],
+    "note": "anyone on a run if any is under way"
+  },
+  {
+    "id": "fake-on-run-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        o.teamId == teamId.toLowerCase() &&\n        o.members.contains(userId) &&\n",
+    "new": "        o.members.contains(userId) &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists only the team’s own alerts, and onRun only for the team’s own outings"
+      }
+    ],
+    "note": "on a run of any team"
+  },
+  {
+    "id": "fake-alerts-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            if (a.teamId == team && a.closedAt == null && shownOf(a) == AlertShown.shown) a,\n",
+    "new": "            if (a.closedAt == null && shownOf(a) == AlertShown.shown) a,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists only the team’s own alerts, and onRun only for the team’s own outings"
+      }
+    ],
+    "note": "every team's alerts"
+  },
+  {
+    "id": "fake-alerts-open",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            if (a.teamId == team && a.closedAt == null && shownOf(a) == AlertShown.shown) a,\n",
+    "new": "            if (a.teamId == team && shownOf(a) == AlertShown.shown) a,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists the alerts one act opened by ID, and not one whose line has come back"
+      }
+    ],
+    "note": "closed alerts listed"
+  },
+  {
+    "id": "fake-alerts-rule",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            if (a.teamId == team && a.closedAt == null && shownOf(a) == AlertShown.shown) a,\n",
+    "new": "            if (a.teamId == team && a.closedAt == null) a,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds every alert from anyone on an outing under way, with the same answer whether or not one waits (BM-86, BM-87)"
+      }
+    ],
+    "note": "every open alert, past the rule"
+  },
+  {
+    "id": "fake-alerts-newest-first",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          final newest = b.openedAt.millisecondsSinceEpoch.compareTo(a.openedAt.millisecondsSinceEpoch);\n",
+    "new": "          final newest = a.openedAt.millisecondsSinceEpoch.compareTo(b.openedAt.millisecondsSinceEpoch);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else"
+      }
+    ],
+    "note": "oldest first"
+  },
+  {
+    "id": "fake-alerts-then-id",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          return newest != 0 ? newest : a.id.compareTo(b.id);\n",
+    "new": "          return newest != 0 ? newest : b.id.compareTo(a.id);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists the alerts one act opened by ID, and not one whose line has come back"
+      }
+    ],
+    "note": "one act's alerts by ID, highest first"
+  },
+  {
+    "id": "fake-alerts-manage",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        hasInventoryManage: perms.contains('inventory.manage'),\n",
+    "new": "        hasInventoryManage: false,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else"
+      }
+    ],
+    "note": "inventory.manage not read"
+  },
+  {
+    "id": "fake-alerts-lead",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        leadsAlertOuting: a.outingId != null && _outing(team, a.outingId)?.lead == userId,\n",
+    "new": "        leadsAlertOuting: false,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds them through the outing’s window, 36 hours from its date’s UTC midnight, though no one ends it (TM-37)"
+      }
+    ],
+    "note": "the lead of the alert's outing not told"
+  },
+  {
+    "id": "fake-alerts-on-run",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        onOutingUnderway: onRun,\n",
+    "new": "        onOutingUnderway: false,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "holds every alert from anyone on an outing under way, with the same answer whether or not one waits (BM-86, BM-87)"
+      }
+    ],
+    "note": "nothing held from someone on a run"
+  },
+  {
+    "id": "fake-alerts-minimum-holds",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        minimumHolds: minimum != null && minimum > balance,\n",
+    "new": "        minimumHolds: true,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "hides a below-minimum alert while its minimum does not hold: minimums off, or the bag’s minimum lowered"
+      }
+    ],
+    "note": "a below-minimum alert shown whatever its minimum"
+  },
+  {
+    "id": "fake-alerts-minimums-on",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      minimumsOn = settings != null && _bodyAt<SettingsBody>(settings, settings.currentVersion).bagMinimumsOn;\n",
+    "new": "      minimumsOn = settings != null;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "hides a below-minimum alert while its minimum does not hold: minimums off, or the bag’s minimum lowered"
+      }
+    ],
+    "note": "minimums read as on whatever the settings say"
+  },
+  {
+    "id": "fake-alerts-surface-422",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (surface != 'portal' && surface != 'phone') _unreadable(const [('surface', 'invalid_value')]);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "a phone’s list is any member’s, and another surface, or none, is 422 whoever asks"
+      }
+    ],
+    "note": "any surface, or none, read"
+  },
+  {
+    "id": "fake-alerts-surface-first",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    final alertsSurface = method == 'GET' && path == '/v1/inventory/alerts'\n",
+    "new": "    final alertsSurface = method == 'GET' && path == '/v1/inventory/alerts' && !removedFromTeam.contains('$userId/$teamId')\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "a phone’s list is any member’s, and another surface, or none, is 422 whoever asks"
+      }
+    ],
+    "note": "the surface read after the team is"
+  },
+  {
+    "id": "fake-alerts-portal-404",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    if (surface != 'phone') throw ApiException(404, 'not_found', 'no route GET /v1/inventory/alerts?surface=$surface');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "a phone’s list is any member’s, and another surface, or none, is 422 whoever asks"
+      }
+    ],
+    "note": "the portal's surface answered with a phone's list"
+  },
+  {
+    "id": "fake-chart-alerts-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        if (_inTeam(a, teamId) && _alertShown(userId, perms, a)) a,\n",
+    "new": "        if (_alertShown(userId, perms, a)) a,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "reads only the team’s own alerts and lab orders"
+      }
+    ],
+    "note": "another team's alerts of the group"
+  },
+  {
+    "id": "fake-chart-alerts-rule",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        if (_inTeam(a, teamId) && _alertShown(userId, perms, a)) a,\n",
+    "new": "        if (_inTeam(a, teamId)) a,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "leaves out an alert marked sensitive for a reader without the sensitive projection, and keeps it for its author"
+      }
+    ],
+    "note": "every alert, past the alert rule"
+  },
+  {
+    "id": "fake-chart-labs-team",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            _inTeam(o, teamId) &&\n            o.attributes['labResult'] != null &&\n",
+    "new": "            o.attributes['labResult'] != null &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "reads only the team’s own alerts and lab orders"
+      }
+    ],
+    "note": "another team's lab orders of the group"
+  },
+  {
+    "id": "fake-chart-labs-only-lab",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            o.attributes['labResult'] != null &&\n            DateTime.parse(o.attributes['orderedAt']! as String)",
+    "new": "            DateTime.parse(o.attributes['orderedAt']! as String)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "every order, a lab result or not"
+  },
+  {
+    "id": "fake-chart-labs-seven-days",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            DateTime.parse(o.attributes['orderedAt']! as String).isAfter(since) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "lab orders of any age"
+  },
+  {
+    "id": "fake-chart-labs-edge",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            DateTime.parse(o.attributes['orderedAt']! as String).isAfter(since) &&\n",
+    "new": "            !DateTime.parse(o.attributes['orderedAt']! as String).isBefore(since) &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "one exactly 168 hours old kept"
+  },
+  {
+    "id": "fake-chart-labs-bound",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    final since = _toMs(now()).subtract(const Duration(hours: newResultHours));\n",
+    "new": "    final since = _toMs(now()).subtract(const Duration(hours: newResultHours - 1));\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "the last 167 hours"
+  },
+  {
+    "id": "fake-chart-labs-ahead",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            DateTime.parse(o.attributes['orderedAt']! as String).isAfter(since) &&\n",
+    "new": "            DateTime.parse(o.attributes['orderedAt']! as String).isAfter(since) &&\n            !DateTime.parse(o.attributes['orderedAt']! as String).isAfter(now()) &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "one ordered after now (a phone's clock ahead) left out"
+  },
+  {
+    "id": "fake-chart-labs-group",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "            canonicalOf(_patientOf(o)!) == canonicalId)\n",
+    "new": "            _patientOf(o) == canonicalId)\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "the order's own patient, not the group"
+  },
+  {
+    "id": "fake-chart-labs-sorted",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    ]..sort((a, b) => byTimeThenId(a, b, 'orderedAt'));\n",
+    "new": "    ];\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "the lab orders as found"
+  },
+  {
+    "id": "fake-chart-labs-rule",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          if (_orderShown(userId, perms, o) case final shown?) (order: o, shown: shown),\n",
+    "new": "          (order: o, shown: _rowSnapshot(o, 'voided')),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "every lab order, past the order rule"
+  },
+  {
+    "id": "fake-chart-alerts-sent",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      ...chart,\n      'alerts': alerts,\n",
+    "new": "      ...chart,\n      'alerts': const <Object?>[],\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s alerts, active and ended, oldest first, as records with their versions, alike on the chart and in the phone’s cache"
+      }
+    ],
+    "note": "the chart sends no alert"
+  },
+  {
+    "id": "fake-chart-labs-sent",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      ...chart,\n      'alerts': alerts,\n      'labOrders': [for (final o in labOrders) o.shown],\n",
+    "new": "      ...chart,\n      'alerts': alerts,\n      'labOrders': const <Object?>[],\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "the chart sends no lab order"
+  },
+  {
+    "id": "fake-cache-alerts-sent",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        ...c,\n        'alerts': alerts,\n",
+    "new": "        ...c,\n        'alerts': const <Object?>[],\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s alerts, active and ended, oldest first, as records with their versions, alike on the chart and in the phone’s cache"
+      }
+    ],
+    "note": "the cache sends no alert"
+  },
+  {
+    "id": "fake-cache-labs-sent",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        ...c,\n        'alerts': alerts,\n        'labOrders': [for (final o in labOrders) o.shown],\n",
+    "new": "        ...c,\n        'alerts': alerts,\n        'labOrders': const <Object?>[],\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no other order"
+      }
+    ],
+    "note": "the cache sends no lab order"
+  },
+  {
+    "id": "fake-chart-labs-logged",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    _logLabOrders(userId, labOrders, 'phone');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      }
+    ],
+    "note": "the chart's lab orders not logged"
+  },
+  {
+    "id": "fake-cache-labs-logged",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      _logLabOrders(userId, labOrders, 'cache');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      }
+    ],
+    "note": "the cache's lab orders not logged"
+  },
+  {
+    "id": "fake-cache-labs-log-source",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      _logLabOrders(userId, labOrders, 'cache');\n",
+    "new": "      _logLabOrders(userId, labOrders, 'phone');\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      }
+    ],
+    "note": "the cache's views logged as the chart's"
+  },
+  {
+    "id": "fake-labs-log-patient",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "        'patientId': _patientOf(order),\n        'entity': entityOrder,\n",
+    "new": "        'patientId': canonicalOf(_patientOf(order)!),\n        'entity': entityOrder,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "logs each lab order sent as a view of its own patient, and none it leaves out"
+      }
+    ],
+    "note": "a lab order's view naming the group's patient, not its own visit's"
   }
 ]
