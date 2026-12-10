@@ -7,6 +7,8 @@ import {
   expectAccessible,
   expectNothingStored,
   expectReflow,
+  expectReflowWithSpacing,
+  expectTableWords,
   registerPhone,
   setRole,
   signIn,
@@ -1097,4 +1099,53 @@ test('@responsive Risk level and Conditions narrow a name search in the search�
   for (const secret of [high.flagId, frost.flagId, family])
     expect(urls.filter((u) => u.includes(secret))).toEqual([]);
   await expectNothingStored(page, 'a search narrowed by flags');
+});
+
+// Phase 5's second verification (VR6): beside a long reason, the Flags history split "because:" and
+// "patient" mid-word at 1280 px with text spacing, and the allergies' columns are as narrow.
+test('a patient’s page keeps its tables’ short words whole beside long reasons and reactions, in columns and stacked', async ({
+  page,
+}) => {
+  const patient = await freshPatient();
+  const frost = await flagNamed('Frost risk');
+  const dehydration = await flagNamed('Dehydration risk');
+  const long =
+    `Demo: ${'slept outside again in the made-up park by the river path with wet clothes and no blanket, '.repeat(6)}`
+      .slice(0, 500)
+      .trim();
+  await changeFlag(CASEY, patient.id, frost.flagId, 'set', long);
+  await changeFlag(ADMIN, patient.id, dehydration.flagId, 'set', 'Demo: no water source nearby');
+  const set = (await chartFor(ADMIN, patient.id)).flags!.history.find((h) => h.name === 'Dehydration risk')!;
+  const marked = await apiCall(
+    await staffToken(ADMIN),
+    'POST',
+    `/v1/patients/${patient.id}/flag-changes/${set.changeId}/entered-in-error`,
+    { reason: 'Demo: set on the wrong patient' },
+  );
+  expect(marked.status).toBe(200);
+  const allergy = (substance: string, reaction: string, minutesAgo: number): PhoneChange => ({
+    entity: 'patient_allergy',
+    recordId: randomUUID(),
+    op: 'create',
+    value: { patientId: patient.id, substance, category: 'drug', reaction, severity: 'severe' },
+    minutesAgo,
+  });
+  await (
+    await phoneOf(ADMIN)
+  ).send(
+    allergy(
+      'Demo: sulfamethoxazole and trimethoprim',
+      'Demo: a rash over both arms and the chest, then swelling of the lips and trouble breathing within the hour',
+      20,
+    ),
+    allergy('Demo: penicillin', `Demo: hives, as written on a made-up card: ${'x'.repeat(150)}`, 19),
+  );
+
+  await signIn(page, ADMIN);
+  await page.goto(`/patients/${patient.id}`);
+  await expect(partsOf(page).rows).toHaveCount(2);
+  await expect(partsOf(page).panel).toContainText('Entered in error because: Demo: set on the wrong patient');
+  await expect(page.getByRole('table', { name: 'Allergies on the chart' }).getByRole('row')).toHaveCount(3);
+  await expectTableWords(page, 'a patient’s page');
+  await expectReflowWithSpacing(page, 'a patient’s page', { axe: true });
 });
