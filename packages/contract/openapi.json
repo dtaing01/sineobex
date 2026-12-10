@@ -761,6 +761,70 @@
         ],
         "type": "object"
       },
+      "CountBody": {
+        "properties": {
+          "id": {
+            "description": "The act’s ID, made once per form (D115): the same act sent again writes nothing more",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "setup: the location’s first count, once. correction: a count of a location set up, with a reason",
+            "enum": [
+              "setup",
+              "correction"
+            ],
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "properties": {
+                "counted": {
+                  "description": "In the item’s unit",
+                  "maximum": 99999,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "itemId": {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "itemId",
+                "counted"
+              ],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          },
+          "locationId": {
+            "description": "The location counted; null for team stock",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "description": "A correction’s, and only a correction’s",
+            "maxLength": 1000,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "locationId",
+          "kind",
+          "lines"
+        ],
+        "type": "object"
+      },
       "CreateNoteType": {
         "additionalProperties": false,
         "description": "A copy ({title, copyOf, reason}) or a blank note type ({title, kinds, group, reason}): one section, Notes, holding one text field, Notes",
@@ -1420,6 +1484,19 @@
           "non_medical"
         ],
         "type": "string"
+      },
+      "EndOutingBody": {
+        "properties": {
+          "id": {
+            "description": "The end’s ID, made once per form. An end stores none: the same end sent again finds the outing ended by its sender and answers it",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
       },
       "ErrorResponse": {
         "properties": {
@@ -2461,6 +2538,120 @@
         ],
         "type": "object"
       },
+      "InventoryLocation": {
+        "properties": {
+          "bagId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The location’s ID: a bag’s is its preset’s. Null for team stock until its first movement makes it; it holds nothing until then, and a count names it by null",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "itemCount": {
+            "description": "The items it lists (carries)",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "team_stock",
+              "bag"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The bag’s name now; null for team stock",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openAlerts": {
+            "description": "Its open stock alerts the caller is shown on the portal now (design 5.6): none while they are on a run",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/InventoryUserRef"
+          },
+          "recountDue": {
+            "description": "The team’s recountDays is set and the last set-up count or correction here is older than it (design 5.2)",
+            "type": "boolean"
+          },
+          "setUp": {
+            "description": "A set-up count was recorded here",
+            "type": "boolean"
+          },
+          "state": {
+            "description": "The bag preset’s; null for team stock",
+            "enum": [
+              "active",
+              "archived",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "bagId",
+          "name",
+          "state",
+          "owner",
+          "setUp",
+          "recountDue",
+          "itemCount",
+          "openAlerts"
+        ],
+        "type": "object"
+      },
+      "InventoryLocations": {
+        "properties": {
+          "locations": {
+            "description": "Team stock first, then the bags A–Z",
+            "items": {
+              "$ref": "#/components/schemas/InventoryLocation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "locations"
+        ],
+        "type": "object"
+      },
+      "InventoryUserRef": {
+        "description": "Who carries the bag themselves (PRD main 474)",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "displayName"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
       "InviteMember": {
         "properties": {
           "credential": {
@@ -2594,6 +2785,25 @@
           "color",
           "colorName",
           "rank"
+        ],
+        "type": "object"
+      },
+      "LocationStock": {
+        "properties": {
+          "items": {
+            "description": "A–Z by name; the page searches them",
+            "items": {
+              "$ref": "#/components/schemas/StockLine"
+            },
+            "type": "array"
+          },
+          "location": {
+            "$ref": "#/components/schemas/InventoryLocation"
+          }
+        },
+        "required": [
+          "location",
+          "items"
         ],
         "type": "object"
       },
@@ -3103,6 +3313,25 @@
           "label",
           "lines",
           "maxLength"
+        ],
+        "type": "object"
+      },
+      "NotCarriedBody": {
+        "properties": {
+          "id": {
+            "description": "The act’s ID, made once per form (D115): the same act sent again writes nothing more",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why: 3 to 300 characters once trimmed; shown in the supply log, never audited",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
         ],
         "type": "object"
       },
@@ -4196,6 +4425,160 @@
         },
         "required": [
           "ok"
+        ],
+        "type": "object"
+      },
+      "Outing": {
+        "properties": {
+          "bags": {
+            "description": "In the order a phone offers them",
+            "items": {
+              "$ref": "#/components/schemas/OutingBag"
+            },
+            "type": "array"
+          },
+          "endedAt": {
+            "description": "When its bags were back; null while it is not ended",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endedBy": {
+            "$ref": "#/components/schemas/InventoryUserRef"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lead": {
+            "$ref": "#/components/schemas/InventoryUserRef"
+          },
+          "members": {
+            "description": "Who goes out, the lead among them, A–Z",
+            "items": {
+              "$ref": "#/components/schemas/InventoryUserRef"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "For the picker; null for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serviceDate": {
+            "description": "The day (UTC) its bags go out",
+            "example": "2026-10-20",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "serviceDate",
+          "name",
+          "lead",
+          "members",
+          "bags",
+          "endedAt",
+          "endedBy"
+        ],
+        "type": "object"
+      },
+      "OutingBag": {
+        "properties": {
+          "bagId": {
+            "description": "The bag preset, whose ID is its location’s",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The bag’s name now",
+            "type": "string"
+          },
+          "state": {
+            "description": "The bag preset’s",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bagId",
+          "name",
+          "state"
+        ],
+        "type": "object"
+      },
+      "OutingBody": {
+        "properties": {
+          "bagIds": {
+            "description": "The bags it takes, in the order a phone offers them; none when its people take supplies from team stock",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "id": {
+            "description": "The act’s ID, made once per form (D115): the same act sent again writes nothing more",
+            "format": "uuid",
+            "type": "string"
+          },
+          "leadUserId": {
+            "description": "The route lead its stock alerts go to: one of its members",
+            "format": "uuid",
+            "type": "string"
+          },
+          "memberIds": {
+            "description": "Who goes out: one to three, the lead among them, each holding routes.view",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "name": {
+            "description": "For the picker (\"North loop\"), up to 80 characters; empty or left out for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serviceDate": {
+            "description": "The day (UTC) its bags go out",
+            "example": "2026-10-20",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "serviceDate",
+          "leadUserId",
+          "memberIds",
+          "bagIds"
+        ],
+        "type": "object"
+      },
+      "Outings": {
+        "properties": {
+          "outings": {
+            "description": "As they were made",
+            "items": {
+              "$ref": "#/components/schemas/Outing"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "outings"
         ],
         "type": "object"
       },
@@ -5732,6 +6115,44 @@
         ],
         "type": "object"
       },
+      "ReceiptBody": {
+        "properties": {
+          "id": {
+            "description": "The act’s ID, made once per form (D115): the same act sent again writes nothing more",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "properties": {
+                "itemId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "quantity": {
+                  "description": "In the item’s unit",
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "lines"
+        ],
+        "type": "object"
+      },
       "RecordEntity": {
         "enum": [
           "encounter",
@@ -5940,6 +6361,58 @@
         "required": [
           "id",
           "baseVersion"
+        ],
+        "type": "object"
+      },
+      "RestockBody": {
+        "properties": {
+          "bagId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "description": "The act’s ID, made once per form (D115): the same act sent again writes nothing more",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "properties": {
+                "itemId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "quantity": {
+                  "description": "In the item’s unit",
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          },
+          "source": {
+            "description": "team_stock: team stock gives what the bag gains. outside: the bag gains it and team stock gives nothing (TM-38)",
+            "enum": [
+              "team_stock",
+              "outside"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bagId",
+          "source",
+          "lines"
         ],
         "type": "object"
       },
@@ -6178,6 +6651,28 @@
         "required": [
           "serverTime",
           "epochMs"
+        ],
+        "type": "object"
+      },
+      "SetBagOwner": {
+        "properties": {
+          "id": {
+            "description": "The change’s ID, made once per form. An owner change stores none, so the same change sent again finds the owner already set and writes nothing",
+            "format": "uuid",
+            "type": "string"
+          },
+          "ownerUserId": {
+            "description": "A member of the team, or null for none",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "ownerUserId"
         ],
         "type": "object"
       },
@@ -6425,6 +6920,328 @@
           "statementVersion",
           "signedAt",
           "clockVerified"
+        ],
+        "type": "object"
+      },
+      "StockBalance": {
+        "properties": {
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "locationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "The sum of its movements there now; it may be under 0",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "locationId",
+          "itemId",
+          "quantity"
+        ],
+        "type": "object"
+      },
+      "StockBalances": {
+        "properties": {
+          "balances": {
+            "description": "Each line’s balance now, at every location the act moved it, in the order of its lines (a restock’s bag first)",
+            "items": {
+              "$ref": "#/components/schemas/StockBalance"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "balances"
+        ],
+        "type": "object"
+      },
+      "StockLine": {
+        "properties": {
+          "alerts": {
+            "description": "Its open alerts the caller is shown on the portal now (5.6), oldest first",
+            "items": {
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "negative",
+                    "below_minimum"
+                  ],
+                  "type": "string"
+                },
+                "since": {
+                  "description": "When it opened",
+                  "format": "date-time",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "since"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "balance": {
+            "description": "The sum of its movements here; it may be under 0",
+            "type": "integer"
+          },
+          "carried": {
+            "description": "The location lists it. One not carried is listed only while its balance is not 0, and is shown as Not carried (4.2)",
+            "type": "boolean"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minimum": {
+            "description": "The bag’s minimum for it while the team’s minimums are on and the bag carries it; null otherwise, and for team stock",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The item’s name now",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "description": "The item preset’s",
+            "enum": [
+              "active",
+              "archived",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "unit",
+          "state",
+          "balance",
+          "carried",
+          "minimum",
+          "alerts"
+        ],
+        "type": "object"
+      },
+      "SupplyLog": {
+        "properties": {
+          "lines": {
+            "description": "Whole UTC days, newest first; in a day, its lines newest first, then those shown by their day only",
+            "items": {
+              "$ref": "#/components/schemas/SupplyLogLine"
+            },
+            "type": "array"
+          },
+          "nextTo": {
+            "description": "Pass as to for the next page: the next older day with a line; null on the last page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lines",
+          "nextTo"
+        ],
+        "type": "object"
+      },
+      "SupplyLogLine": {
+        "properties": {
+          "at": {
+            "description": "When it happened; null on a line shown by its day only",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "counted": {
+            "description": "What a count found",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "day": {
+            "description": "The UTC date it happened",
+            "type": "string"
+          },
+          "encounterId": {
+            "description": "The visit of the order it moved for, when the caller may read that order",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hidden": {
+            "description": "A dispense or void whose order the caller may not read, or the count_absorbed that followed one: shown by its location, item, quantity, reason and day only, after that day’s other lines, by item, so neither its place nor a page tells its time (CO-19)",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The movement’s; null on a line shown by its day only",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "item": {
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "unit"
+            ],
+            "type": "object"
+          },
+          "location": {
+            "properties": {
+              "bagId": {
+                "format": "uuid",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "team_stock",
+                  "bag"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "description": "The bag’s name now; null for team stock",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "bagId",
+              "name"
+            ],
+            "type": "object"
+          },
+          "note": {
+            "description": "Why: a correction’s or a removal’s reason",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orderId": {
+            "description": "That order, under the same rule",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "dispense",
+              "void",
+              "restock_out",
+              "restock_in",
+              "received",
+              "setup_count",
+              "recount",
+              "not_carried",
+              "count_absorbed"
+            ],
+            "type": "string"
+          },
+          "user": {
+            "description": "Who recorded it; null on a line shown by its day only",
+            "properties": {
+              "displayName": {
+                "type": "string"
+              },
+              "userId": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "userId",
+              "displayName"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "at",
+          "reason",
+          "quantity",
+          "counted",
+          "note",
+          "location",
+          "item",
+          "user",
+          "encounterId",
+          "orderId",
+          "hidden"
         ],
         "type": "object"
       },
@@ -9837,6 +10654,953 @@
         "summary": "Liveness, database reachability and whether this is a demo deployment",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/v1/inventory/counts": {
+      "post": {
+        "description": "Needs inventory.manage; a correction also needs team.manage_users (PL-31), asked before anything is read. Under the team lock each line’s balance is read and one row of counted − balance written, a line that matches as a row of 0. The same act sent again answers its balances and writes nothing more; an id another act holds is 409 id_taken. 404 for a location the team does not hold; 409 already_set_up for a set-up of a location set up since the form opened, not_set_up for a correction of one never set up; 422 item_unknown, reason_invalid (a correction’s reason is 3 to 300 characters, a set-up has none) and count_out_of_range. Logged as inventory.set_up, or inventory.recounted with each line’s before and after and never the reason.",
+        "operationId": "recordCount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockBalances"
+                }
+              }
+            },
+            "description": "The balances it counted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflicts with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set a location up with its first count, or correct its count",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/locations": {
+      "get": {
+        "description": "Needs inventory.view. Team stock first, then every bag preset A–Z, archived ones included. Each location’s open alerts are those alertVisibleTo shows the caller on the portal now (none while they are on a run). Names no patient, so nothing is logged.",
+        "operationId": "listInventoryLocations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryLocations"
+                }
+              }
+            },
+            "description": "The locations"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Team stock and every bag, with owner, set-up state, Recount due, items and open alerts",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/locations/{id}": {
+      "patch": {
+        "description": "Needs team.manage_presets. A bag is added, renamed and removed by the preset routes, not here. 404 for a location the team does not hold; 409 team_stock_fixed for team stock; 422 owner_not_member for someone who is not an active member. Setting the owner a bag already has writes nothing. Logged as inventory.bag_owner_set.",
+        "operationId": "setBagOwner",
+        "parameters": [
+          {
+            "description": "A location’s ID; a bag’s is its preset’s",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "A location’s ID; a bag’s is its preset’s",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBagOwner"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryLocation"
+                }
+              }
+            },
+            "description": "The location"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflicts with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Give a bag an owner, who carries it themselves, or take the owner away",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/locations/{id}/items/{itemId}/not-carried": {
+      "post": {
+        "description": "Needs inventory.manage and team.manage_users, as a correction (PL-31). One not_carried row of −its balance, counted 0, with the reason kept on it. The same act sent again answers the stock and writes nothing more; an id another act holds is 409 id_taken. 404 for a location the team does not hold or an item it never held there; 422 reason_invalid. Logged as inventory.not_carried with the item and its balance before, never the reason.",
+        "operationId": "markNotCarried",
+        "parameters": [
+          {
+            "description": "The location",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The location",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotCarriedBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationStock"
+                }
+              }
+            },
+            "description": "The location and its items"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflicts with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take an item off a location’s list, with what is left of it",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/locations/{id}/stock": {
+      "get": {
+        "description": "Needs inventory.view. The items the location carries, and any other whose balance is not 0, shown as not carried; each with its balance, its minimum while minimums are on and the bag carries it, and the open alerts alertVisibleTo shows the caller on the portal. A bag nothing has moved at holds nothing. 404 for a location the team does not hold. Names no patient, so nothing is logged.",
+        "operationId": "getLocationStock",
+        "parameters": [
+          {
+            "description": "A location’s ID; a bag’s is its preset’s",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "A location’s ID; a bag’s is its preset’s",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationStock"
+                }
+              }
+            },
+            "description": "The location and its items"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What a location holds: its items A–Z with balance, minimum and open alerts",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/movements": {
+      "get": {
+        "description": "Needs inventory.view. Who, where, what, how many, why and when, newest first, by UTC day; a count’s note with it. A dispense or void names its visit and order only to a caller who may read that order; one they may not, and the count_absorbed that followed one, is shown by its location, item, quantity, reason and day only, after that day’s other lines (CO-19). A page that showed a visit is logged as inventory.log_viewed with every patient it showed, and is refused when that event cannot be written.",
+        "operationId": "listMovements",
+        "parameters": [
+          {
+            "description": "One location’s lines",
+            "in": "query",
+            "name": "locationId",
+            "required": false,
+            "schema": {
+              "description": "One location’s lines",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One item’s lines",
+            "in": "query",
+            "name": "itemId",
+            "required": false,
+            "schema": {
+              "description": "One item’s lines",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One reason’s lines",
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "description": "One reason’s lines",
+              "enum": [
+                "dispense",
+                "void",
+                "restock_out",
+                "restock_in",
+                "received",
+                "setup_count",
+                "recount",
+                "not_carried",
+                "count_absorbed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The first day (UTC) the log reaches back to",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "description": "The first day (UTC) the log reaches back to",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day (UTC) a page starts from: the previous page’s nextTo",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "description": "The last day (UTC) a page starts from: the previous page’s nextTo",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyLog"
+                }
+              }
+            },
+            "description": "A page of the log"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The supply log: every movement, filtered, a page of whole days at a time",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/outings": {
+      "get": {
+        "description": "Needs routes.view. The team’s outings whose service date is the day asked, as they were made, each with its lead, its members A–Z, its bags in the order a phone offers them and its end. Names no patient, so nothing is logged.",
+        "operationId": "listOutings",
+        "parameters": [
+          {
+            "description": "The day (UTC) whose outings are listed",
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "The day (UTC) whose outings are listed",
+              "example": "2026-10-20",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outings"
+                }
+              }
+            },
+            "description": "The day’s outings"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The outings of a day: who goes out, who leads, and the bags they take",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "description": "Needs routes.manage. One to three members, the lead among them, each an active member whose role holds routes.view; the bags in the order a phone offers them, none when supplies come from team stock. The same form sent again answers the outing it made and writes nothing more; an id another act holds is 409 id_taken. 422 team_size, lead_not_member and member_not_field; 404 for a bag the team does not hold; 409 bag_archived, and bag_taken for a bag out on another outing that day. Logged as inventory.outing_created with its day, lead, members and bags, never its name.",
+        "operationId": "createOuting",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutingBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outing"
+                }
+              }
+            },
+            "description": "Made, now or by an earlier send of the same form"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflicts with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send bags out on a day, with who goes and who leads",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/outings/{id}/end": {
+      "post": {
+        "description": "Needs routes.manage, or routes.view for the outing’s own lead; anyone else is refused routes.manage, logged. Its members are on the run no more, for their stock alerts, from now (TM-37). An outing its sender already ended answers as ended; one someone else ended is 409 already_ended. 404 for an outing the team does not hold. Logged as inventory.outing_ended.",
+        "operationId": "endOuting",
+        "parameters": [
+          {
+            "description": "The outing’s ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "The outing’s ID",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndOutingBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outing"
+                }
+              }
+            },
+            "description": "The outing, ended"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflicts with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End an outing: its bags are back",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/receipts": {
+      "post": {
+        "description": "Needs inventory.manage. Team stock gains each line. The same act sent again answers its balances and writes nothing more; an id another act holds is 409 id_taken. 422 item_unknown for an item that is not one of the team’s active supplies. Logged as inventory.received.",
+        "operationId": "receiveStock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockBalances"
+                }
+              }
+            },
+            "description": "The balances it moved"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflicts with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Receive supplies into team stock",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/restocks": {
+      "post": {
+        "description": "Needs inventory.manage. From team stock, team stock gives each line and the bag gains it; from outside, the bag gains it alone. The same act sent again answers its balances and writes nothing more; an id another act holds is 409 id_taken. 404 for a bag the team does not hold; 409 bag_archived; 422 item_unknown for an item that is not one of the team’s active supplies. Logged as inventory.restocked.",
+        "operationId": "restockBag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestockBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockBalances"
+                }
+              }
+            },
+            "description": "The balances it moved"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflicts with the current state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restock a bag, from team stock or from outside",
+        "tags": [
+          "inventory"
         ]
       }
     },

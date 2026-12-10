@@ -111,11 +111,15 @@ describe('openapi.json, patient data in requests and refusals', () => {
   const isNoteTypeKey = (path: string, name: string, s: Schema) =>
     name === 'key' && NOTE_TYPE_KEY_PATHS.includes(path) && s.pattern === '^[a-z][a-z0-9_]{1,60}$';
   // The reader's time zone names a place, never a patient: the handoff prints its times in it
-  // (lifecycle 5.7). Only on that route's query, and only with exactly the API's pattern.
+  // (lifecycle 5.7). A day names no one: the outings of a day and how far the supply log reaches
+  // (phase 6 design 7). Each only on its route's query, and only with exactly the API's pattern.
+  const DAY = '^\\d{4}-\\d{2}-\\d{2}$';
   const QUERY_PATTERNS: Record<string, Record<string, string>> = {
     '/v1/encounters/{encounterId}/ems-handoff': {
       timeZone: '^[A-Za-z][A-Za-z0-9_+-]{0,40}(\\/[A-Za-z0-9_+-]{1,40}){0,2}$',
     },
+    '/v1/inventory/outings': { date: DAY },
+    '/v1/inventory/movements': { from: DAY, to: DAY },
   };
 
   it('takes no name, birth date or search text outside a POST body', async () => {

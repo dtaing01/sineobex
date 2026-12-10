@@ -437,6 +437,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/inventory/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a location up with its first count, or correct its count
+         * @description Needs inventory.manage; a correction also needs team.manage_users (PL-31), asked before anything is read. Under the team lock each line’s balance is read and one row of counted − balance written, a line that matches as a row of 0. The same act sent again answers its balances and writes nothing more; an id another act holds is 409 id_taken. 404 for a location the team does not hold; 409 already_set_up for a set-up of a location set up since the form opened, not_set_up for a correction of one never set up; 422 item_unknown, reason_invalid (a correction’s reason is 3 to 300 characters, a set-up has none) and count_out_of_range. Logged as inventory.set_up, or inventory.recounted with each line’s before and after and never the reason.
+         */
+        post: operations["recordCount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team stock and every bag, with owner, set-up state, Recount due, items and open alerts
+         * @description Needs inventory.view. Team stock first, then every bag preset A–Z, archived ones included. Each location’s open alerts are those alertVisibleTo shows the caller on the portal now (none while they are on a run). Names no patient, so nothing is logged.
+         */
+        get: operations["listInventoryLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Give a bag an owner, who carries it themselves, or take the owner away
+         * @description Needs team.manage_presets. A bag is added, renamed and removed by the preset routes, not here. 404 for a location the team does not hold; 409 team_stock_fixed for team stock; 422 owner_not_member for someone who is not an active member. Setting the owner a bag already has writes nothing. Logged as inventory.bag_owner_set.
+         */
+        patch: operations["setBagOwner"];
+        trace?: never;
+    };
+    "/v1/inventory/locations/{id}/items/{itemId}/not-carried": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an item off a location’s list, with what is left of it
+         * @description Needs inventory.manage and team.manage_users, as a correction (PL-31). One not_carried row of −its balance, counted 0, with the reason kept on it. The same act sent again answers the stock and writes nothing more; an id another act holds is 409 id_taken. 404 for a location the team does not hold or an item it never held there; 422 reason_invalid. Logged as inventory.not_carried with the item and its balance before, never the reason.
+         */
+        post: operations["markNotCarried"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/locations/{id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a location holds: its items A–Z with balance, minimum and open alerts
+         * @description Needs inventory.view. The items the location carries, and any other whose balance is not 0, shown as not carried; each with its balance, its minimum while minimums are on and the bag carries it, and the open alerts alertVisibleTo shows the caller on the portal. A bag nothing has moved at holds nothing. 404 for a location the team does not hold. Names no patient, so nothing is logged.
+         */
+        get: operations["getLocationStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The supply log: every movement, filtered, a page of whole days at a time
+         * @description Needs inventory.view. Who, where, what, how many, why and when, newest first, by UTC day; a count’s note with it. A dispense or void names its visit and order only to a caller who may read that order; one they may not, and the count_absorbed that followed one, is shown by its location, item, quantity, reason and day only, after that day’s other lines (CO-19). A page that showed a visit is logged as inventory.log_viewed with every patient it showed, and is refused when that event cannot be written.
+         */
+        get: operations["listMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/outings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The outings of a day: who goes out, who leads, and the bags they take
+         * @description Needs routes.view. The team’s outings whose service date is the day asked, as they were made, each with its lead, its members A–Z, its bags in the order a phone offers them and its end. Names no patient, so nothing is logged.
+         */
+        get: operations["listOutings"];
+        put?: never;
+        /**
+         * Send bags out on a day, with who goes and who leads
+         * @description Needs routes.manage. One to three members, the lead among them, each an active member whose role holds routes.view; the bags in the order a phone offers them, none when supplies come from team stock. The same form sent again answers the outing it made and writes nothing more; an id another act holds is 409 id_taken. 422 team_size, lead_not_member and member_not_field; 404 for a bag the team does not hold; 409 bag_archived, and bag_taken for a bag out on another outing that day. Logged as inventory.outing_created with its day, lead, members and bags, never its name.
+         */
+        post: operations["createOuting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/outings/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End an outing: its bags are back
+         * @description Needs routes.manage, or routes.view for the outing’s own lead; anyone else is refused routes.manage, logged. Its members are on the run no more, for their stock alerts, from now (TM-37). An outing its sender already ended answers as ended; one someone else ended is 409 already_ended. 404 for an outing the team does not hold. Logged as inventory.outing_ended.
+         */
+        post: operations["endOuting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive supplies into team stock
+         * @description Needs inventory.manage. Team stock gains each line. The same act sent again answers its balances and writes nothing more; an id another act holds is 409 id_taken. 422 item_unknown for an item that is not one of the team’s active supplies. Logged as inventory.received.
+         */
+        post: operations["receiveStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/restocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restock a bag, from team stock or from outside
+         * @description Needs inventory.manage. From team stock, team stock gives each line and the bag gains it; from outside, the bag gains it alone. The same act sent again answers its balances and writes nothing more; an id another act holds is 409 id_taken. 404 for a bag the team does not hold; 409 bag_archived; 422 item_unknown for an item that is not one of the team’s active supplies. Logged as inventory.restocked.
+         */
+        post: operations["restockBag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -1689,6 +1893,31 @@ export interface components {
             reason: string;
             requestedByPatient: boolean;
         };
+        CountBody: {
+            /**
+             * Format: uuid
+             * @description The act’s ID, made once per form (D115): the same act sent again writes nothing more
+             */
+            id: string;
+            /**
+             * @description setup: the location’s first count, once. correction: a count of a location set up, with a reason
+             * @enum {string}
+             */
+            kind: "setup" | "correction";
+            lines: {
+                /** @description In the item’s unit */
+                counted: number;
+                /** Format: uuid */
+                itemId: string;
+            }[];
+            /**
+             * Format: uuid
+             * @description The location counted; null for team stock
+             */
+            locationId: string | null;
+            /** @description A correction’s, and only a correction’s */
+            reason?: string | null;
+        };
         /** @description A copy ({title, copyOf, reason}) or a blank note type ({title, kinds, group, reason}): one section, Notes, holding one text field, Notes */
         CreateNoteType: {
             /**
@@ -1880,6 +2109,13 @@ export interface components {
         };
         /** @enum {string} */
         EncounterKind: "medical" | "non_medical";
+        EndOutingBody: {
+            /**
+             * Format: uuid
+             * @description The end’s ID, made once per form. An end stores none: the same end sent again finds the outing ended by its sender and answers it
+             */
+            id: string;
+        };
         ErrorResponse: {
             error: {
                 code: string;
@@ -2182,6 +2418,43 @@ export interface components {
             /** @description The conditions, by rank, then name, then ID */
             secondary: string[];
         };
+        InventoryLocation: {
+            /** Format: uuid */
+            bagId: string | null;
+            /**
+             * Format: uuid
+             * @description The location’s ID: a bag’s is its preset’s. Null for team stock until its first movement makes it; it holds nothing until then, and a count names it by null
+             */
+            id: string | null;
+            /** @description The items it lists (carries) */
+            itemCount: number;
+            /** @enum {string} */
+            kind: "team_stock" | "bag";
+            /** @description The bag’s name now; null for team stock */
+            name: string | null;
+            /** @description Its open stock alerts the caller is shown on the portal now (design 5.6): none while they are on a run */
+            openAlerts: number;
+            owner: components["schemas"]["InventoryUserRef"];
+            /** @description The team’s recountDays is set and the last set-up count or correction here is older than it (design 5.2) */
+            recountDue: boolean;
+            /** @description A set-up count was recorded here */
+            setUp: boolean;
+            /**
+             * @description The bag preset’s; null for team stock
+             * @enum {string|null}
+             */
+            state: "active" | "archived" | null;
+        };
+        InventoryLocations: {
+            /** @description Team stock first, then the bags A–Z */
+            locations: components["schemas"]["InventoryLocation"][];
+        };
+        /** @description Who carries the bag themselves (PRD main 474) */
+        InventoryUserRef: {
+            displayName: string;
+            /** Format: uuid */
+            userId: string;
+        } | null;
         InviteMember: {
             credential?: components["schemas"]["Credential"];
             credentialFields?: components["schemas"]["CredentialFields"];
@@ -2222,6 +2495,11 @@ export interface components {
             name: string;
             rank: number;
             tier: components["schemas"]["FlagTier"];
+        };
+        LocationStock: {
+            /** @description A–Z by name; the page searches them */
+            items: components["schemas"]["StockLine"][];
+            location: components["schemas"]["InventoryLocation"];
         };
         MarkFlagChange: {
             /** @description Why: trimmed, 3 to 300 characters. Shown only to the change’s author and Program Admins */
@@ -2368,6 +2646,15 @@ export interface components {
             lines: "one" | "many";
             /** @description 1 to 4000 characters */
             maxLength: number;
+        };
+        NotCarriedBody: {
+            /**
+             * Format: uuid
+             * @description The act’s ID, made once per form (D115): the same act sent again writes nothing more
+             */
+            id: string;
+            /** @description Why: 3 to 300 characters once trimmed; shown in the supply log, never audited */
+            reason: string;
         };
         /** @description Every note of the visit that waits for this act and that the caller may act on, each with the hash of what they read */
         NoteActInput: {
@@ -2698,6 +2985,69 @@ export interface components {
         Ok: {
             /** @enum {boolean} */
             ok: true;
+        };
+        Outing: {
+            /** @description In the order a phone offers them */
+            bags: components["schemas"]["OutingBag"][];
+            /**
+             * Format: date-time
+             * @description When its bags were back; null while it is not ended
+             */
+            endedAt: string | null;
+            endedBy: components["schemas"]["InventoryUserRef"];
+            /** Format: uuid */
+            id: string;
+            lead: components["schemas"]["InventoryUserRef"];
+            /** @description Who goes out, the lead among them, A–Z */
+            members: components["schemas"]["InventoryUserRef"][];
+            /** @description For the picker; null for none */
+            name: string | null;
+            /**
+             * @description The day (UTC) its bags go out
+             * @example 2026-10-20
+             */
+            serviceDate: string;
+        };
+        OutingBag: {
+            /**
+             * Format: uuid
+             * @description The bag preset, whose ID is its location’s
+             */
+            bagId: string;
+            /** @description The bag’s name now */
+            name: string;
+            /**
+             * @description The bag preset’s
+             * @enum {string}
+             */
+            state: "active" | "archived";
+        };
+        OutingBody: {
+            /** @description The bags it takes, in the order a phone offers them; none when its people take supplies from team stock */
+            bagIds: string[];
+            /**
+             * Format: uuid
+             * @description The act’s ID, made once per form (D115): the same act sent again writes nothing more
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The route lead its stock alerts go to: one of its members
+             */
+            leadUserId: string;
+            /** @description Who goes out: one to three, the lead among them, each holding routes.view */
+            memberIds: string[];
+            /** @description For the picker ("North loop"), up to 80 characters; empty or left out for none */
+            name?: string | null;
+            /**
+             * @description The day (UTC) its bags go out
+             * @example 2026-10-20
+             */
+            serviceDate: string;
+        };
+        Outings: {
+            /** @description As they were made */
+            outings: components["schemas"]["Outing"][];
         };
         OwnerTeam: {
             activeMembers: number;
@@ -3146,6 +3496,19 @@ export interface components {
             section: string;
             text: string;
         };
+        ReceiptBody: {
+            /**
+             * Format: uuid
+             * @description The act’s ID, made once per form (D115): the same act sent again writes nothing more
+             */
+            id: string;
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                /** @description In the item’s unit */
+                quantity: number;
+            }[];
+        };
         /** @enum {string} */
         RecordEntity: "encounter" | "encounter_note" | "patient" | "patient_alias" | "patient_allergy" | "patient_consent" | "problem" | "problem_note" | "id_link" | "note_signoff" | "note_addendum" | "note_correction" | "referral" | "patient_flag_change" | "encounter_order" | "patient_alert";
         RecordRef: {
@@ -3208,6 +3571,26 @@ export interface components {
         ReorderFlagsResult: {
             /** @description How many flags moved, each to its next version: 0 when none did, and nothing is written */
             changed: number;
+        };
+        RestockBody: {
+            /** Format: uuid */
+            bagId: string;
+            /**
+             * Format: uuid
+             * @description The act’s ID, made once per form (D115): the same act sent again writes nothing more
+             */
+            id: string;
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                /** @description In the item’s unit */
+                quantity: number;
+            }[];
+            /**
+             * @description team_stock: team stock gives what the bag gains. outside: the bag gains it and team stock gives nothing (TM-38)
+             * @enum {string}
+             */
+            source: "team_stock" | "outside";
         };
         RestoreNoteType: {
             /** @description Why, in a few words: 3 to 300 characters. Kept in the history, never in the audit log. */
@@ -3277,6 +3660,18 @@ export interface components {
             epochMs: number;
             /** Format: date-time */
             serverTime: string;
+        };
+        SetBagOwner: {
+            /**
+             * Format: uuid
+             * @description The change’s ID, made once per form. An owner change stores none, so the same change sent again finds the owner already set and writes nothing
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A member of the team, or null for none
+             */
+            ownerUserId: string | null;
         };
         SetPatientFlag: {
             /** @enum {string} */
@@ -3350,6 +3745,109 @@ export interface components {
             signedAt: string;
             signer: components["schemas"]["UserRef"];
             statementVersion: string;
+        };
+        StockBalance: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            locationId: string;
+            /** @description The sum of its movements there now; it may be under 0 */
+            quantity: number;
+        };
+        StockBalances: {
+            /** @description Each line’s balance now, at every location the act moved it, in the order of its lines (a restock’s bag first) */
+            balances: components["schemas"]["StockBalance"][];
+        };
+        StockLine: {
+            /** @description Its open alerts the caller is shown on the portal now (5.6), oldest first */
+            alerts: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "negative" | "below_minimum";
+                /**
+                 * Format: date-time
+                 * @description When it opened
+                 */
+                since: string;
+            }[];
+            /** @description The sum of its movements here; it may be under 0 */
+            balance: number;
+            /** @description The location lists it. One not carried is listed only while its balance is not 0, and is shown as Not carried (4.2) */
+            carried: boolean;
+            /** Format: uuid */
+            itemId: string;
+            /** @description The bag’s minimum for it while the team’s minimums are on and the bag carries it; null otherwise, and for team stock */
+            minimum: number | null;
+            /** @description The item’s name now */
+            name: string | null;
+            /**
+             * @description The item preset’s
+             * @enum {string|null}
+             */
+            state: "active" | "archived" | null;
+            unit: string | null;
+        };
+        SupplyLog: {
+            /** @description Whole UTC days, newest first; in a day, its lines newest first, then those shown by their day only */
+            lines: components["schemas"]["SupplyLogLine"][];
+            /** @description Pass as to for the next page: the next older day with a line; null on the last page */
+            nextTo: string | null;
+        };
+        SupplyLogLine: {
+            /**
+             * Format: date-time
+             * @description When it happened; null on a line shown by its day only
+             */
+            at: string | null;
+            /** @description What a count found */
+            counted: number | null;
+            /** @description The UTC date it happened */
+            day: string;
+            /**
+             * Format: uuid
+             * @description The visit of the order it moved for, when the caller may read that order
+             */
+            encounterId: string | null;
+            /** @description A dispense or void whose order the caller may not read, or the count_absorbed that followed one: shown by its location, item, quantity, reason and day only, after that day’s other lines, by item, so neither its place nor a page tells its time (CO-19) */
+            hidden: boolean;
+            /**
+             * Format: uuid
+             * @description The movement’s; null on a line shown by its day only
+             */
+            id: string | null;
+            item: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+                unit: string | null;
+            };
+            location: {
+                /** Format: uuid */
+                bagId: string | null;
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "team_stock" | "bag";
+                /** @description The bag’s name now; null for team stock */
+                name: string | null;
+            };
+            /** @description Why: a correction’s or a removal’s reason */
+            note: string | null;
+            /**
+             * Format: uuid
+             * @description That order, under the same rule
+             */
+            orderId: string | null;
+            quantity: number;
+            /** @enum {string} */
+            reason: "dispense" | "void" | "restock_out" | "restock_in" | "received" | "setup_count" | "recount" | "not_carried" | "count_absorbed";
+            /** @description Who recorded it; null on a line shown by its day only */
+            user: {
+                displayName: string;
+                /** Format: uuid */
+                userId: string;
+            } | null;
         };
         /**
          * @description Where the result is shown. On the phone no result carries a legal name.
@@ -5332,6 +5830,677 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    recordCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountBody"];
+            };
+        };
+        responses: {
+            /** @description The balances it counted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalances"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventoryLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The locations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryLocations"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setBagOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A location’s ID; a bag’s is its preset’s */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBagOwner"];
+            };
+        };
+        responses: {
+            /** @description The location */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryLocation"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markNotCarried: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The location */
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotCarriedBody"];
+            };
+        };
+        responses: {
+            /** @description The location and its items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationStock"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getLocationStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A location’s ID; a bag’s is its preset’s */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The location and its items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationStock"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listMovements: {
+        parameters: {
+            query?: {
+                /** @description The first day (UTC) the log reaches back to */
+                from?: string;
+                /** @description One item’s lines */
+                itemId?: string;
+                /** @description One location’s lines */
+                locationId?: string;
+                /** @description One reason’s lines */
+                reason?: "dispense" | "void" | "restock_out" | "restock_in" | "received" | "setup_count" | "recount" | "not_carried" | "count_absorbed";
+                /** @description The last day (UTC) a page starts from: the previous page’s nextTo */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the log */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyLog"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listOutings: {
+        parameters: {
+            query: {
+                /** @description The day (UTC) whose outings are listed */
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The day’s outings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outings"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createOuting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutingBody"];
+            };
+        };
+        responses: {
+            /** @description Made, now or by an earlier send of the same form */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outing"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    endOuting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The outing’s ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndOutingBody"];
+            };
+        };
+        responses: {
+            /** @description The outing, ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outing"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    receiveStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptBody"];
+            };
+        };
+        responses: {
+            /** @description The balances it moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalances"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restockBag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestockBody"];
+            };
+        };
+        responses: {
+            /** @description The balances it moved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalances"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

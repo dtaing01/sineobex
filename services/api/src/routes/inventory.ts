@@ -16,6 +16,17 @@ import {
   SetBagOwner,
   setBagOwner,
 } from '../inventory/locations.ts';
+import {
+  createOuting,
+  EndOutingBody,
+  endOuting,
+  listOutings,
+  Outing,
+  OutingBody,
+  OutingParam,
+  Outings,
+  OutingsQuery,
+} from '../inventory/outings.ts';
 import { LocationStock, locationStock, MovementsQuery, SupplyLog, supplyLog } from '../inventory/reads.ts';
 import { ReceiptBody, receive, restock, RestockBody, StockBalances } from '../inventory/restock.ts';
 import type { App } from '../app.ts';
@@ -180,6 +191,61 @@ const notCarriedRoute = createRoute({
   },
 });
 
+const listOutingsRoute = createRoute({
+  method: 'get',
+  path: '/v1/inventory/outings',
+  operationId: 'listOutings',
+  tags: ['inventory'],
+  summary: 'The outings of a day: who goes out, who leads, and the bags they take',
+  description:
+    'Needs routes.view. The team’s outings whose service date is the day asked, as they were made, each with its ' +
+    'lead, its members A–Z, its bags in the order a phone offers them and its end. Names no patient, so nothing ' +
+    'is logged.',
+  security: [{ bearer: [] }],
+  request: { query: OutingsQuery },
+  responses: { 200: { description: 'The day’s outings', ...json(Outings) }, ...errors(401, 403, 422) },
+});
+
+const createOutingRoute = createRoute({
+  method: 'post',
+  path: '/v1/inventory/outings',
+  operationId: 'createOuting',
+  tags: ['inventory'],
+  summary: 'Send bags out on a day, with who goes and who leads',
+  description:
+    'Needs routes.manage. One to three members, the lead among them, each an active member whose role holds ' +
+    'routes.view; the bags in the order a phone offers them, none when supplies come from team stock. The same ' +
+    'form sent again answers the outing it made and writes nothing more; an id another act holds is 409 ' +
+    'id_taken. 422 team_size, lead_not_member and member_not_field; 404 for a bag the team does not hold; 409 ' +
+    'bag_archived, and bag_taken for a bag out on another outing that day. Logged as inventory.outing_created ' +
+    'with its day, lead, members and bags, never its name.',
+  security: [{ bearer: [] }],
+  request: { body: { required: true, ...json(OutingBody) } },
+  responses: {
+    201: { description: 'Made, now or by an earlier send of the same form', ...json(Outing) },
+    ...errors(401, 403, 404, 409, 422),
+  },
+});
+
+const endOutingRoute = createRoute({
+  method: 'post',
+  path: '/v1/inventory/outings/{id}/end',
+  operationId: 'endOuting',
+  tags: ['inventory'],
+  summary: 'End an outing: its bags are back',
+  description:
+    'Needs routes.manage, or routes.view for the outing’s own lead; anyone else is refused routes.manage, logged. ' +
+    'Its members are on the run no more, for their stock alerts, from now (TM-37). An outing its sender already ' +
+    'ended answers as ended; one someone else ended is 409 already_ended. 404 for an outing the team does not ' +
+    'hold. Logged as inventory.outing_ended.',
+  security: [{ bearer: [] }],
+  request: { params: OutingParam, body: { required: true, ...json(EndOutingBody) } },
+  responses: {
+    200: { description: 'The outing, ended', ...json(Outing) },
+    ...errors(401, 403, 404, 409, 422),
+  },
+});
+
 export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(listLocationsRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
@@ -223,5 +289,23 @@ export function registerInventoryRoutes(app: App, deps: Deps) {
     const scope = await teamScope(c, deps, { permissions: ['inventory.manage', 'team.manage_users'] });
     const { id, itemId } = c.req.valid('param');
     return c.json(await markNotCarried(scope, id, itemId, c.req.valid('json')), 200);
+  });
+
+  app.openapi(listOutingsRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['routes.view'] });
+    return c.json(await listOutings(scope, c.req.valid('query').date), 200);
+  });
+
+  app.openapi(createOutingRoute, async (c) => {
+    const scope = await teamScope(c, deps, { permissions: ['routes.manage'] });
+    return c.json(await createOuting(scope, c.req.valid('json')), 201);
+  });
+
+  app.openapi(endOutingRoute, async (c) => {
+    const scope = await teamScope(c, deps);
+    // routes.manage ends any outing, and its lead their own with routes.view: one of the two is
+    // known to be needed before anything is read; which, only once the outing is (endOuting).
+    await scope.requireAny(['routes.manage', 'routes.view'], c.req.routePath);
+    return c.json(await endOuting(scope, c.req.valid('param').id, c.req.routePath), 200);
   });
 }

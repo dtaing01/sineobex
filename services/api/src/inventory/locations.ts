@@ -145,7 +145,7 @@ export async function namedLocation(
   return bag ? { locationId: null, kind: 'bag', bagId: bag.id } : null;
 }
 
-const UserRef = z.object({ userId: Uuid, displayName: z.string() }).openapi('InventoryUserRef');
+export const UserRef = z.object({ userId: Uuid, displayName: z.string() }).openapi('InventoryUserRef');
 
 export const InventoryLocation = z
   .object({

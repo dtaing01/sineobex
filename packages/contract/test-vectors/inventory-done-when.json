@@ -108,13 +108,13 @@
             "locationId": { "bag": "bag" },
             "lines": [{ "itemId": { "platform": "item.socks" }, "counted": 1 }]
           },
-          "status": 201
+          "status": 200
         },
         {
           "method": "POST",
           "path": "/v1/inventory/receipts",
           "body": { "lines": [{ "itemId": { "platform": "item.socks" }, "quantity": 10 }] },
-          "status": 201
+          "status": 200
         }
       ],
       "expect": {
@@ -322,7 +322,7 @@
             "source": "team_stock",
             "lines": [{ "itemId": { "platform": "item.socks" }, "quantity": 5 }]
           },
-          "status": 201
+          "status": 200
         }
       ],
       "expect": {

@@ -3,9 +3,9 @@ import type { TeamScope } from '../auth/context.ts';
 import type { Tx } from '../db/database.ts';
 import { Uuid } from '../routes/schemas.ts';
 import { inventorySettings, minimumOf, teamBags, teamItems, userRefs } from './locations.ts';
-import { onRunNow } from './outings.ts';
 import {
   alertVisibleTo,
+  outingUnderway,
   STOCK_ALERT_KINDS,
   type AlertShown,
   type AlertSurface,
@@ -28,6 +28,22 @@ import {
  * PLAN-OPEN (BM-87): does "nothing shown to the field user during the run" cover the portal? Yes:
  * the portal holds a stock alert from anyone on an outing under way, as a phone does.
  */
+
+/**
+ * Whether [userId] is on an outing under way at [now]: a member, the lead included, of an outing of
+ * the team whose window holds now and that is not ended (outingUnderway, TM-37). A window runs 36
+ * hours from its service date's UTC midnight, so only the outings of now's UTC date and the two
+ * days before it can hold now; outingUnderway reads each one exactly.
+ */
+export async function onRunNow(tx: Tx, teamId: string, userId: string, now: Date): Promise<boolean> {
+  const day = now.toISOString().slice(0, 10);
+  const outings = await tx<{ serviceDate: string; endedAt: Date | null }[]>`
+    select o.service_date::text as service_date, o.ended_at from sineobex.bag_outings o
+    join sineobex.bag_outing_members m on m.team_id = o.team_id and m.outing_id = o.id
+    where o.team_id = ${teamId} and m.user_id = ${userId}
+      and o.service_date between ${day}::date - 2 and ${day}::date`;
+  return outings.some((o) => outingUnderway({ serviceDate: o.serviceDate, endedAt: o.endedAt, at: now }));
+}
 
 export interface OpenAlert {
   id: string;

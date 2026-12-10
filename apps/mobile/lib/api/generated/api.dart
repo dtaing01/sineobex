@@ -226,6 +226,23 @@ enum CorrectionViewOutcome {
   String toJson() => wire;
 }
 
+/// setup: the location’s first count, once. correction: a count of a location set up, with a reason
+enum CountBodyKind {
+  setup('setup'),
+  correction('correction'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const CountBodyKind(this.wire);
+  final String wire;
+
+  static CountBodyKind fromJson(String value) =>
+      CountBodyKind.values.firstWhere((e) => e.wire == value, orElse: () => CountBodyKind.unknown);
+
+  String toJson() => wire;
+}
+
 /// Where the timeline files its notes
 enum CreateNoteTypeGroup {
   clinical('clinical'),
@@ -676,6 +693,22 @@ enum IndexEntryAliasesItemKind {
   String toJson() => wire;
 }
 
+enum InventoryLocationKind {
+  teamStock('team_stock'),
+  bag('bag'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const InventoryLocationKind(this.wire);
+  final String wire;
+
+  static InventoryLocationKind fromJson(String value) =>
+      InventoryLocationKind.values.firstWhere((e) => e.wire == value, orElse: () => InventoryLocationKind.unknown);
+
+  String toJson() => wire;
+}
+
 /// open: open and not sure
 enum ListDuplicatesStatus {
   open('open'),
@@ -706,6 +739,30 @@ enum ListFieldReviewsStatus {
 
   static ListFieldReviewsStatus fromJson(String value) =>
       ListFieldReviewsStatus.values.firstWhere((e) => e.wire == value, orElse: () => ListFieldReviewsStatus.unknown);
+
+  String toJson() => wire;
+}
+
+/// One reason’s lines
+enum ListMovementsReason {
+  dispense('dispense'),
+  voidValue('void'),
+  restockOut('restock_out'),
+  restockIn('restock_in'),
+  received('received'),
+  setupCount('setup_count'),
+  recount('recount'),
+  notCarried('not_carried'),
+  countAbsorbed('count_absorbed'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const ListMovementsReason(this.wire);
+  final String wire;
+
+  static ListMovementsReason fromJson(String value) =>
+      ListMovementsReason.values.firstWhere((e) => e.wire == value, orElse: () => ListMovementsReason.unknown);
 
   String toJson() => wire;
 }
@@ -1015,6 +1072,23 @@ enum NoteTypeViewState {
 
   static NoteTypeViewState fromJson(String value) =>
       NoteTypeViewState.values.firstWhere((e) => e.wire == value, orElse: () => NoteTypeViewState.unknown);
+
+  String toJson() => wire;
+}
+
+/// The bag preset’s
+enum OutingBagState {
+  active('active'),
+  archived('archived'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const OutingBagState(this.wire);
+  final String wire;
+
+  static OutingBagState fromJson(String value) =>
+      OutingBagState.values.firstWhere((e) => e.wire == value, orElse: () => OutingBagState.unknown);
 
   String toJson() => wire;
 }
@@ -1341,6 +1415,23 @@ enum ReorderFlagsTier {
   String toJson() => wire;
 }
 
+/// team_stock: team stock gives what the bag gains. outside: the bag gains it and team stock gives nothing (TM-38)
+enum RestockBodySource {
+  teamStock('team_stock'),
+  outside('outside'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const RestockBodySource(this.wire);
+  final String wire;
+
+  static RestockBodySource fromJson(String value) =>
+      RestockBodySource.values.firstWhere((e) => e.wire == value, orElse: () => RestockBodySource.unknown);
+
+  String toJson() => wire;
+}
+
 enum ReviewNeeds {
   patientsEdit('patients.edit'),
   patientsCorrectIdentity('patients.correct_identity'),
@@ -1404,6 +1495,61 @@ enum SignoffViewEffect {
 
   static SignoffViewEffect fromJson(String value) =>
       SignoffViewEffect.values.firstWhere((e) => e.wire == value, orElse: () => SignoffViewEffect.unknown);
+
+  String toJson() => wire;
+}
+
+enum StockLineAlertsItemKind {
+  negative('negative'),
+  belowMinimum('below_minimum'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const StockLineAlertsItemKind(this.wire);
+  final String wire;
+
+  static StockLineAlertsItemKind fromJson(String value) =>
+      StockLineAlertsItemKind.values.firstWhere((e) => e.wire == value, orElse: () => StockLineAlertsItemKind.unknown);
+
+  String toJson() => wire;
+}
+
+enum SupplyLogLineLocationKind {
+  teamStock('team_stock'),
+  bag('bag'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const SupplyLogLineLocationKind(this.wire);
+  final String wire;
+
+  static SupplyLogLineLocationKind fromJson(String value) =>
+      SupplyLogLineLocationKind.values.firstWhere((e) => e.wire == value, orElse: () => SupplyLogLineLocationKind.unknown);
+
+  String toJson() => wire;
+}
+
+enum SupplyLogLineReason {
+  dispense('dispense'),
+  voidValue('void'),
+  restockOut('restock_out'),
+  restockIn('restock_in'),
+  received('received'),
+  setupCount('setup_count'),
+  recount('recount'),
+  notCarried('not_carried'),
+  countAbsorbed('count_absorbed'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const SupplyLogLineReason(this.wire);
+  final String wire;
+
+  static SupplyLogLineReason fromJson(String value) =>
+      SupplyLogLineReason.values.firstWhere((e) => e.wire == value, orElse: () => SupplyLogLineReason.unknown);
 
   String toJson() => wire;
 }
@@ -2320,6 +2466,63 @@ class CorrectionView {
       };
 }
 
+class CountBody {
+  const CountBody({
+    required this.id,
+    required this.kind,
+    required this.lines,
+    required this.locationId,
+    this.reason,
+  });
+
+  /// The act’s ID, made once per form (D115): the same act sent again writes nothing more
+  final String id;
+  /// setup: the location’s first count, once. correction: a count of a location set up, with a reason
+  final CountBodyKind kind;
+  final List<CountBodyLinesItem> lines;
+  /// The location counted; null for team stock
+  final String? locationId;
+  /// A correction’s, and only a correction’s
+  final String? reason;
+
+  factory CountBody.fromJson(Map<String, dynamic> json) => CountBody(
+        id: json['id'] as String,
+        kind: CountBodyKind.fromJson(json['kind'] as String),
+        lines: (json['lines'] as List<dynamic>).map((e) => CountBodyLinesItem.fromJson(e as Map<String, dynamic>)).toList(),
+        locationId: json['locationId'] == null ? null : json['locationId'] as String,
+        reason: json['reason'] == null ? null : json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'kind': kind.toJson(),
+        'lines': lines.map((e) => e.toJson()).toList(),
+        'locationId': locationId == null ? null : locationId!,
+        if (reason != null) 'reason': reason == null ? null : reason!,
+      };
+}
+
+class CountBodyLinesItem {
+  const CountBodyLinesItem({
+    required this.counted,
+    required this.itemId,
+  });
+
+  /// In the item’s unit
+  final int counted;
+  final String itemId;
+
+  factory CountBodyLinesItem.fromJson(Map<String, dynamic> json) => CountBodyLinesItem(
+        counted: (json['counted'] as num).toInt(),
+        itemId: json['itemId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'counted': counted,
+        'itemId': itemId,
+      };
+}
+
 /// A copy ({title, copyOf, reason}) or a blank note type ({title, kinds, group, reason}): one section, Notes, holding one text field, Notes
 class CreateNoteType {
   const CreateNoteType({
@@ -2920,6 +3123,23 @@ class EditPresetResult {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'revision': revision,
         'version': version,
+      };
+}
+
+class EndOutingBody {
+  const EndOutingBody({
+    required this.id,
+  });
+
+  /// The end’s ID, made once per form. An end stores none: the same end sent again finds the outing ended by its sender and answers it
+  final String id;
+
+  factory EndOutingBody.fromJson(Map<String, dynamic> json) => EndOutingBody(
+        id: json['id'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
       };
 }
 
@@ -3860,6 +4080,103 @@ class IndexFlags {
       };
 }
 
+class InventoryLocation {
+  const InventoryLocation({
+    required this.bagId,
+    required this.id,
+    required this.itemCount,
+    required this.kind,
+    required this.name,
+    required this.openAlerts,
+    required this.owner,
+    required this.recountDue,
+    required this.setUp,
+    required this.state,
+  });
+
+  final String? bagId;
+  /// The location’s ID: a bag’s is its preset’s. Null for team stock until its first movement makes it; it holds nothing until then, and a count names it by null
+  final String? id;
+  /// The items it lists (carries)
+  final int itemCount;
+  final InventoryLocationKind kind;
+  /// The bag’s name now; null for team stock
+  final String? name;
+  /// Its open stock alerts the caller is shown on the portal now (design 5.6): none while they are on a run
+  final int openAlerts;
+  final InventoryUserRef owner;
+  /// The team’s recountDays is set and the last set-up count or correction here is older than it (design 5.2)
+  final bool recountDue;
+  /// A set-up count was recorded here
+  final bool setUp;
+  /// The bag preset’s; null for team stock
+  final String? state;
+
+  factory InventoryLocation.fromJson(Map<String, dynamic> json) => InventoryLocation(
+        bagId: json['bagId'] == null ? null : json['bagId'] as String,
+        id: json['id'] == null ? null : json['id'] as String,
+        itemCount: (json['itemCount'] as num).toInt(),
+        kind: InventoryLocationKind.fromJson(json['kind'] as String),
+        name: json['name'] == null ? null : json['name'] as String,
+        openAlerts: (json['openAlerts'] as num).toInt(),
+        owner: InventoryUserRef.fromJson(json['owner'] as Map<String, dynamic>),
+        recountDue: json['recountDue'] as bool,
+        setUp: json['setUp'] as bool,
+        state: json['state'] == null ? null : json['state'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bagId': bagId == null ? null : bagId!,
+        'id': id == null ? null : id!,
+        'itemCount': itemCount,
+        'kind': kind.toJson(),
+        'name': name == null ? null : name!,
+        'openAlerts': openAlerts,
+        'owner': owner.toJson(),
+        'recountDue': recountDue,
+        'setUp': setUp,
+        'state': state == null ? null : state!,
+      };
+}
+
+class InventoryLocations {
+  const InventoryLocations({
+    required this.locations,
+  });
+
+  /// Team stock first, then the bags A–Z
+  final List<InventoryLocation> locations;
+
+  factory InventoryLocations.fromJson(Map<String, dynamic> json) => InventoryLocations(
+        locations: (json['locations'] as List<dynamic>).map((e) => InventoryLocation.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'locations': locations.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Who carries the bag themselves (PRD main 474)
+class InventoryUserRef {
+  const InventoryUserRef({
+    required this.displayName,
+    required this.userId,
+  });
+
+  final String displayName;
+  final String userId;
+
+  factory InventoryUserRef.fromJson(Map<String, dynamic> json) => InventoryUserRef(
+        displayName: json['displayName'] as String,
+        userId: json['userId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'displayName': displayName,
+        'userId': userId,
+      };
+}
+
 class InviteMember {
   const InviteMember({
     this.credential,
@@ -3993,6 +4310,27 @@ class ListedFlag {
         'name': name,
         'rank': rank,
         'tier': tier.toJson(),
+      };
+}
+
+class LocationStock {
+  const LocationStock({
+    required this.items,
+    required this.location,
+  });
+
+  /// A–Z by name; the page searches them
+  final List<StockLine> items;
+  final InventoryLocation location;
+
+  factory LocationStock.fromJson(Map<String, dynamic> json) => LocationStock(
+        items: (json['items'] as List<dynamic>).map((e) => StockLine.fromJson(e as Map<String, dynamic>)).toList(),
+        location: InventoryLocation.fromJson(json['location'] as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'location': location.toJson(),
       };
 }
 
@@ -4473,6 +4811,28 @@ class NewTextField {
         'label': label,
         'lines': lines.toJson(),
         'maxLength': maxLength,
+      };
+}
+
+class NotCarriedBody {
+  const NotCarriedBody({
+    required this.id,
+    required this.reason,
+  });
+
+  /// The act’s ID, made once per form (D115): the same act sent again writes nothing more
+  final String id;
+  /// Why: 3 to 300 characters once trimmed; shown in the supply log, never audited
+  final String reason;
+
+  factory NotCarriedBody.fromJson(Map<String, dynamic> json) => NotCarriedBody(
+        id: json['id'] as String,
+        reason: json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'reason': reason,
       };
 }
 
@@ -5118,6 +5478,141 @@ class Ok {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'ok': ok,
+      };
+}
+
+class Outing {
+  const Outing({
+    required this.bags,
+    required this.endedAt,
+    required this.endedBy,
+    required this.id,
+    required this.lead,
+    required this.members,
+    required this.name,
+    required this.serviceDate,
+  });
+
+  /// In the order a phone offers them
+  final List<OutingBag> bags;
+  /// When its bags were back; null while it is not ended
+  final DateTime? endedAt;
+  final InventoryUserRef endedBy;
+  final String id;
+  final InventoryUserRef lead;
+  /// Who goes out, the lead among them, A–Z
+  final List<InventoryUserRef> members;
+  /// For the picker; null for none
+  final String? name;
+  /// The day (UTC) its bags go out
+  final String serviceDate;
+
+  factory Outing.fromJson(Map<String, dynamic> json) => Outing(
+        bags: (json['bags'] as List<dynamic>).map((e) => OutingBag.fromJson(e as Map<String, dynamic>)).toList(),
+        endedAt: json['endedAt'] == null ? null : DateTime.parse(json['endedAt'] as String),
+        endedBy: InventoryUserRef.fromJson(json['endedBy'] as Map<String, dynamic>),
+        id: json['id'] as String,
+        lead: InventoryUserRef.fromJson(json['lead'] as Map<String, dynamic>),
+        members: (json['members'] as List<dynamic>).map((e) => InventoryUserRef.fromJson(e as Map<String, dynamic>)).toList(),
+        name: json['name'] == null ? null : json['name'] as String,
+        serviceDate: json['serviceDate'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bags': bags.map((e) => e.toJson()).toList(),
+        'endedAt': endedAt == null ? null : endedAt!.toUtc().toIso8601String(),
+        'endedBy': endedBy.toJson(),
+        'id': id,
+        'lead': lead.toJson(),
+        'members': members.map((e) => e.toJson()).toList(),
+        'name': name == null ? null : name!,
+        'serviceDate': serviceDate,
+      };
+}
+
+class OutingBag {
+  const OutingBag({
+    required this.bagId,
+    required this.name,
+    required this.state,
+  });
+
+  /// The bag preset, whose ID is its location’s
+  final String bagId;
+  /// The bag’s name now
+  final String name;
+  /// The bag preset’s
+  final OutingBagState state;
+
+  factory OutingBag.fromJson(Map<String, dynamic> json) => OutingBag(
+        bagId: json['bagId'] as String,
+        name: json['name'] as String,
+        state: OutingBagState.fromJson(json['state'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bagId': bagId,
+        'name': name,
+        'state': state.toJson(),
+      };
+}
+
+class OutingBody {
+  const OutingBody({
+    required this.bagIds,
+    required this.id,
+    required this.leadUserId,
+    required this.memberIds,
+    this.name,
+    required this.serviceDate,
+  });
+
+  /// The bags it takes, in the order a phone offers them; none when its people take supplies from team stock
+  final List<String> bagIds;
+  /// The act’s ID, made once per form (D115): the same act sent again writes nothing more
+  final String id;
+  /// The route lead its stock alerts go to: one of its members
+  final String leadUserId;
+  /// Who goes out: one to three, the lead among them, each holding routes.view
+  final List<String> memberIds;
+  /// For the picker ("North loop"), up to 80 characters; empty or left out for none
+  final String? name;
+  /// The day (UTC) its bags go out
+  final String serviceDate;
+
+  factory OutingBody.fromJson(Map<String, dynamic> json) => OutingBody(
+        bagIds: (json['bagIds'] as List<dynamic>).map((e) => e as String).toList(),
+        id: json['id'] as String,
+        leadUserId: json['leadUserId'] as String,
+        memberIds: (json['memberIds'] as List<dynamic>).map((e) => e as String).toList(),
+        name: json['name'] == null ? null : json['name'] as String,
+        serviceDate: json['serviceDate'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bagIds': bagIds.map((e) => e).toList(),
+        'id': id,
+        'leadUserId': leadUserId,
+        'memberIds': memberIds.map((e) => e).toList(),
+        if (name != null) 'name': name == null ? null : name!,
+        'serviceDate': serviceDate,
+      };
+}
+
+class Outings {
+  const Outings({
+    required this.outings,
+  });
+
+  /// As they were made
+  final List<Outing> outings;
+
+  factory Outings.fromJson(Map<String, dynamic> json) => Outings(
+        outings: (json['outings'] as List<dynamic>).map((e) => Outing.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'outings': outings.map((e) => e.toJson()).toList(),
       };
 }
 
@@ -6478,6 +6973,48 @@ class RecapLine {
       };
 }
 
+class ReceiptBody {
+  const ReceiptBody({
+    required this.id,
+    required this.lines,
+  });
+
+  /// The act’s ID, made once per form (D115): the same act sent again writes nothing more
+  final String id;
+  final List<ReceiptBodyLinesItem> lines;
+
+  factory ReceiptBody.fromJson(Map<String, dynamic> json) => ReceiptBody(
+        id: json['id'] as String,
+        lines: (json['lines'] as List<dynamic>).map((e) => ReceiptBodyLinesItem.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'lines': lines.map((e) => e.toJson()).toList(),
+      };
+}
+
+class ReceiptBodyLinesItem {
+  const ReceiptBodyLinesItem({
+    required this.itemId,
+    required this.quantity,
+  });
+
+  final String itemId;
+  /// In the item’s unit
+  final int quantity;
+
+  factory ReceiptBodyLinesItem.fromJson(Map<String, dynamic> json) => ReceiptBodyLinesItem(
+        itemId: json['itemId'] as String,
+        quantity: (json['quantity'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'itemId': itemId,
+        'quantity': quantity,
+      };
+}
+
 class RecordRef {
   const RecordRef({
     required this.entity,
@@ -6655,6 +7192,57 @@ class ReorderedFlag {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'baseVersion': baseVersion,
         'id': id,
+      };
+}
+
+class RestockBody {
+  const RestockBody({
+    required this.bagId,
+    required this.id,
+    required this.lines,
+    required this.source,
+  });
+
+  final String bagId;
+  /// The act’s ID, made once per form (D115): the same act sent again writes nothing more
+  final String id;
+  final List<RestockBodyLinesItem> lines;
+  /// team_stock: team stock gives what the bag gains. outside: the bag gains it and team stock gives nothing (TM-38)
+  final RestockBodySource source;
+
+  factory RestockBody.fromJson(Map<String, dynamic> json) => RestockBody(
+        bagId: json['bagId'] as String,
+        id: json['id'] as String,
+        lines: (json['lines'] as List<dynamic>).map((e) => RestockBodyLinesItem.fromJson(e as Map<String, dynamic>)).toList(),
+        source: RestockBodySource.fromJson(json['source'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bagId': bagId,
+        'id': id,
+        'lines': lines.map((e) => e.toJson()).toList(),
+        'source': source.toJson(),
+      };
+}
+
+class RestockBodyLinesItem {
+  const RestockBodyLinesItem({
+    required this.itemId,
+    required this.quantity,
+  });
+
+  final String itemId;
+  /// In the item’s unit
+  final int quantity;
+
+  factory RestockBodyLinesItem.fromJson(Map<String, dynamic> json) => RestockBodyLinesItem(
+        itemId: json['itemId'] as String,
+        quantity: (json['quantity'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'itemId': itemId,
+        'quantity': quantity,
       };
 }
 
@@ -6905,6 +7493,28 @@ class ServerTime {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'epochMs': epochMs,
         'serverTime': serverTime.toUtc().toIso8601String(),
+      };
+}
+
+class SetBagOwner {
+  const SetBagOwner({
+    required this.id,
+    required this.ownerUserId,
+  });
+
+  /// The change’s ID, made once per form. An owner change stores none, so the same change sent again finds the owner already set and writes nothing
+  final String id;
+  /// A member of the team, or null for none
+  final String? ownerUserId;
+
+  factory SetBagOwner.fromJson(Map<String, dynamic> json) => SetBagOwner(
+        id: json['id'] as String,
+        ownerUserId: json['ownerUserId'] == null ? null : json['ownerUserId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'ownerUserId': ownerUserId == null ? null : ownerUserId!,
       };
 }
 
@@ -7159,6 +7769,292 @@ class SignoffView {
         'signedAt': signedAt.toUtc().toIso8601String(),
         'signer': signer.toJson(),
         'statementVersion': statementVersion,
+      };
+}
+
+class StockBalance {
+  const StockBalance({
+    required this.itemId,
+    required this.locationId,
+    required this.quantity,
+  });
+
+  final String itemId;
+  final String locationId;
+  /// The sum of its movements there now; it may be under 0
+  final int quantity;
+
+  factory StockBalance.fromJson(Map<String, dynamic> json) => StockBalance(
+        itemId: json['itemId'] as String,
+        locationId: json['locationId'] as String,
+        quantity: (json['quantity'] as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'itemId': itemId,
+        'locationId': locationId,
+        'quantity': quantity,
+      };
+}
+
+class StockBalances {
+  const StockBalances({
+    required this.balances,
+  });
+
+  /// Each line’s balance now, at every location the act moved it, in the order of its lines (a restock’s bag first)
+  final List<StockBalance> balances;
+
+  factory StockBalances.fromJson(Map<String, dynamic> json) => StockBalances(
+        balances: (json['balances'] as List<dynamic>).map((e) => StockBalance.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'balances': balances.map((e) => e.toJson()).toList(),
+      };
+}
+
+class StockLine {
+  const StockLine({
+    required this.alerts,
+    required this.balance,
+    required this.carried,
+    required this.itemId,
+    required this.minimum,
+    required this.name,
+    required this.state,
+    required this.unit,
+  });
+
+  /// Its open alerts the caller is shown on the portal now (5.6), oldest first
+  final List<StockLineAlertsItem> alerts;
+  /// The sum of its movements here; it may be under 0
+  final int balance;
+  /// The location lists it. One not carried is listed only while its balance is not 0, and is shown as Not carried (4.2)
+  final bool carried;
+  final String itemId;
+  /// The bag’s minimum for it while the team’s minimums are on and the bag carries it; null otherwise, and for team stock
+  final int? minimum;
+  /// The item’s name now
+  final String? name;
+  /// The item preset’s
+  final String? state;
+  final String? unit;
+
+  factory StockLine.fromJson(Map<String, dynamic> json) => StockLine(
+        alerts: (json['alerts'] as List<dynamic>).map((e) => StockLineAlertsItem.fromJson(e as Map<String, dynamic>)).toList(),
+        balance: (json['balance'] as num).toInt(),
+        carried: json['carried'] as bool,
+        itemId: json['itemId'] as String,
+        minimum: json['minimum'] == null ? null : (json['minimum'] as num).toInt(),
+        name: json['name'] == null ? null : json['name'] as String,
+        state: json['state'] == null ? null : json['state'] as String,
+        unit: json['unit'] == null ? null : json['unit'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'alerts': alerts.map((e) => e.toJson()).toList(),
+        'balance': balance,
+        'carried': carried,
+        'itemId': itemId,
+        'minimum': minimum == null ? null : minimum!,
+        'name': name == null ? null : name!,
+        'state': state == null ? null : state!,
+        'unit': unit == null ? null : unit!,
+      };
+}
+
+class StockLineAlertsItem {
+  const StockLineAlertsItem({
+    required this.id,
+    required this.kind,
+    required this.since,
+  });
+
+  final String id;
+  final StockLineAlertsItemKind kind;
+  /// When it opened
+  final DateTime since;
+
+  factory StockLineAlertsItem.fromJson(Map<String, dynamic> json) => StockLineAlertsItem(
+        id: json['id'] as String,
+        kind: StockLineAlertsItemKind.fromJson(json['kind'] as String),
+        since: DateTime.parse(json['since'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'kind': kind.toJson(),
+        'since': since.toUtc().toIso8601String(),
+      };
+}
+
+class SupplyLog {
+  const SupplyLog({
+    required this.lines,
+    required this.nextTo,
+  });
+
+  /// Whole UTC days, newest first; in a day, its lines newest first, then those shown by their day only
+  final List<SupplyLogLine> lines;
+  /// Pass as to for the next page: the next older day with a line; null on the last page
+  final String? nextTo;
+
+  factory SupplyLog.fromJson(Map<String, dynamic> json) => SupplyLog(
+        lines: (json['lines'] as List<dynamic>).map((e) => SupplyLogLine.fromJson(e as Map<String, dynamic>)).toList(),
+        nextTo: json['nextTo'] == null ? null : json['nextTo'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'lines': lines.map((e) => e.toJson()).toList(),
+        'nextTo': nextTo == null ? null : nextTo!,
+      };
+}
+
+class SupplyLogLine {
+  const SupplyLogLine({
+    required this.at,
+    required this.counted,
+    required this.day,
+    required this.encounterId,
+    required this.hidden,
+    required this.id,
+    required this.item,
+    required this.location,
+    required this.note,
+    required this.orderId,
+    required this.quantity,
+    required this.reason,
+    required this.user,
+  });
+
+  /// When it happened; null on a line shown by its day only
+  final DateTime? at;
+  /// What a count found
+  final int? counted;
+  /// The UTC date it happened
+  final String day;
+  /// The visit of the order it moved for, when the caller may read that order
+  final String? encounterId;
+  /// A dispense or void whose order the caller may not read, or the count_absorbed that followed one: shown by its location, item, quantity, reason and day only, after that day’s other lines, by item, so neither its place nor a page tells its time (CO-19)
+  final bool hidden;
+  /// The movement’s; null on a line shown by its day only
+  final String? id;
+  final SupplyLogLineItem item;
+  final SupplyLogLineLocation location;
+  /// Why: a correction’s or a removal’s reason
+  final String? note;
+  /// That order, under the same rule
+  final String? orderId;
+  final int quantity;
+  final SupplyLogLineReason reason;
+  /// Who recorded it; null on a line shown by its day only
+  final SupplyLogLineUser? user;
+
+  factory SupplyLogLine.fromJson(Map<String, dynamic> json) => SupplyLogLine(
+        at: json['at'] == null ? null : DateTime.parse(json['at'] as String),
+        counted: json['counted'] == null ? null : (json['counted'] as num).toInt(),
+        day: json['day'] as String,
+        encounterId: json['encounterId'] == null ? null : json['encounterId'] as String,
+        hidden: json['hidden'] as bool,
+        id: json['id'] == null ? null : json['id'] as String,
+        item: SupplyLogLineItem.fromJson(json['item'] as Map<String, dynamic>),
+        location: SupplyLogLineLocation.fromJson(json['location'] as Map<String, dynamic>),
+        note: json['note'] == null ? null : json['note'] as String,
+        orderId: json['orderId'] == null ? null : json['orderId'] as String,
+        quantity: (json['quantity'] as num).toInt(),
+        reason: SupplyLogLineReason.fromJson(json['reason'] as String),
+        user: json['user'] == null ? null : SupplyLogLineUser.fromJson(json['user'] as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'at': at == null ? null : at!.toUtc().toIso8601String(),
+        'counted': counted == null ? null : counted!,
+        'day': day,
+        'encounterId': encounterId == null ? null : encounterId!,
+        'hidden': hidden,
+        'id': id == null ? null : id!,
+        'item': item.toJson(),
+        'location': location.toJson(),
+        'note': note == null ? null : note!,
+        'orderId': orderId == null ? null : orderId!,
+        'quantity': quantity,
+        'reason': reason.toJson(),
+        'user': user == null ? null : user!.toJson(),
+      };
+}
+
+class SupplyLogLineItem {
+  const SupplyLogLineItem({
+    required this.id,
+    required this.name,
+    required this.unit,
+  });
+
+  final String id;
+  final String? name;
+  final String? unit;
+
+  factory SupplyLogLineItem.fromJson(Map<String, dynamic> json) => SupplyLogLineItem(
+        id: json['id'] as String,
+        name: json['name'] == null ? null : json['name'] as String,
+        unit: json['unit'] == null ? null : json['unit'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'name': name == null ? null : name!,
+        'unit': unit == null ? null : unit!,
+      };
+}
+
+class SupplyLogLineLocation {
+  const SupplyLogLineLocation({
+    required this.bagId,
+    required this.id,
+    required this.kind,
+    required this.name,
+  });
+
+  final String? bagId;
+  final String id;
+  final SupplyLogLineLocationKind kind;
+  /// The bag’s name now; null for team stock
+  final String? name;
+
+  factory SupplyLogLineLocation.fromJson(Map<String, dynamic> json) => SupplyLogLineLocation(
+        bagId: json['bagId'] == null ? null : json['bagId'] as String,
+        id: json['id'] as String,
+        kind: SupplyLogLineLocationKind.fromJson(json['kind'] as String),
+        name: json['name'] == null ? null : json['name'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bagId': bagId == null ? null : bagId!,
+        'id': id,
+        'kind': kind.toJson(),
+        'name': name == null ? null : name!,
+      };
+}
+
+/// Who recorded it; null on a line shown by its day only
+class SupplyLogLineUser {
+  const SupplyLogLineUser({
+    required this.displayName,
+    required this.userId,
+  });
+
+  final String displayName;
+  final String userId;
+
+  factory SupplyLogLineUser.fromJson(Map<String, dynamic> json) => SupplyLogLineUser(
+        displayName: json['displayName'] as String,
+        userId: json['userId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'displayName': displayName,
+        'userId': userId,
       };
 }
 
@@ -8316,6 +9212,12 @@ class SineobexApi {
     return CreateNoteTypeResult.fromJson(json as Map<String, dynamic>);
   }
 
+  /// Send bags out on a day, with who goes and who leads
+  Future<Outing> createOuting({required OutingBody body}) async {
+    final json = await _transport.send('POST', '/v1/inventory/outings', body: body.toJson());
+    return Outing.fromJson(json as Map<String, dynamic>);
+  }
+
   /// Add a preset of the team’s own, with a reason (recent sign-in)
   Future<CreatePresetResult> createPreset({required String kind, required CreatePreset body}) async {
     final json = await _transport.send('POST', '/v1/admin/presets/${Uri.encodeComponent(kind)}', body: body.toJson());
@@ -8368,6 +9270,12 @@ class SineobexApi {
   Future<EditPresetResult> editPreset({required String kind, required String id, required EditPreset body}) async {
     final json = await _transport.send('PUT', '/v1/admin/presets/${Uri.encodeComponent(kind)}/${Uri.encodeComponent(id)}', body: body.toJson());
     return EditPresetResult.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// End an outing: its bags are back
+  Future<Outing> endOuting({required String id, required EndOutingBody body}) async {
+    final json = await _transport.send('POST', '/v1/inventory/outings/${Uri.encodeComponent(id)}/end', body: body.toJson());
+    return Outing.fromJson(json as Map<String, dynamic>);
   }
 
   /// Charts for the phone’s 24-hour cache, with every redirect that touches them. Gzipped.
@@ -8436,6 +9344,12 @@ class SineobexApi {
   Future<IncompleteNotes> getIncompleteNotes({String? author}) async {
     final json = await _transport.send('GET', '/v1/team/incomplete-notes', query: <String, String>{if (author != null) 'author': (author).toString()}, );
     return IncompleteNotes.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// What a location holds: its items A–Z with balance, minimum and open alerts
+  Future<LocationStock> getLocationStock({required String id}) async {
+    final json = await _transport.send('GET', '/v1/inventory/locations/${Uri.encodeComponent(id)}/stock');
+    return LocationStock.fromJson(json as Map<String, dynamic>);
   }
 
   /// The signed-in person, their teams, and what they still need to do before using one
@@ -8551,6 +9465,12 @@ class SineobexApi {
     return (json as List<dynamic>).map((e) => ListedFlag.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// Team stock and every bag, with owner, set-up state, Recount due, items and open alerts
+  Future<InventoryLocations> listInventoryLocations() async {
+    final json = await _transport.send('GET', '/v1/inventory/locations');
+    return InventoryLocations.fromJson(json as Map<String, dynamic>);
+  }
+
   /// Everyone on the team, active and removed
   Future<List<Member>> listMembers() async {
     final json = await _transport.send('GET', '/v1/team/members');
@@ -8563,6 +9483,12 @@ class SineobexApi {
     return MergePage.fromJson(json as Map<String, dynamic>);
   }
 
+  /// The supply log: every movement, filtered, a page of whole days at a time
+  Future<SupplyLog> listMovements({String? locationId, String? itemId, ListMovementsReason? reason, String? from, String? to}) async {
+    final json = await _transport.send('GET', '/v1/inventory/movements', query: <String, String>{if (locationId != null) 'locationId': (locationId).toString(), if (itemId != null) 'itemId': (itemId).toString(), if (reason != null) 'reason': (reason.toJson()).toString(), if (from != null) 'from': (from).toString(), if (to != null) 'to': (to).toString()}, );
+    return SupplyLog.fromJson(json as Map<String, dynamic>);
+  }
+
   /// The team’s note types, each at its newest version
   Future<NoteTypeList> listNoteTypes() async {
     final json = await _transport.send('GET', '/v1/forms/note-types');
@@ -8573,6 +9499,12 @@ class SineobexApi {
   Future<List<Notice>> listNotices() async {
     final json = await _transport.send('GET', '/v1/team/notices');
     return (json as List<dynamic>).map((e) => Notice.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// The outings of a day: who goes out, who leads, and the bags they take
+  Future<Outings> listOutings({required String date}) async {
+    final json = await _transport.send('GET', '/v1/inventory/outings', query: <String, String>{'date': (date).toString()}, );
+    return Outings.fromJson(json as Map<String, dynamic>);
   }
 
   /// Every permission a role can hold, with a plain description
@@ -8609,6 +9541,12 @@ class SineobexApi {
   Future<MarkFlagChangeResult> markFlagChangeInError({required String patientId, required String changeId, required MarkFlagChange body}) async {
     final json = await _transport.send('POST', '/v1/patients/${Uri.encodeComponent(patientId)}/flag-changes/${Uri.encodeComponent(changeId)}/entered-in-error', body: body.toJson());
     return MarkFlagChangeResult.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// Take an item off a location’s list, with what is left of it
+  Future<LocationStock> markNotCarried({required String id, required String itemId, required NotCarriedBody body}) async {
+    final json = await _transport.send('POST', '/v1/inventory/locations/${Uri.encodeComponent(id)}/items/${Uri.encodeComponent(itemId)}/not-carried', body: body.toJson());
+    return LocationStock.fromJson(json as Map<String, dynamic>);
   }
 
   Future<Ok> markNoticeRead({required String noticeId}) async {
@@ -8670,6 +9608,18 @@ class SineobexApi {
     return PresetsPull.fromJson(json as Map<String, dynamic>);
   }
 
+  /// Receive supplies into team stock
+  Future<StockBalances> receiveStock({required ReceiptBody body}) async {
+    final json = await _transport.send('POST', '/v1/inventory/receipts', body: body.toJson());
+    return StockBalances.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// Set a location up with its first count, or correct its count
+  Future<StockBalances> recordCount({required CountBody body}) async {
+    final json = await _transport.send('POST', '/v1/inventory/counts', body: body.toJson());
+    return StockBalances.fromJson(json as Map<String, dynamic>);
+  }
+
   /// Register this phone’s key for the current team
   Future<Device> registerDevice({required RegisterDevice body}) async {
     final json = await _transport.send('POST', '/v1/devices', body: body.toJson());
@@ -8686,6 +9636,12 @@ class SineobexApi {
   Future<ReorderFlagsResult> reorderFlags({required ReorderFlags body}) async {
     final json = await _transport.send('POST', '/v1/admin/preset-order/flag', body: body.toJson());
     return ReorderFlagsResult.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// Restock a bag, from team stock or from outside
+  Future<StockBalances> restockBag({required RestockBody body}) async {
+    final json = await _transport.send('POST', '/v1/inventory/restocks', body: body.toJson());
+    return StockBalances.fromJson(json as Map<String, dynamic>);
   }
 
   /// Restore a removed note type at the version it is at, with a reason (recent sign-in)
@@ -8716,6 +9672,12 @@ class SineobexApi {
   Future<PatientSearchResult> searchPatients({required PatientSearch body}) async {
     final json = await _transport.send('POST', '/v1/patients/search', body: body.toJson());
     return PatientSearchResult.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// Give a bag an owner, who carries it themselves, or take the owner away
+  Future<InventoryLocation> setBagOwner({required String id, required SetBagOwner body}) async {
+    final json = await _transport.send('PATCH', '/v1/inventory/locations/${Uri.encodeComponent(id)}', body: body.toJson());
+    return InventoryLocation.fromJson(json as Map<String, dynamic>);
   }
 
   /// Set or clear a flag on the patient, with a reason. A retry of the same form gets the first answer.

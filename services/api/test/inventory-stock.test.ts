@@ -469,6 +469,9 @@ describe('GET /v1/inventory/movements', () => {
       { from: '2026-02-30' },
       { to: '20261020' },
       { from: '2026-10-20T00:00:00Z' },
+      // A day of year 0 has the shape and JavaScript reads it, but the database has no place for it.
+      { from: '0000-01-01' },
+      { to: '0000-12-31' },
     ];
     for (const query of notDays) {
       const r = await logOf(clerk, t.teamId, query);

@@ -133,12 +133,16 @@ export function locationStock(scope: TeamScope, id: string): Promise<LocationSto
 // ------------------------------------------------------------------------------------------------
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** A date that is a day: 2026-02-30 is not one, though it has the shape. */
+/**
+ * A date that is a day the database holds: 2026-02-30 is not one, though it has the shape, and nor
+ * is any day of year 0, which Postgres has no place for (it counts 1 BC).
+ */
 const isDay = (s: string) => {
   const ms = Date.parse(`${s}T00:00:00Z`);
-  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === s;
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === s && !s.startsWith('0000');
 };
-const Day = z.string().regex(DATE).refine(isDay, { message: 'not a day' });
+/** A UTC day, as a query's or a form's date: `YYYY-MM-DD`, a real one. */
+export const Day = z.string().regex(DATE).refine(isDay, { message: 'not a day' });
 
 export const MovementsQuery = z.object({
   locationId: Uuid.optional().openapi({
