@@ -1,0 +1,9565 @@
+[
+ {
+  "label": "order/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order (another record)"
+  ]
+ },
+ {
+  "label": "orderVoid/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "orderVoid/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order (another record)"
+  ]
+ },
+ {
+  "label": "alert/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alert/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert (another record)"
+  ]
+ },
+ {
+  "label": "alertEnd/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alertEnd/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert (another record)"
+  ]
+ },
+ {
+  "label": "flag/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "flag/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change (another record)"
+  ]
+ },
+ {
+  "label": "complete/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "complete/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff (another record)"
+  ]
+ },
+ {
+  "label": "correction/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "correction/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction (another record)"
+  ]
+ },
+ {
+  "label": "visitField/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "visitField/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/this/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": true,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/this/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "recorded",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": false,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/this/accepted/otherRecord",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "orderVoid/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alert/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alertEnd/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "flag/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "complete/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "correction/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/this/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/this/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "order/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "orderVoid/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "orderVoid/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alert/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alert/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alertEnd/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alertEnd/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "flag/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "flag/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "complete/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "complete/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "correction/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "correction/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/this/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/this/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "order/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "alert/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "flag/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "complete/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "correction/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "visitField/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/otherPhone/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/otherPhone/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "orderVoid/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alert/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alertEnd/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "flag/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "complete/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "correction/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/otherPhone/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/otherPhone/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "order/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "orderVoid/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "orderVoid/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alert/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alert/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alertEnd/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alertEnd/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "flag/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "flag/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "complete/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "complete/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "correction/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "correction/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherPhone/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherPhone/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P2",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "order/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "alert/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "flag/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "complete/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "correction/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "visitField/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/otherPerson/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/otherPerson/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "orderVoid/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alert/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "alertEnd/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "flag/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "complete/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    1,
+    "accepted"
+   ]
+  ],
+  "notices": [
+   "change_not_applied encounter_note (another record)"
+  ]
+ },
+ {
+  "label": "correction/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    1,
+    "accepted"
+   ]
+  ],
+  "notices": [
+   "change_not_applied encounter_note (another record)"
+  ]
+ },
+ {
+  "label": "visitField/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    200,
+    null,
+    0,
+    "accepted"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/otherPerson/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/otherPerson/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "orderVoid/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "orderVoid/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alert/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alert/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alertEnd/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alertEnd/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "flag/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "flag/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "complete/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "complete/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "correction/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "correction/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "visitField/otherPerson/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "visitField/otherPerson/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "olive",
+    "O",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "alert/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "flag/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "complete/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "correction/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "visitField/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "already_applied",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/otherTeam/accepted/same",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/otherTeam/accepted/other",
+  "push": [
+   "accepted",
+   null,
+   false
+  ],
+  "receiptRow": [
+   "accepted",
+   null,
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "order/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "orderVoid/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "order_not_applied encounter_order"
+  ]
+ },
+ {
+  "label": "alert/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alert/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "alertEnd/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "patient_alert_not_applied patient_alert"
+  ]
+ },
+ {
+  "label": "flag/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "flag/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "flag_change_not_applied patient_flag_change"
+  ]
+ },
+ {
+  "label": "complete/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "complete/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    1,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "signoff_not_applied note_signoff"
+  ]
+ },
+ {
+  "label": "correction/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "correction/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    1,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": [
+   "correction_not_applied note_correction"
+  ]
+ },
+ {
+  "label": "visitField/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed=pushed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "visitField/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "quarantined",
+   null,
+   "handed"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 1,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "A",
+    "nell",
+    "P",
+    "access_removed",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": true,
+  "decisions": [
+   [
+    "accept",
+    409,
+    "cannot_apply",
+    0,
+    "pending"
+   ],
+   [
+    "reject",
+    200,
+    null,
+    0,
+    "rejected"
+   ]
+  ],
+  "notices": []
+ },
+ {
+  "label": "audit/otherTeam/refused/same",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "audit/otherTeam/refused/other",
+  "push": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "receiptRow": [
+   "rejected",
+   "validation",
+   false
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "order/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "orderVoid/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "orderVoid/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alert/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alert/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alertEnd/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "alertEnd/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "flag/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "flag/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "complete/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "complete/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "correction/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "correction/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "visitField/otherTeam/held/same",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "handed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ },
+ {
+  "label": "visitField/otherTeam/held/other",
+  "push": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "receiptRow": [
+   "rejected",
+   "permission",
+   true
+  ],
+  "handOver": [
+   200,
+   "rejected",
+   "validation",
+   "none"
+  ],
+  "recordedNamesStoredHash": null,
+  "pendingDelta": 0,
+  "receiptsDelta": 0,
+  "items": [
+   [
+    "B",
+    "xena",
+    "X",
+    "permission",
+    "pending",
+    "pushed"
+   ]
+  ],
+  "queued": false,
+  "decisions": "no item"
+ }
+]

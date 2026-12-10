@@ -1,0 +1,10 @@
+
+> sineobex@ contract:generate /home/user/sineobex/.claude/worktrees/p6-i1b-fix3
+> pnpm --filter @sineobex/contract generate
+
+
+> @sineobex/contract@ generate /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/packages/contract
+> tsx scripts/generate.ts && tsx scripts/gen-patient-data.ts
+
+contract regenerated: openapi.json, src/generated/api.ts, apps/mobile/lib/api/generated/api.dart
+patient data regenerated: 7 files

@@ -1,0 +1,61 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver-base/services/api
+
+ ❯ test/sync.test.ts (103 tests | 1 failed | 102 skipped) 822ms
+       × a hand-over of a change the chart already holds as sent is answered recorded and holds nothing 287ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync.test.ts > phase 2 sync: receipts, reconciliation, quarantine, devices > handing work over after removal > a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+AssertionError: expected [ { …(3) }, { …(3) }, { …(3) }, …(7) ] to deeply equal [ { …(3) }, { …(3) }, { …(3) }, …(7) ]
+
+- Expected
++ Received
+
+@@ -1,25 +1,25 @@
+  [
+    {
+      "changeId": "d3fd75ee-87f7-4c23-86be-5311ca336c1d",
+      "hash": "f9b2d9d6bf0fb91459c775f5e2dd067dea4433a5c7f6c208d6d3753671885fea",
+-     "status": "recorded",
++     "status": "quarantined",
+    },
+    {
+      "changeId": "c4375c2b-40d7-424d-94dc-64959777455b",
+      "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa",
+-     "status": "recorded",
++     "status": "quarantined",
+    },
+    {
+      "changeId": "7d28472b-8d37-4eb2-bff5-96376e5357aa",
+      "hash": "0615d5adf520e5d90cfaae7ad692f8d8641ae8c2ffdb3dbd43e4ad6ccc1aaece",
+-     "status": "recorded",
++     "status": "quarantined",
+    },
+    {
+      "changeId": "e5e2689e-4f37-492c-bac2-0dca7aeec8d6",
+      "hash": "a9f2eeb60bda7a3785d41ce008558ef73e4dd8a8bcb154d6b6369f37d32c11da",
+-     "status": "recorded",
++     "status": "quarantined",
+    },
+    {
+      "changeId": "fd4d3bae-7b02-43cf-baf5-b60badad78c8",
+      "hash": "60e457980fdfe757d89416f83e26c1dd8a1dfab50194d61d1934a36723f16038",
+      "status": "quarantined",
+
+ ❯ test/sync.test.ts:2463:30
+    2461|       const r = await handOver(h, nell.phone, [...asSent, ...held]);
+    2462|       expect(r.status).toBe(200);
+    2463|       expect(r.body.results).toEqual([
+       |                              ^
+    2464|         ...asSent.map((c) => ({ changeId: c.changeId, status: 'recorde…
+    2465|         ...held.map((c) => ({ changeId: c.changeId, status: 'quarantin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 102 skipped (103)
+   Start at  02:29:51
+   Duration  2.20s (transform 911ms, setup 0ms, import 1.28s, tests 822ms, environment 0ms)
+

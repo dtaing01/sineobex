@@ -61,8 +61,10 @@ lines[i:i] = [
     "chart already held as its sender sent it went into the review queue, and a reject told its sender "
     "the change wasn't applied, so an order's notice would have invited a second order of the same "
     "thing. The third round answers such a hand-over as recorded, with the hash the server holds, and "
-    "holds it for no one; another value under the ID is still held. ⟦the third round's verification, in "
-    "a sentence⟧ "
+    "holds it for no one; another value under the ID is still held. Its verifier ran 217 hand-over "
+    "cases on the API and the test server, which agree on every one, and found no route that still "
+    "brings such a change into the queue; its one finding, the phone's words after a removal whose "
+    "hand-over the server held nothing of, goes to IF-keep's fix round. "
     f"{ROUNDS_BITES} bites, run by script on this head, take out each of the two rounds' rules one at a "
     "time, and each makes a test fail on an assertion.",
 ]

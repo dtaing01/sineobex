@@ -1,0 +1,150 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/services/api
+
+ ❯ test/sync.test.ts (103 tests | 1 failed | 102 skipped) 1343ms
+       ↓ registers once per key; a retry is fine, a different key or person is refused
+       ↓ refuses a push from a phone that is not registered to this person
+       ↓ a push with no changes replaces what the phone last reported holding
+       ↓ charting offline: a batch of creates gets one receipt each, with the server’s hash
+       ↓ killing the app mid-sync: resending what the server already committed returns the same receipts
+       ↓ a server failure mid-batch keeps order: nothing after the failure is processed
+       ↓ a value that arrives with the wrong hash is not stored, so it can be sent again
+       ↓ a receipt answers only its own change: the same value for another record, field, op or entity under its ID is refused
+       ↓ offline reads join the audit chain with their device time
+       ↓ a rejected change is kept with its reason; the fix links to it and closes it
+       ↓ values Postgres cannot store are lasting rejections, never a stuck queue
+       ↓ a base version or a time Postgres can’t hold is refused by name, and the rest of the queue goes on
+       ↓ fixing a rejected create also settles the edits that were rejected with it
+         ↓ a fix of a fix settles the first rejection too
+         ↓ a choice made on a fix that met a conflict settles the rejection it fixed
+         ↓ a choice settles what the phone folded into it on that field, and nothing sent later or elsewhere
+         ↓ links lead to the person’s changes under the phone’s earlier ID, never to anyone else’s or another team’s
+       ↓ a note for an encounter the server doesn’t have is a stale reference
+       ↓ a note has at most MAX_NOTE_FIELDS data fields, at create and as fields are added
+       ↓ a signed note keeps a change in history, never applied
+       ↓ a field outside the record’s fields, or a status of signed, is a validation error
+       ↓ different fields merge; a blank server field fills in; the same field with a different value conflicts
+       ↓ choosing my value replaces the server’s, logging the replaced value and who approved it
+       ↓ a resolution against a value that changed again is a new conflict
+       ↓ keeping the server’s value keeps both in history and tells the note’s author
+       ↓ keeping a server value that changed again since is a new conflict, and nothing is logged as kept
+       ↓ a second offline edit to the same field builds on the first instead of conflicting with it
+       ↓ concurrent pushes to one field are applied one after the other
+       ↓ a phone 7 minutes off is flagged once, and unflagged when its clock is right again
+       ↓ a push measured more than 5 minutes off stores none of its times as verified
+       ↓ record reads name a phone only when it is the reader’s own
+       ↓ sign-ins, acknowledgements and owner actions name a phone only when it is the person’s own
+       ↓ a change the person may no longer make goes to quarantine; an admin accepts it onto the chart
+       ↓ nobody decides on their own quarantined change, and nobody else can take its ID
+       ↓ changes to a record held for review wait for the same review instead of being refused
+       ↓ a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held
+       ↓ a change ID used in another team is refused at push, at hand-over and at review
+       ↓ a hand-over under an ID someone else’s held change already has is refused, not wiped
+       ↓ a change held for review answers only itself: another record’s change under its ID is refused once its person is back
+       ↓ a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped
+       ↓ an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over
+       ↓ a hand-over of a change held under another value names the hash the server holds
+       ↓ an activity log entry the chain holds under another value is answered with the hash the server holds
+       ↓ a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied
+       ↓ an admin decision needs a recent sign-in
+       ↓ viewing held work is logged with its patient, even when its encounter is held too
+       ↓ a hand-over is queued in the order it was made, so a record comes before what belongs to it
+       ↓ a held change its phone pushes normally once the person is back stays held for review
+       ↓ activity log entries count against the cap, so a removed person’s key can’t flood the audit chain
+       ↓ parallel hand-overs share the cap instead of each finding room, from one phone or two
+       ↓ the cap counts all of a person’s phones together, and their refusal is logged once
+       ↓ the queue comes a page at a time, oldest first, and can be filtered to one person
+       ↓ a hand-over retried at the cap is answered again, and a refusal is logged for admins once
+       × a hand-over of a change the chart already holds as sent is answered recorded and holds nothing 561ms
+       ↓ after a wipe request the phone gets no more changes applied and is told to wipe
+       ↓ signed requests are refused with a wrong key, a wrong purpose or another device’s ID
+       ↓ a phone whose user can still sync is told to use sync, not quarantine
+       ↓ removed while offline: the phone hands its unsynced work to quarantine, then confirms its wipe
+       ↓ lists, counts and names in its people filter only the team’s own held work
+       ↓ reads a cursor naming another team’s item as one the team never had: an empty page
+       ↓ decides nothing of another team’s held work: 404, its row as it was, nothing on the team’s chain
+       ↓ takes no write lock of the team to decide another team’s item
+       ↓ the devices page lists only the team’s own phones
+       ↓ loads another team’s encounter as no record of the team’s, locked or not
+       ↓ loads another team’s encounter_note as no record of the team’s, locked or not
+       ↓ loads another team’s patient as no record of the team’s, locked or not
+       ↓ loads another team’s patient_alias as no record of the team’s, locked or not
+       ↓ loads another team’s patient_allergy as no record of the team’s, locked or not
+       ↓ loads another team’s patient_consent as no record of the team’s, locked or not
+       ↓ loads another team’s problem as no record of the team’s, locked or not
+       ↓ loads another team’s problem_note as no record of the team’s, locked or not
+       ↓ loads another team’s id_link as no record of the team’s, locked or not
+       ↓ loads another team’s note_signoff as no record of the team’s, locked or not
+       ↓ loads another team’s note_addendum as no record of the team’s, locked or not
+       ↓ loads another team’s note_correction as no record of the team’s, locked or not
+       ↓ loads another team’s referral as no record of the team’s, locked or not
+       ↓ loads another team’s patient_flag_change as no record of the team’s, locked or not
+       ↓ loads another team’s encounter_order as no record of the team’s, locked or not
+       ↓ loads another team’s patient_alert as no record of the team’s, locked or not
+       ↓ a push changes nothing of another team’s chart: a set of their records, a void of their order, an end of their alert and a sign-off of their note are stale references
+       ↓ the records read fetches none of another team’s records: each is missing, and nothing is logged
+       ↓ the review queue reads a held change naming another team’s note as one naming no note: listed, its value hidden
+       ↓ the review queue reads a held change naming another team’s problem or visit as one naming none, for a reviewer who may not see what either could hold
+       ↓ the review queue logs a held change naming another team’s record with no patient of theirs, and ours with ours
+         ↓ a set following a change the other team holds is no set that saw our value
+         ↓ an answer to a conflict the other team holds is no answer to one that showed our survivor
+       ↓ a flag’s change id is checked against the team’s own changes: one another team holds is no change of ours
+       ↓ a remote wipe finds no phone of another team: 404, their phone still active, nothing logged
+       ↓ a push names a phone of the team: one its person registered on another team is refused, and nothing is written
+       ↓ registering a phone another team holds is refused, even by its own person with its own key
+       ↓ a person on two teams lists and marks read only the team’s own notices
+         ↓ a decision finds no review of another team: 404, never refused by that review’s keys, nothing logged
+         ↓ a cursor naming another team’s review reads as one the team never had: an empty page
+         ↓ a decision on a reversal finds no problem of another team: 404, their request still open, nothing logged
+         ↓ a cursor naming another team’s request reads as one the team never had: an empty page
+         ↓ the cards of a patient of another team are not read: 404, nothing logged
+         ↓ the handshake issues a card on the issuer’s team alone: another team’s patient is missing
+         ↓ a card ID another team holds is no card of ours: the key refuses it, as row-level security has it
+         ↓ a patient’s consent IDs another team holds are met by the key, as row-level security has it
+         ↓ a correction’s ID another team holds is met by the key, which rolls back our note’s change
+         ↓ an order’s or an alert’s ID another team holds is met by the key, with no stock moved
+         ↓ an addendum naming a sign-off our reviewer rejected names none, whatever another team holds under its ID
+         ↓ another team’s held sign-off under an addendum’s sign-off ID decides nothing of ours
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync.test.ts > phase 2 sync: receipts, reconciliation, quarantine, devices > handing work over after removal > a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+AssertionError: expected [ { …(3) }, { …(3) }, { …(3) }, …(7) ] to deeply equal [ { …(3) }, { …(3) }, { …(3) }, …(7) ]
+
+- Expected
++ Received
+
+@@ -40,13 +40,13 @@
+      "status": "quarantined",
+    },
+    {
+      "changeId": "6e20285d-82a0-4174-929f-e9033599a915",
+      "hash": "60b51e4076a12c14bc306a7578ec64d63777983389335ce8b1a8adf1f810190c",
+-     "status": "quarantined",
++     "status": "recorded",
+    },
+    {
+      "changeId": "b72d144e-e692-48a9-8fa5-37d0dca8937d",
+      "hash": "7c2fb8a9f4cffb5f665a5b828a2243e14d2ee45dd1b3d9cb322abf241062d216",
+-     "status": "quarantined",
++     "status": "recorded",
+    },
+  ]
+
+ ❯ test/sync.test.ts:2463:30
+    2461|       const r = await handOver(h, nell.phone, [...asSent, ...held]);
+    2462|       expect(r.status).toBe(200);
+    2463|       expect(r.body.results).toEqual([
+       |                              ^
+    2464|         ...asSent.map((c) => ({ changeId: c.changeId, status: 'recorde…
+    2465|         ...held.map((c) => ({ changeId: c.changeId, status: 'quarantin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 102 skipped (103)
+   Start at  02:58:49
+   Duration  3.31s (transform 1.34s, setup 0ms, import 1.85s, tests 1.34s, environment 0ms)
+
+JSON report written to /tmp/bites-bAMTpG/3.json

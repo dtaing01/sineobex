@@ -1,0 +1,149 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart
+00:00 +0: a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+00:00 +0 -1: a hand-over of a change the chart already holds as sent is answered recorded and holds nothing [E]
+  Expected: [
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000001',
+                'status': 'recorded',
+                'hash': '3802c08b22f24f508d9006f8509521ad621e5cca34a0b5497d233da5c97b7303'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000005',
+                'status': 'recorded',
+                'hash': '7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000006',
+                'status': 'recorded',
+                'hash': '10348c8b282ddce2676045d3b4b592c483c3134c7822230886483c15f3fc5519'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000008',
+                'status': 'recorded',
+                'hash': 'e5cb28f9779aef8941d717908e1dee9c777a70e97ec92963f986fa376cf3fb28'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000010',
+                'status': 'quarantined',
+                'hash': '77aa6f61bf1305785bb5e344e0c67ee9186e4b94b241d7257b29d8d3a62cf3f1'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000014',
+                'status': 'quarantined',
+                'hash': '4215aa61f44b86ec45ba26d42272125c948a5bde68b4cc2b6738d8b25904fca4'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000015',
+                'status': 'quarantined',
+                'hash': '9ac3c388aa753db8c436ee30f1efa3aa99471fb2523b513f1e0cc8cf9338c43f'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000017',
+                'status': 'quarantined',
+                'hash': 'e8e4c44d228b8e2ab5fe1c5e25908e822073d4b968998102c8937374cc9af2c3'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000020',
+                'status': 'quarantined',
+                'hash': '03fc822a04e1c0f9b4497b4bfbf64070669113d0ced5360cef1a66584c081334'
+              }
+            ]
+    Actual: [
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000001',
+                'status': 'recorded',
+                'hash': '3802c08b22f24f508d9006f8509521ad621e5cca34a0b5497d233da5c97b7303'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000005',
+                'status': 'recorded',
+                'hash': '7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000006',
+                'status': 'recorded',
+                'hash': '10348c8b282ddce2676045d3b4b592c483c3134c7822230886483c15f3fc5519'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000008',
+                'status': 'recorded',
+                'hash': 'e5cb28f9779aef8941d717908e1dee9c777a70e97ec92963f986fa376cf3fb28'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000010',
+                'status': 'quarantined',
+                'hash': '77aa6f61bf1305785bb5e344e0c67ee9186e4b94b241d7257b29d8d3a62cf3f1'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000014',
+                'status': 'quarantined',
+                'hash': '4215aa61f44b86ec45ba26d42272125c948a5bde68b4cc2b6738d8b25904fca4'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000015',
+                'status': 'quarantined',
+                'hash': '9ac3c388aa753db8c436ee30f1efa3aa99471fb2523b513f1e0cc8cf9338c43f'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000017',
+                'status': 'quarantined',
+                'hash': 'e8e4c44d228b8e2ab5fe1c5e25908e822073d4b968998102c8937374cc9af2c3'
+              },
+              {
+                'changeId': 'f0f00000-0000-4000-8000-000000000020',
+                'status': 'recorded',
+                'hash': '03fc822a04e1c0f9b4497b4bfbf64070669113d0ced5360cef1a66584c081334'
+              }
+            ]
+     Which: at location [8]['status'] is 'recorded' instead of 'quarantined'
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/sync/fake_parity_test.dart 848:5               main.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: a hand-over of a change the chart already holds as sent is answered recorded and holds nothing

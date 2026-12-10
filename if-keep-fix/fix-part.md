@@ -8,15 +8,18 @@ It was built in the worktree `p6-if-keep` from `e4b9c56` to `035df99` (28 commit
 independently. It landed on the PR branch with I1b's last two fix rounds, cherry-picked unchanged;
 {{BASE}} is that landing as pushed, and this worktree starts there. The verification judged IF-keep
 sound but for five findings. The coordinator closed the first (the report's gaps) at the landing. This
-round takes the other four, F2 to F5, and one of its questions. You are a new agent: IF-keep's
+round takes the other four, F2 to F5, and one of its questions, and one finding of I1b-fix3's
+verification, V3-1, on the phone's words after a removal. You are a new agent: IF-keep's
 builder is gone. You build the coordinator's cards below as new commits on top of {{BASE}}.
 
 Before any card, run these on {{BASE}}, one file at a time, under the lock:
 `test/design/focus_ring_test.dart`, `test/design/tab_round_test.dart`,
 `test/design/tab_order_test.dart`, `test/design/row_keys_test.dart`,
-`test/features/encounters/summary_screen_test.dart` and
-`test/features/patients/problem_screen_test.dart`. A failure there comes first, in a commit of its
-own, and is fixed in IF-keep's or the ring's code, never in another unit's; say so in the report.
+`test/features/encounters/summary_screen_test.dart`,
+`test/features/patients/problem_screen_test.dart`, `test/sync/sync_controller_test.dart` and
+`test/features/sync_flow_test.dart`. A failure there comes first, in a commit of its own, and is
+fixed in IF-keep's, the ring's or the sync controller's code, never in another unit's; say so in
+the report.
 
 Read first:
 
@@ -43,7 +46,8 @@ a comment, and the report has its probe.
 
 ### The cards
 
-Build them in this order. C1 and C2 change screens; C3 and C4 change the ring.
+Build C5 first: it is the smallest, and apart from the rest. Then C1 to C4 in order. C1 and C2
+change screens; C3 and C4 change the ring; C5 changes the phone's sync.
 
 **C1. The Referrals sheet's Add referral form never moves, so it keeps its focus and what is typed
 in it (F3, major; F4, minor).**
@@ -187,6 +191,57 @@ Make no change in each screen's flow. The cases above then check the focus, the 
 node after the answer, in the three runs. If one rule can't do it, report why, with the probe, and
 build nothing for it.
 
+**C5. After a removal, the phone names a Program Admin only when the server held something (V3-1 of
+I1b-fix3's verification, minor).**
+
+What is wrong: when a person's access to a team ends, `_askAccess` in
+`apps/mobile/lib/sync/sync_controller.dart` hands over what never synced
+(`SyncEngine.uploadToQuarantine`). Once the server holds all of it (`_covers`), it wipes the team and
+signs the person out with "Your access to this team ended. Records that hadn’t synced were sent to a
+Program Admin to review." The server answers each change handed over either `quarantined`, held for a
+Program Admin, or `recorded`: an activity log entry added to the audit chain, and, since I1b-fix3, a
+change the chart already holds as the phone sent it (a push the server took whose answer never
+reached the phone). The words are false whenever nothing was held:
+
+- nothing was left to hand over: `_covers` holds for an empty set, and the words still say records
+  were sent;
+- every change was answered `recorded`. I1b-fix3's verification shows it through the controller: a
+  phone whose two changes were both taken at push is signed out with those words, and the review queue
+  holds nothing of theirs (`{{WORK}}/verify-i1b-fix3/verify.md`, V3-1; its probe
+  `{{WORK}}/verify-i1b-fix3/probes/zz_ver3_controller_test.dart`, built by `make-controller-probe.py`
+  from `zz_ver3_controller_case.dart.part` beside it, and its logs `controller-head-assert.log` and
+  `controller-base.log`).
+
+The comment in `uploadToQuarantine` ("Held for a Program Admin, or (an activity log entry) recorded
+in the audit chain.") leaves out the second kind of `recorded`.
+
+The rule from now on: the engine keeps, beside the changes it handed over, the ones the server
+answered `quarantined` under the phone's own hash. It keeps them across its earlier hand-overs, as it
+keeps `_handedOver`, so a hand-over cut off after a first answered request and finished later still
+counts that request's held changes. After the wipe, the words name a Program Admin only when at least
+one change was held, and then they stay as they are. When none was, they say only what is true, by
+default "Your access to this team ended. Everything on this phone had already synced." (plainer
+words of yours are fine: the app's voice, curly apostrophes). Correct the comment. Two things stay as
+they are: the unlock's sweep of teams no longer in the profile, which shows no words, and the words
+shown while the hand-over runs ("Saved records are being sent to a Program Admin."), since the phone
+can't know the answers yet.
+
+What holds it: cases in `apps/mobile/test/sync/sync_controller_test.dart`, beside its removal cases.
+Each ends signed out, the team's file gone and the device wiped:
+
+- removed with nothing unsynced: the words name no Program Admin;
+- removed when every unsynced change is answered `recorded`: a change taken at push whose answer was
+  lost (lost through the test server's own hooks, as the verification's probe and
+  `sync_scenarios_test.dart`'s case for R1 lose it) and an activity log entry. The same words, and the
+  review queue holds nothing;
+- removed with one change held and one answered `recorded`: today's words;
+- a hand-over cut off after a request whose answer held a change, then finished at the next try with
+  only `recorded` answers: today's words. The engine's own chunking does it: a timeout shrinks the
+  chunk, and the next request fails.
+
+`features/sync_flow_test.dart`'s removal case keeps its words. Bites: the choice of words, and the
+held changes kept across hand-overs.
+
 ### What the verification raised that stays
 
 - Needs attention's card actions (`needs_attention_screen.dart`, the `Wrap` of buttons) are unkeyed.
@@ -226,20 +281,23 @@ Yours:
 - `apps/mobile/lib/features/encounters/referrals_sheet.dart` (C1);
 - `apps/mobile/lib/features/patients/problem_screen.dart` (C2);
 - `apps/mobile/lib/design/widgets/focus_ring.dart` (C3, C4);
+- `apps/mobile/lib/sync/sync_engine.dart` and `apps/mobile/lib/sync/sync_controller.dart` (C5);
 - `apps/mobile/test/helpers/app_harness.dart`, for C1's removal of the exemption only. The
   coordinator owns this shared helper: make that edit in C1's commit and name it in the report;
 - the test files the cards name: `summary_screen_test.dart`, `visit_screen_test.dart`,
   `problem_screen_test.dart`, `encounter_screen_test.dart`, `needs_attention_test.dart`,
   `id_card_screen_test.dart`, `intake_screen_edit_test.dart`, `app_flow_test.dart`,
-  `focus_ring_test.dart` and `row_keys_test.dart`, and a test file of C4's own if it needs one;
+  `focus_ring_test.dart`, `row_keys_test.dart` and, for C5, `sync_controller_test.dart`, and a test
+  file of C4's own if it needs one;
 - the copies of your report and bites file under `docs/plan/phase-6-orders-inventory-alerts/`.
 
 Not yours:
 
 - every other file under `apps/mobile/lib/`, among them the six files of C4's busy sites. C4's rule
   lives in the ring;
-- `apps/mobile/test/sync/**`: I2 owns `fake_server.dart` and `fake_reads_test.dart`, and may be
-  building beside you;
+- `apps/mobile/test/sync/**` but `sync_controller_test.dart`: I2 owns `fake_server.dart` and
+  `fake_reads_test.dart`, and may be building beside you. C5 loses a push's answer through the test
+  server's own hooks, never by changing it;
 - `services/**`, `apps/portal/**`, `packages/**`, `db/**`;
 - the other shared test helpers (`apps/mobile/test/encounters/scripted_api.dart` among them). A
   waiting answer C4 needs goes in its test file, through the fake's own hooks;

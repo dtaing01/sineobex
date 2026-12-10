@@ -113,8 +113,25 @@ fix3_built = (
     "log entry the chain already holds is answered (`devices.ts`, the test server's hand-over alike; "
     "D166). The phone already counts such an answer handed over (D147). Another value under the ID, "
     "PL-36's fault, is still held, and a reject of it tells its sender their value wasn't applied, "
-    "which is true of it. ⟦the round's departures, the verification's outcome: whether any route "
-    "still brings a change the chart holds as sent into the queue, and the limits⟧\n\n")
+    "which is true of it. The round departed from its brief in nothing. An independent verification "
+    "found F1 closed and the rule exact. Of 217 hand-over cases, run on the API and on the test "
+    "server, only this phone's accepted changes under the value they were taken with are answered "
+    "otherwise than before (`recorded`, with no item, no event and nothing in the queue), and the two "
+    "sides agree on every case. No route it tried brings a change the chart holds as sent into the "
+    "queue: a push and a hand-over racing on two connections in either order, a lost answer then a "
+    "re-invite and a push, and one change handed over twice in a row, twice at once and again after "
+    "an accept. Limits, as built: an item held before the round landed, for a change the chart holds "
+    "as sent, stays in its team's queue, where an accept answers `already_applied` and a reject still "
+    "sends F1's notice. None is known, since the preview holds made-up patients only; a deploy over "
+    "real held items would want a one-off check. A change ID copied into the outbox of its person's "
+    "second phone would reach such an item, held under that phone, but no app flow copies an outbox "
+    "and change IDs are random per phone. And the test server's decide helpers don't model a "
+    "change's owner or a hidden change (`change_id_taken`, `change_hidden`): where another phone, "
+    "person or team holds a receipt under the ID, which no phone reaches, they answer otherwise than "
+    "the route, as before the round. The verification's one finding is the phone's (V3-1): after a "
+    "removal whose hand-over the server held nothing of, the phone still signs its person out "
+    "saying their records went to a Program Admin to review. It goes to IF-keep's fix round, "
+    "IF-keep-fix, as its card C5.\n\n")
 apply(DESIGN, [
     ("## Status (Dec 9): waves 1 and 2 landed", f"## Status ({DATE}): waves 1 and 2 landed"),
     ("| I1 Schema, rules and sync | Done (Dec 9) but for I1b's second fix round, I1b-fix2, which lands "
@@ -236,7 +253,9 @@ apply(HANDOFF, [
      "before it (F1: a reject of a handed-over change the chart held told its sender it wasn't "
      "applied). A third, I1b-fix3 (`i1b-fix3/brief.md`: R1, a hand-over of a change the chart holds "
      "as sent answered `recorded` and held for no one), built on `p6/i1b-fix3` from `f8acd69` "
-     "(I1b-fix2 cherry-picked onto `24ceb45`), ⟦was verified …⟧. Both landed "
+     "(I1b-fix2 cherry-picked onto `24ceb45`), was verified sound but for one finding of the "
+     "phone's, V3-1 (its words after a removal whose hand-over the server held nothing of), which "
+     "goes to IF-keep-fix as its card C5. Both landed "
      f"{DATE} in the push after `{E['PUSHED']}`: {E['NCOMMITS']} commits ending `{E['LANDED']}`, "
      f"I1b-fix2's 4 and I1b-fix3's {E['N3']}, whose {E['BITES']} bites bit on the landing's code head "
      "(`bites/i1b-fix2.json`, `bites/i1b-fix3.json`) |"),

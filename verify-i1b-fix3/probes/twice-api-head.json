@@ -1,0 +1,160 @@
+{
+ "twice": {
+  "removed": 200,
+  "first": [
+   200,
+   [
+    [
+     "recorded",
+     "edd2756468c7ab0353235cf85950e3f74d6b6cc11e683e9366d1fb0987e34d9c"
+    ],
+    [
+     "quarantined",
+     "ac2775d13b631d45ef8109db51f17e1342bc4e665a8e561ff7c785f3370f51c9"
+    ]
+   ]
+  ],
+  "afterFirst": {
+   "items": [
+    [
+     "Y",
+     "pending",
+     true
+    ]
+   ],
+   "events": 1,
+   "receipts": 1,
+   "queued": [
+    "Y"
+   ],
+   "chart": [
+    1
+   ]
+  },
+  "second": [
+   200,
+   [
+    [
+     "recorded",
+     "edd2756468c7ab0353235cf85950e3f74d6b6cc11e683e9366d1fb0987e34d9c"
+    ],
+    [
+     "quarantined",
+     "ac2775d13b631d45ef8109db51f17e1342bc4e665a8e561ff7c785f3370f51c9"
+    ]
+   ]
+  ],
+  "afterSecond": {
+   "items": [
+    [
+     "Y",
+     "pending",
+     true
+    ]
+   ],
+   "events": 1,
+   "receipts": 1,
+   "queued": [
+    "Y"
+   ],
+   "chart": [
+    1
+   ]
+  },
+  "atOnce": [
+   [
+    200,
+    [
+     [
+      "recorded",
+      "edd2756468c7ab0353235cf85950e3f74d6b6cc11e683e9366d1fb0987e34d9c"
+     ],
+     [
+      "quarantined",
+      "ac2775d13b631d45ef8109db51f17e1342bc4e665a8e561ff7c785f3370f51c9"
+     ]
+    ]
+   ],
+   [
+    200,
+    [
+     [
+      "recorded",
+      "edd2756468c7ab0353235cf85950e3f74d6b6cc11e683e9366d1fb0987e34d9c"
+     ],
+     [
+      "quarantined",
+      "ac2775d13b631d45ef8109db51f17e1342bc4e665a8e561ff7c785f3370f51c9"
+     ]
+    ]
+   ]
+  ],
+  "afterAtOnce": {
+   "items": [
+    [
+     "Y",
+     "pending",
+     true
+    ]
+   ],
+   "events": 1,
+   "receipts": 1,
+   "queued": [
+    "Y"
+   ],
+   "chart": [
+    1
+   ]
+  },
+  "accept": 200,
+  "afterAccept": {
+   "items": [
+    [
+     "Y",
+     "accepted",
+     true
+    ]
+   ],
+   "events": 1,
+   "receipts": 2,
+   "queued": [],
+   "chart": [
+    1,
+    2
+   ]
+  },
+  "afterAcceptHandOver": [
+   200,
+   [
+    [
+     "recorded",
+     "edd2756468c7ab0353235cf85950e3f74d6b6cc11e683e9366d1fb0987e34d9c"
+    ],
+    [
+     "recorded",
+     "ac2775d13b631d45ef8109db51f17e1342bc4e665a8e561ff7c785f3370f51c9"
+    ]
+   ]
+  ],
+  "afterFourth": {
+   "items": [
+    [
+     "Y",
+     "accepted",
+     true
+    ]
+   ],
+   "events": 1,
+   "receipts": 2,
+   "queued": [],
+   "chart": [
+    1,
+    2
+   ]
+  },
+  "hashes": {
+   "x": "edd2756468c7ab0353235cf85950e3f74d6b6cc11e683e9366d1fb0987e34d9c",
+   "y": "ac2775d13b631d45ef8109db51f17e1342bc4e665a8e561ff7c785f3370f51c9"
+  }
+ }
+}

@@ -1,0 +1,12 @@
+Each test run's report and output: /tmp/bites-GNvYDh/<run>.json and <run>.log
+
+n1-api-already-applied: ok
+  vitest test/sync.test.ts -t "a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied": bites (1/1 failed on an assertion) [run 1]
+n1-fake-already-applied: ok
+  flutter test/sync/fake_parity_test.dart -t "a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied": bites (1/1 failed on an assertion) [run 2]
+h1-fake-alert-hidden: ok
+  flutter test/sync/fake_parity_test.dart -t "an end from a sender a sensitive alert is hidden from is held, and applied on a reviewer’s accept": bites (1/1 failed on an assertion) [run 3]
+  flutter test/sync/fake_parity_test.dart -t "sends an end kept in history back only as the sender may read the alert": bites (1/1 failed on an assertion) [run 4]
+
+3 bites run, 3 bite, 0 failed; 0 retired; 1 left out, no file of theirs changed since f8acd698407a5948e9c94207586fd77b7e942641
+bites exit 0

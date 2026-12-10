@@ -1,0 +1,41 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/services/api
+
+ ❯ test/zz-ver-n1-kinds.test.ts (2 tests | 2 failed) 803ms
+     × accept answers already_applied twice; reject decides; what the sender is told 204ms
+     × a handed-over Complete the chart holds: rejected, its sender is told to complete the note again 72ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/zz-ver-n1-kinds.test.ts > ver N-1 by kind > accept answers already_applied twice; reject decides; what the sender is told
+TypeError: Cannot read properties of undefined (reading 'id')
+ ❯ decide test/zz-ver-n1-kinds.test.ts:186:46
+    184|       cell.itemReason = item?.reason;
+    185|       const decide = (decision: 'accept' | 'reject') =>
+    186|         call(h, `/v1/team/quarantine/${item!.id}/decision`, {
+       |                                              ^
+    187|           method: 'POST',
+    188|           token: t.adminToken,
+ ❯ test/zz-ver-n1-kinds.test.ts:196:25
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/zz-ver-n1-kinds.test.ts > ver N-1 by kind > a handed-over Complete the chart holds: rejected, its sender is told to complete the note again
+TypeError: Cannot read properties of undefined (reading 'id')
+ ❯ decide test/zz-ver-n1-kinds.test.ts:272:44
+    270|       select id from sineobex.quarantine_items where change_id = ${sig…
+    271|     const decide = (decision: 'accept' | 'reject') =>
+    272|       call(h, `/v1/team/quarantine/${item!.id}/decision`, {
+       |                                            ^
+    273|         method: 'POST',
+    274|         token: t.adminToken,
+ ❯ test/zz-ver-n1-kinds.test.ts:278:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  02:30:40
+   Duration  1.94s (transform 731ms, setup 0ms, import 1.05s, tests 803ms, environment 0ms)
+

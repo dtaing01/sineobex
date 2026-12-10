@@ -1,0 +1,115 @@
+{
+ "afterLostPush": {
+  "serverHolds": [
+   true,
+   true,
+   true
+  ],
+  "phoneOutbox": 3
+ },
+ "handOverAnswers": [
+  [
+   "visit",
+   "recorded",
+   "its own hash"
+  ],
+  [
+   "asSent",
+   "recorded",
+   "its own hash"
+  ],
+  [
+   "faulty",
+   "quarantined",
+   "its own hash"
+  ],
+  [
+   "neverSent",
+   "quarantined",
+   "its own hash"
+  ],
+  [
+   "neverSent2",
+   "quarantined",
+   "its own hash"
+  ]
+ ],
+ "heldForReview": [
+  "faulty",
+  "neverSent",
+  "neverSent2"
+ ],
+ "teamFileLeft": false,
+ "deviceStatus": "wiped",
+ "session": [
+  "SignedOut",
+  "Your access to this team ended. Records that hadn’t synced were sent to a Program Admin to review."
+ ],
+ "frozen": null,
+ "decisions": [
+  [
+   "asSent",
+   "accept",
+   "StateError: acceptHeld: change a570ba0f-e983-42dd-b3f9-c9a7bd702990",
+   0
+  ],
+  [
+   "asSent",
+   "reject",
+   "StateError: rejectHeld: change a570ba0f-e983-42dd-b3f9-c9a7bd702990",
+   0
+  ],
+  [
+   "faulty",
+   "accept",
+   [
+    409,
+    "already_applied"
+   ],
+   0
+  ],
+  [
+   "faulty",
+   "accept",
+   [
+    409,
+    "already_applied"
+   ],
+   0
+  ],
+  [
+   "faulty",
+   "reject",
+   200,
+   1
+  ],
+  [
+   "neverSent",
+   "accept",
+   200,
+   0
+  ],
+  [
+   "neverSent2",
+   "reject",
+   200,
+   1
+  ]
+ ],
+ "notices": [
+  [
+   "order_not_applied",
+   "faulty"
+  ],
+  [
+   "order_not_applied",
+   "neverSent2"
+  ]
+ ],
+ "chart": {
+  "asSent": 1,
+  "faulty": 2,
+  "neverSent": 3,
+  "neverSent2": null
+ }
+}

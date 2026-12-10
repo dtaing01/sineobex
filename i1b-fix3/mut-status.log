@@ -1,0 +1,41 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/services/api
+
+ ❯ test/sync.test.ts (103 tests | 1 failed | 102 skipped) 939ms
+       × a hand-over of a change the chart already holds as sent is answered recorded and holds nothing 342ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync.test.ts > phase 2 sync: receipts, reconciliation, quarantine, devices > handing work over after removal > a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+AssertionError: expected [ { …(3) }, { …(3) }, { …(3) }, …(6) ] to deeply equal [ { …(3) }, { …(3) }, { …(3) }, …(6) ]
+
+- Expected
++ Received
+
+@@ -40,8 +40,8 @@
+      "status": "quarantined",
+    },
+    {
+      "changeId": "b2d0b5b2-3cc0-4d4d-8b70-a5bad7c26f48",
+      "hash": "307f1107aa5380a6295a4c719a02e8bd5e057518dde6d5802380efed7c9d5fab",
+-     "status": "quarantined",
++     "status": "recorded",
+    },
+  ]
+
+ ❯ test/sync.test.ts:2427:30
+    2425|       const r = await handOver(h, nell.phone, [...asSent, ...held]);
+    2426|       expect(r.status).toBe(200);
+    2427|       expect(r.body.results).toEqual([
+       |                              ^
+    2428|         ...asSent.map((c) => ({ changeId: c.changeId, status: 'recorde…
+    2429|         ...held.map((c) => ({ changeId: c.changeId, status: 'quarantin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 102 skipped (103)
+   Start at  23:14:46
+   Duration  2.27s (transform 877ms, setup 0ms, import 1.24s, tests 939ms, environment 0ms)
+

@@ -1,0 +1,32 @@
+Answer a hand-over of a change the chart holds as sent as recorded, and hold nothing
+
+Closes F1 of I1b-fix2's verification. A push the server took, whose
+answer never reached the phone before its person was removed, came back
+in the hand-over and was held: an item no one could accept (the decide
+route answers its accept 409 already_applied), counted under the cap,
+with a sync.quarantined event, and cleared only by a reject that told
+its sender the change wasn't applied, which was false.
+
+uploadQuarantine in devices.ts now answers such a change recorded, under
+its receipt's hash, as it answers an activity log entry already taken,
+and holds nothing: no item, no room under the cap, no event. Only when
+the receipt is this phone's own (person and device), accepted, for this
+very change (sameChange) and under the hash of the value handed over
+(D147, D166). Another value under its ID (PL-36's fault), a push refused
+or in conflict, and another phone's or person's receipt are held as
+before. The answer's description in schemas.ts says what recorded now
+covers, and the contract is regenerated.
+
+The test server answers the same in its device route, and the doc
+comments on _heldForDecision and acceptHeld say so. Each side has the
+case "a hand-over of a change the chart already holds as sent is
+answered recorded and holds nothing" (an order, an alert's end, a flag
+change and a Complete; each answer names the stored hash; another value
+under each ID is still held); the API's also checks the queue, the cap
+and the audit chain, and a phone case hands over a lost push's work
+after removal. N-1's cases keep only another value under the change's ID
+and add the order's not-applied notice; I1b-fix2's two bites on them are
+re-pointed, with a note.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JRsGT4Ga9ERtW7nXZy8rUC

@@ -1,0 +1,69 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver-base/apps/mobile/test/sync/sync_scenarios_test.dart
+00:00 +0: rejections, quarantine and wipe a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+00:00 +0 -1: rejections, quarantine and wipe a hand-over of a change the chart already holds as sent is answered recorded and holds nothing [E]
+  Expected: Set:[
+              '121181a8-101b-4348-9061-e1262b597373',
+              '892668b9-1f6c-4c18-8268-f3a71dd9f14b',
+              'db6bd2e5-afa8-49b9-83fe-bfcc2cb758c2',
+              '8267e723-0548-4c2a-86af-1b2b0db9f8db'
+            ]
+    Actual: Set:[
+              '4be2d7c4-ed95-4641-aefb-9b0ba5792280',
+              'ce8e3efb-100d-4bbb-8bfb-c0317ecad479',
+              '121181a8-101b-4348-9061-e1262b597373',
+              '892668b9-1f6c-4c18-8268-f3a71dd9f14b',
+              'db6bd2e5-afa8-49b9-83fe-bfcc2cb758c2',
+              '8267e723-0548-4c2a-86af-1b2b0db9f8db'
+            ]
+     Which: larger than expected
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test/sync/sync_scenarios_test.dart 772:7            main.<fn>.<fn>
+  
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver-base/apps/mobile/test/sync/sync_scenarios_test.dart: rejections, quarantine and wipe a hand-over of a change the chart already holds as sent is answered recorded and holds nothing

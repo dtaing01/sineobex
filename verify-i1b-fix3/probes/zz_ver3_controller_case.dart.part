@@ -1,0 +1,164 @@
+
+  // ---- I1b-fix3 verification probe (not committed) ----
+
+  test('ZZ-VER3 a mix handed over through the controller', () async {
+    // A phone whose person is removed hands over, through the controller: an order the server took as
+    // sent (its answer lost), an order the server took under another value than the phone sent (a
+    // server fault, PL-36's; its answer lost too), and two orders never sent. What counts as handed
+    // over, whether the phone wipes and confirms it, what waits for review, and what a Program Admin's
+    // accept and reject tell the sender. Every patient and value is made up.
+    final presets = givePlatformPresets(server, 'team-0');
+    await signIn();
+    final s = sync.store!;
+    final patient = server.seedPatient(preferredName: 'Demo Linden', team: 'team-0');
+    Map<String, Object?> order(String visit, int quantity) => {
+      'encounterId': visit,
+      'itemId': presets['item.gauze'],
+      'itemVersion': 1,
+      'quantity': quantity,
+      'locationId': null,
+      'outingId': null,
+      'source': 'manual',
+      'bundleId': null,
+      'bundleVersion': null,
+      'mapId': null,
+      'noteId': null,
+      'labResult': null,
+      'lot': null,
+      'expiry': null,
+      'allergyOverride': null,
+    };
+    final out = <String, Object?>{};
+    final visit = s.createEncounter(kind: 'medical', patientId: patient);
+    final asSent = s.createRecord(entityOrder, order(visit, 1));
+    final faulty = s.createRecord(entityOrder, order(visit, 1));
+    String changeOf(String recordId) => s.outbox().firstWhere((e) => e.recordId == recordId).changeId;
+    final ids = <String, String>{'visit': changeOf(visit), 'asSent': changeOf(asSent), 'faulty': changeOf(faulty)};
+    zzFault[ids['faulty']!] = order(visit, 2);
+    server.dropPushResponses = 1;
+    await sync.syncNow();
+    await idle();
+    zzFault.clear();
+    out['afterLostPush'] = {
+      'serverHolds': [for (final r in [visit, asSent, faulty]) server.records[r] != null],
+      'phoneOutbox': s.outbox().length,
+    };
+    final neverSent = s.createRecord(entityOrder, order(visit, 3));
+    final neverSent2 = s.createRecord(entityOrder, order(visit, 4));
+    ids['neverSent'] = changeOf(neverSent);
+    ids['neverSent2'] = changeOf(neverSent2);
+    final label = {for (final e in ids.entries) e.value: e.key};
+    final phoneHash = {for (final e in s.outbox()) e.changeId: e.valueHash};
+    final device = deviceOf('team-0');
+
+    server.removedFromTeam.add('$userId/team-0');
+    await sync.syncNow();
+    await idle();
+    out['handOverAnswers'] = [
+      for (final a in zzAnswers)
+        for (final r in ((a! as Map<String, Object?>)['results']! as List<Object?>).cast<Map<String, Object?>>())
+          [label[r['changeId']] ?? 'other', r['status'], r['hash'] == phoneHash[r['changeId']] ? 'its own hash' : 'another hash'],
+    ];
+    out['heldForReview'] = [for (final id in server.quarantine.keys) label[id] ?? 'other'];
+    out['teamFileLeft'] = teamFile('team-0');
+    out['deviceStatus'] = server.devices[device]!.status;
+    final state = session.state;
+    out['session'] = state is SignedOut ? ['SignedOut', state.notice] : [state.runtimeType.toString()];
+    out['frozen'] = sync.snapshot.frozen;
+
+    // A Program Admin decides what waits.
+    List<Object?> decide(String name, String decision) {
+      final id = ids[name]!;
+      final before = server.notices.length;
+      Object? answer;
+      try {
+        answer = decision == 'accept'
+            ? (server.acceptHeld(id)['status'] == 'accepted' ? 200 : 'refused')
+            : (() {
+                server.rejectHeld(id);
+                return 200;
+              })();
+      } on ApiException catch (e) {
+        answer = [e.status, e.code];
+      } on StateError catch (e) {
+        answer = 'StateError: ${e.message.split(' already').first.split(' holds').first}';
+      }
+      return [name, decision, answer, server.notices.length - before];
+    }
+
+    out['decisions'] = [
+      decide('asSent', 'accept'),
+      decide('asSent', 'reject'),
+      decide('faulty', 'accept'),
+      decide('faulty', 'accept'),
+      decide('faulty', 'reject'),
+      decide('neverSent', 'accept'),
+      decide('neverSent2', 'reject'),
+    ];
+    final names = {visit: 'visit', asSent: 'asSent', faulty: 'faulty', neverSent: 'neverSent', neverSent2: 'neverSent2'};
+    out['notices'] = [
+      for (final n in server.notices)
+        if (n.userId == userId) [n.kind, names[n.recordId] ?? 'other'],
+    ];
+    out['chart'] = {
+      for (final e in {'asSent': asSent, 'faulty': faulty, 'neverSent': neverSent, 'neverSent2': neverSent2}.entries)
+        e.key: server.records[e.value] == null ? null : (server.records[e.value]!.attributes['quantity']),
+    };
+    File(Platform.environment['ZZ_OUT'] ?? 'zz-controller.json')
+        .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(out));
+    // ignore: avoid_print
+    print('ZZ ${jsonEncode(out)}');
+  });
+
+  test('ZZ-VER3 all of it on the chart already', () async {
+    // The phone's only unsynced work is a visit and an order the server took as sent, their answer
+    // lost; its person is removed. What the hand-over answers, what waits for review, and the words
+    // the person is left with.
+    final presets = givePlatformPresets(server, 'team-0');
+    await signIn();
+    final s = sync.store!;
+    final patient = server.seedPatient(preferredName: 'Demo Linden', team: 'team-0');
+    final visit = s.createEncounter(kind: 'medical', patientId: patient);
+    s.createRecord(entityOrder, {
+      'encounterId': visit,
+      'itemId': presets['item.gauze'],
+      'itemVersion': 1,
+      'quantity': 1,
+      'locationId': null,
+      'outingId': null,
+      'source': 'manual',
+      'bundleId': null,
+      'bundleVersion': null,
+      'mapId': null,
+      'noteId': null,
+      'labResult': null,
+      'lot': null,
+      'expiry': null,
+      'allergyOverride': null,
+    });
+    server.dropPushResponses = 1;
+    await sync.syncNow();
+    await idle();
+    final unsynced = s.outbox().length;
+    zzAnswers.clear();
+    server.removedFromTeam.add('$userId/team-0');
+    await sync.syncNow();
+    await idle();
+    final state = session.state;
+    final out = {
+      'unsyncedBeforeRemoval': unsynced,
+      'handOverAnswers': [
+        for (final a in zzAnswers)
+          for (final r in ((a! as Map<String, Object?>)['results']! as List<Object?>).cast<Map<String, Object?>>())
+            r['status'],
+      ],
+      'heldForReview': server.quarantine.length,
+      'deviceStatus': server.devices[deviceOf('team-0')]!.status,
+      'session': state is SignedOut ? ['SignedOut', state.notice] : [state.runtimeType.toString()],
+    };
+    // ignore: avoid_print
+    print('ZZ2 ${jsonEncode(out)}');
+    // The finding: nothing waits for review, so the person's words must not say it was sent there.
+    expect(out['heldForReview'], 0);
+    expect((state as SignedOut).notice, isNot(contains('sent to a Program Admin to review')));
+  });

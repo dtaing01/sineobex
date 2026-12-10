@@ -60,7 +60,9 @@ verify = {
              "findings and three questions. The coordinator cherry-picked the 28 commits unchanged onto the "
              f"PR head with I1b's second and third fix rounds, closed F1 (the report's gaps) in the landing's "
              f"documents, and pushed it as `{short}`. This round, IF-keep-fix, takes F2 to F5 and the "
-             "question on busy frames (Q2), as its cards C1 to C4; where the text below says the round's "
+             "question on busy frames (Q2), as its cards C1 to C4. It also takes V3-1 of I1b-fix3's "
+             f"verification (`{P6}/verify-i1b-fix3/verify.md`), the phone's words after a removal whose "
+             "hand-over the server held nothing of, as C5. Where the text below says the round's "
              "report or brief, it means IF-keep-fix's.",
     'BASE': base,
     'FIX_BRIEF': f'`{D}/brief.md`',
@@ -70,7 +72,9 @@ verify = {
               "`test/design/tab_order_test.dart`, `test/design/row_keys_test.dart`, "
               "`test/features/encounters/referrals_sheet_test.dart`, `test/encounters/referrals_test.dart`, "
               "`test/features/encounters/summary_screen_test.dart`, "
-              "`test/features/patients/problem_screen_test.dart`, and every other test file under "
+              "`test/features/patients/problem_screen_test.dart`, `test/sync/sync_controller_test.dart`, "
+              "`test/sync/sync_scenarios_test.dart`, `test/features/sync_flow_test.dart`, and every other "
+              "test file under "
               "`apps/mobile/test` that pumps a screen the round changed",
     'WTNAME': 'p6-if-keep-fix-ver', 'DB_PREFIX': 'ver_ifkeepfix_', 'OUT': f'{P6}/verify-if-keep-fix',
 }
@@ -140,9 +144,9 @@ J = lambda v: json.dumps(v, ensure_ascii=False)
 out = [
     'export const meta = {',
     "  name: 'p6-if-keep-fix',",
-    "  description: 'Phase 6: IF-keep’s fix round (F2 to F5 and the busy frames), then one verification, one after the other',",
+    "  description: 'Phase 6: IF-keep’s fix round (F2 to F5, the busy frames, and V3-1’s words after a removal), then one verification, one after the other',",
     "  phases: [{ title: 'Fix', detail: 'IF-keep-fix: the Referrals sheet keyed, the focus after a status move, the "
-    "ring and a row its list has not laid out, the busy frames' }, { title: 'Verify', detail: 'each card by "
+    "ring and a row its list has not laid out, the busy frames, the words after a removal' }, { title: 'Verify', detail: 'each card by "
     "other means than its tests; the walks, the semantics probes and the earlier bites' }],",
     '}',
     f'const BASE = {J(base)}',

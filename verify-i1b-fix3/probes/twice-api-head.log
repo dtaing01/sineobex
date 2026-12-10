@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/services/api
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  02:54:09
+   Duration  2.49s (transform 1.04s, setup 0ms, import 1.47s, tests 925ms, environment 0ms)
+

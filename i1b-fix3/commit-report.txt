@@ -1,0 +1,15 @@
+Record I1b-fix3's bites, probes, checks and suites in its report
+
+R1's ten bites bite on an assertion by script, and I1b-fix2's two
+re-pointed bites still bite. F1's probe at the head, on the API and the
+test server alike: a change handed over as the phone sent it is answered
+recorded and holds nothing, so no reject tells its sender anything; under
+another value it is held, and its reject writes the notice it wrote
+before. The brief's two tries (a push racing the hand-over, both ways
+round, and a hand-over whose answer is lost, then a re-invite and a
+push) found no route by which a change the chart holds as sent reaches
+the review queue. The report also names the stale lines for the
+coordinator and the checks, with the API's and the phone's whole suites.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01JRsGT4Ga9ERtW7nXZy8rUC

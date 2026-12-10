@@ -1,0 +1,107 @@
+{
+ "first": [
+  [
+   "recorded",
+   "#X"
+  ],
+  [
+   "quarantined",
+   "#Y"
+  ]
+ ],
+ "afterFirst": {
+  "items": [
+   [
+    "Y",
+    "pending"
+   ]
+  ],
+  "receipts": [
+   [
+    "X",
+    "accepted",
+    "#X"
+   ]
+  ],
+  "chart": [
+   "X"
+  ]
+ },
+ "second": [
+  [
+   "recorded",
+   "#X"
+  ],
+  [
+   "quarantined",
+   "#Y"
+  ]
+ ],
+ "afterSecond": {
+  "items": [
+   [
+    "Y",
+    "pending"
+   ]
+  ],
+  "receipts": [
+   [
+    "X",
+    "accepted",
+    "#X"
+   ]
+  ],
+  "chart": [
+   "X"
+  ]
+ },
+ "accept": 200,
+ "afterAccept": {
+  "items": [],
+  "receipts": [
+   [
+    "X",
+    "accepted",
+    "#X"
+   ],
+   [
+    "Y",
+    "accepted",
+    "#Y"
+   ]
+  ],
+  "chart": [
+   "X",
+   "Y"
+  ]
+ },
+ "afterAcceptHandOver": [
+  [
+   "recorded",
+   "#X"
+  ],
+  [
+   "recorded",
+   "#Y"
+  ]
+ ],
+ "afterFourth": {
+  "items": [],
+  "receipts": [
+   [
+    "X",
+    "accepted",
+    "#X"
+   ],
+   [
+    "Y",
+    "accepted",
+    "#Y"
+   ]
+  ],
+  "chart": [
+   "X",
+   "Y"
+  ]
+ }
+}

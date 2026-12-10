@@ -1,0 +1,6 @@
+sync exit=0
+sync-signoffs exit=0
+sync-patients exit=0
+sync-patient-alerts exit=0
+sync-orders-read exit=0
+sync-flag-change exit=0

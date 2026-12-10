@@ -1,0 +1,33 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver-base/services/api
+
+ ❯ test/sync.test.ts (103 tests | 1 failed | 102 skipped) 865ms
+       × a hand-over of a change the chart already holds as sent is answered recorded and holds nothing 383ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync.test.ts > phase 2 sync: receipts, reconciliation, quarantine, devices > handing work over after removal > a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+AssertionError: expected 409 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 409
+
+ ❯ test/sync.test.ts:2462:24
+    2460|
+    2461|       const r = await handOver(h, nell.phone, [...asSent, ...held]);
+    2462|       expect(r.status).toBe(200);
+       |                        ^
+    2463|       expect(r.body.results).toEqual([
+    2464|         ...asSent.map((c) => ({ changeId: c.changeId, status: 'recorde…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 102 skipped (103)
+   Start at  02:29:36
+   Duration  2.11s (transform 810ms, setup 0ms, import 1.15s, tests 865ms, environment 0ms)
+

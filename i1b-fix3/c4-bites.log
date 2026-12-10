@@ -1,0 +1,26 @@
+Each test run's report and output: /tmp/bites-RmwHlo/<run>.json and <run>.log
+
+r1-api-recorded: ok
+  vitest test/sync.test.ts -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 1]
+r1-api-device: ok
+  vitest test/sync.test.ts -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 2]
+r1-api-status: ok
+  vitest test/sync.test.ts -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 3]
+r1-api-same-change: ok
+  vitest test/sync.test.ts -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 4]
+r1-api-hash: ok
+  vitest test/sync.test.ts -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 5]
+r1-fake-recorded: ok
+  flutter test/sync/fake_parity_test.dart -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 6]
+  flutter test/sync/sync_scenarios_test.dart -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 7]
+r1-fake-device: ok
+  flutter test/sync/fake_parity_test.dart -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 8]
+r1-fake-status: ok
+  flutter test/sync/fake_parity_test.dart -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 9]
+r1-fake-is-for: ok
+  flutter test/sync/fake_parity_test.dart -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 10]
+r1-fake-hash: ok
+  flutter test/sync/fake_parity_test.dart -t "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing": bites (1/1 failed on an assertion) [run 11]
+
+10 bites run, 10 bite, 0 failed; 0 retired
+bites exit 0

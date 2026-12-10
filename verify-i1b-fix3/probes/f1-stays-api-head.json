@@ -1,0 +1,410 @@
+{
+ "try1a": {
+  "removalWaits": [
+   {
+    "query": "\n     elect  ineobex.append_audit(\n      $1, $2, $3, $4, $5,\n      $6, $7, $8, $9,\n      $",
+    "event": "advisory"
+   }
+  ],
+  "pushWaits": [
+   {
+    "query": "\n     elect  ineobex.append_audit(\n      $1, $2, $3, $4, $5,\n      $6, $7, $8, $9,\n      $",
+    "event": "advisory"
+   },
+   {
+    "query": " elect pg_advi ory_xact_lock(ha htextextended(' ineobex.audit:' || $1::uuid::text, 0))",
+    "event": "advisory"
+   }
+  ],
+  "removed": 200,
+  "pushWaitsOnRow": [
+   {
+    "query": "\n          in ert into  ineobex.encounter_order  (id, team_id, encounter_id, item_id, item",
+    "event": "transactionid"
+   }
+  ],
+  "bothWait": [
+   {
+    "query": "\n         elect pg_advi ory_xact_lock(ha htextextended(id, 0))\n        from unne t($1::tex",
+    "event": "advisory"
+   },
+   {
+    "query": "\n          in ert into  ineobex.encounter_order  (id, team_id, encounter_id, item_id, item",
+    "event": "transactionid"
+   }
+  ],
+  "changeLock": [
+   [
+    "holds",
+    "\n          in ert into  ineobex.encounter_order  (id, team_id, encounter_id, item_id, item"
+   ],
+   [
+    "waits",
+    "\n         elect pg_advi ory_xact_lock(ha htextextended(id, 0))\n        from unne t($1::tex"
+   ]
+  ],
+  "push": [
+   200,
+   [
+    {
+     "changeId": "bdbc2fd6-1fd9-466b-9901-45c32163b3a5",
+     "status": "accepted",
+     "hash": "95e15dc3658f09cffe8a00d6af5047d6d784b467d75386971e0a5196db8dd580"
+    }
+   ]
+  ],
+  "handOver": [
+   200,
+   [
+    {
+     "changeId": "bdbc2fd6-1fd9-466b-9901-45c32163b3a5",
+     "status": "recorded",
+     "hash": "95e15dc3658f09cffe8a00d6af5047d6d784b467d75386971e0a5196db8dd580"
+    }
+   ]
+  ],
+  "after": {
+   "receipt": [
+    "accepted",
+    "its hash",
+    "af822c55-198c-4105-8525-098997fcd3ef"
+   ],
+   "items": [],
+   "queued": false,
+   "quarantinedEvents": 0,
+   "inChart": 1
+  }
+ },
+ "try1b": {
+  "pushWaitsOnEntry": [
+   {
+    "query": " elect pg_advi ory_xact_lock(ha htextextended($1, 0))",
+    "event": "advisory"
+   }
+  ],
+  "removed": 200,
+  "handOverWaits": [
+   {
+    "query": "\n     elect  ineobex.append_audit(\n      $1, $2, $3, $4, $5,\n      $6, $7, $8, $9,\n      $",
+    "event": "advisory"
+   },
+   {
+    "query": " elect pg_advi ory_xact_lock(ha htextextended($1, 0))",
+    "event": "advisory"
+   }
+  ],
+  "bothWait": [
+   {
+    "query": "\n     elect  ineobex.append_audit(\n      $1, $2, $3, $4, $5,\n      $6, $7, $8, $9,\n      $",
+    "event": "advisory"
+   },
+   {
+    "query": " elect pg_advi ory_xact_lock(ha htextextended($1, 0))",
+    "event": "advisory"
+   }
+  ],
+  "changeLock": [
+   [
+    "holds",
+    "\n     elect  ineobex.append_audit(\n      $1, $2, $3, $4, $5,\n      $6, $7, $8, $9,\n      $"
+   ],
+   [
+    "waits",
+    " elect pg_advi ory_xact_lock(ha htextextended($1, 0))"
+   ]
+  ],
+  "push": [
+   200,
+   [
+    {
+     "changeId": "78f5f59f-d691-4f59-bd0c-f43b789d9c8e",
+     "status": "accepted",
+     "hash": "5be12dbdb5e7d64b1335a2b55744aaab1d94bd9714f19070317395a1aa8edf13"
+    },
+    {
+     "changeId": "0700f6d6-3d51-4149-88df-1efe13f9d0f9",
+     "status": "rejected",
+     "hash": "2823533529ef9e64bd00726a9791f0f7c0b986434d284e2c490f33aed48ddd71",
+     "details": {
+      "problem": "held_for_review",
+      "decision": "pending"
+     }
+    }
+   ]
+  ],
+  "handOver": [
+   200,
+   [
+    {
+     "changeId": "0700f6d6-3d51-4149-88df-1efe13f9d0f9",
+     "status": "quarantined",
+     "hash": "2823533529ef9e64bd00726a9791f0f7c0b986434d284e2c490f33aed48ddd71"
+    }
+   ]
+  ],
+  "after": {
+   "receipt": null,
+   "items": [
+    [
+     "pending",
+     "access_removed",
+     "its hash"
+    ]
+   ],
+   "queued": true,
+   "quarantinedEvents": 1,
+   "inChart": null
+  }
+ },
+ "try2": {
+  "firstHandOver": [
+   200,
+   [
+    "recorded",
+    "quarantined",
+    "quarantined"
+   ]
+  ],
+  "afterFirstHandOver": {
+   "taken": {
+    "receipt": [
+     "accepted",
+     "its hash",
+     "b5bafb2e-5102-40d5-aed3-936008e5cd35"
+    ],
+    "items": [],
+    "queued": false,
+    "quarantinedEvents": 0,
+    "inChart": 1
+   },
+   "toAccept": {
+    "receipt": null,
+    "items": [
+     [
+      "pending",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": true,
+    "quarantinedEvents": 1,
+    "inChart": null
+   },
+   "toReject": {
+    "receipt": null,
+    "items": [
+     [
+      "pending",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": true,
+    "quarantinedEvents": 1,
+    "inChart": null
+   }
+  },
+  "pushAfterReinvite": [
+   200,
+   [
+    {
+     "changeId": "253be552-0af6-49a3-97f4-60f103be65ec",
+     "status": "accepted",
+     "hash": "92cd382089aecd3d403106f585cf5f5890058d45440f42368f65a1fc557eb834"
+    },
+    {
+     "changeId": "50a3362a-5a84-48d7-8b4b-158eaa1ecf9f",
+     "status": "rejected",
+     "hash": "b5235205512ea7d7dabdf654529052a66f0c0297317b60a5baa971f507477eb7",
+     "details": {
+      "problem": "held_for_review",
+      "decision": "pending"
+     }
+    },
+    {
+     "changeId": "1898fe3f-2249-4f36-a4f2-7cca20d9ab23",
+     "status": "rejected",
+     "hash": "258f491b01fae4a56ca3fdad71648d8beaf13d6eb0fcdab042fdcdfc019b2f8c",
+     "details": {
+      "problem": "held_for_review",
+      "decision": "pending"
+     }
+    }
+   ]
+  ],
+  "afterPush": {
+   "taken": {
+    "receipt": [
+     "accepted",
+     "its hash",
+     "b5bafb2e-5102-40d5-aed3-936008e5cd35"
+    ],
+    "items": [],
+    "queued": false,
+    "quarantinedEvents": 0,
+    "inChart": 1
+   },
+   "toAccept": {
+    "receipt": null,
+    "items": [
+     [
+      "pending",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": true,
+    "quarantinedEvents": 1,
+    "inChart": null
+   },
+   "toReject": {
+    "receipt": null,
+    "items": [
+     [
+      "pending",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": true,
+    "quarantinedEvents": 1,
+    "inChart": null
+   }
+  },
+  "decisions": [
+   200,
+   200
+  ],
+  "afterDecisions": {
+   "taken": {
+    "receipt": [
+     "accepted",
+     "its hash",
+     "b5bafb2e-5102-40d5-aed3-936008e5cd35"
+    ],
+    "items": [],
+    "queued": false,
+    "quarantinedEvents": 0,
+    "inChart": 1
+   },
+   "toAccept": {
+    "receipt": [
+     "accepted",
+     "its hash",
+     "b5bafb2e-5102-40d5-aed3-936008e5cd35"
+    ],
+    "items": [
+     [
+      "accepted",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": false,
+    "quarantinedEvents": 1,
+    "inChart": 2
+   },
+   "toReject": {
+    "receipt": null,
+    "items": [
+     [
+      "rejected",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": false,
+    "quarantinedEvents": 1,
+    "inChart": null
+   }
+  },
+  "pushAfterDecisions": [
+   200,
+   [
+    {
+     "changeId": "253be552-0af6-49a3-97f4-60f103be65ec",
+     "status": "accepted",
+     "hash": "92cd382089aecd3d403106f585cf5f5890058d45440f42368f65a1fc557eb834"
+    },
+    {
+     "changeId": "50a3362a-5a84-48d7-8b4b-158eaa1ecf9f",
+     "status": "accepted",
+     "hash": "b5235205512ea7d7dabdf654529052a66f0c0297317b60a5baa971f507477eb7"
+    },
+    {
+     "changeId": "1898fe3f-2249-4f36-a4f2-7cca20d9ab23",
+     "status": "rejected",
+     "hash": "258f491b01fae4a56ca3fdad71648d8beaf13d6eb0fcdab042fdcdfc019b2f8c",
+     "details": {
+      "problem": "held_for_review",
+      "decision": "rejected"
+     }
+    }
+   ]
+  ],
+  "removedAgain": 200,
+  "secondHandOver": [
+   200,
+   [
+    {
+     "changeId": "253be552-0af6-49a3-97f4-60f103be65ec",
+     "status": "recorded",
+     "hash": "92cd382089aecd3d403106f585cf5f5890058d45440f42368f65a1fc557eb834"
+    },
+    {
+     "changeId": "50a3362a-5a84-48d7-8b4b-158eaa1ecf9f",
+     "status": "recorded",
+     "hash": "b5235205512ea7d7dabdf654529052a66f0c0297317b60a5baa971f507477eb7"
+    },
+    {
+     "changeId": "1898fe3f-2249-4f36-a4f2-7cca20d9ab23",
+     "status": "quarantined",
+     "hash": "258f491b01fae4a56ca3fdad71648d8beaf13d6eb0fcdab042fdcdfc019b2f8c"
+    }
+   ]
+  ],
+  "afterSecondHandOver": {
+   "taken": {
+    "receipt": [
+     "accepted",
+     "its hash",
+     "b5bafb2e-5102-40d5-aed3-936008e5cd35"
+    ],
+    "items": [],
+    "queued": false,
+    "quarantinedEvents": 0,
+    "inChart": 1
+   },
+   "toAccept": {
+    "receipt": [
+     "accepted",
+     "its hash",
+     "b5bafb2e-5102-40d5-aed3-936008e5cd35"
+    ],
+    "items": [
+     [
+      "accepted",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": false,
+    "quarantinedEvents": 1,
+    "inChart": 2
+   },
+   "toReject": {
+    "receipt": null,
+    "items": [
+     [
+      "rejected",
+      "access_removed",
+      "its hash"
+     ]
+    ],
+    "queued": false,
+    "quarantinedEvents": 1,
+    "inChart": null
+   }
+  }
+ }
+}

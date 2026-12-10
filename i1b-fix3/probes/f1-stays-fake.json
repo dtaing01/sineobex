@@ -1,0 +1,166 @@
+{
+ "firstHandOver": [
+  "recorded",
+  "quarantined",
+  "quarantined"
+ ],
+ "afterFirstHandOver": {
+  "taken": {
+   "receipt": [
+    "accepted",
+    "its hash"
+   ],
+   "held": null,
+   "inChart": true
+  },
+  "toAccept": {
+   "receipt": null,
+   "held": "pending",
+   "inChart": false
+  },
+  "toReject": {
+   "receipt": null,
+   "held": "pending",
+   "inChart": false
+  }
+ },
+ "pushAfterReinvite": [
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000003",
+   "status": "accepted",
+   "hash": "178779273b8b1cde298b10f56df355853364262aafac61e81bee17d7aeaea19f",
+   "details": null
+  },
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000005",
+   "status": "rejected",
+   "hash": "8733d2d2867b360e3237c6eeff8a5b868fbf839ba8a2dc64f5b32b4500d5a735",
+   "details": {
+    "problem": "held_for_review",
+    "decision": "pending"
+   }
+  },
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000007",
+   "status": "rejected",
+   "hash": "218a3dcaccf3cf31d08ffd2e73e3ef14f5cffadfef1ff7a23c1d8a556f727b44",
+   "details": {
+    "problem": "held_for_review",
+    "decision": "pending"
+   }
+  }
+ ],
+ "afterPush": {
+  "taken": {
+   "receipt": [
+    "accepted",
+    "its hash"
+   ],
+   "held": null,
+   "inChart": true
+  },
+  "toAccept": {
+   "receipt": null,
+   "held": "pending",
+   "inChart": false
+  },
+  "toReject": {
+   "receipt": null,
+   "held": "pending",
+   "inChart": false
+  }
+ },
+ "decisions": [
+  200,
+  200
+ ],
+ "afterDecisions": {
+  "taken": {
+   "receipt": [
+    "accepted",
+    "its hash"
+   ],
+   "held": null,
+   "inChart": true
+  },
+  "toAccept": {
+   "receipt": [
+    "accepted",
+    "its hash"
+   ],
+   "held": null,
+   "inChart": true
+  },
+  "toReject": {
+   "receipt": null,
+   "held": "rejected",
+   "inChart": false
+  }
+ },
+ "pushAfterDecisions": [
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000003",
+   "status": "accepted",
+   "hash": "178779273b8b1cde298b10f56df355853364262aafac61e81bee17d7aeaea19f",
+   "details": null
+  },
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000005",
+   "status": "accepted",
+   "hash": "8733d2d2867b360e3237c6eeff8a5b868fbf839ba8a2dc64f5b32b4500d5a735",
+   "details": null
+  },
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000007",
+   "status": "rejected",
+   "hash": "218a3dcaccf3cf31d08ffd2e73e3ef14f5cffadfef1ff7a23c1d8a556f727b44",
+   "details": {
+    "problem": "held_for_review",
+    "decision": "rejected"
+   }
+  }
+ ],
+ "secondHandOver": [
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000003",
+   "status": "recorded",
+   "hash": "178779273b8b1cde298b10f56df355853364262aafac61e81bee17d7aeaea19f",
+   "details": null
+  },
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000005",
+   "status": "recorded",
+   "hash": "8733d2d2867b360e3237c6eeff8a5b868fbf839ba8a2dc64f5b32b4500d5a735",
+   "details": null
+  },
+  {
+   "changeId": "f0f00000-0000-4000-8000-000000000007",
+   "status": "quarantined",
+   "hash": "218a3dcaccf3cf31d08ffd2e73e3ef14f5cffadfef1ff7a23c1d8a556f727b44",
+   "details": null
+  }
+ ],
+ "afterSecondHandOver": {
+  "taken": {
+   "receipt": [
+    "accepted",
+    "its hash"
+   ],
+   "held": null,
+   "inChart": true
+  },
+  "toAccept": {
+   "receipt": [
+    "accepted",
+    "its hash"
+   ],
+   "held": null,
+   "inChart": true
+  },
+  "toReject": {
+   "receipt": null,
+   "held": "rejected",
+   "inChart": false
+  }
+ }
+}

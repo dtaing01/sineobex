@@ -39,7 +39,17 @@
    - two busy buttons on one page.
    The focus may come back only where nothing else took it. If the round built no rule, check its
    reasons against a probe of your own.
-5. **Nothing else moved.** Run, at the head and at the base:
+5. **C5, the words after a removal.** Run I1b-fix3's verification probe,
+   `{{WORK}}/verify-i1b-fix3/probes/zz_ver3_controller_test.dart` (built by `make-controller-probe.py`
+   from `zz_ver3_controller_case.dart.part` beside it), at the head: the words name no Program Admin.
+   Then, through the controller, remove the person when nothing is unsynced; when only activity log
+   entries are; when only changes taken at push are; when one change is held among them; and when a
+   held change was in the first answered request of a hand-over cut off and finished later. Also
+   add the person back before a hand-over finishes, and switch team while one runs. For each,
+   record the words, the session's state, whether the file and the device are wiped, and the review
+   queue. Check that a change held for one team never makes another team's words name a Program
+   Admin.
+6. **Nothing else moved.** Run, at the head and at the base:
    - the second ring round's Tab-order walk, `{{WORK}}/w2fix-r2/probes/verify_r_order_test.dart`,
      compared with `{{WORK}}/w2fix-r2/tools/walkdiff.py`. Only C2's move may differ;
    - the semantics probes, `{{WORK}}/w2fix-r2/probes/verify_r_semantics_test.dart` and

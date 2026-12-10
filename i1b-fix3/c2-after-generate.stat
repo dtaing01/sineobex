@@ -1,0 +1,11 @@
+ apps/mobile/lib/api/generated/api.dart             |   4 +-
+ apps/mobile/test/sync/fake_parity_test.dart        | 360 ++++++++++++++++-----
+ apps/mobile/test/sync/fake_server.dart             |  33 +-
+ apps/mobile/test/sync/sync_scenarios_test.dart     |  52 +++
+ .../bites/i1b-fix2.json                            |   8 +-
+ packages/contract/openapi.json                     |   2 +-
+ packages/contract/src/generated/api.ts             |   2 +-
+ services/api/src/sync/devices.ts                   |  19 ++
+ services/api/src/sync/schemas.ts                   |   2 +-
+ services/api/test/sync.test.ts                     | 290 +++++++++++++----
+ 10 files changed, 622 insertions(+), 150 deletions(-)

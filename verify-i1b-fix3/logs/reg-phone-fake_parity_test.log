@@ -1,0 +1,304 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/apps/mobile/test/sync/fake_parity_test.dart
+00:00 +0: reads a record’s ID and its parents’ in capitals as the database writes them: stored, found and read in lowercase
+00:00 +1: answers 404 for a patient the team doesn’t have, and audits nothing
+00:00 +2: another team’s member the team index: never shows another team’s patient
+00:00 +3: another team’s member search: never shows another team’s patient
+00:00 +4: another team’s member the charts bundle: never shows another team’s patient
+00:00 +5: another team’s member the match check: never shows another team’s patient
+00:00 +6: another team’s member the duplicate rematch: never pairs another team’s patient
+00:00 +7: another team’s chart loads another team’s encounter as no record of the team’s, locked or not
+00:00 +8: another team’s chart loads another team’s encounter_note as no record of the team’s, locked or not
+00:00 +9: another team’s chart a push changes nothing of another team’s chart: a set of their records, a void of their order, an end of their alert and a sign-off of their note are stale references
+00:00 +10: another team’s chart the records read fetches none of another team’s records: each is missing, and nothing is logged
+00:00 +11: a card conflict tells every member who manages the team’s people, naming the valid card
+00:00 +12: “keep theirs” on a draft tells its author when the kept value was someone else’s
+00:00 +13: a push measured more than 5 minutes off stores none of its times as verified
+00:00 +14: a held change is answered without details, the same on a retry
+00:00 +15: a held change rejected is decided: accepted or rejected again, it answers already_decided and applies nothing
+00:00 +16: deciding a change the test server never held, or one already on the chart, fails naming it
+00:00 +17: a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+00:00 +18: a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied
+00:00 +19: a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held
+00:00 +20: a change ID someone else holds is refused as reused and never stored; a handed-over one stays held
+00:00 +21: a receipt or a held change answers only its own change: the same value for another record, field, op or entity under its ID is refused
+00:00 +22: a sync read needs each kind’s permission, hides sensitive problems, and is logged
+00:00 +23: a note on a problem names the problem’s patient in its snapshot
+00:00 +24: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a create takes a place typed by hand; kind, place and summary are fields, and status is not
+00:00 +25: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) summary and place are set by the draft rule: what was seen is replaced, what was not is a conflict
+00:00 +26: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a Medical visit’s summary from a sender the sync read withholds it from is held, whatever version it names
+00:00 +27: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a value sent back follows the sync read’s rules for the record: nothing of what the sender may not read, and a conflict on it is held
+00:00 +28: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a summary holds 1 to 4,000 characters and a place 1 to 200, with no space at either end
+00:00 +29: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) status is no longer a field: the database works it out from the notes
+00:00 +30: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) kind goes to Medical from any version, and a move back is kept in history, not applied
+00:00 +31: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) once a note is finished, a change to the patient, place or summary is kept in history, and the sender is told
+00:00 +32: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a late change to the envelope tells whoever acts as the author of each finished note, once each, never the sender twice
+00:00 +33: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a signed visit keeps a late change too, and takes a new note: an encounter is never locked whole
+00:00 +34: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) while every note of the visit is a draft, the draft rule applies; another visit’s finished note is no lock
+00:00 +35: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) the kind still goes to Medical after a finished note, and still never back
+00:00 +36: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a visit with no patient can be given one after a finished note; one with the same value is no change
+00:00 +37: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a visit moves its patient’s last seen to when it started: later only, and never past the server’s clock
+00:00 +38: phase 4: the encounter and its notes the encounter’s fields (lifecycle 4.3) a patient is never taken off a visit
+00:00 +39: phase 4: the encounter and its notes the note’s create (lifecycle 4.4) a version past the largest a change may name is refused by the schema, and the queue goes on
+00:00 +40: phase 4: the encounter and its notes the note’s create (lifecycle 4.4) names a key and version the team holds, or is refused unknown_note_type, and the queue goes on
+00:00 +41: phase 4: the encounter and its notes the note’s create (lifecycle 4.4) a Medical note needs a visit that names a patient, ahead of the Medical gate; named, the same create is taken
+00:00 +42: phase 4: the encounter and its notes the note’s create (lifecycle 4.4) a Medical note makes its visit Medical, as a change of the visit’s kind
+00:00 +43: phase 4: the encounter and its notes the note’s create (lifecycle 4.4) is taken whatever state the visit’s other notes are in
+00:00 +44: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) a late change to a finished note is kept in history: the sender is told, and the author when it is someone else
+00:00 +45: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) a signed note keeps a late change as a completed one does: record_locked is gone
+00:00 +46: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) the person who acts as the author is the one told: the assignee, once a note is assigned
+00:00 +47: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) a late change is kept before its answer is checked, and says nothing of whether it would count
+00:00 +48: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) a late change goes through the draft rule’s first steps: the same value, and the answer to a conflict
+00:00 +49: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) a stale answer to a conflict on a finished note is kept in history, never asked again
+00:00 +50: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) a late change at a new path is kept however many answers the note holds
+00:00 +51: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) the reopen: a set of status to draft applies for the author of a Medical note that waits for a co-signer and was never signed
+00:00 +52: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) the reopen: a set of status to draft keeps the rest in history: a note ever signed, a completed Non-Medical note, and someone else’s reopen
+00:00 +53: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) the reopen: a set of status to draft the acting author reopens: the assignee once a note is assigned, and no longer its writer
+00:00 +54: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) the reopen: a set of status to draft a status of completed is kept in history: Complete is a sign-off, and nothing else finishes a note
+00:00 +55: phase 4: the encounter and its notes a finished note, and its reopen (lifecycle 4.4) the reopen: a set of status to draft a status set never conflicts, so there is nothing to resolve
+00:00 +56: phase 4: the encounter and its notes the Medical gate (lifecycle 4.2) a Medical note’s create needs a credential that charts Medical: held for review, never refused
+00:00 +57: phase 4: the encounter and its notes the Medical gate (lifecycle 4.2) a Non-Medical note is not gated and is not Medical
+00:00 +58: phase 4: the encounter and its notes the Medical gate (lifecycle 4.2) a set of an answer or of the status of a Medical note is held for someone who cannot chart Medical
+00:00 +59: phase 4: the encounter and its notes the Medical gate (lifecycle 4.2) a credential lowered while the phone was offline holds its change; an admin’s accept lets it through
+00:00 +60: phase 4: the encounter and its notes the Medical gate (lifecycle 4.2) holds every kind of change to a Medical note from a credential lowered offline; an addendum changes no note and is taken
+00:00 +61: phase 4: the encounter and its notes the Medical gate (lifecycle 4.2) a sign-off, a reopen or a correction from someone who does not act as the author is stored with no effect, whatever their credential
+00:00 +62: phase 4: the encounter and its notes a note’s answers (lifecycle 4.4) each answer is checked against the note’s type once the note is loaded
+00:00 +63: phase 4: the encounter and its notes a note’s answers (lifecycle 4.4) a create’s answers are checked too, each refusal naming the answer’s path
+00:00 +64: phase 4: the encounter and its notes a note’s answers (lifecycle 4.4) a note holds up to 1,000 answers
+00:00 +65: phase 4: the encounter and its notes a note’s answers (lifecycle 4.4) an answer that will not count is taken, and its receipt says why
+00:00 +66: phase 4: the encounter and its notes a note’s answers (lifecycle 4.4) a rule that throws on a definition is refused definition_error, writes nothing, and the queue goes on
+00:00 +67: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) is held for review by what the answer could hold, never by what it holds: one set, one answer, on any note; the author always sets their own
+00:00 +68: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) every place a sensitive exam’s mark can sit is held without the key, whatever the note holds: an option, its Other text, a region, a grid’s rows, an entry around one
+00:00 +69: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) an answer that does not count is hidden by where it is: beside a sensitive diagnosis, or a pick of a sensitive exam
+00:00 +70: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) a visit’s status in the sync read is worked out from the notes the reader may read
+00:00 +71: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) a correction made while its entry held a sensitive diagnosis stays missing once the code is corrected away, in any order
+00:00 +72: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) a removal of an entry hidden from the sender, and a write into a removed one that holds a sensitive diagnosis, are held
+00:00 +73: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) a section that needs an ordering credential holds the author’s create, set and correction too, until an admin accepts
+00:00 +74: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) whoever acts as the author once a note is assigned reads and sets its hidden answers; the first author no longer does
+00:00 +75: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) any change of a note the sender may not read at all is held, with nothing told of its state
+00:00 +76: phase 4: the encounter and its notes a set of an answer the sender may not see (4.4, 6.4 rule 5) on a finished note too: held, where a late change would send back the answer it keeps
+00:00 +77: phase 4: the encounter and its notes a retry is answered from its receipt, as the sender may see the field now (4.4, 6.4 rule 2) a conflict whose answer the sender may no longer see is sent with a field that holds nothing, whatever it holds; one still shown is sent as it is
+00:00 +78: phase 4: the encounter and its notes a retry is answered from its receipt, as the sender may see the field now (4.4, 6.4 rule 2) a late change kept in history is sent with a field that holds nothing once its sender may no longer see what it could hold
+00:00 +79: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) every case of signoffEffect in note-lifecycle.json, from the note as the server holds it
+00:01 +80: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) a Non-Medical note is completed: the sign-off row, then the note, in one change with one audit event
+00:01 +81: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) a Medical note: an attending’s sign is signed with nothing held, a resident’s waits for attestation, and complete waits for a co-signer
+00:01 +82: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) sign from a credential that cannot sign is saved unsigned for a co-signer, and the signer is told
+00:01 +83: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) a second sign-off of a finished note is stored and changes nothing; its receipt says whether it saw what was signed
+00:01 +84: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the second phone’s hash is compared with the signature that finished the note, not with the note as it is now
+00:01 +85: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) a sign-off from someone who does not act as the author is stored with no effect, and the sender is told
+00:01 +86: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) content_changed, incomplete and red_flags_first, each fixed by sending the same record again
+00:01 +87: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) an empty draft’s sign-off changes nothing, and so settles the refusal of an earlier one
+00:01 +88: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) only a finished Red flags note of the visit counts, and a Non-Medical note never waits for one
+00:01 +89: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) a note with no version has no type to hash it by: definition_error, and the queue goes on
+00:01 +90: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the content hash (lifecycle 4.5) covers the visit’s patient and summary: a sign-off on what changed since is refused, and the same record sent again is taken
+00:01 +91: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the content hash (lifecycle 4.5) is taken over the answers that count, and a finished note keeps only those, each one dropped in its history
+00:01 +92: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the content hash (lifecycle 4.5) every case of note-content-hash.json: the hash a sign-off is checked against, and what a finished note keeps
+00:01 +93: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) every case of signed-under.json, as the fake finds a credential
+00:01 +94: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a signature’s time is the clock-corrected one; the phone’s own time is kept beside it
+00:01 +95: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a note whose create was held is believed from when the server received the create, not when an admin accepted it
+00:01 +96: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) signed Monday, promoted Tuesday, synced Wednesday: the signature keeps the credential it was signed under
+00:01 +97: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a credential lowered while the phone was offline holds the sign-off; an admin’s accept records it as it was signed
+00:01 +98: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a held sign-off that will not reach the chart tells its sender the note needs completing again: rejected, or refused on accept as the note changed
+00:01 +99: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) an addendum or a correction held behind a held sign-off a reviewer rejects is accepted as if it named none, and so is one sent later
+00:01 +100: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a held correction refused at accept, or rejected, tells its sender, naming the note
+00:01 +101: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) each held sign-off is told once, whether or not an earlier notice was read
+00:01 +102: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a held sign-off’s notice names its note, rejected or refused on accept; no other notice names one
+00:01 +103: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a held sign-off’s time is checked against when its push arrived, not when an admin accepted it
+00:01 +104: phase 4: the encounter and its notes addenda (lifecycle 4.7) is taken in every state of its note, and below the visit itself, from anyone who charts
+00:01 +105: phase 4: the encounter and its notes addenda (lifecycle 4.7) believes the time it was written only once the server had its visit (lifecycle 3.5)
+00:01 +106: phase 4: the encounter and its notes addenda (lifecycle 4.7) records its author as they were when it was written, as a signature does (lifecycle 3.5)
+00:01 +107: phase 4: the encounter and its notes addenda (lifecycle 4.7) names a note of its visit: another visit’s note answers stale_reference before the insert, as a missing one does
+00:01 +108: phase 4: the encounter and its notes what an addendum and a correction name (lifecycle 4.7) names a sign-off of its own note, or with no note of a note of its visit: any other is refused as a missing one is
+00:01 +109: phase 4: the encounter and its notes what an addendum and a correction name (lifecycle 4.7) names a sign-off of its own note: another note’s is refused as a missing one is, and the draft is not edited
+00:01 +110: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a finished note’s answers are corrected together: each written as corrected, the row keeps old and new, and the note shows the new
+00:01 +111: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) the corrector’s credential decides what is left of a signature: each row of the table in 3.6
+00:01 +112: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) the corrector is never told of their own correction, even when it undoes their attestation
+00:01 +113: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) the corrector’s credential is found as a signature’s is: corrected Monday, promoted Tuesday, synced Wednesday
+00:01 +114: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 1. whoever does not act as the author is told, and nothing changes: before the Medical gate
+00:01 +115: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 3. the Medical gate holds a correction from someone who may no longer chart one; an admin’s accept applies it
+00:01 +116: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 4. a declined amendment request is stored and the note is unchanged; only a request is declined
+00:01 +117: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 5. each new value is one the note type takes, named by its field; checked before the version
+00:01 +118: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 6 and 7. an answer that moved since is field_changed: Correct again is taken, Leave it is no change
+00:01 +119: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 6. an answer Complete dropped, blank now, is corrected from blank by someone who held no version of it; one who held one is still told field_changed (D109)
+00:01 +120: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 6. an answer a correction hid, kept at its version, is shown again by someone who held no version of it; one who held one that moved is still told field_changed (D109, review F2)
+00:01 +121: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 7. a correction whose changed answers stay hidden changes nothing the note shows: no change, the signature as it was, nobody told (review F4)
+00:01 +122: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 7. beside an answer that shows, a hidden answer the sender held at its version is written; one they never held is not, and the correction names only what it wrote (review R1)
+00:01 +123: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 8. one answer opens another: corrected alone it fails the finish check, together with the other it is taken
+00:01 +124: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) 2. a note reopened since is edited as a draft, by the draft rule; a declined request still changes nothing
+00:01 +125: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a draft edit to a Medical note is held by the gate as any set of it is
+00:01 +126: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a correction that leaves a signed note completed moves its visit with it
+00:01 +127: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a draft edit leaves an answer it names unchanged as it is: no new version
+00:01 +128: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a sign-off or a correction sent under a record ID already taken is refused record_exists, and changes nothing
+00:01 +129: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a correction of a phase 2 note is read whole by a teammate
+00:01 +130: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) needs encounters.chart, names a note the team holds, and waits behind its sign-off
+00:01 +131: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) adds no answer past the bound on a note’s answers; an answer it holds is corrected
+00:01 +132: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a correction can hide an answer, which stays in the note and counts again once shown
+00:01 +133: phase 4: the encounter and its notes corrections (lifecycle 3.6, 4.7) a phase 2 note with no version has no type to check a correction by: definition_error, and the queue goes on
+00:01 +134: phase 4: the encounter and its notes referrals (lifecycle 4.7) is made by anyone who may make one, a community health worker included, and logged without its details
+00:01 +135: phase 4: the encounter and its notes referrals (lifecycle 4.7) its snapshot names who recorded it, by their name now, wherever it is read
+00:01 +136: phase 4: the encounter and its notes referrals (lifecycle 4.7) is dated no more than a day after the server’s date (referral_in_future)
+00:01 +137: phase 4: the encounter and its notes referrals (lifecycle 4.7) names a visit of its patient’s merged group, or none; a visit of someone else is refused, and sent without it is taken
+00:01 +138: phase 4: the encounter and its notes referrals (lifecycle 4.7) is entered in error once, by its author or by anyone who charts; anyone else is held for review
+00:01 +139: phase 4: the encounter and its notes referrals (lifecycle 4.7) changes only by its mark, and its value is checked before anything is read
+00:01 +140: phase 4: the encounter and its notes the EMS handoff shown and the notes to finish are reads a phone logs offline, each naming its patients
+00:01 +141: phase 4: the encounter and its notes name a visit of their patient’s merged group or none, as a problem does
+00:01 +142: phase 4: the encounter and its notes is marked as made at a visit, and names a visit of its patient’s merged group or none
+00:01 +143: phase 4: the encounter and its notes what is accepted with no effect, in place of a refusal: each row of the second table of 4.1
+00:01 +144: phase 4: the encounter and its notes the encounter’s status follows its notes
+00:01 +145: notices are the newest 100, newest first
+00:01 +146: phase 5: the presets pull answers every preset of the team at its current version, archived ones included, when no revision is sent
+00:01 +147: phase 5: the presets pull answers only what changed after the revision sent, with the greatest revision among it
+00:01 +148: phase 5: the presets pull answers the greatest revision among the presets it holds, never one no preset carries
+00:01 +149: phase 5: the presets pull answers everything as a reset when the revision sent is above the team’s
+00:01 +150: phase 5: the presets pull answers everything as a reset when the epoch sent is not the team’s, or a revision comes without one
+00:01 +151: phase 5: the presets pull answers everything as a reset when no revision is sent, whatever the epoch
+00:01 +152: phase 5: the presets pull refuses a revision that is not a whole number from 0, and an epoch that is not a UUID
+00:01 +153: phase 5: the presets pull gives every member every preset, sensitive flags included, whatever the role, and logs no refusal
+00:01 +154: phase 5: the presets pull refuses a member of another team, and logs it in the platform chain
+00:01 +155: phase 5: the presets pull takes no lock and no revision for a team that is up to date, and audits nothing
+00:01 +156: phase 5: the presets pull never answers a kind outside the eight, in a pull, a pull since a revision or a reset
+00:01 +157: phase 5: the presets pull answers a fault while one is missing, and the head with its version once it is there
+00:01 +158: phase 5: the presets pull answers no preset at revision 0 under a fixed epoch, then a reset under the team’s own
+00:01 +159: phase 5: flag changes (design 6.2) is taken from anyone who holds patients.edit, at its own time, and logged in its transaction without its reason
+00:01 +160: phase 5: flag changes (design 6.2) a clear and a condition are taken as a set is, each event naming its tier; a merged patient is stored as sent
+00:01 +161: phase 5: flag changes (design 6.2) reads IDs in capitals as the database writes them, from a phone: stored and read in lowercase
+00:01 +162: phase 5: flag changes (design 6.2) answers a create with the times it stored, taken or held, and a retry with the same times
+00:01 +163: phase 5: flag changes (design 6.2) dates a receipt and the team index on one clock, the database’s, whatever the API’s says
+00:01 +164: phase 5: flag changes (design 6.2) answers a taken create and a taken mark with the team index’s counter after it, and a retry with the same
+00:01 +165: phase 5: flag changes (design 6.2) the team index’s counter is the team’s and only goes up, whatever its content went back to
+00:01 +166: phase 5: flag changes (design 6.2) is never later than the server’s receipt: a phone clock ahead is taken at the receipt
+00:01 +167: phase 5: flag changes (design 6.2) two creates of one push, both capped at the receipt, are answered two times in the order sent
+00:01 +168: phase 5: flag changes (design 6.2) a second push at the same clock reading is dated after the first push’s changes, and its capped change is the current flag
+00:01 +169: phase 5: flag changes (design 6.2) held for review, it takes its time from when the server first received it, not from its accept
+00:01 +170: phase 5: flag changes (design 6.2) an archived flag, or one archived since, is taken and kept: it stays on the patient
+00:01 +171: phase 5: flag changes (design 6.2) a flag the team does not hold is refused unknown_flag before anything is written, the queue goes on, and Choose a flag settles it
+00:01 +172: phase 5: flag changes (design 6.2) reads whether a flag is sensitive from its stored body without a cast, so an odd body never stops the push
+00:01 +173: phase 5: flag changes (design 6.2) a reason empty, untrimmed or over 500 code points is refused reason_invalid, and Change the reason settles it
+00:01 +174: phase 5: flag changes (design 6.2) a patient the server lacks is a stale reference; one whose create waits for review holds the change with it
+00:01 +175: phase 5: flag changes (design 6.2) a member without patients.edit is held for a Program Admin, never refused, and the hold is logged
+00:01 +176: phase 5: flag changes (design 6.2) a flag hidden from its sender is held, a set or a clear, and so is its author’s mark once it is hidden from them
+00:01 +177: phase 5: flag changes (design 6.2) is entered in error once, by its author or a Program Admin; anyone else is held for review
+00:01 +178: phase 5: flag changes (design 6.2) changes only by its mark, and a mark’s value is checked before anything is read
+00:01 +179: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender rejected: one notice, naming the change and its patient, with no text of it
+00:01 +180: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held mark rejected names the change it was about and that change’s patient
+00:01 +181: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender refused at its accept: told once, logged on the patient, and the reject after it tells nobody again, read or not
+00:01 +182: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a change held after its sender read the notice of the same record is told of again; nothing more while one is unread
+00:01 +183: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender each held change is told of on its own
+00:01 +184: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held patient create and its held risk level, both rejected, in either order: both rejects succeed, and the risk level’s sender is told, naming no patient
+00:01 +185: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held risk level whose patient’s create was rejected: its accept is refused and tells nobody, and its reject tells its sender, naming no patient
+00:01 +186: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held change naming another team’s patient, rejected, tells its sender, naming no patient
+00:01 +187: phase 5: flag changes (design 6.2) the flag rule where sync reads a flag change leaves out a hidden flag’s change, as a record the team does not have, and logs only what it shows
+00:01 +188: phase 5: flag changes (design 6.2) the flag rule where sync reads a flag change shows a change whole to one who may see it, and an entered-in-error one’s reasons only to its author and Program Admins
+00:01 +189: phase 5: flag changes (design 6.2) the flag rule where sync reads a flag change a member of another team reads none of the team’s flag changes, as records their team does not have
+00:01 +190: phase 5: flag changes (design 6.2) the flag rule where sync reads a flag change a retry of a mark kept in history gives the change’s reasons only to its author and Program Admins, as they are now
+00:01 +191: phase 5: flag changes (design 6.2) the flag rule where sync reads a flag change a retry is answered with nothing of a flag hidden from its sender since, and logs no read
+00:01 +192: phase 6: orders (design 6.1) takes a valid order at its own time: its row, one dispense and its event in the change’s transaction, and nothing of stock in the answer
+00:01 +193: phase 6: orders (design 6.1) flags, never refuses, an item the credential may not give: the flags in its row and its answer, a notice to its author, and an event in its transaction
+00:01 +194: phase 6: orders (design 6.1) re-checks allergies over the patient’s merged group: a match the override leaves out flags the order, and an override is logged whatever the check finds, without its reason
+00:01 +195: phase 6: orders (design 6.1) passes over an allergy entered in error, and reads a word added to the item since the phone’s copy
+00:01 +196: phase 6: orders (design 6.1) takes an archived item, bundle, map or bag, an older version and a finished visit, and stores a bundle, map or outing the team does not hold as none
+00:01 +197: phase 6: orders (design 6.1) refuses an item or a bag the team does not hold, a result the item does not take and a note of another visit, writing nothing, and the same record chosen again settles each
+00:01 +198: phase 6: orders (design 6.1) a visit or a note the server lacks is a stale reference, and one whose create waits for review holds the order with it until it is decided
+00:01 +199: phase 6: orders (design 6.1) a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held
+00:01 +200: phase 6: orders (design 6.1) a version the team does not hold, a body that does not parse or a category it does not hold is a definition error, written nowhere, and the queue goes on
+00:01 +201: phase 6: orders (design 6.1) holds an order from a role lowered while offline, with no movement until a Program Admin accepts it; a rejected one moves nothing
+00:01 +202: phase 6: orders (design 6.1) a void by its author gives the stock back once, logged with what its create named; a second void is kept in history
+00:01 +203: phase 6: orders (design 6.1) a void by anyone else waits for a Program Admin, with no movement until it is accepted
+00:01 +204: phase 6: orders (design 6.1) the same change again is answered from its receipt and moves nothing twice
+00:01 +205: phase 6: orders (design 6.1) two phones’ orders of one line leave the same balance and one reminder, in either order
+00:01 +206: phase 6: orders (design 6.1) reads an item the bag never held as not carried, and opens only its negative alert
+00:01 +207: phase 6: orders (design 6.1) opens the restock reminder only while the team’s minimums are on, and closes it when they go off
+00:01 +208: phase 6: orders (design 6.1) follows a dispense dated before a count with the count that already held it
+00:01 +209: phase 6: orders (design 6.1) absorbs a late void by a count line of 0, and the pair opens only what a changed minimum calls for
+00:01 +210: phase 6: orders (design 6.1) lists an item again at a restock, a receipt or a count, and stops at an item no longer carried
+00:01 +211: phase 6: orders (design 6.1) a void sent behind its refused create is applied with the create’s fix: one dispense, one void
+00:01 +212: phase 6: orders (design 6.1) a void held behind its held order is decided after it, and each moves stock when it is accepted
+00:01 +213: phase 6: orders (design 6.1) dates an order by its own time, never after its receipt, and its dispense with it
+00:01 +214: phase 6: orders (design 6.1) dates a void by its own time, never before its order’s nor after its receipt
+00:01 +215: phase 6: orders (design 6.1) stores an order’s clock mark as sent, and an empty result of an item that takes none as none
+00:01 +216: phase 6: orders (design 6.1) a held order a count came after is absorbed when it is accepted: the balance stays the count
+00:01 +217: phase 6: orders (design 6.1) PL-30: reads the credential held at the order’s time when that time is believed, and the credential now when it is not
+00:01 +218: phase 6: orders (design 6.1) reads IDs sent in capitals as the database writes them
+00:01 +219: phase 6: orders (design 6.1) receives each order of a push at its own instant, its dispense with it
+00:01 +220: phase 6: orders (design 6.1) opens and closes a line’s alerts, and takes a count to hold a movement, as stock-rules.json holds
+00:01 +221: phase 6: orders (design 6.1) the records read fetches none of another team’s records: each is missing, and nothing is logged
+00:01 +222: phase 6: orders (design 6.1) finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note
+00:01 +223: phase 6: orders (design 6.1) a change naming its sender’s own create held in another team is refused stale_reference, not held
+00:01 +224: phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives its author the orders the rule shows them, and reports the rest missing
+00:01 +225: phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives an attending with the sensitive key the orders the rule shows them, and reports the rest missing
+00:02 +226: phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a CHW credential with the sensitive key the orders the rule shows them, and reports the rest missing
+00:02 +227: phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a Program Admin with no credential the orders the rule shows them, and reports the rest missing
+00:02 +228: phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts with no sensitive key the orders the rule shows them, and reports the rest missing
+00:02 +229: phase 6: orders (design 6.1) who reads one (design 5.1, D99) gives a member who charts and sees no patient the orders the rule shows them, and reports the rest missing
+00:02 +230: phase 6: orders (design 6.1) who reads one (design 5.1, D99) refuses the order read to the CHW and Billing/Data presets, which chart nothing (readNeed)
+00:02 +231: phase 6: orders (design 6.1) who reads one (design 5.1, D99) carries its reason only to its author and to holders of team.manage_users; anyone else reads it voided, the key left out
+00:02 +232: phase 6: orders (design 6.1) who reads one (design 5.1, D99) reads an order at its row’s version, made when the server received it, with its void
+00:02 +233: phase 6: orders (design 6.1) who reads one (design 5.1, D99) sends a void kept in history back with the reason only as the sender may read the order, as they are now
+00:02 +234: phase 6: orders (design 6.1) who reads one (design 5.1, D99) tells the sender of a rejected order or alert, naming its patient, and none for a visit with no patient
+00:02 +235: phase 6: orders (design 6.1) who reads one (design 5.1, D99) names the patient of a rejected order on a held visit, and of a rejected void of a held order, through the held creates
+00:02 +236: phase 6: orders (design 6.1) who reads one (design 5.1, D99) tells the sender of a void or an end held after they read the notice of the same record, and nothing more while one is unread or of a change held before it
+00:02 +237: phase 6: patient alerts (design 6.2) is taken from anyone who charts, at its own time, and logged in its transaction with its kind alone
+00:02 +238: phase 6: patient alerts (design 6.2) a sensitive alert is stored marked and logged as any alert is: its kind, never its text or its mark
+00:02 +239: phase 6: patient alerts (design 6.2) a late create naming a merged patient is stored as sent, and logged on the record it names (D27)
+00:02 +240: phase 6: patient alerts (design 6.2) is ended once, with a reason, by anyone who charts, logged with its kind; a second end is kept in history
+00:02 +241: phase 6: patient alerts (design 6.2) a patient the server lacks is a stale reference; one whose create waits for review holds the alert, and its end waits behind the alert
+00:02 +242: phase 6: patient alerts (design 6.2) a held alert rejected while its patient’s create still waits tells its sender, naming no patient, and the patient accepted after adds nothing
+00:02 +243: phase 6: patient alerts (design 6.2) a change naming its sender’s own create a reviewer rejected is refused stale_reference, not held
+00:02 +244: phase 6: patient alerts (design 6.2) a member without encounters.chart is held for a Program Admin, an alert or an end, never refused: an accept applies it, a reject writes nothing
+00:02 +245: phase 6: patient alerts (design 6.2) an end from a sender a sensitive alert is hidden from is held, and applied on a reviewer’s accept
+00:02 +246: phase 6: patient alerts (design 6.2) reads IDs sent in capitals as the database writes them
+00:02 +247: phase 6: patient alerts (design 6.2) finds nothing of another team’s by its ID: their patient, their alert, or an alert under their alert’s ID
+00:02 +248: phase 6: patient alerts (design 6.2) the records read fetches none of another team’s records: each is missing, and nothing is logged
+00:02 +249: phase 6: patient alerts (design 6.2) reads a held void’s order, and a rejected alert’s patient, in the team only
+00:02 +250: phase 6: patient alerts (design 6.2) tells the sender of a rejected end, naming its alert’s patient, stored or held, and no patient for an end of no alert
+00:02 +251: phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives their author, and the sensitive projection the alerts the rule shows them, and reports the rest missing
+00:02 +252: phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a Program Admin the alerts the rule shows them, and reports the rest missing
+00:02 +253: phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a CHW credential with the sensitive key the alerts the rule shows them, and reports the rest missing
+00:02 +254: phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a member who charts with no sensitive key the alerts the rule shows them, and reports the rest missing
+00:02 +255: phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives a member with the sensitive key who reads no problems the alerts the rule shows them, and reports the rest missing
+00:02 +256: phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives the CHW preset the alerts the rule shows them, and reports the rest missing
+00:02 +257: phase 6: patient alerts (design 6.2) who reads one (design 5.5) gives the Billing/Data preset the alerts the rule shows them, and reports the rest missing
+00:02 +258: phase 6: patient alerts (design 6.2) who reads one (design 5.5) reads an alert at its row’s version, made when the server received it, with its end
+00:02 +259: phase 6: patient alerts (design 6.2) who reads one (design 5.5) sends an end kept in history back only as the sender may read the alert
+00:02 +260: All tests passed!

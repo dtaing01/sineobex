@@ -1,0 +1,350 @@
+{
+ "cells": [
+  {
+   "label": "order/same",
+   "kind": "order",
+   "variant": "same",
+   "handOver": [
+    "recorded",
+    "its own hash",
+    "the stored hash"
+   ],
+   "events": [],
+   "queued": false,
+   "item": null,
+   "reject": "no item to reject",
+   "chartUnchanged": true,
+   "notices": [],
+   "chart": {
+    "quantity": 1,
+    "voided": false,
+    "version": 1
+   }
+  },
+  {
+   "label": "order/other",
+   "kind": "order",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    "its own hash",
+    "not the stored hash"
+   ],
+   "events": [
+    "sync.quarantined"
+   ],
+   "queued": true,
+   "item": [
+    "access_removed",
+    "pending"
+   ],
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "rejectEvents": [
+    "quarantine.rejected"
+   ],
+   "itemAfter": "rejected",
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "order_not_applied",
+     "encounter_order",
+     true
+    ]
+   ],
+   "chart": {
+    "quantity": 1,
+    "voided": false,
+    "version": 1
+   }
+  },
+  {
+   "label": "alertEnd/same",
+   "kind": "alertEnd",
+   "variant": "same",
+   "handOver": [
+    "recorded",
+    "its own hash",
+    "the stored hash"
+   ],
+   "events": [],
+   "queued": false,
+   "item": null,
+   "reject": "no item to reject",
+   "chartUnchanged": true,
+   "notices": [],
+   "chart": {
+    "status": "ended",
+    "endReason": "Demo: moved indoors last week",
+    "version": 2
+   }
+  },
+  {
+   "label": "alertEnd/other",
+   "kind": "alertEnd",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    "its own hash",
+    "not the stored hash"
+   ],
+   "events": [
+    "sync.quarantined"
+   ],
+   "queued": true,
+   "item": [
+    "access_removed",
+    "pending"
+   ],
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "rejectEvents": [
+    "quarantine.rejected"
+   ],
+   "itemAfter": "rejected",
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "patient_alert_not_applied",
+     "patient_alert",
+     true
+    ]
+   ],
+   "chart": {
+    "status": "ended",
+    "endReason": "Demo: moved indoors last week",
+    "version": 2
+   }
+  },
+  {
+   "label": "flag/same",
+   "kind": "flag",
+   "variant": "same",
+   "handOver": [
+    "recorded",
+    "its own hash",
+    "the stored hash"
+   ],
+   "events": [],
+   "queued": false,
+   "item": null,
+   "reject": "no item to reject",
+   "chartUnchanged": true,
+   "notices": [],
+   "chart": {
+    "action": "set",
+    "reason": "Demo: seen unwell twice",
+    "status": "active",
+    "version": 1
+   }
+  },
+  {
+   "label": "flag/other",
+   "kind": "flag",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    "its own hash",
+    "not the stored hash"
+   ],
+   "events": [
+    "sync.quarantined"
+   ],
+   "queued": true,
+   "item": [
+    "access_removed",
+    "pending"
+   ],
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "rejectEvents": [
+    "quarantine.rejected"
+   ],
+   "itemAfter": "rejected",
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "flag_change_not_applied",
+     "patient_flag_change",
+     true
+    ]
+   ],
+   "chart": {
+    "action": "set",
+    "reason": "Demo: seen unwell twice",
+    "status": "active",
+    "version": 1
+   }
+  },
+  {
+   "label": "visitField/same",
+   "kind": "visitField",
+   "variant": "same",
+   "handOver": [
+    "recorded",
+    "its own hash",
+    "the stored hash"
+   ],
+   "events": [],
+   "queued": false,
+   "item": null,
+   "reject": "no item to reject",
+   "chartUnchanged": true,
+   "notices": [],
+   "chart": {
+    "locationText": "Demo: by the river",
+    "version": 2
+   }
+  },
+  {
+   "label": "visitField/other",
+   "kind": "visitField",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    "its own hash",
+    "not the stored hash"
+   ],
+   "events": [
+    "sync.quarantined"
+   ],
+   "queued": true,
+   "item": [
+    "access_removed",
+    "pending"
+   ],
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "rejectEvents": [
+    "quarantine.rejected"
+   ],
+   "itemAfter": "rejected",
+   "chartUnchanged": true,
+   "notices": [],
+   "chart": {
+    "locationText": "Demo: by the river",
+    "version": 2
+   }
+  },
+  {
+   "label": "complete/same",
+   "kind": "complete",
+   "variant": "same",
+   "handOver": [
+    "recorded",
+    "its own hash",
+    "the stored hash"
+   ],
+   "events": [],
+   "queued": false,
+   "item": null,
+   "reject": "no item to reject",
+   "chartUnchanged": true,
+   "notices": [],
+   "chart": {
+    "status": "completed"
+   }
+  },
+  {
+   "label": "complete/other",
+   "kind": "complete",
+   "variant": "other",
+   "handOver": [
+    "quarantined",
+    "its own hash",
+    "not the stored hash"
+   ],
+   "events": [
+    "sync.quarantined"
+   ],
+   "queued": true,
+   "item": [
+    "access_removed",
+    "pending"
+   ],
+   "accepts": [
+    [
+     409,
+     "already_applied"
+    ],
+    [
+     409,
+     "already_applied"
+    ]
+   ],
+   "reject": 200,
+   "rejectEvents": [
+    "quarantine.rejected"
+   ],
+   "itemAfter": "rejected",
+   "chartUnchanged": true,
+   "notices": [
+    [
+     "signoff_not_applied",
+     "note_signoff",
+     false
+    ]
+   ],
+   "chart": {
+    "status": "completed"
+   }
+  }
+ ],
+ "listed": [
+  200,
+  [
+   [
+    "signoff_not_applied",
+    "complete/other"
+   ],
+   [
+    "flag_change_not_applied",
+    "flag/other"
+   ],
+   [
+    "patient_alert_not_applied",
+    "alertEnd/other"
+   ],
+   [
+    "order_not_applied",
+    "order/other"
+   ]
+  ]
+ ]
+}

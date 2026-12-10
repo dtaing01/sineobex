@@ -1,0 +1,123 @@
+cells: 217
+cells differing head vs base: 8
+  order/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 1, 'rejected']]
+    head notices None
+    base notices ['order_not_applied encounter_order']
+  orderVoid/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 1, 'rejected']]
+    head notices None
+    base notices ['order_not_applied encounter_order']
+  alert/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 1, 'rejected']]
+    head notices None
+    base notices ['patient_alert_not_applied patient_alert']
+  alertEnd/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 1, 'rejected']]
+    head notices None
+    base notices ['patient_alert_not_applied patient_alert']
+  flag/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 1, 'rejected']]
+    head notices None
+    base notices ['flag_change_not_applied patient_flag_change']
+  complete/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 1, 'rejected']]
+    head notices None
+    base notices ['signoff_not_applied note_signoff']
+  correction/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 1, 'rejected']]
+    head notices None
+    base notices ['correction_not_applied note_correction']
+  visitField/this/accepted/same ['handOver', 'items', 'events', 'pendingDelta', 'queued', 'decisions', 'notices']
+    head handOver [200, 'recorded', None, 'handed=pushed']
+    base handOver [200, 'quarantined', None, 'handed=pushed']
+    head items []
+    base items [['A', 'nell', 'P', 'access_removed', 'pending', 'handed']]
+    head events []
+    base events ['sync.quarantined']
+    head pendingDelta 0
+    base pendingDelta 1
+    head queued False
+    base queued True
+    head decisions no item
+    base decisions [['accept', 409, 'already_applied', 0, 0, 'pending'], ['reject', 200, None, 1, 0, 'rejected']]
+    head notices None
+    base notices []
+R1 condition breaches at head (non-audit): []

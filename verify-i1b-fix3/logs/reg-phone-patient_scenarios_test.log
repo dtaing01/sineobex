@@ -1,0 +1,72 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/apps/mobile/test/patients/patient_scenarios_test.dart
+00:00 +0: ★2 two phones register the same person offline: one pair, and both indexes show the hint
+00:00 +1: ★3 two phones edit Usually found offline: both confirm, one review, nothing to fix
+00:00 +2: ★4 a merge while a phone works offline on the merged patient, then the undo
+00:00 +3: 6 a problem resolved elsewhere and set Ongoing here later: the conflict card’s choices
+00:01 +4: Still ongoing reaches the server as an observation; not while the clock is off
+00:01 +5: 7 an intake offline, the app killed mid-sync, reconnecting slowly: each change confirmed once
+00:01 +6: 8 a week offline: the index goes; search still covers kept charts and local work
+00:01 +7: 9 sign-out clears server copies and keeps work; a chart kept by work stays findable
+00:01 +8: 10 registering without patients.edit: held for review with what follows, accepted in order
+00:01 +9: ★11 two phones each clear a different recognisable field: one is kept, nothing to fix
+00:01 +10: ★12 no known allergies and an allergy from two phones (allergy second)
+00:01 +11: ★12 no known allergies and an allergy from two phones (allergy first)
+00:01 +12: 13 a problem marked entered in error online while a phone resolves it and adds a note
+00:01 +13: 14 weak signal: 30 charts with notes refresh over an uplink that drops big answers
+00:01 +14: 15 a field role loses its field permissions: the next index request clears the phone
+00:01 +15: a frozen store asks the server nothing: no search, no check (D21)
+00:01 +16: a frozen store shows no chart: read() refuses as open() does
+00:01 +17: a reason is 3 to 300 code points, an astral character counting once a street name’s removal and an allergy marked entered in error
+00:02 +18: a reason is 3 to 300 code points, an astral character counting once a privacy notice not given, at intake and later
+00:02 +19: an edit form keeps a chart only while it is open a form open when the app is killed keeps nothing once the store opens again
+00:02 +20: an edit form keeps a chart only while it is open a file an earlier version left with a chart open is reset when the store opens
+00:02 +21: an edit form keeps a chart only while it is open closing the form lets the purge decide again
+00:02 +22: notices from the server: fetched once, stored once, read on the server; nothing while frozen
+00:02 +23: Attach to another patient: a street name refused for a missing patient, sent again for the right one
+00:02 +24: a chart kept for work on a merged record at sign-out survives the next purge
+00:02 +25: Attach to another patient sends what waited on the refused record an allergy marked entered in error before it synced arrives entered in error
+00:02 +26: Attach to another patient sends what waited on the refused record a problem moved to Resolved, and a note on it, arrive on the new problem
+00:02 +27: Attach to another patient sends what waited on the refused record a recurrence of the refused problem names the new one, and waits for its own patient
+00:02 +28: All tests passed!

@@ -1,0 +1,67 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/services/api
+
+ ❯ test/sync.test.ts (103 tests | 1 failed | 102 skipped) 972ms
+       × a hand-over of a change the chart already holds as sent is answered recorded and holds nothing 360ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync.test.ts > phase 2 sync: receipts, reconciliation, quarantine, devices > handing work over after removal > a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+AssertionError: expected [ { …(3) }, { …(3) }, { …(3) }, …(6) ] to deeply equal [ { …(3) }, { …(3) }, { …(3) }, …(6) ]
+
+- Expected
++ Received
+
+@@ -19,27 +19,27 @@
+      "hash": "2b9666aa5593832aa9ced932e8dbc554ec446dbb8d11f6d428bf05c7558d2aa9",
+      "status": "recorded",
+    },
+    {
+      "changeId": "bfa1e8e7-da08-4eb2-9890-7bacce878a45",
+-     "hash": "560b4d7ec7061453a348e867e4eeac0b00bf3396d041c2e26ecdc1c878d358fe",
+-     "status": "quarantined",
++     "hash": "b84dd75ce1fdd51e6090b79e0c10e97501a1f3a75d150c8915302239ae689237",
++     "status": "recorded",
+    },
+    {
+      "changeId": "7daa1754-65ef-4003-8d2c-185d8c68d389",
+-     "hash": "4215aa61f44b86ec45ba26d42272125c948a5bde68b4cc2b6738d8b25904fca4",
+-     "status": "quarantined",
++     "hash": "7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa",
++     "status": "recorded",
+    },
+    {
+      "changeId": "bec7fca3-33e3-4f41-be73-091314388e0f",
+-     "hash": "2488e65c371a30ee8349319a1cd4d96e4061401b48b6e8179dc88012dcaf5751",
+-     "status": "quarantined",
++     "hash": "8858963f475bd0b16a6b696c513699a8455642ed046493e4753f6c13f57e42c6",
++     "status": "recorded",
+    },
+    {
+      "changeId": "594ebc3d-e45c-4368-869d-73ff1a3532db",
+-     "hash": "ead6c325e884d2540cea2ac4206b617bf375c25fa8458396896d8efabdedca06",
+-     "status": "quarantined",
++     "hash": "3a76d9112494de2bf9d926a6155ce3ad784758660d44dae7a3da8ba574b89bb2",
++     "status": "recorded",
+    },
+    {
+      "changeId": "2f3774d7-a1a0-43a1-81a9-02a2505a83f6",
+      "hash": "83804836f115de3dd33be9e450c10bd98e0ac3797f39b06600ffdba61193c97b",
+      "status": "quarantined",
+
+ ❯ test/sync.test.ts:2427:30
+    2425|       const r = await handOver(h, nell.phone, [...asSent, ...held]);
+    2426|       expect(r.status).toBe(200);
+    2427|       expect(r.body.results).toEqual([
+       |                              ^
+    2428|         ...asSent.map((c) => ({ changeId: c.changeId, status: 'recorde…
+    2429|         ...held.map((c) => ({ changeId: c.changeId, status: 'quarantin…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 102 skipped (103)
+   Start at  23:14:38
+   Duration  2.24s (transform 841ms, setup 0ms, import 1.18s, tests 972ms, environment 0ms)
+

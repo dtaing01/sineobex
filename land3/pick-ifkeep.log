@@ -1,0 +1,85 @@
+[p6/land-i1b-fix2 3eaea20] Key the sign-in and lock screens' rows so a refusal keeps the focus
+ Date: Fri Dec 4 02:47:07 2026 +0000
+ 3 files changed, 97 insertions(+), 14 deletions(-)
+[p6/land-i1b-fix2 7a68630] Key Add problem's rows so its refusal keeps the focus on the button
+ Date: Fri Dec 4 03:00:26 2026 +0000
+ 2 files changed, 34 insertions(+)
+[p6/land-i1b-fix2 2825dba] Keep Home's visit tiles alive and key Home's rows
+ Date: Fri Dec 4 03:03:40 2026 +0000
+ 4 files changed, 91 insertions(+), 12 deletions(-)
+[p6/land-i1b-fix2 6bdc9eb] Key the chart's rows so a problem going in above keeps the focus
+ Date: Fri Dec 4 03:07:16 2026 +0000
+ 2 files changed, 76 insertions(+), 7 deletions(-)
+[p6/land-i1b-fix2 d4d660d] Key the summary's rows so a sync's notice keeps the focus on Save & Close
+ Date: Fri Dec 4 03:22:18 2026 +0000
+ 2 files changed, 61 insertions(+), 4 deletions(-)
+[p6/land-i1b-fix2 4dc367a] Key the addendum sheet's rows so its refusal keeps the focus on Add addendum
+ Date: Fri Dec 4 03:25:58 2026 +0000
+ 2 files changed, 38 insertions(+), 1 deletion(-)
+[p6/land-i1b-fix2 d9af0cf] Key the visit screens' rows so a line or row going in above keeps the focus
+ Date: Wed Dec 9 16:35:29 2026 +0000
+ 12 files changed, 298 insertions(+), 20 deletions(-)
+[p6/land-i1b-fix2 f156565] Key Needs attention's cards and let its list find them by their keys
+ Date: Wed Dec 9 16:37:42 2026 +0000
+ 2 files changed, 99 insertions(+), 3 deletions(-)
+[p6/land-i1b-fix2 7780538] Key the patient screens' rows so a route's answer above keeps the focus
+ Date: Wed Dec 9 17:09:37 2026 +0000
+ 10 files changed, 463 insertions(+), 12 deletions(-)
+[p6/land-i1b-fix2 b815b7f] Key the Choose a flag sheet's rows
+ Date: Wed Dec 9 17:09:49 2026 +0000
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+[p6/land-i1b-fix2 8e6bce8] Check on every screen that a list's Tab stops sit in rows it finds by their keys
+ Date: Wed Dec 9 17:21:50 2026 +0000
+ 3 files changed, 535 insertions(+), 2 deletions(-)
+ create mode 100644 apps/mobile/test/design/row_keys_test.dart
+[p6/land-i1b-fix2 9b51a56] Key the patient picker's rows and check the sheet as a screen is checked
+ Date: Wed Dec 9 17:26:36 2026 +0000
+ 2 files changed, 27 insertions(+), 2 deletions(-)
+[p6/land-i1b-fix2 1abb9bc] Check the visit's Add addendum and Open the note routes keep the focus on their buttons
+ Date: Wed Dec 9 17:38:28 2026 +0000
+ 1 file changed, 65 insertions(+)
+[p6/land-i1b-fix2 4f6653f] Hold the row key check inside expectGuidelines with a case of its own
+ Date: Wed Dec 9 17:39:36 2026 +0000
+ 1 file changed, 21 insertions(+)
+[p6/land-i1b-fix2 b16f526] Find the Needs attention case's notice by its words, not its key
+ Date: Wed Dec 9 17:48:42 2026 +0000
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+[p6/land-i1b-fix2 1f8b8ec] Run Edit details' screen checks in the street name case, with its row built
+ Date: Wed Dec 9 17:50:21 2026 +0000
+ 1 file changed, 2 insertions(+)
+[p6/land-i1b-fix2 eba1cbb] Format the patient finder's row as the formatter wants it
+ Date: Wed Dec 9 17:51:58 2026 +0000
+ 1 file changed, 1 insertion(+), 6 deletions(-)
+[p6/land-i1b-fix2 53f4d47] Key the field host's conflict choices so one coming in above keeps the focus
+ Date: Wed Dec 9 18:07:40 2026 +0000
+ 2 files changed, 39 insertions(+), 1 deletion(-)
+[p6/land-i1b-fix2 979e863] Key the note form's system bands and entries so one coming in above keeps the focus
+ Date: Wed Dec 9 18:25:43 2026 +0000
+ 3 files changed, 61 insertions(+), 1 deletion(-)
+[p6/land-i1b-fix2 9ed9290] Key the timeline's visit and referral rows so one coming in above keeps the focus
+ Date: Wed Dec 9 18:32:10 2026 +0000
+ 2 files changed, 33 insertions(+), 2 deletions(-)
+[p6/land-i1b-fix2 9df2e8c] Key the form's labelled groups, a grid's rows and its Expand offers so one coming in above keeps the focus
+ Date: Wed Dec 9 18:40:05 2026 +0000
+ 3 files changed, 117 insertions(+), 5 deletions(-)
+[p6/land-i1b-fix2 261d56d] Check a referral coming in above keeps the keyboard on the timeline's referral row
+ Date: Wed Dec 9 18:40:05 2026 +0000
+ 1 file changed, 26 insertions(+)
+[p6/land-i1b-fix2 9df0053] Key the duplicate panel's cards so a candidate a later check puts above keeps the focus
+ Date: Wed Dec 9 18:43:13 2026 +0000
+ 2 files changed, 57 insertions(+), 2 deletions(-)
+[p6/land-i1b-fix2 9263d18] Key the patient list's filter choosers so a risk level synced in keeps the focus on Conditions
+ Date: Wed Dec 9 21:06:54 2026 +0000
+ 2 files changed, 43 insertions(+)
+[p6/land-i1b-fix2 75784ce] Key the problem screen's status rows so a move keeps the focus and TalkBack's node on its row
+ Date: Wed Dec 9 21:12:19 2026 +0000
+ 2 files changed, 60 insertions(+)
+[p6/land-i1b-fix2 f801706] Key a choice's Other box so a refused pick's line above it keeps the keyboard in the box
+ Date: Wed Dec 9 21:17:09 2026 +0000
+ 2 files changed, 39 insertions(+), 1 deletion(-)
+[p6/land-i1b-fix2 751a32c] Key the note's read view so an answer a correction brings in above keeps the keyboard on its Correct
+ Date: Wed Dec 9 21:40:38 2026 +0000
+ 2 files changed, 77 insertions(+), 3 deletions(-)
+[p6/land-i1b-fix2 33a97b4] Check the visit's Correct keeps the keyboard when its sheet closes with the correction saved
+ Date: Wed Dec 9 21:43:21 2026 +0000
+ 1 file changed, 39 insertions(+)

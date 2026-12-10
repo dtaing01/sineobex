@@ -1,0 +1,39 @@
+
+ RUN  v4.1.12 /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/services/api
+
+ ❯ test/sync.test.ts (103 tests | 1 failed | 102 skipped) 976ms
+       × a hand-over of a change the chart already holds as sent is answered recorded and holds nothing 411ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/sync.test.ts > phase 2 sync: receipts, reconciliation, quarantine, devices > handing work over after removal > a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+AssertionError: encounter_order: expected [ { …(3) } ] to deeply equal [ { …(3) } ]
+
+- Expected
++ Received
+
+  [
+    {
+      "changeId": "f0858715-5cf7-4459-8876-9c328a94c326",
+      "hash": "e464c685d335acf0d5a7ae0b59123b1a9bb4ddc03d21e8383b27896f8499323b",
+-     "status": "quarantined",
++     "status": "recorded",
+    },
+  ]
+
+ ❯ test/sync.test.ts:2452:72
+    2450|         [nell.phone, { ...asSent[2]!, recordId: randomUUID() }],
+    2451|       ] as const) {
+    2452|         expect((await handOver(h, phone, [c])).body.results, c.entity)…
+       |                                                                        ^
+    2453|           { changeId: c.changeId, status: 'quarantined', hash: c.value…
+    2454|         ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 102 skipped (103)
+   Start at  23:14:29
+   Duration  2.21s (transform 809ms, setup 0ms, import 1.15s, tests 976ms, environment 0ms)
+

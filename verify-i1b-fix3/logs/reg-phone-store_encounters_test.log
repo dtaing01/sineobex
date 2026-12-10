@@ -1,0 +1,128 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/apps/mobile/test/sync/store_encounters_test.dart
+00:00 +0: the visit as the server keeps it (lifecycle 4.3) a new visit holds its kind as a field beside the place typed by hand, and no status
+00:00 +1: the visit as the server keeps it (lifecycle 4.3) a visit’s status is the one the server works out from its notes
+00:00 +2: the visit as the server keeps it (lifecycle 4.3) a visit’s kind never goes back from Medical, and its patient is never removed: refused here
+00:00 +3: the visit as the server keeps it (lifecycle 4.3) a refused visit create is fixed with the place typed by hand the person has now
+00:00 +4: Complete (lifecycle 4.8) the hash shown is the hash sent, over the visit’s patient and summary, and the server agrees
+00:00 +5: Complete (lifecycle 4.8) a signature covers what was on the screen: a change synced in since stops Complete
+00:00 +6: Complete (lifecycle 4.8) a sign-off the server refuses is fixed by completing again: the same record with the new hash
+00:00 +7: Complete (lifecycle 4.8) a refused sign-off of a note finished since is fixed all the same: the server stores it with no effect
+00:00 +8: Complete (lifecycle 4.8) a refused sign-off of a note then removed is settled by completing it: an empty draft changes nothing
+00:00 +9: Complete (lifecycle 4.8) an empty draft with no refusal to settle is not completed
+00:00 +10: Complete (lifecycle 4.8) a refused note fixed while its sign-off waits behind it is still finished here
+00:00 +11: Complete (lifecycle 4.8) the Red flags note goes first, so the visit’s Medical notes are signed with it
+00:00 +12: Complete (lifecycle 4.8) a Red flags note finished by an earlier Complete, not synced yet, lets the visit’s Medical notes be signed
+00:01 +13: Complete (lifecycle 4.8) a sign-off the server would refuse whatever it is sent with is never made
+00:01 +14: Complete (lifecycle 4.8) a resident’s signature waits for attestation; a student’s note waits for a co-signer
+00:01 +15: Complete (lifecycle 4.8) Complete stops where the server would refuse, and writes nothing
+00:01 +16: Complete (lifecycle 4.8) a Red flags note finished on the server lets the visit’s other Medical notes be signed
+00:01 +17: Complete (lifecycle 4.8) only whoever acts as the author completes a note
+00:01 +18: Complete (lifecycle 4.8) answers that do not count leave the phone’s copy at Complete, as they leave the server’s
+00:01 +19: Complete (lifecycle 4.8) an answer Complete dropped still reaches the server’s history when the note’s refused create is fixed
+00:01 +20: Complete (lifecycle 4.8) Complete waits while anything about the visit or its notes waits in Needs attention
+00:01 +21: Complete (lifecycle 4.8) a refused sign-off of a note being completed does not hold Complete up; another of the visit does
+00:01 +22: Complete (lifecycle 4.8) a visit whose create was refused is fixed before its notes are completed
+00:01 +23: Complete (lifecycle 4.8) the fix of a refused answer whose row is gone builds on the version the person saw
+00:01 +24: Complete (lifecycle 4.8) what was refused only for naming a refused sign-off goes again with its fix (review finding PS-1) an addendum to the note
+00:01 +25: Complete (lifecycle 4.8) what was refused only for naming a refused sign-off goes again with its fix (review finding PS-1) Add to the assessment: an addendum to the visit
+00:01 +26: Complete (lifecycle 4.8) what was refused only for naming a refused sign-off goes again with its fix (review finding PS-1) a correction, which Leave it would otherwise have thrown away
+00:01 +27: Complete (lifecycle 4.8) what was refused only for naming a refused sign-off goes again with its fix (review finding PS-1) a correction naming the refused sign-off but refused for a reason of its own still waits
+00:01 +28: Complete (lifecycle 4.8) what was refused only for naming a refused sign-off goes again with its fix (review finding PS-1) what names a sign-off of another note still waits
+00:01 +29: Complete (lifecycle 4.8) a sign-off is made and fixed only by Complete
+00:01 +30: Complete (lifecycle 4.8) Complete waits for the clock check, and writes nothing while it fails
+00:01 +31: Complete (lifecycle 4.8) one Complete is one transaction: a note refused undoes the notes before it
+00:01 +32: the lock follows the effect (lifecycle 4.8) a note Complete finished is locked here at once, and stays locked once the server holds it
+00:01 +33: the lock follows the effect (lifecycle 4.8) a note the server holds signed and attested is locked here; an addendum and a correction still go
+00:02 +34: the lock follows the effect (lifecycle 4.8) a note whose sign-off the server refused is a draft here again, to change and complete again
+00:02 +35: the lock follows the effect (lifecycle 4.8) what waits in Needs attention on a note finished since is still settled, into its history
+00:02 +36: the lock follows the effect (lifecycle 4.8) a visit’s patient, place and summary lock with its first finished note, not its kind or a blank patient
+00:02 +37: the lock follows the effect (lifecycle 4.8) a visit the server holds finished is locked here though its notes are not on the phone
+00:02 +38: the lock follows the effect (lifecycle 4.8) a visit with a finished note beside a teammate’s draft is locked here, as the server says
+00:02 +39: the lock follows the effect (lifecycle 4.8) the signer’s own phone keeps the visit locked once its finished notes have left it
+00:02 +40: the lock follows the effect (lifecycle 4.8) a reopen gets through: a student’s note waiting for a co-signer goes back to draft for its author
+00:02 +41: the lock follows the effect (lifecycle 4.8) an assignment the refresh brings moves who reopens and completes a note to the assignee
+00:02 +42: the lock follows the effect (lifecycle 4.8) a note signed once and completed since is not reopened: the server keeps that in history
+00:02 +43: the lock follows the effect (lifecycle 4.8) a reopen made before the sign-off is sent goes after it; Complete again waits for that sign-off
+00:02 +44: the lock follows the effect (lifecycle 4.8) a reopen the server would keep as it is never leaves the phone
+00:02 +45: the lock follows the effect (lifecycle 4.8) a note can be added to any visit, its notes finished or not
+00:02 +46: the patient of a new record (lifecycle 4.8) a sign-off, an addendum, a correction and a referral are filed under their patient
+00:02 +47: the patient of a new record (lifecycle 4.8) records made at a visit with no patient are filed under the patient it is given
+00:02 +48: the patient of a new record (lifecycle 4.8) a refused visit fixed with a patient files what was made at it under them
+00:02 +49: the patient of a new record (lifecycle 4.8) a patient a teammate gives the visit files what waits here under them
+00:02 +50: the patient of a new record (lifecycle 4.8) what was filed under a patient filled here moves when the visit ends up with another
+00:02 +51: the patient of a new record (lifecycle 4.8) a sign-off, an addendum and a correction opened from the server are filed under their patient
+00:03 +52: receipts settle the effect (lifecycle 4.6, 4.8) a confirmed sign-off settles its note: the status and attestation the receipt gives
+00:03 +53: receipts settle the effect (lifecycle 4.6, 4.8) the server decided otherwise: its receipt corrects what the phone showed
+00:03 +54: receipts settle the effect (lifecycle 4.6, 4.8) the note takes the attestation the receipt gives, not the one the phone expected
+00:03 +55: receipts settle the effect (lifecycle 4.6, 4.8) a sign-off stored with no effect, its receipt saying nothing of the hash, tells nothing to read
+00:03 +56: receipts settle the effect (lifecycle 4.6, 4.8) a reopen made after the sign-off keeps the note a draft when the sign-off’s receipt comes
+00:03 +57: receipts settle the effect (lifecycle 4.6, 4.8) a sign-off stored with no effect: the note is as the server holds it; another hash says to read it
+00:03 +58: receipts settle the effect (lifecycle 4.6, 4.8) a refused sign-off clears the effect: the note is a draft again, the refusal in Needs attention
+00:03 +59: receipts settle the effect (lifecycle 4.6, 4.8) a sign-off held for review keeps its effect: the note says Sent for review and stays as it was sent
+00:03 +60: receipts settle the effect (lifecycle 4.6, 4.8) a held sign-off a Program Admin accepts: the next refresh finds the note finished and settles it
+00:03 +61: receipts settle the effect (lifecycle 4.6, 4.8) a held sign-off a Program Admin rejects: its notice makes the note a draft to complete again
+00:03 +62: receipts settle the effect (lifecycle 4.6, 4.8) held again and refused at the accept: the second sign-off is told on its own
+00:03 +63: receipts settle the effect (lifecycle 4.6, 4.8) a note that left the phone while sent for review: its notice still says to complete it again
+00:03 +64: receipts settle the effect (lifecycle 4.6, 4.8) held twice and rejected twice before the first notice’s read reached the server: a draft again
+00:03 +65: receipts settle the effect (lifecycle 4.6, 4.8) a phone that knows nothing of the sign-off words its notice the same: erased at sign-out, or a second phone
+00:03 +66: receipts settle the effect (lifecycle 4.6, 4.8) a phone that knows nothing of the sign-off keeps its notice with the note’s ID, as the sender’s own phone does
+00:03 +67: receipts settle the effect (lifecycle 4.6, 4.8) the note a notice names settles nothing: the same note held again on another phone stays Sent for review
+00:03 +68: receipts settle the effect (lifecycle 4.6, 4.8) completing again reads the notice on a phone that never held the sign-off; another held stays Sent for review
+00:03 +69: receipts settle the effect (lifecycle 4.6, 4.8) a phone that holds the note but not the sign-off files its notice under the note’s patient
+00:04 +70: receipts settle the effect (lifecycle 4.6, 4.8) while a sign-off is held, the refresh brings back an answer Complete dropped, and nothing shown changes
+00:04 +71: receipts settle the effect (lifecycle 4.6, 4.8) the author’s other phone drops an answer Complete dropped once the server finishes the note
+00:04 +72: receipts settle the effect (lifecycle 4.6, 4.8) a change of the person’s own to an answer the finished note left out keeps its row until its receipt
+00:04 +73: receipts settle the effect (lifecycle 4.6, 4.8) an answer whose refused change still waits keeps its row once the note is finished, until it settles
+00:04 +74: receipts settle the effect (lifecycle 4.6, 4.8) a reopen after the refresh dropped an answer shows no ghost of it when its field shows again
+00:04 +75: receipts settle the effect (lifecycle 4.6, 4.8) a held sign-off’s notice read already, as another phone completed the note again, still settles it here
+00:04 +76: receipts settle the effect (lifecycle 4.6, 4.8) an answer a correction hid leaves the phone at the refresh; shown again by an offline reopen, it costs a second Complete
+00:04 +77: receipts settle the effect (lifecycle 4.6, 4.8) an answer a correction hid, typed over offline after a reopen, conflicts with the answer the server kept
+00:04 +78: receipts settle the effect (lifecycle 4.6, 4.8) a held receipt lost and its notice fetched before the retry: the retried receipt settles it at once
+00:04 +79: receipts settle the effect (lifecycle 4.6, 4.8) a sign-off accepted after its note left the phone: a later change_not_applied about the note is its own
+00:04 +80: receipts settle the effect (lifecycle 4.6, 4.8) a notice about a sign-off settled here already is read, and leaves a later held sign-off alone
+00:04 +81: receipts settle the effect (lifecycle 4.6, 4.8) a held sign-off settled by the refresh: its notice, when it comes, is read and not shown
+00:04 +82: receipts settle the effect (lifecycle 4.6, 4.8) a change_not_applied about anything else says only the author can, and leaves the note as it is
+00:04 +83: receipts settle the effect (lifecycle 4.6, 4.8) while the clock check fails, sign-offs, addenda and corrections wait; a referral does not
+00:05 +84: All tests passed!

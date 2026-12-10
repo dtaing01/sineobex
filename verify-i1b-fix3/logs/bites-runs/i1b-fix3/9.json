@@ -1,0 +1,48 @@
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+{"protocolVersion":"0.1.1","runnerVersion":null,"pid":21061,"type":"start","time":0}
+{"suite":{"id":0,"platform":"vm","path":"/home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/apps/mobile/test/sync/fake_parity_test.dart"},"type":"suite","time":0}
+{"test":{"id":1,"name":"loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/apps/mobile/test/sync/fake_parity_test.dart","suiteID":0,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":6}
+{"count":1,"time":10,"type":"allSuites"}
+{"testID":1,"result":"success","skipped":false,"hidden":true,"type":"testDone","time":2502}
+{"group":{"id":2,"suiteID":0,"parentID":null,"name":"","metadata":{"skip":false,"skipReason":null},"testCount":1,"line":null,"column":null,"url":null},"type":"group","time":2503}
+{"test":{"id":3,"name":"a hand-over of a change the chart already holds as sent is answered recorded and holds nothing","suiteID":0,"groupIDs":[2],"metadata":{"skip":false,"skipReason":null},"line":768,"column":3,"url":"file:///home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/apps/mobile/test/sync/fake_parity_test.dart"},"type":"testStart","time":2504}
+{"testID":3,"error":"Expected: [\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000001',\n              'status': 'recorded',\n              'hash': 'cf676f66f434393ab74abbec556f3ae90f10b0f4325716b43c01dba9f1955cd4'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000005',\n              'status': 'recorded',\n              'hash': '7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000006',\n              'status': 'recorded',\n              'hash': '2b17c9eb0edd7b26a123349b96c055c4ec8f7e0c0ffc805dea51fbe6b3a4ff34'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000008',\n              'status': 'recorded',\n              'hash': 'e5cb28f9779aef8941d717908e1dee9c777a70e97ec92963f986fa376cf3fb28'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000010',\n              'status': 'quarantined',\n              'hash': 'be955d1daca6889d2b492bc8c46da5796063ca9ec03f7b3a95bec52b1ae46cc1'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000014',\n              'status': 'quarantined',\n              'hash': '4215aa61f44b86ec45ba26d42272125c948a5bde68b4cc2b6738d8b25904fca4'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000015',\n              'status': 'quarantined',\n              'hash': 'de6337ed2bc5e1aa57816648d1cc29ea5a6d0724fc317df89ca8a312b1b92efd'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000017',\n              'status': 'quarantined',\n              'hash': 'e8e4c44d228b8e2ab5fe1c5e25908e822073d4b968998102c8937374cc9af2c3'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000020',\n              'status': 'quarantined',\n              'hash': '03fc822a04e1c0f9b4497b4bfbf64070669113d0ced5360cef1a66584c081334'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000022',\n              'status': 'quarantined',\n              'hash': '7c2fb8a9f4cffb5f665a5b828a2243e14d2ee45dd1b3d9cb322abf241062d216'\n            }\n          ]\n  Actual: [\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000001',\n              'status': 'recorded',\n              'hash': 'cf676f66f434393ab74abbec556f3ae90f10b0f4325716b43c01dba9f1955cd4'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000005',\n              'status': 'recorded',\n              'hash': '7cf8d65b663b9154ef8e8056fe6c086b00f60c0b4bd7f7a8261a7efe548bb6fa'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000006',\n              'status': 'recorded',\n              'hash': '2b17c9eb0edd7b26a123349b96c055c4ec8f7e0c0ffc805dea51fbe6b3a4ff34'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000008',\n              'status': 'recorded',\n              'hash': 'e5cb28f9779aef8941d717908e1dee9c777a70e97ec92963f986fa376cf3fb28'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000010',\n              'status': 'quarantined',\n              'hash': 'be955d1daca6889d2b492bc8c46da5796063ca9ec03f7b3a95bec52b1ae46cc1'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000014',\n              'status': 'quarantined',\n              'hash': '4215aa61f44b86ec45ba26d42272125c948a5bde68b4cc2b6738d8b25904fca4'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000015',\n              'status': 'quarantined',\n              'hash': 'de6337ed2bc5e1aa57816648d1cc29ea5a6d0724fc317df89ca8a312b1b92efd'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000017',\n              'status': 'quarantined',\n              'hash': 'e8e4c44d228b8e2ab5fe1c5e25908e822073d4b968998102c8937374cc9af2c3'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000020',\n              'status': 'recorded',\n              'hash': '03fc822a04e1c0f9b4497b4bfbf64070669113d0ced5360cef1a66584c081334'\n            },\n            {\n              'changeId': 'f0f00000-0000-4000-8000-000000000022',\n              'status': 'recorded',\n              'hash': '7c2fb8a9f4cffb5f665a5b828a2243e14d2ee45dd1b3d9cb322abf241062d216'\n            }\n          ]\n   Which: at location [8]['status'] is 'recorded' instead of 'quarantined'\n","stackTrace":"package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\ntest/sync/fake_parity_test.dart 883:5               main.<fn>\n","isFailure":true,"type":"error","time":2767}
+{"testID":3,"result":"failure","skipped":false,"hidden":false,"type":"testDone","time":2768}
+{"success":false,"type":"done","time":2786}

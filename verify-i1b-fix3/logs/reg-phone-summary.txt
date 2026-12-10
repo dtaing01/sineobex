@@ -1,0 +1,10 @@
+fake_parity_test exit=0 +260: All tests passed
+sync_scenarios_test exit=0 +70: All tests passed
+sync_controller_test exit=0 +36: All tests passed
+needs_attention_patients_test exit=0 +28: All tests passed
+flags_test exit=0 +71: All tests passed
+patient_scenarios_test exit=0 +28: All tests passed
+fake_reads_test exit=0 +55: All tests passed
+store_encounters_test exit=0 +84: All tests passed
+sync_flow_test exit=0 +23: All tests passed
+live_api_test exit=0 

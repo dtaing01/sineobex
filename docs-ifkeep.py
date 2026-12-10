@@ -187,6 +187,11 @@ in_row(HANDOFF, 'IF-keep',
        f"fix rounds, in the push after `{E['PUSHED']}`: its 28 commits, cherry-picked unchanged, ending "
        f"`{E['RUN']}`. ⟦its bites at the landing's code head⟧ (`bites/if-keep.json`) | `p6/if-keep` "
        "(`035df99`); `claude/p6-wip-if-keep` (`035df99`) |")
+line_of(HANDOFF, "  (I1b-fix2's report, open question 3).", after=(
+    "  IF-keep's verification asks one more of I4-needs-attention (`verify-ifkeep/verify.md`,\n"
+    "  question 1): Needs attention's card actions, the `Wrap` of buttons in\n"
+    "  `needs_attention_screen.dart`, carry no keys. No way was found for a button to go in above\n"
+    "  another today; the unit keys them if it adds one that can."))
 in_row(HANDOFF, 'I0-words', "Brief drafted; not started. Runs beside I2 | None yet |",
        "Building on `p6/i0-words` from `24ceb45`, with two reviews after it, one on the rule and its "
        "reach, one on each page at every width, theme and zoom | `p6/i0-words`; "

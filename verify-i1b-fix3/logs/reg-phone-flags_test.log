@@ -1,0 +1,115 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3-ver/apps/mobile/test/patients/flags_test.dart
+00:00 +0: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Program Admin)
+00:00 +1: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Logistics)
+00:00 +2: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Healthcare Staff)
+00:00 +3: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Billing/Data)
+00:00 +4: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Community health worker preset)
+00:00 +5: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Custom: view and check-ins)
+00:00 +6: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Custom: view and chart)
+00:00 +7: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Custom: view only)
+00:00 +8: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Custom: view and billing codes)
+00:00 +9: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Custom: edit without view)
+00:00 +10: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Custom: chart without view)
+00:00 +11: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (Custom: reviewer without field work)
+00:00 +12: the flag rule, the phone’s one copy (6.2, D136) a sensitive flag is seen exactly where a sensitive problem is, as the server’s projection sees it (No permissions)
+00:00 +13: the flag rule, the phone’s one copy (6.2, D136) a custom role with patients.view_sensitive but no problem list sees no sensitive flag (12.1, risk 6)
+00:00 +14: recording a change (6.2, 8.2) a set and a clear made offline wait under the patient, show at once, and the server takes them
+00:00 +15: recording a change (6.2, 8.2) a change names the patient as this phone knows them now: a merged record’s survivor
+00:00 +16: recording a change (6.2, 8.2) nothing is recorded or read while the store is frozen, and nothing recorded while the clock is paused (D35)
+00:00 +17: recording a change (6.2, 8.2) a reason is trimmed and 1 to 500 code points, so an astral character counts once
+00:00 +18: recording a change (6.2, 8.2) without patients.edit nothing is offered to change and nothing is recorded
+00:00 +19: recording a change (6.2, 8.2) a sensitive flag is never offered to, recorded by or answered to a reader the rule hides it from
+00:00 +20: recording a change (6.2, 8.2) a flag the phone’s copy of the presets doesn’t hold is never recorded
+00:00 +21: recording a change (6.2, 8.2) an archived flag stays on the patient, named, and is offered only to clear (5.1)
+00:00 +22: recording a change (6.2, 8.2) where the presets aren’t held nothing is offered, and the patient’s flags are named from the chart
+00:00 +23: Save (8.2) each difference is one change with the one reason; None clears the level; nothing differs, nothing is sent
+00:00 +24: Save (8.2) one change refused writes none of them
+00:01 +25: the current flags (6.1) folded from the chart’s changes as currentFlags folds them, each named from the presets
+00:01 +26: the current flags (6.1) a change made on this phone counts at once, before its receipt and after it
+00:01 +27: the current flags (6.1) a change confirmed here is dated by its own time until a chart dates it: the clock three minutes ahead
+00:01 +28: the current flags (6.1) with the clock ahead, None clears the level the phone shows, which the server then takes off
+00:01 +29: the current flags (6.1) with the clock behind, a change confirmed here after a teammate’s still counts after it
+00:01 +30: the current flags (6.1) a change made while the clock had no reference is dated no later than its receipt, as the server dates it
+00:01 +31: the current flags (6.1) a change whose first answer was lost, made while the clock had no reference, is dated as the server dated it, not by when its receipt came again
+00:01 +32: the current flags (6.1) a held change whose first answer was lost, made while the clock had no reference, is dated by the server’s hold time, not by when its receipt came again
+00:01 +33: the current flags (6.1) a change the server holds for review shows only as Sent for review, until a Program Admin accepts it
+00:01 +34: the current flags (6.1) a change the server refused counts nowhere and shows only in Needs attention
+00:01 +35: the current flags (6.1) a flag change of a flag the reader may not see is left out of the fold and the history
+00:01 +36: Entered in error (6.2; section 11, rows 23 and 24) its author marks a change: it drops out, and stays in the history with the mark
+00:01 +37: Entered in error (6.2; section 11, rows 23 and 24) a holder of team.manage_users marks a teammate’s change; anyone else may not
+00:01 +38: Entered in error (6.2; section 11, rows 23 and 24) a mark’s reason is 3 to 300 code points: two astral characters are too few, 300 are taken
+00:01 +39: Entered in error (6.2; section 11, rows 23 and 24) nothing is marked while the clock is paused or the store is frozen
+00:01 +40: Entered in error (6.2; section 11, rows 23 and 24) its reasons reach only its author and Program Admins: a teammate sees the mark, never why
+00:01 +41: Entered in error (6.2; section 11, rows 23 and 24) a mark the server holds for review is Sent for review, and its change counts until a Program Admin accepts it, before the chart comes again and after
+00:01 +42: Entered in error (6.2; section 11, rows 23 and 24) a held mark a Program Admin didn’t apply leaves its change standing, unmarked
+00:01 +43: Entered in error (6.2; section 11, rows 23 and 24) a mark made again once a held one wasn’t applied, and taken, is the change’s mark
+00:01 +44: the two refusals a worker can fix (6.2, D121) Choose a flag: the refused change is sent again with the flag and the reason chosen
+00:01 +45: the two refusals a worker can fix (6.2, D121) Choose a flag offers nothing where no active flag of the tier is left, and sends nothing
+00:01 +46: the two refusals a worker can fix (6.2, D121) Choose a flag offers nothing for a refused clear, and sends nothing: no other flag is cleared in its place
+00:01 +47: the two refusals a worker can fix (6.2, D121) Change the reason: a change the server refused for its reason is sent again with the new one
+00:02 +48: the two refusals a worker can fix (6.2, D121) neither fix takes a change it doesn’t settle
+00:02 +49: the notice of a held change that won’t be applied (6.2; the second part’s note 4) is filed under its patient when this phone no longer holds the change, after the purge
+00:02 +50: the notice of a held change that won’t be applied (6.2; the second part’s note 4) is filed under its patient on another phone of the same person, which never held the change
+00:02 +51: the notice of a held change that won’t be applied (6.2; the second part’s note 4) names the survivor when the patient was merged since
+00:02 +52: the notice of a held change that won’t be applied (6.2; the second part’s note 4) names the mark of a held create a whole chart lists, and no act once no whole chart lists it
+00:02 +53: intake’s risk level, saved with the patient in one transaction (8.2) a set whose parent is the patient’s create, after it in the outbox
+00:02 +54: intake’s risk level, saved with the patient in one transaction (8.2) one the flags refuse saves nothing, the patient included
+00:02 +55: intake’s risk level, saved with the patient in one transaction (8.2) while the clock is paused, or where the presets aren’t held, the patient saves without one
+00:02 +56: what a receipt hook keeps goes with its record at the purge, once the chart is out of use
+00:02 +57: what a receipt hook keeps goes with its record at Log out anyway, which deletes the server’s data and keeps local work
+00:02 +58: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) its index entry’s flags stand until the chart comes, with this phone’s changes after them
+00:02 +59: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) a change of this phone’s the index has taken in since is not folded again over a later one
+00:02 +60: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) a change confirmed before the index comes again counts after the index’s word: the clock two minutes behind
+00:02 +61: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) a change whose first answer was lost counts as the index holds it once its receipt comes again, under a teammate’s later change
+00:02 +62: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) a change whose answer was lost while the server still stored it, an index worked out meanwhile, then its stored receipt: it counts after the index’s word
+00:02 +63: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) a confirmed change whose receipt named no counter is weighed by the times, as an older build kept it
+00:02 +64: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) a change confirmed after an index that came while it waited counts, the chart not downloaded
+00:02 +65: a patient whose chart the phone doesn’t hold whole: the index’s word (6.1) a held mark a Program Admin didn’t apply leaves its change counting, from the index alone
+00:02 +66: a change the chart no longer lists counts nowhere, though its record is still here
+00:02 +67: a held change a Program Admin didn’t apply leaves Sent for review and counts nowhere
+00:02 +68: this phone’s own changes on one instant count in the order they were made
+00:02 +69: Save takes a risk level only from the risk levels, and conditions only from the conditions
+00:03 +70: the copy of the presets the domain reads a flag the phone’s copy holds is offered by its rank, whether or not the server still has it
+00:03 +71: All tests passed!

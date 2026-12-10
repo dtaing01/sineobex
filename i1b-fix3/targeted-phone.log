@@ -1,0 +1,58 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+Resolving dependencies...
+Downloading packages...
+  code_assets 1.2.1 (2.2.0 available)
+  crypto 3.0.7 (3.0.8 available)
+  cupertino_ui 1.1.3 (1.1.8 available)
+  dbus 0.7.15 (0.8.1 available)
+  flutter_riverpod 3.4.3 (3.5.0 available)
+  geolocator 14.1.2 (14.2.0 available)
+  geolocator_android 5.2.1 (5.3.0 available)
+  geolocator_apple 2.4.3 (2.5.0 available)
+  geolocator_linux 0.2.6 (0.3.0 available)
+  geolocator_platform_interface 4.4.1 (4.5.0 available)
+  geolocator_web 4.1.4 (4.2.0 available)
+  geolocator_windows 0.2.5 (0.3.0 available)
+  go_router 18.1.0 (18.2.0 available)
+  gsettings 0.2.8 (0.2.9 available)
+  jni 1.1.0 (1.2.1 available)
+  jni_flutter 1.0.4+1 (1.1.0 available)
+  local_auth_android 2.3.0 (2.3.2 available)
+  lucide_icons_flutter 3.1.25 (4.0.5 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  material_ui 1.7.0 (1.13.0 available)
+  native_toolchain_c 0.19.3 (0.19.6 available)
+  objective_c 9.5.0 (9.6.4 available)
+  petitparser 7.1.0 (7.3.0 available)
+  riverpod 3.4.3 (3.5.0 available)
+  sqlite3 3.7.1 (3.9.3 available)
+  test_api 0.7.12 (0.7.16 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.33 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  uuid 4.6.0 (4.7.0 available)
+  vector_math 2.4.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  xml 7.1.0 (7.2.0 available)
+Got dependencies!
+33 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart
+00:00 +0: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: another team’s member the charts bundle: never shows another team’s patient
+00:00 +1: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: deciding a change the test server never held, or one already on the chart, fails naming it
+00:00 +2: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+00:00 +3: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: a change handed over under another value than the chart holds: an accept answers already_applied and writes nothing, and an order’s reject tells its sender it wasn’t applied
+00:00 +4: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 4: the encounter and its notes sign-offs (lifecycle 4.6) the credential a sign-off is recorded under, and the Medical gate (lifecycle 3.5, 4.2) a held sign-off that will not reach the chart tells its sender the note needs completing again: rejected, or refused on accept as the note changed
+00:00 +5: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender rejected: one notice, naming the change and its patient, with no text of it
+00:00 +6: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held mark rejected names the change it was about and that change’s patient
+00:00 +7: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender refused at its accept: told once, logged on the patient, and the reject after it tells nobody again, read or not
+00:00 +8: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a change held after its sender read the notice of the same record is told of again; nothing more while one is unread
+00:00 +9: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender each held change is told of on its own
+00:00 +10: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held patient create and its held risk level, both rejected, in either order: both rejects succeed, and the risk level’s sender is told, naming no patient
+00:00 +11: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held risk level whose patient’s create was rejected: its accept is refused and tells nobody, and its reject tells its sender, naming no patient
+00:00 +12: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/fake_parity_test.dart: phase 5: flag changes (design 6.2) a held change that will not reach the chart tells its sender a held change naming another team’s patient, rejected, tells its sender, naming no patient
+00:00 +13: /home/user/sineobex/.claude/worktrees/p6-i1b-fix3/apps/mobile/test/sync/sync_scenarios_test.dart: rejections, quarantine and wipe a hand-over of a change the chart already holds as sent is answered recorded and holds nothing
+00:01 +14: All tests passed!
