@@ -158,3 +158,18 @@ field user) and Sam Okafor (Logistics), in that order.
   line now reads `ok`. Output `<work>/i2-fix/story-walk.aligned.out`.
 - Tests and bites: none, as the card says; no test reads the story yet (I7 walks it).
 - Departure: none.
+
+### F7. The story says every place walks it on one clock (B: B-2): done
+
+No code change. The story's note adds, after "until step 8 ends it": every place walks the story on
+one clock; an online act (step 1's count and receipt, step 9's restock) is dated by the database's
+time (`writeMovement` with `at` and `receivedAt` null, `counts.ts`, `restock.ts` `deskMove`,
+`movements.ts` `coalesce(…, now())`), so the API test sets its harness clock to the database's
+(`select now()`) before step 1 and dates the phone's change by it, and step 1's count is dated before
+step 4's order, as it is in the field; in production the API's and the database's clocks agree.
+
+- Check: the same walk with `ALIGN=1` (the probe sets the harness clock to the real time before step
+  1 and before the dispense, as the note now asks): every expectation holds, `BAD 0`, with F6 in.
+- Tests and bites: none, as the card says.
+- Departure: none. For I7-server's brief: walk the story with the harness clock set from `select now()`
+  before step 1 (the probe's `h.clock.set(new Date())` stands in for it on one machine).
