@@ -244,6 +244,10 @@ export function SideBySide({ detail, today }: { detail: Detail; today: string })
         <li>Record A was {provenance(detail.a)}.</li>
         <li>Record B was {provenance(detail.b)}.</li>
       </ul>
+      {/* First guess 640 px (none given): with usual values, as the seeded pair has, the page draws
+          columns from there, plain and with text spacing. With 18-letter names and long places, from
+          656 px (768 px spaced, stacked again from 960 to 1000 px, where the navigation takes a
+          column); with a one-word name or pasted words, stacked at every width to 1440 px. */}
       <StackedTable>
         <caption>Two records that may be the same person</caption>
         <thead>

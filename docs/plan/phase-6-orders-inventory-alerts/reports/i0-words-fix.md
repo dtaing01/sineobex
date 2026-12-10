@@ -307,14 +307,64 @@ values carry each run's random family name).
     the table draws columns). Its old doc, with `FREE_TEXT` and "so nothing scrolls sideways at
     320 px", went with C2's first part (`ccdb7bd`); `StackedTable`'s doc is the rule's now, and says
     what a page gives it and that no width is measured by hand any more but the first guess.
-  - `FieldHistory.tsx` line 9 (RA-7): the table stacks wherever the columns' words don't fit, and
-    below 1280 px until the page has measured, no longer "below 640 px".
-  - Each page's comment on its width says what the width is now and what the cases measured
-    (RA-6): in C5's second part, after the two fixes the measuring found (below, "Found by this
-    round's measuring"), which change what each page measures.
+  - `FieldHistory.tsx` line 9 (RA-7): C5's first part (`fd6631e`) made the doc say what the table
+    then did: it stacks wherever the columns' words don't fit, and below 1280 px until the page has
+    measured, no longer "below 640 px". With its first guess now 640 px (below), the doc says below
+    640 px again, which is now true.
+  - Each page's comment on its width (RA-6) says its first guess and what was measured: with usual
+    words (and the seeded data, where the seed holds the table), with set (a) and with set (b),
+    plain and with text spacing (C5's second part, after the measuring's three fixes below, which
+    change what a page measures; the table below). Each first guess was kept or changed by what the
+    page decides with usual words: four changed, to the guess that differs least from that decision.
+    A chart's history (`FieldHistory.tsx`) from 1280 to 640 px (with usual words its columns fit
+    from 640 px, 688 px spaced); the allergies (`patients/[patientId]/page.tsx`) and Phones
+    (`team/devices/page.tsx`) from 800 to 640 px (from 640 px plain, 656 and 680 px spaced); the
+    search results (`SearchForm.tsx`) from 800 px to none, as the audit log's: they come only with
+    a search's answer, which the page's script draws and decides before the browser first paints
+    it, so their first guess was never painted. The Flags history keeps 1280 px: with usual words
+    its columns fit from 1088 px plain (and from 848 to 952 px, before the navigation takes a
+    column) and from 1240 px spaced; counted over the widths from 640 to 1440 px by 8, a first guess
+    of 1280 px paints otherwise than the page then decides at 43 of them (38 plain, 5 spaced), 1024 px
+    at 49, 800 px at 77 (`guess-best.mjs measu/widths.jsonl`). The other seven keep 640 px: with
+    usual words every one draws columns from 640 px, plain and spaced. Members' and a member's
+    history's comments are new; the member history's old one
+    ("a reason may be one long word; the other columns keep theirs whole") described the free-text
+    rule C2 removed.
   - `e2e/helpers.ts`, `expectTableWords`' doc: its widths named for what they are now (640 px, the
     narrowest that may draw columns; 800 and 1024 px, where a first guess draws them before the page
     has measured; 960 px; 1280 px), and `StackedTable` in place of `STACKED_TABLE`.
+- **Each table's width: its first guess, and what was measured** (at 96ae1e1's build, on my own
+  stack and a fresh database: `meas3/` holds the seeded data's sweep, `seedw/zz-seedw.spec.ts`, then
+  every data-set case with the widths, keep and console hooks, set (a)'s cases before set (b)'s;
+  `measu/` holds set (a)'s cases again on a fresh database with their long words made usual by
+  `stack/own-e2e-w.sh`'s `USUAL_WORDS`: the 18-letter surname "Okafor", the 19-letter medicine
+  "amoxicillin", the clinical words everyday ones; `widths-table.mjs` makes the table). Each cell:
+  the widths from 640 to 1440 px, by 8, at which the page drew the table in columns, plain / with
+  text spacing; "640+" is from 640 px to 1440 px; a gap from 960 px is where the navigation takes a
+  column; "never" is stacked at every width to 1440 px; "–" is no such table in that data (the seed
+  holds no allergy, flag, draft note, signature, phone or member's change).
+
+  | Table | First guess (was) | Seeded data | Usual words | Set (a) | Set (b) |
+  |---|---|---|---|---|---|
+  | Duplicates queue | 640 | 640+ / 640+ | 640+ / 640+ | 640+ / 712+ | never / never |
+  | A pair | 640 | 640+ / 640+ | 640+ / 640+ | 656+ / 768–952, 1008+ | never / never |
+  | A chart's history | 640 (1280) | 640+ / 704+ | 640+ / 688+ | 824–952, 1064+ / 1224+ | never / never |
+  | Allergies | 640 (800) | – | 640+ / 656+ | 776–952, 1016+ / 904–952, 1144+ | never / never |
+  | Flags history | 1280 | – | 848–952, 1088+ / 1240+ | 1360+ / never | never / never |
+  | Search results | none (800) | 640+ / 680+ | 640+ / 672+ | 832–952, 1072+ / 1208+ | never / never |
+  | Notes not complete | 640 | – | 640+ / 640+ | 648+ / 752–952, 992+ | 1280+ / never |
+  | Co-sign queue | 640 | – | 640+ / 640+ | 640+ / 640+ | 896–952, 1136+ / 1320+ |
+  | Attestation queue | 640 | – | 640+ / 640+ | 640+ / 640+ | 904–952, 1144+ / 1328+ |
+  | Team members | 640 | 640+ / 640+ | 640+ / 640+ | 640+ / 672+ | 776–952, 1016+ / 912–952, 1152+ |
+  | A member's history | 640 | 640+ / 640+ | 640+ / 640+ | 664+ / 776–952, 1016+ | never / never |
+  | Phones | 640 (800) | – | 640+ / 680+ | 704+ / 808–952, 1048+ | 896–952, 1136+ / 1296+ |
+  | Audit log | none | 664+ / 768–952, 1008+ | 696+ / 800–952, 1040+ | 792–952, 1032+ / 928–952, 1168+ | 1208+ / 1392+ |
+
+  Set (b)'s "never" is a word wider than any column main can give: a pasted string of 150
+  characters, or a 41-letter name in a table that shows it twice. Every data-set case passed in
+  these runs (23 in `meas3/cases/summary.txt`, set (a)'s 11 again in `measu/summary.txt`), and
+  the four tables whose first guess changed passed their cases again on the rebuilt head
+  (`c5b/`: 9 passed).
 - **Corrections of I0-words' report** (`reports/i0-words.md`, not edited; for the coordinator to
   carry into the landing documents, review B's RB-4):
   - Open question 2 says a cell that keeps its words whole and holds a typed word wider than its

@@ -57,9 +57,11 @@ export function SignatureQueue({ act, rows }: { act: SignAct; rows: Schemas['Que
       {rows.length === 0 ? (
         <p className="px-panel">{words.empty}</p>
       ) : (
-        // Stacked below 640 px: beside a long name and the notes' lines, with text spacing, its
-        // columns have room from there. Its words are names, dates and set phrases, none typed, so
-        // none wraps anywhere.
+        // First guess 640 px (none given): with usual names, and with 18-letter ones, the page
+        // draws both queues' columns from there, plain and with text spacing. With a one-word name
+        // or an email for a name, from 896 px (stacked again from 960 to 1128 px, where the
+        // navigation takes a column; 1320 px spaced); attesting, from 904 px (stacked again from 960
+        // to 1136 px; 1328 px spaced).
         <StackedTable>
           <caption className={styles.caption}>
             {words.caption}: {rows.length} {rows.length === 1 ? 'visit' : 'visits'}.

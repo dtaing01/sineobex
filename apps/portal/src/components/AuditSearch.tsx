@@ -76,9 +76,11 @@ export function AuditSearch({ people }: { people: { userId: string; displayName:
       <div aria-live="polite">
         {state.entries && (
           // No first guess: the table comes only with a search's answer, drawn by the page's script,
-          // which decides it before the browser first paints it. Measured with a team's usual names
-          // and codes, 100 entries: columns from 696 px (808 px with text spacing, stacked again
-          // from 960 to 1040 px, where the navigation takes a column).
+          // which decides it before the browser first paints it. With usual names the page draws
+          // columns from 696 px (800 px with text spacing, stacked again from 960 to 1032 px, where
+          // the navigation takes a column); with 18-letter names, from 792 px (stacked again from
+          // 960 to 1024 px; 928 px spaced, stacked again from 960 to 1160 px); with a name typed as
+          // an email, from 1208 px (1392 px spaced).
           <StackedTable>
             <caption>
               {state.entries.length} {state.entries.length === 1 ? 'entry' : 'entries'}, newest first

@@ -75,9 +75,11 @@ export default async function DevicesPage() {
         {devices.length === 0 ? (
           <p>No phone has synced with this team yet.</p>
         ) : (
-          // Six columns, each as wide as its longest word, need about 600 px with text spacing: more
-          // than main gives them from 640 px, so the phones stay stacked up to 800 px.
-          <StackedTable firstGuess={800}>
+          // First guess 640 px (none given): with usual names the page draws columns from there
+          // (680 px with text spacing). With 18-letter names, from 704 px (808 px spaced, stacked
+          // again from 960 to 1040 px, where the navigation takes a column); with names typed as
+          // emails, from 896 px (stacked again from 960 to 1128 px; 1296 px spaced).
+          <StackedTable>
             <caption className="sr-only">Phones, their sync status and what they still hold</caption>
             <thead>
               <tr>

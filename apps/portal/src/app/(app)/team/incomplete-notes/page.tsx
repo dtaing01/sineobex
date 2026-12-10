@@ -53,8 +53,10 @@ export default async function IncompleteNotesPage() {
       {notes.length === 0 ? (
         <p className="px-panel">No notes are incomplete.</p>
       ) : (
-        // Stacked below 640 px: beside a long name, with text spacing, its columns have room from
-        // there. Its words are names, a note's title, dates and links, none typed free text.
+        // First guess 640 px (none given): with usual names the page draws columns from there,
+        // plain and with text spacing. With an 18-letter name, from 648 px (752 px spaced, stacked
+        // again from 960 to 984 px, where the navigation takes a column); with a one-word name or
+        // an email for a name, from 1280 px (stacked at every width to 1440 px spaced).
         <StackedTable>
           <caption className={styles.caption}>
             Draft notes, oldest visit first: {notes.length} {notes.length === 1 ? 'note' : 'notes'}, {overdue}{' '}

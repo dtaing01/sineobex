@@ -332,10 +332,11 @@ export function FlagsPanel({
       {history.length === 0 ? (
         <p>No flag has been set or cleared.</p>
       ) : (
-        // Stacked below 1280 px. In columns the time and Entered in error stay on one line beside
-        // the flag, the change and who, and the reason, free text, has what is left: with a reason
-        // of 500 characters and text spacing the columns need about 840 px, more than the panel has
-        // below 1180 px, and the reason's words split up to 1240 px (phase 5's VR6).
+        // First guess 1280 px: with usual words the page draws columns from 1088 px (and from 848
+        // to 952 px, before the navigation takes a column), 1240 px with text spacing, and of the
+        // first guesses 1280 px differs from that at the fewest widths. With an 18-letter name and
+        // long clinical words, from 1360 px (stacked at every width to 1440 px spaced); with an
+        // email for a name or pasted words, stacked at every width to 1440 px.
         <StackedTable firstGuess={1280}>
           <caption className="sr-only">Each flag set or cleared, oldest first</caption>
           <thead>

@@ -6,8 +6,8 @@ import { StackedTable } from './StackedTable';
 
 /**
  * Every recorded value of a chart's fields, old and new, with who, when and how (design 11.7,
- * 12.2). A row header names the field; wherever the columns' words don't fit, and below 1280 px until
- * the page has measured, each row stacks, naming its columns (StackedTable).
+ * 12.2). A row header names the field; wherever the columns' words don't fit, and below 640 px, each
+ * row stacks, naming its columns (StackedTable).
  */
 export function FieldHistory({
   entries,
@@ -22,11 +22,12 @@ export function FieldHistory({
   caption: string;
 }) {
   return (
-    // Stacked below 1280 px. The old and new values are free text (a value may be a pasted word or
-    // a reason) and have what the field, who, when and how leave: with a long place beside a pasted
-    // one and text spacing, their words split up to 1024 px, past 960 px, where the navigation
-    // takes a column.
-    <StackedTable firstGuess={1280}>
+    // First guess 640 px (none given): with usual values the page draws columns from there (688 px
+    // with text spacing, 704 px for a seeded chart). With 18-letter names and long clinical words,
+    // from 824 px (stacked again from 960 to 1056 px, where the navigation takes a column; 1224 px
+    // spaced); with a one-word name, an email for a name or a pasted place, stacked at every width to
+    // 1440 px.
+    <StackedTable>
       <caption>{caption}</caption>
       <thead>
         <tr>

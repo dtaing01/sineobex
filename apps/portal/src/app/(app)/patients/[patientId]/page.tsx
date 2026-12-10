@@ -235,10 +235,12 @@ export default async function PatientPage({
             {chartValue(chart, 'allergyScreen') === 'none_known' ? 'No known allergies.' : 'Not asked yet.'}
           </p>
         ) : (
-          // Stacked below 800 px. An allergy's name keeps its words whole and the reaction, free
-          // text, has what is left: with long names and reactions and text spacing, the columns were
-          // wider than the panel up to 664 px and the reaction's words split up to 696 px.
-          <StackedTable firstGuess={800}>
+          // First guess 640 px (none given): with a usual medicine and reaction the page draws
+          // columns from there (656 px with text spacing). With a 19-letter medicine and long
+          // clinical words, from 776 px (stacked again from 960 to 1008 px, where the navigation
+          // takes a column; 904 px spaced, stacked again from 960 to 1136 px); with a one-word
+          // substance or pasted words, stacked at every width to 1440 px.
+          <StackedTable>
             <caption className="sr-only">Allergies on the chart</caption>
             <thead>
               <tr>

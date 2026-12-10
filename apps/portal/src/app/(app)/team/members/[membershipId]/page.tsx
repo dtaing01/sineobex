@@ -119,7 +119,11 @@ export default async function MemberPage({ params }: { params: Promise<{ members
         <h2 id="history-heading" className="px-h2">
           History
         </h2>
-        {/* A reason may be one long word; the other columns keep theirs whole (review R3). */}
+        {/* First guess 640 px (none given): with usual names and reasons, as the seeded team has,
+            the page draws columns from there, plain and with text spacing. With an 18-letter name
+            and a long reason, from 664 px (776 px spaced, stacked again from 960 to 1008 px, where
+            the navigation takes a column); with an email for a name or a pasted reason, stacked at
+            every width to 1440 px. */}
         <StackedTable>
           <caption className="sr-only">Changes to this person’s access, newest first</caption>
           <thead>

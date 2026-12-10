@@ -36,10 +36,12 @@ function Results() {
   const rows = state.rows;
   if (!rows?.length) return null;
   return (
-    // Stacked below 800 px. In columns, Usually found and a description, free text, have what the
-    // names, birth, last seen and why it matched leave: with long places and text spacing, their
-    // words split up to 696 px.
-    <StackedTable ref={table} tabIndex={-1} firstGuess={800}>
+    // No first guess: the results come only with a search's answer, drawn by the page's script,
+    // which decides the table before the browser first paints it. With usual names the page draws
+    // columns from 640 px (672 px with text spacing, 680 px for the seeded ones); with 18-letter
+    // names and long places, from 832 px (stacked again from 960 to 1064 px, where the navigation
+    // takes a column; 1208 px spaced); with a one-word name, stacked at every width to 1440 px.
+    <StackedTable ref={table} tabIndex={-1}>
       <caption>Search results</caption>
       <thead>
         <tr>

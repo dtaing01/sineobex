@@ -125,9 +125,10 @@ export default async function DuplicatesPage({
               : 'No pairs here.'}
         </p>
       ) : (
-        // Stacked below 640 px: with long names and notes and text spacing, its columns have room
-        // from there. A note for field staff is typed and may be one long word, so Notes is free
-        // text; the rest are names, dates and listed values.
+        // First guess 640 px (none given): with usual names and notes, as the seeded pairs have, the
+        // page draws columns from there, plain and with text spacing. With 18-letter names and a
+        // long note, from 640 px (712 px spaced); with a one-word name or a pasted note, stacked at
+        // every width to 1440 px.
         <StackedTable>
           <caption>
             {CAPTION[status]}, oldest flagged first. Page {page}: {count} {count === 1 ? 'pair' : 'pairs'}.
