@@ -103,7 +103,9 @@ interface Member {
  * (the preview, where people are invited), [seedAuthorId], the seed's own author, counts it, as it
  * made the bag, and the bag has no owner and goes on no outing, since both need members. Everything
  * is worked out first, under the team lock: a run that finds a rule of the routes refusing any of it
- * writes none of it, and says why, naming no one.
+ * writes none of it, and says why, naming no one. Each row is a plain insert, as the routes write
+ * them (no `on conflict (id)` on a table added since phase 6): an outing another team makes under
+ * the demo outing's ID while a run works fails that run at the outing's own key.
  */
 export async function seedDemoInventory(
   tx: TransactionSql,
@@ -155,6 +157,13 @@ export async function seedDemoInventory(
       return none('the set-up’s counter may not count (inventory.manage)');
     if (DEMO_OUTING.members.some((m) => !staff.get(m)!.permissions.has('routes.view')))
       return none('the outing would be refused (member_not_field)');
+    // An outing's ID is its form's, so another team can hold the demo outing's, and the outings
+    // route refuses it (id_taken). This reads the row by its ID alone, whoever's it is, on purpose:
+    // the seed works as the schema's owner at the platform's scope, which sees every team's rows.
+    // No other team can hold the location's ID, its bag preset's, which is one across every team,
+    // or a movement's, the server's own elsewhere; the team's own are what the first checks find.
+    const [held] = await tx`select 1 from sineobex.bag_outings where id = ${demoOutingId(DEMO_OUTING.n)}`;
+    if (held) return none('the outing would be refused (id_taken)');
   }
 
   // The location, made with its first movement under its preset's ID, in its transaction, with the
@@ -162,38 +171,31 @@ export async function seedDemoInventory(
   await tx`
     insert into sineobex.stock_locations (id, team_id, kind, bag_id, owner_user_id, created_at)
     values (${DEMO_BAG_ID}, ${teamId}, 'bag', ${DEMO_BAG_ID},
-      ${byStaff ? staff.get(DEMO_BAG_OWNER)!.userId : null}, ${DEMO_SET_UP.at})
-    on conflict (id) do nothing`;
+      ${byStaff ? staff.get(DEMO_BAG_OWNER)!.userId : null}, ${DEMO_SET_UP.at})`;
   // Each row as the movement writer writes an online act's: dated by its receipt, written then, its
   // clock the server's, no phone or sync change named, and on no outing, since no outing takes a bag
   // with no location and the seed's own is made after it. 0028's trigger keeps the balance.
   const recorder = byStaff ? staff.get(DEMO_SET_UP.by)!.userId : seedAuthorId;
-  let movements = 0;
-  for (const line of DEMO_SET_UP.lines) {
-    const rows = await tx`
+  for (const line of DEMO_SET_UP.lines)
+    await tx`
       insert into sineobex.stock_movements (id, team_id, location_id, item_id, quantity, reason, order_id,
         absorbs_movement_id, pair_id, counted, note, act_id, outing_id, effective_at, recorded_by,
         clock_verified, device_id, change_id, received_at, created_at)
       values (${demoMovementId(line.n)}, ${teamId}, ${DEMO_BAG_ID}, ${items.get(line.n)!}, ${line.counted},
         'setup_count', null, null, null, ${line.counted}, null, ${DEMO_SET_UP_ACT_ID}, null, ${DEMO_SET_UP.at},
-        ${recorder}, true, null, null, ${DEMO_SET_UP.at}, ${DEMO_SET_UP.at})
-      on conflict (id) do nothing
-      returning id`;
-    movements += rows.length;
-  }
+        ${recorder}, true, null, null, ${DEMO_SET_UP.at}, ${DEMO_SET_UP.at})`;
+  const movements = DEMO_SET_UP.lines.length;
   if (!byStaff) return { movements, outings: 0 };
 
   // The outing as the outings route makes it, its members and its bag with it in its transaction, and
   // as its lead ends it.
   const lead = staff.get(DEMO_OUTING.lead)!.userId;
   const outingId = demoOutingId(DEMO_OUTING.n);
-  const outings = await tx`
+  await tx`
     insert into sineobex.bag_outings (id, team_id, service_date, lead_user_id, name, ended_at, ended_by,
       created_at)
     values (${outingId}, ${teamId}, ${DEMO_OUTING.serviceDate}, ${lead}, ${DEMO_OUTING.name},
-      ${DEMO_OUTING.endedAt}, ${lead}, ${DEMO_OUTING.madeAt})
-    on conflict (id) do nothing
-    returning id`;
+      ${DEMO_OUTING.endedAt}, ${lead}, ${DEMO_OUTING.madeAt})`;
   for (const email of DEMO_OUTING.members)
     await tx`
       insert into sineobex.bag_outing_members (team_id, outing_id, user_id, created_at)
@@ -203,7 +205,7 @@ export async function seedDemoInventory(
     insert into sineobex.bag_outing_bags (team_id, outing_id, location_id, service_date, position, created_at)
     values (${teamId}, ${outingId}, ${DEMO_BAG_ID}, ${DEMO_OUTING.serviceDate}, 0, ${DEMO_OUTING.madeAt})
     on conflict do nothing`;
-  return { movements, outings: outings.length };
+  return { movements, outings: 1 };
 }
 
 const none = (skipped: string) => ({ movements: 0, outings: 0, skipped });

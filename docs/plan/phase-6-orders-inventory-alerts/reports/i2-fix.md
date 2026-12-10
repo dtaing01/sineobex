@@ -74,3 +74,50 @@ moved has its location made here".
   `aae74c8`; the case fails on the same assertion.
 - Departure: none. The existing case "writes and logs nothing for the owner a bag already has" ends
   with "A bag with no owner given none makes no location either", which is now what the code does.
+
+### F4. The demo seed writes plain inserts, and says why when another team holds its outing's ID (A: I2A-4): done
+
+`db/seed/demo-inventory.ts`: the location, each movement and the outing are plain inserts now (the
+three `on conflict (id) do nothing` are gone, and the counts the run reports are the rows it wrote:
+every line of the set-up, and one outing). Before anything is written, where the demo staff are
+members (the outing is written only there), the run reads `bag_outings` for the demo outing's ID by
+the ID alone, whoever's row it is, and where one holds it writes none of the stock and says why:
+`the outing would be refused (id_taken)`, the outings route's own refusal, naming no one and no team.
+The comment says the read takes another team's row by its ID on purpose: the seed works as the
+schema's owner at the platform's scope (`db/src/cli.ts`, `seed.ts`), which sees every team's rows.
+The function's doc comment adds that each row is a plain insert, and that an outing another team
+makes under the ID while a run works fails that run at the outing's own key.
+
+Whether another team can hold the other two IDs: it cannot, so no check is added for them, and a
+plain insert's 23505 would be honest. A bag's location ID is its bag preset's
+(`stock_locations_bag_is_its_preset`, 0027), and `team_presets.id` is a primary key across every
+team (0023), held here by the demo team's own bag, which the run found in the team before it got
+this far; team stock's ID is the server's (`gen_random_uuid()`, `movements.ts`). A movement's ID is
+the server's everywhere but here (`movements.ts` inserts none, the column's default), and the seed
+runs for the demo team alone. The team's own rows are what the run's first two checks find (its
+set-up act; the bag's location). The members' and bag's inserts keep `on conflict do nothing`: their
+tables key on the team and outing, not `id` alone, and they follow an outing the run has just made.
+
+- Tests: `db/test/demo-inventory.test.ts`, a new describe "where another team holds the demo
+  outing’s ID", each case with a database of its own (the demo outing's ID is one across every team).
+  Review A's probe (`probes-a/rev-i2-a-seed.test.ts`), turned round to what the fix answers:
+  - "writes none of the stock where another team’s outing holds the ID, says why, and leaves that
+    outing as it was": the neighbouring team's outing under the ID, committed before the seed; the
+    whole seed runs through, logs `  no demo stock: the outing would be refused (id_taken)`, writes
+    none of the demo team's locations, movements, balances, alerts, outings, members or bags, and
+    leaves the neighbour's rows as they were (audit left out on both sides, as the file's neighbour
+    case does). Before the fix: `expected { code: '23503', … } to be null`.
+  - "fails at the outing’s own key where another team makes an outing with the ID while it runs":
+    the neighbour's outing written and not yet committed, so the run's check finds the ID free; the
+    test waits until the run's insert of the outing waits on that row (`waitedForTheLock` takes an
+    optional table now: a `transactionid` wait at an insert into it, within twenty seconds), commits
+    it, and the run fails with `{23505, bag_outings, bag_outings_pkey}`, a plain insert's refusal at
+    the outing's own key; the demo team holds none of the stock and the outing is the neighbour's.
+    Before the fix: `{23503, bag_outing_members, …}`, the failure review A found.
+- Bites: `seed-outing-id-free` (the check taken out: the committed case fails, since the plain insert
+  refuses the run with 23505 where the seed should say why) and `seed-outing-plain-insert`
+  (`on conflict (id) do nothing` put back on the outing's insert, the check kept: the race case fails
+  on 23503). The location's and movements' plain inserts have no bite: no case can reach a conflict
+  there, for the reasons above.
+- Departure: none from the card. The second case is how the plain insert at the outing is held once
+  the check stands in front of it; the card's bite list asks that putting the `on conflict` back fail.

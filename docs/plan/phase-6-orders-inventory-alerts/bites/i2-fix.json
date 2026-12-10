@@ -39,5 +39,35 @@
       }
     ],
     "note": "F3 (review A, I2A-3): ensureLocation called before the owners are compared again, as at aae74c8"
+  },
+  {
+    "id": "seed-outing-id-free",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "    if (held) return none('the outing would be refused (id_taken)');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none of the stock where another team’s outing holds the ID"
+      }
+    ],
+    "note": "F4 (review A, I2A-4): the check that the demo outing's ID is free taken out; the plain insert then refuses the run with 23505 at bag_outings_pkey, so the seed throws where it should say why"
+  },
+  {
+    "id": "seed-outing-plain-insert",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "      ${DEMO_OUTING.endedAt}, ${lead}, ${DEMO_OUTING.madeAt})`;\n",
+    "new": "      ${DEMO_OUTING.endedAt}, ${lead}, ${DEMO_OUTING.madeAt})\n    on conflict (id) do nothing`;\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "fails at the outing’s own key where another team makes an outing with the ID while it runs"
+      }
+    ],
+    "note": "F4 (review A, I2A-4): `on conflict (id) do nothing` put back on the outing's insert; an outing another team commits under the ID while the run works is dropped, and the run fails at its members' key (23503), another table's"
   }
 ]

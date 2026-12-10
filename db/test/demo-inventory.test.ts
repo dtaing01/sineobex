@@ -785,13 +785,20 @@ const setRole = (sql: Sql, teamId: string, userId: string, role: string) => sql`
 
 /**
  * Whether a session of the database comes to wait on an advisory lock, the team lock, within five
- * seconds: an assertion, so a seed that never waits fails its test on it.
+ * seconds: an assertion, so a seed that never waits fails its test on it. With [insertInto], whether
+ * one comes to wait within twenty, at an insert into that table, on a row another transaction wrote
+ * and has not committed: a whole seed runs before it gets there.
  */
-async function waitedForTheLock(sql: Sql): Promise<boolean> {
-  for (let i = 0; i < 500; i++) {
+async function waitedForTheLock(sql: Sql, insertInto?: string): Promise<boolean> {
+  for (let i = 0; i < (insertInto ? 2000 : 500); i++) {
     const [row] = await sql<{ n: number }[]>`
       select count(*)::int as n from pg_stat_activity
-      where datname = current_database() and wait_event_type = 'Lock' and wait_event = 'advisory'`;
+      where datname = current_database() and wait_event_type = 'Lock'
+        and ${
+          insertInto
+            ? sql`wait_event = 'transactionid' and query ilike ${`%insert into ${insertInto} %`}`
+            : sql`wait_event = 'advisory'`
+        }`;
     if (row!.n > 0) return true;
     await new Promise((r) => setTimeout(r, 10));
   }
@@ -959,6 +966,81 @@ describe('where the seed writes none of the stock', () => {
     const after = await footprintOf(db.owner, team);
     expect({ ...after, locations: [] }).toEqual(NOTHING);
     expect(after.locations).toHaveLength(1);
+  });
+});
+
+// An outing's ID is its form's (POST /v1/inventory/outings takes it), so another team can hold the
+// demo outing's, and the outings route would refuse it (id_taken). Review A's I2A-4: the seed's
+// `on conflict (id) do nothing` dropped the outing without a word, and the run failed at its
+// members' insert, on another table's key. Each case has a database of its own, since the demo
+// outing's ID is one across every team.
+
+/** What a run threw, by its code and the table and key it names; null where it ran through. */
+const failureOf = (run: Promise<unknown>) =>
+  run.then(
+    () => null,
+    (e: unknown) => {
+      const err = e as { code?: string; table_name?: string; constraint_name?: string };
+      return { code: err.code, table: err.table_name, constraint: err.constraint_name };
+    },
+  );
+
+describe('where another team holds the demo outing’s ID', () => {
+  /** The neighbouring team, there before the seed, with a lead of its own. */
+  async function neighbourLead(db: ScratchDatabase): Promise<string> {
+    const lead = await makeUser(db.owner, 'neighbour-lead@example.com');
+    await db.owner`
+      insert into sineobex.teams (id, name) values (${NEIGHBOUR_TEAM_ID}, 'Neighbouring Demo Team (made-up data)')`;
+    return lead;
+  }
+  /** The neighbouring team's outing under the demo outing's ID, as its outings route would make it. */
+  const theirOuting = (sql: Sql, lead: string) => sql`
+    insert into sineobex.bag_outings (id, team_id, service_date, lead_user_id, name)
+    values (${demoOutingId(DEMO_OUTING.n)}, ${NEIGHBOUR_TEAM_ID}, '2026-10-01', ${lead}, 'Demo: their run')`;
+
+  it('writes none of the stock where another team’s outing holds the ID, says why, and leaves that outing as it was', async () => {
+    const db = await createScratchDatabase();
+    try {
+      await theirOuting(db.owner, await neighbourLead(db));
+      const theirs = await footprintOf(db.owner, NEIGHBOUR_TEAM_ID);
+      expect(theirs.outings).toHaveLength(1);
+      const log: string[] = [];
+      expect(await failureOf(seed(db.owner, { log: (line) => log.push(line) }))).toBeNull();
+      expect(log).toContain('  no demo stock: the outing would be refused (id_taken)');
+      // None of its stock, its outing or the outing's members and bag; nothing of it is audited.
+      expect({ ...(await footprintOf(db.owner, DEMO_TEAM_ID)), audit: [] }).toEqual(NOTHING);
+      expect({ ...(await footprintOf(db.owner, NEIGHBOUR_TEAM_ID)), audit: [] }).toEqual({
+        ...theirs,
+        audit: [],
+      });
+    } finally {
+      await db.drop();
+    }
+  });
+
+  it('fails at the outing’s own key where another team makes an outing with the ID while it runs', async () => {
+    const db = await createScratchDatabase();
+    const writer = await db.owner.reserve();
+    try {
+      const lead = await neighbourLead(db);
+      // Their outing, written and not yet committed: the run's check finds the ID free, and its
+      // insert of the outing waits on that row.
+      await writer`begin`;
+      await theirOuting(writer, lead);
+      const run = failureOf(seed(db.owner, { log: () => {} }));
+      expect(await waitedForTheLock(db.owner, 'sineobex.bag_outings')).toBe(true);
+      await writer`commit`;
+      // A plain insert's refusal at the outing's own key, which fails the run whole.
+      expect(await run).toEqual({ code: '23505', table: 'bag_outings', constraint: 'bag_outings_pkey' });
+      expect({ ...(await footprintOf(db.owner, DEMO_TEAM_ID)), audit: [] }).toEqual(NOTHING);
+      const [held] = await db.owner<{ teamId: string }[]>`
+        select team_id as "teamId" from sineobex.bag_outings where id = ${demoOutingId(DEMO_OUTING.n)}`;
+      expect(held).toEqual({ teamId: NEIGHBOUR_TEAM_ID });
+    } finally {
+      await writer`rollback`.catch(() => null);
+      writer.release();
+      await db.drop();
+    }
   });
 });
 
