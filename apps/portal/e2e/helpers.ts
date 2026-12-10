@@ -369,13 +369,15 @@ export async function expectTableWords(page: Page, label: string) {
 }
 
 /**
- * The first table in main, in a box a quarter of a pixel wider than what its columns need, and then
- * 2.25 px wider: it stacks in the first, and draws columns in the second with each word whole. In
- * columns with less than 2 px to spare, a column held at its narrowest may be rounded down to the
- * pixel and split its widest word by a fraction (review RB-2). The need is measured as the page
- * measures it (StackedTable), plain and with text spacing, and the box given that width itself, so
- * no breakpoint of the page's comes into it. The box's width and the spacing are taken off after,
- * as the check fails or passes.
+ * The first table in main, in a box a quarter of a pixel narrower than what its columns need, then as
+ * wide as that and a little wider (up to 3 px): it stacks in the first, and draws columns in the
+ * others with each word whole. That close to their narrowest, Chromium may draw a column a fraction
+ * of a pixel short of its longest word, and gives each column a share of the room to spare by how
+ * much it could grow, so a column beside a long note gets almost none: a word that may break there
+ * splits ("Possibly" in the duplicates queue with 2 to 3 px to spare, "Older" in Notes not complete
+ * with a tenth of a pixel; review RB-2). The need is measured as the page measures it (StackedTable),
+ * plain and with text spacing, and the box given its width itself, so no breakpoint of the page's
+ * comes into it. The box's width and the spacing are taken off after, as the check fails or passes.
  */
 export async function expectRoomToSpare(page: Page, label: string) {
   const roomOf = (spare: number | null) =>
@@ -397,12 +399,17 @@ export async function expectRoomToSpare(page: Page, label: string) {
     for (const spaced of [false, true]) {
       await textSpacing(page, spaced);
       for (const [spare, fit] of [
-        [0.25, 'stacked'],
-        [2.25, 'columns'],
+        [-0.25, 'stacked'],
+        [0, 'columns'],
+        [0.25, 'columns'],
+        [1, 'columns'],
+        [2, 'columns'],
+        [2.5, 'columns'],
+        [3, 'columns'],
       ] as const) {
         const needed = await roomOf(spare);
         await tablesDecided(page);
-        const at = `${label} in a room ${spare} px wider than the ${needed.toFixed(2)} px its columns need${spaced ? ', with text spacing' : ''}`;
+        const at = `${label} in a room of ${(needed + spare).toFixed(2)} px, its columns needing ${needed.toFixed(2)}${spaced ? ', with text spacing' : ''}`;
         expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
         await expect(page.locator('main [data-table-room] > table').first(), at).toHaveAttribute(
           'data-fit',

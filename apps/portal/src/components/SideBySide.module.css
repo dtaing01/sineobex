@@ -4,9 +4,8 @@
 
    The page decides which (data-fit on the table), before it paints and again whenever the room or
    the table changes size: columns only where the table's narrowest width with every word whole
-   fits the room main gives it, with 2 px to spare; below 640 px, stacked. To read that width the
-   table is drawn in columns at its narrowest (data-measure) for as long as the reading takes,
-   never painted. No width is chosen by hand but the first guess: until the page has measured (its
+   fits the room main gives it; below 640 px, stacked. To read that width the table is drawn in
+   columns at its narrowest (data-measure) for as long as the reading takes, never painted. No width is chosen by hand but the first guess: until the page has measured (its
    server HTML, before scripts run), a table is stacked below its first guess (.to800, .to1024,
    .to1280) or 640 px.
 
@@ -19,12 +18,16 @@
 /* Stacked, and until measured, a cell wraps anywhere: a word longer than its line breaks and one
    that fits stays whole, so no word makes the table wider than its room (break-word would count a
    long name in the width main is sized by, and at 320 px it scrolled the page: review RB-1). In
-   columns every word fits, so a cell wraps at spaces and keeps each word whole (a column squeezed
-   below its words split them: review R3, phase 5's VR6). A list, a link or a pill in a cell wraps
-   as its cell does, whatever its own rule says: important, as a page's rule as specific as this
-   one and loaded after it (the visits' .plain > li) would otherwise win, and a word that breaks
-   anywhere is left out of the width the page measures, so its column is drawn narrower than the
-   word. */
+   columns every word fits, so a cell wraps only at spaces and breaks no word (a column squeezed
+   below its words split them: review R3, phase 5's VR6). Not even by a fraction of a pixel:
+   Chromium may draw a column at its narrowest a little short of its longest word, and shares the
+   room to spare by how much each column could grow, so a column beside a long note gets almost
+   none of it. With break-word, "Possibly" split there with 2 to 3 px to spare (this round's
+   measuring); kept whole, such a word runs into its cell's padding by that fraction. A list, a
+   link or a pill in a cell wraps as its cell does, whatever its own rule says: important, as a
+   page's rule as specific as this one and loaded after it (the visits' .plain > li) would
+   otherwise win, and a word that breaks anywhere is left out of the width the page measures, so
+   its column is drawn narrower than the word. */
 .stacked :is(th, td) {
   overflow-wrap: anywhere;
 }
@@ -39,7 +42,7 @@
 }
 @media (min-width: 640px) {
   .stacked:is([data-fit='columns'], [data-measure]) :is(th, td) {
-    overflow-wrap: break-word;
+    overflow-wrap: normal;
   }
   .stacked[data-measure] {
     width: min-content;

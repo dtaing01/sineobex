@@ -7,6 +7,7 @@ import {
   expectNothingStored,
   expectReflow,
   expectReflowWithSpacing,
+  expectRoomToSpare,
   expectTableWords,
   LONG,
   portalNav,
@@ -465,6 +466,8 @@ test('the queue keeps its short words whole beside long names and a long note, i
     await expect(row).toContainText(pair.name);
     await expect(row).toContainText('Note for field staff: Demo: ask about the made-up shelter card');
     await expectTableWords(page, '/team/duplicates');
+    // Where this round's measuring found "Possibly" split with 2 to 3 px to spare.
+    await expectRoomToSpare(page, '/team/duplicates');
     await expectReflowWithSpacing(page, '/team/duplicates', { axe: true });
   });
 });

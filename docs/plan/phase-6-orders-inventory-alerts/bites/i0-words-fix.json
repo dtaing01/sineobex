@@ -121,7 +121,7 @@
   {
     "id": "c2-measure",
     "file": "apps/portal/src/components/StackedTable.tsx",
-    "old": "if (needed + 2 <= width) fit = 'columns';",
+    "old": "if (needed <= width) fit = 'columns';",
     "new": "fit = 'columns';",
     "tests": [
       {
@@ -162,6 +162,25 @@
     "note": "RA-1, RB-1: a stacked cell that may not break a word scrolls the page at 320 px."
   },
   {
+    "id": "c2-columns-normal",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".stacked:is([data-fit='columns'], [data-measure]) :is(th, td) {\n    overflow-wrap: normal;\n  }",
+    "new": ".stacked:is([data-fit='columns'], [data-measure]) :is(th, td) {\n    overflow-wrap: break-word;\n  }",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete draws columns from the width they need, and splits no word with little room to spare"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the queue keeps its short words whole beside long names and a long note, in columns and stacked"
+      }
+    ],
+    "note": "A cell in columns that may break a word: at its narrowest Chromium draws a column a fraction short of its longest word, which then splits."
+  },
+  {
     "id": "c2-margin",
     "file": "apps/portal/src/components/StackedTable.tsx",
     "old": "if (needed + 2 <= width) fit = 'columns';",
@@ -172,7 +191,8 @@
         "file": "e2e/encounters.spec.ts",
         "name": "Notes not complete stacks until its columns have 2 px to spare, where a column rounded down would split a word"
       }
-    ]
+    ],
+    "retired": "The margin is gone: in columns no word breaks (overflow-wrap: normal), so a table draws columns from the very width its words need, and no room to spare is left to take out. 2 px did not hold anyway: the duplicates queue split \"Possibly\" with 2 to 3 px to spare (this round's measuring). c2-columns-normal holds what the margin was for."
   },
   {
     "id": "c2-contain",

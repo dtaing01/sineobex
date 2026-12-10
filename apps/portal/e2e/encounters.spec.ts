@@ -1428,10 +1428,10 @@ test('Notes not complete breaks only a word longer than its line: a one-word nam
   });
 });
 
-// The 2 px the page leaves to spare: drawn in columns a quarter of a pixel wider than they need, this
-// table's "Older" (of "Older than a day") splits by a fraction of a pixel. The widths expectTableWords
-// checks never put a table that close to its need.
-test('Notes not complete stacks until its columns have 2 px to spare, where a column rounded down would split a word', async ({
+// Columns from the very width they need: drawn in columns a quarter of a pixel wider than they need,
+// this table's "Older" (of "Older than a day") split by a fraction of a pixel while a cell in columns
+// could break a word. The widths expectTableWords checks never put a table that close to its need.
+test('Notes not complete draws columns from the width they need, and splits no word with little room to spare', async ({
   page,
 }) => {
   const name = await draftNote('a');

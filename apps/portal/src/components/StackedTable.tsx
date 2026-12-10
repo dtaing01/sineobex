@@ -38,8 +38,9 @@ function decide({ room, table }: Fit): boolean {
     delete table.dataset.measure;
     room.style.removeProperty('min-height');
     if (!room.style.length) room.removeAttribute('style');
-    // 2 px to spare: at its very narrowest Chromium may round a column below its longest word.
-    if (needed + 2 <= width) fit = 'columns';
+    // From the very width they need: in columns no word breaks (SideBySide.module.css), so a column
+    // drawn a fraction short of its longest word doesn't split it.
+    if (needed <= width) fit = 'columns';
   }
   table.dataset.fit = fit;
   return fit !== was;
@@ -74,10 +75,10 @@ function resized(entries: ResizeObserverEntry[]) {
  * changes size (the window, zoom, a reader's text spacing, fonts, rows or words coming and going).
  * From 640 px it reads the table's narrowest width in columns, every word of every cell whole (free
  * text too) and each `WHOLE_VALUE` on one line, and draws columns where that fits the room main
- * gives the table with 2 px to spare. Below 640 px, and wherever the columns don't fit, the table is
- * stacked: each cell is a line of its own and breaks only a word longer than the line. The table is
- * never wider than its room, whatever its words; a line outside it has its own rule (the headings',
- * `BREAKS_ANYWHERE`).
+ * gives the table; in columns no word breaks. Below 640 px, and wherever the columns don't fit, the
+ * table is stacked: each cell is a line of its own and breaks only a word longer than the line. The
+ * table is never wider than its room, whatever its words; a line outside it has its own rule (the
+ * headings', `BREAKS_ANYWHERE`).
  *
  * No width is measured by hand any more but the first guess. A page gives the table:
  * - `firstGuess`: until the page has measured (its server HTML, before scripts run), the table is

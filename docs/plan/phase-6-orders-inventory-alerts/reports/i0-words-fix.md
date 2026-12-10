@@ -72,8 +72,9 @@ values carry each run's random family name).
   narrowest (`data-measure`: `width: min-content`, every cell `break-word`, each `WHOLE_VALUE` on
   one line), its width read with its margins, and the attribute taken off (the box keeps its height
   meanwhile, so a reader scrolled to the page's end isn't moved); columns (`data-fit="columns"`)
-  when that width plus 2 px fits the box, else stacked (`data-fit="stacked"`, every cell
-  `anywhere`). Below 640 px always stacked. A MutationObserver on the table decides again when its
+  when that width fits the box, no word breaking in them (C2's first build wanted 2 px to spare
+  and let a word break: the measuring's first finding, below), else stacked (`data-fit="stacked"`,
+  every cell `anywhere`). Below 640 px always stacked. A MutationObserver on the table decides again when its
   words change and its size doesn't. When a decision changes, every table is decided again, up to
   three passes (a scrollbar that comes or goes changes the others' room), the observer is
   disconnected and observes again from the next frame: delivered in the same frame, the changed
@@ -156,7 +157,8 @@ values carry each run's random family name).
   The rule is now `overflow-wrap: inherit !important`, as its comment says why: whatever a page's
   own rule says, a cell's descendants wrap as the cell does. Notes not complete and the two
   queues (`SignatureQueue`) hold `.plain` lists in a cell. Bite `c2-cell-inherit`.
-- **The 2 px to spare** (RB-2: a column held at its narrowest is rounded down to the pixel).
+- **The 2 px to spare** (RB-2: a column held at its narrowest is rounded down to the pixel; this
+  paragraph is C2's first build, which the measuring's first finding below replaced).
   Measured first with the margin taken out (`if (needed <= width)`), every data-set case's pages
   swept so each table's room stood within its first pixel above its need (`bites-run/c2-margin/`,
   `margin.jsonl`): Notes not complete split "Older" (of "Older than a day") with 0.06 px to spare
@@ -347,6 +349,20 @@ found two faults in C2's component, both fixed in their own commits (below):
    spaced, and stayed whole from 3.5 px. No margin is safe for every table. With the cells'
    `overflow-wrap: normal` set after the page's decision (a word never breaks in columns), no word
    split and no cell's content went past its cell, at any spare from 0 px.
+
+   **Fixed** ("Tables: in columns no word breaks, so columns come from the very width they need"):
+   in columns, and while the page measures, a cell's `overflow-wrap` is `normal`
+   (`SideBySide.module.css`), so no word breaks there; a word a fraction of a pixel too wide for its
+   column runs into the cell's padding. The page draws columns from the very width they need
+   (`StackedTable.tsx`, `needed <= width`): no margin. `expectRoomToSpare` (`e2e/helpers.ts`) sets the
+   first table's room a quarter of a pixel short of its need (stacked) and then 0, 0.25, 1, 2, 2.5 and
+   3 px over it (columns, no word split), plain and with text spacing. The encounters case is
+   retitled "Notes not complete draws columns from the width they need, and splits no word with
+   little room to spare", and the duplicates queue's set (a) case ("the queue keeps its short words
+   whole beside long names and a long note, in columns and stacked") runs the check too, where the
+   measuring found the split. Both pass, the first 3 times and the second twice in a row
+   (`margin-fix/enc.log`, `margin-fix/dup.log`). Bite `c2-columns-normal` (`break-word` in columns
+   again); `c2-margin` retired, with the reason.
 2. **Main shrank to what is not the table.** `.px-main` is centred by auto margins in the shell's
    grid, so it is as wide as its content asks, up to its track; with `contain: inline-size` the
    table's box asks for nothing, so on a page whose other content is short, main shrank and the
@@ -372,8 +388,8 @@ size (the window, zoom, a reader's text spacing, fonts loading, rows or words co
 1. Below 640 px the table is always stacked.
 2. From 640 px it draws the table, for as long as it takes to read it and never painted, at its
    narrowest in columns: every word of every cell whole (free text too), each `WHOLE_VALUE` on one
-   line. It reads that width and draws columns if it fits the room main gives the table with 2 px
-   to spare.
+   line. It reads that width and draws columns if it fits the room main gives the table. In
+   columns no word breaks.
 3. Otherwise the table is stacked: each cell a line of its own that breaks only a word longer than
    the line. Stacked or in columns, the table is never wider than its room, so it never scrolls
    the page sideways, whatever its words.
@@ -400,8 +416,8 @@ with `tablesDecided` after any change of size you make yourself.
 ## Lines C2 and C3 make stale (documents are not this unit's: for the landing)
 
 The rule as built now, in one line, for each: *a table is drawn by `<StackedTable>`; the page draws
-it in columns only where its narrowest width with every word whole fits main's room (2 px to
-spare), from 640 px, and stacked everywhere else, each cell breaking only a word longer than its
+it in columns only where its narrowest width with every word whole fits main's room, from 640 px
+(in columns no word breaks), and stacked everywhere else, each cell breaking only a word longer than its
 line; no cell is marked free text; a first guess (640, 800, 1024 or 1280 px) is the width below
 which the server's HTML stacks it until the page has measured; held by `expectTableWords` at 640,
 800, 960, 1024 and 1280 px and `expectReflowWithSpacing` at 320 and 640 px, plain and with text
