@@ -20,7 +20,7 @@ replacement must match exactly once.
 PUSHED: the PR head the landing starts from; HEAD: the landing's code head (I2-fix's last commit as
 landed); UNIT: I2's head as reviewed, on p6/i2 (aae74c8); FIX: I2-fix's head on p6/i2; NCOMMITS and
 NFIX: I2's and I2-fix's commits; BITES and BFIX: the entries in bites/i2.json and bites/i2-fix.json."""
-import os, sys
+import os, sys, textwrap
 
 root = sys.argv[1]
 # Text that waits on the fix round's report, its verification or the landing's own runs is drafted
@@ -86,6 +86,39 @@ def in_row(path, row, old, new):
     if lines[i].count(old) != 1:
         sys.exit(f'{path}: row {row!r} holds {lines[i].count(old)} of {old[:80]!r}')
     lines[i] = lines[i].replace(old, new)
+    open(p, 'w', encoding='utf-8').write('\n'.join(lines))
+
+
+def after_last_row(path, first_cell_prefix, rows):
+    """Puts `rows` after the last line of the file that starts with `first_cell_prefix`."""
+    p = os.path.join(root, path)
+    lines = open(p, encoding='utf-8').read().split('\n')
+    hits = [i for i, l in enumerate(lines) if l.startswith(first_cell_prefix)]
+    if not hits:
+        sys.exit(f'{path}: no line starts {first_cell_prefix!r}')
+    lines[hits[-1] + 1:hits[-1] + 1] = rows.rstrip('\n').split('\n')
+    open(p, 'w', encoding='utf-8').write('\n'.join(lines))
+
+
+def came_that_way(path, names):
+    """Adds `names` to the bites index's list of files that came with their unit's own commits,
+    whichever names it holds already, and wraps that paragraph again at 100 columns."""
+    p = os.path.join(root, path)
+    lines = open(p, encoding='utf-8').read().split('\n')
+    hits = [i for i, l in enumerate(lines) if l.startswith("From I1b's second fix round on,")]
+    if len(hits) != 1:
+        sys.exit(f'{path}: {len(hits)} paragraphs on the files that came with their unit')
+    i = hits[0]
+    j = next(k for k in range(i, len(lines)) if lines[k] == '')
+    text = ' '.join(lines[i:j])
+    start, end = 'stop never loses it. ', ' came that way;'
+    a, b = text.index(start) + len(start), text.index(end)
+    have = [w.strip('`,') for w in text[a:b].replace(' and ', ' ').split()]
+    assert all(w.endswith('.json') for w in have), have
+    named = have + [n for n in names if n not in have]
+    listed = ', '.join(f'`{n}`' for n in named[:-1]) + f' and `{named[-1]}`'
+    text = text[:a] + listed + text[b:]
+    lines[i:j] = textwrap.wrap(text, width=100, break_long_words=False, break_on_hyphens=False)
     open(p, 'w', encoding='utf-8').write('\n'.join(lines))
 
 
@@ -454,13 +487,8 @@ apply(HANDOFF, [
 ])
 
 BITES_INDEX = 'docs/plan/phase-6-orders-inventory-alerts/bites/README.md'
-apply(BITES_INDEX, [(
-    "backups\"), so the file lands with its unit and a stop never loses it. `i1b-fix2.json` and\n"
-    "`i1b-fix3.json` came that way; the coordinator committed the others, each at its unit's landing.\n",
-    "backups\"), so the file lands with its unit and a stop never loses it. `i1b-fix2.json`,\n"
-    "`i1b-fix3.json`, `i2.json` and `i2-fix.json` came that way; the coordinator committed the others,\n"
-    "each at its unit's landing.\n")])
-line_of(BITES_INDEX, '| `if-keep.json` |', after=(
+came_that_way(BITES_INDEX, ['i2.json', 'i2-fix.json'])
+after_last_row(BITES_INDEX, '| `', (
     "| `i2.json` | I2: the inventory routes and reads, outings, the field bundle, the stock alerts and "
     "Home's count, the orders in the visit read and the chart, the orders to review, the test server's "
     f"reads, the permission rows, the contract and the seed | {E['BITES']} | ⟦At `{E['HEAD']}` "
