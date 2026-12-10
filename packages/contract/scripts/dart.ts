@@ -453,9 +453,11 @@ class Generator {
         queryTypes.length > 0
           ? `query: <String, String>{${queryTypes
               .map(({ p, t }) => {
-                // Inside `if (v != null)` Dart promotes the parameter, so no `!` is needed.
+                // Inside `if (v != null)` Dart promotes the parameter, so no `!` is needed. A
+                // required one is never null, and the analyser refuses a check that is always true.
                 const v = camel(p.name);
-                return `if (${v} != null) ${dartString(p.name)}: (${t.encode(v)}).toString()`;
+                const entry = `${dartString(p.name)}: (${t.encode(v)}).toString()`;
+                return p.required ? entry : `if (${v} != null) ${entry}`;
               })
               .join(', ')}}, `
           : '';
