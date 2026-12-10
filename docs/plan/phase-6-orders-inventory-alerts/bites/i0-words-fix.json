@@ -146,11 +146,6 @@
       {
         "runner": "playwright",
         "file": "e2e/encounters.spec.ts",
-        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
-      },
-      {
-        "runner": "playwright",
-        "file": "e2e/encounters.spec.ts",
         "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
       },
       {
@@ -159,7 +154,8 @@
         "name": "with scripts off, the members list scrolls nowhere at 320 and 640 px beside a name typed as an email"
       }
     ],
-    "note": "RA-1, RB-1: a stacked cell that may not break a word scrolls the page at 320 px."
+    "note": "RA-1, RB-1: a stacked cell that may not break a word scrolls the page at 320 px. Narrowed at ecfb445 to set (b)'s case and the scripts-off case: set (a)'s Notes not complete case failed at 320 px under this bite at 15f3c5f, and passes with the rule out at ecfb445, where its 18-letter words fit their stacked lines at 320 px (nothing scrolls without the rule); only a word longer than its line needs the rule. In between, the room became a grid that asks main for the table's widest (f6329bc); which of its effects keeps the word in its line was not measured.",
+    "repointed": "ecfb445: tests narrowed, see the note"
   },
   {
     "id": "c2-columns-normal",

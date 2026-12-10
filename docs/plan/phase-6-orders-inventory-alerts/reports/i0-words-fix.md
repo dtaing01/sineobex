@@ -7,6 +7,28 @@ commits on `p6/i0-words-fix` from `2c6f95c7fc527c7a45166e4522db91c07214a26a` (th
 Work folder: `<work>/i0-words-fix/`
 (the probes, their logs and outputs, the base copy, the stack scripts and the working bites file).
 
+## Commits (past 2c6f95c, oldest first)
+
+| SHA | Subject | Card |
+|---|---|---|
+| `8214085` | Word check: a stacked cell's own line; the spaced reflow check restores after a failure | C1 |
+| `ccdb7bd` | Tables decide in the page: columns only where every word fits | C2 |
+| `5524556` | Long words outside the tables break: top bar, allergy lines, pair page lines | C3 |
+| `79342f2` | A list in a table's cell wraps as its cell does, whatever the page's rule | C2 |
+| `d04c3e2` | Every table's two data sets: long ordinary words, and one long word | C2 |
+| `4c4a7a5` | Data-set cases find their rows on a database that earlier runs filled | C2 |
+| `15f3c5f` | The audit log's results on the tables' rule, When as the row header | C4 |
+| `ef6ca54` | Tables: a case holds the 2 px a table's columns must have to spare | C2 |
+| `fd6631e` | Tables' comments say the rule as built, and what a whole value costs | C5 |
+| `1158b7e` | Tables: in columns no word breaks, so columns come from the very width they need | C2 (measuring's finding 1) |
+| `f6329bc` | Tables: the room asks main for the table's widest, as a table in main did | C2 (finding 2) |
+| `96ae1e1` | Tables: the window's width decides every table again | C2 (finding 3) |
+| `f988f55` | Tables' width comments say what each page measured; four first guesses follow usual data | C5 |
+| `ecfb445` | A script that runs the round's portal bites until tools/bites.mjs can | C6 |
+
+Each commit carries this report's copy and the bites file as they then stood; the last commit adds
+only the report's last copy.
+
 ## The findings reproduced at 2c6f95c, before any card
 
 Every probe ran against a copy of 2c6f95c (`git archive`, built, in the work folder's `base/`) on my
@@ -33,7 +55,43 @@ was replaced by a lighter one that records the sideways scroll and the unit's wo
 The figures differ from the reviews' by a few pixels where the data differs (review B's one-word
 values carry each run's random family name).
 
+## The reviews' probes at the head, finding by finding
+
+The same probes, run unchanged against the head's code on my own stack (the portal on 3191 built
+from the worktree at C5's second part, whose code the head keeps: later commits change comments and
+documents only), with the head's helpers and records in place of the base's and a wait for the
+tables' decision after each resize a probe makes itself (`tablesDecided`): `repro-head/run.sh`,
+outputs in `repro-head/out-<spec>/`, logs in `repro-head/<spec>.log`, every spec exit 0
+(`repro-head/summary.log`). Review B's are compared page by page with `repro-cmp.mjs`.
+
+| Finding | At 2c6f95c | At the head |
+|---|---|---|
+| RA-1 | A patient's page with "Demo: medroxyprogesterone acetate" scrolls 16 px at 320 px spaced, Patients with an 18-letter name 6 px. | 0 px on all twelve of its pages and tables, plain and spaced, with no element past its parent. |
+| RA-2 | Search results fail `expectTableWords` at 960 px spaced under Mmwwmm, Iljilj and Ijlijl; with an 18-letter name from 800 px spaced and at 320 px spaced. | Both checks pass under all four surnames and with the 18-letter name, at every width the probe sets; nothing scrolls. |
+| RA-3 | At 640 px spaced: a pair scrolls 66 px, the queue 31 (and splits words up to 736 and at 960 to 976 px), Notes not complete 79, Team members 15. | 0 px each, no word split at any width from 640 to 1440 px spaced; both checks pass on all six pages. |
+| RA-4 | A patient's page with long staff names fails `expectTableWords` at 1280 px plain (the Flags history). | Both checks pass at 1280 px plain and spaced and at 1440 px spaced, and on the queues, Notes not complete, Members, a member's history and Phones with the same names. |
+| RA-5 | A pasted word in a pair's note for field staff: 994 px at 320, 674 at 640, 274 at 1280, 114 at 1440. | 0 px at each. |
+| RA-9 | Signed in as "Alex Venkatasubramanian (demo)", Team members scrolls 10 px at 320 px spaced, the top bar's name past the viewport. | 0 px, plain and spaced; the search results and a patient's page also 0 (6 and 16 px at the base). |
+| RB-1 | At 320 px plain: Members 285 px, search 239, the duplicates queue 188, co-sign 207, attestation 196, Notes not complete 167, a pair 159; `expectReflowWithSpacing` fails on each. | Nothing scrolls on any of them at any width from 320 to 1440 px, plain or spaced, and no word splits; both checks pass on each. |
+| RB-2 | The duplicates queue at 800 px scrolls 41 px and splits 45 words; Members splits "Community" from 640 to 1024 px and at 1280 px spaced; search scrolls from 800 to 1280 px (448 at 960). | No scroll, no split, on all three. |
+| RB-3 | `expectTableWords` fails on a patient's page at 800 px spaced, the search results at 800 px plain, a chart's history at 1280 px spaced; `expectReflowWithSpacing` on the patient's page at 1440 px plain. | Both checks pass on all three, at every width. |
+| Review B's Limits (C1) | A patient's page at 448 px spaced: `tableWordsSplit` reports "outreach.coordinator@example.org" split although it does not fit its cell's own line. | No split reported at 448 px spaced, nor at any width; C1's case holds the check (`c1-stacked-line`). |
+
+Review B's probe at the head also ran the three of its cases the base's run left out (an app
+version of one long word on Phones, a patient's page with a one-word substance and long clinical
+words, a chart's history with pasted words): nothing scrolls and no word splits on any, and both
+checks pass. RA-6, RA-7 and RA-8 are not probes (C5 and C6); RA-10 is decided (the brief).
+
 ## Cards
+
+| Card | Findings | Closed by: commits | Cases | Bites | Status |
+|---|---|---|---|---|---|
+| C1 | Review B's Limits | `8214085` | `admin.spec.ts`, "a stacked cell’s word that doesn’t fit the cell’s own line may break: the check measures the cell, not the table"; `a11y.spec.ts`, "the reflow check puts the viewport and the text spacing back when it fails" | `c1-stacked-line`, `c1-restore-on-failure`: bit | Done |
+| C2 | RB-1, RB-2, RB-3, RA-1 to RA-4, RA-6 (RA-10 follows) | `ccdb7bd`, `79342f2`, `d04c3e2`, `4c4a7a5`, `ef6ca54`, `1158b7e`, `f6329bc`, `96ae1e1` | The 23 data-set cases (C2's table), the scripts-off case, `encounters.spec.ts` "Notes not complete draws columns from the width they need, and splits no word with little room to spare", `patients.spec.ts` "the results have the room a table in main had, on a wide window and after a narrow one", `admin.spec.ts` "the members list draws columns again on a wide window after a narrow one, with nothing wider beside it" | `c2-cell-inherit`, `c2-measure`, `c2-anywhere`, `c2-columns-normal`, `c2-room-asks`, `c2-room-most`, `c2-room-grid`, `c2-room-window`: bit; `c2-margin`, `c2-contain` retired with the reason | Done, with three departures (C2's section and the measuring's findings) |
+| C3 | RA-5, RA-9, review B's Limits | `5524556` | `a11y.spec.ts`, "a signed-in name typed as one long word breaks in the top bar, at 320 px and with text spacing"; `patient-flags.spec.ts`, "a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing"; `duplicates.spec.ts`, "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words" | `c3-who`, `c3-alert`, `c3-warn`, `c3-pair-note`, `c3-pair-charts`, `c3-pair-dismissed`: bit | Done |
+| C4 | The audit log's entries (probe first): the page scrolled sideways at 320 and 640 px with any names, and up to 1280 px with long ones | `15f3c5f` | `admin.spec.ts`, "the audit log keeps its short words whole beside a long name, in columns and stacked" and "the audit log breaks only a word longer than its line: a name typed as an email" | `c4-audit`: bit | Done; the form's Person list at 320 px is a finding beyond the card |
+| C5 | RA-6, RA-7, RB-4 | `fd6631e`, `f988f55` | Comments only; the four pages whose first guess changed passed their cases again (`c5b/`) | None (no rule) | Done |
+| C6 | RA-8 | `ecfb445` (the bites file in every commit) | The script runs every bite at the head (C6's section) | The 17 that run: BITES_SUMMARY | Done; `tools/bites.mjs`'s Playwright runner is the coordinator's |
 
 ### C1. The check measures what a person sees (review B's Limits)
 
@@ -187,8 +245,9 @@ values carry each run's random family name).
     complete's two.
   - `c2-anywhere` (the stacked cells' `anywhere` taken out): 18 of 23 fail, set (a)'s at 320 px
     (RA-1; the queue, Notes not complete, both signature queues, Members, the audit log spaced),
-    set (b)'s at 320 or 640 px (RB-1), and the scripts-off case at 320 px. The file names Notes
-    not complete's two and the scripts-off case.
+    set (b)'s at 320 or 640 px (RB-1), and the scripts-off case at 320 px. The file named Notes
+    not complete's two and the scripts-off case; at the head it names set (b)'s and the scripts-off
+    case (C6).
   - `c2-margin` (columns when the need fits with nothing to spare): the case above.
   - `c2-contain` (the box's containment taken out): none can fail, and the file lists it retired
     with the reason. The card asks for a case where text spacing makes a table that fit stop
@@ -276,7 +335,8 @@ values carry each run's random family name).
   the table comes only with a search's answer, which the page's script draws and decides before the
   browser first paints it; with scripts off the search is not answered (a finding below), so no
   server HTML ever holds the table. The comment above it says so, with what was measured.
-- **After** (`c4/after-zz-c4-audit.spec.ts.log`, `c4/after-zz-c4-audit-o.spec.ts.log`,
+- **After** (at C4's commit, `15f3c5f`, before the measuring's fixes; the head's widths are in
+  C5's table) (`c4/after-zz-c4-audit.spec.ts.log`, `c4/after-zz-c4-audit-o.spec.ts.log`,
   `c4/after-zz-c4-sweep.spec.ts.log`): with each set, nothing scrolls sideways from 640 px, plain or
   spaced, and no word of the table splits at any width. The table draws columns from 696 px with
   the usual names (808 px spaced, stacked again from 960 to 1040 px, where the navigation takes a
@@ -413,7 +473,35 @@ values carry each run's random family name).
     node docs/plan/phase-6-orders-inventory-alerts/reports/i0-words-fix-bites.mjs \
       docs/plan/phase-6-orders-inventory-alerts/bites/i0-words-fix.json <rev> [--work <dir>] [--keep] [id...]
   ```
-- **Run at the head.** Running from the commit that adds the script; a later copy of this report gives each bite's verdict.
+- **Run at the head** (`ecfb445`, the script's own commit; `c6/run.out`, logs and each case's JSON
+  report in `c6/wt-logs/`; 5 min 33 s, with 16 builds: one from the committed source and one for
+  each of the 15 bites whose rule is in the source): 16 of the 17 bit, every failed case on its
+  expect:
+
+  | Bite | Taken out | Cases (each failed on) |
+  |---|---|---|
+  | `c1-stacked-line` | a stacked cell's line from its own box (the table's line for every cell) | C1's admin case: "a word wider than its cell’s line may break", the address reported |
+  | `c1-restore-on-failure` | the restore in a `finally` | C1's a11y case: the viewport left at 320 px |
+  | `c3-who` | `.px-who span`'s rule | the top bar case: Home scrolls sideways at 320 px |
+  | `c3-alert`, `c3-warn` | `.px-alert`'s, `.px-warn`'s rule | the allergy line case: "Severe allergy", "Allergies" at 320 px scroll sideways |
+  | `c3-pair-note`, `c3-pair-charts`, `c3-pair-dismissed` | `BREAKS_ANYWHERE` on the pair page's three lines | the pair page case: scrolls sideways at 640, 320 and 320 px |
+  | `c2-cell-inherit` | `!important` on the cells' descendants | Notes not complete (a): "table words split that fit a line" at 640 px |
+  | `c2-measure` | columns whatever they need | Notes not complete (a) and (b): scrolls sideways at 640 px |
+  | `c2-anywhere` | the stacked cells' `anywhere` | Notes not complete (b) and the scripts-off case at 320 px bit; **Notes not complete (a) passed**: a FAIL (below) |
+  | `c2-columns-normal` | `break-word` in columns again | Notes not complete's room case and the duplicates queue (a): a word split in a room of exactly the columns' need (596.72 px, 548.23 px) |
+  | `c2-room-asks` | the room's containment back | the results' room case (1440 px: stacked where 732.63 px of columns fit 1102) and the members' window case |
+  | `c2-room-most` | the room read as the table is drawn | the members' window case: stacked at 1440 px after 600 px |
+  | `c2-room-grid` | a plain box | Notes not complete (a) and (b): scrolls sideways at 640 px |
+  | `c2-room-window` | no decision on the window's width | the members' window case: stacked at 1440 px after 600 px |
+  | `c4-audit` | the audit table as a plain table again | both audit cases: scrolls sideways at 640 px (spaced, and plain) |
+
+  `c2-anywhere`'s set (a) case (Notes not complete with 18-letter names) failed at 320 px under
+  this bite at `15f3c5f`, and at the head it passes with the rule out: its words fit their stacked
+  lines at 320 px, so nothing scrolls without the rule; only a word longer than its line needs it.
+  In between the room became a grid that asks main for the table's widest (`f6329bc`); which of its
+  effects keeps the word in its line I did not measure. The bite is narrowed to its other two cases,
+  which bit, with a `note` and `repointed` saying so (as the other bites files do), and run again
+  at the commit that narrows it: C6_RERUN
 
 ## Found by this round's measuring (C2's component, fixed in this round)
 
@@ -503,6 +591,56 @@ found three faults in C2's component, each fixed in its own commit (below):
    (`window-fix/prefix.log`). Bite `c2-room-window` (no decision on the window's width); the bites
    `c2-room-most` and `c2-room-asks` name this case too.
 
+## What must keep working, at the head against 2c6f95c
+
+- **Below 640 px, at 320 px, axe and the existing checks.** Every table stacks below 640 px as at
+  2c6f95c, its row header first and every cell labelled: at 320 px the accessibility tree is the
+  base's on every page compared (below). Nothing scrolls sideways at 320 px, plain or spaced: each
+  data-set case's `expectReflowWithSpacing`, and the reviews' probes at the head (below). Axe passes
+  in the three themes in those cases and in `a11y.spec.ts`. Every existing `expectReflow`,
+  `expectReflowWithSpacing`, `expectAccessible` and `expectNothingStored` call is unchanged and
+  passes in the whole suite (Checks, below).
+- **The accessibility tree at 1280 and 320 px, with the cases' data** (`meas3/keep.jsonl`, at
+  96ae1e1's build: each data-set case's pages loaded on the head and on 2c6f95c, their ARIA
+  snapshots compared with the whitespace of the hidden header cells aside; 22 page-widths per data
+  set): the same in 37 of 44. The 7 that differ are all at 1280 px, where the head stacks a table
+  the base drew in columns: a patient's page with set (a), the Flags history, whose columns split
+  words at the base (RA-4); and six pages with set (b)'s one long word, which fits no column main
+  can give (the duplicates queue, a pair, a chart's history, a patient's page, the search results,
+  a member's history). There each stacked cell's name begins with its column's label (its
+  `data-label`, drawn before it: "How alike: Likely the same person"), and a pair's provenance
+  list, shown when its table is stacked, comes before the table: the tree the base draws for the
+  same table stacked, as both draw it at 320 px. C2 decides this on purpose; the comparison has no
+  other difference.
+- **The Tab order** (the same runs): the same stops in the same order on every page and width, 44 of
+  44, and at the head every stop's ring inside the viewport (none outside in any of the 44). The
+  base differs only in rings outside the viewport, 36 stops, all at 320 px with set (b), where its
+  page scrolled sideways (RB-1). The focus a search moves to Patients' results is kept
+  (`SearchForm.tsx`: the table's `ref` and `tabIndex={-1}`, on `<StackedTable>`), held by
+  `patients.spec.ts`, "a misspelled street name finds the patient, from the keyboard, and nothing
+  typed reaches an address, title or history" (`expect(results).toBeFocused()`).
+- **No visible text changes**, and no data or route change: the branch changes no string a page
+  shows (classes, components and comments only; C4 makes the audit log's When cell its row header,
+  with the same words), and no file outside `apps/portal` but this round's report, script and bites
+  file.
+  The component keeps nothing anywhere: no storage, no address, no title.
+- **Each page's console in the cases' runs** (`meas3/console.jsonl`: every data-set case, each
+  page's console recorded by the hook): at the head 16 messages, each "Failed to load resource: the
+  server responded with a status of 404" for the favicon on the sign-in page, and nothing else. The
+  base's pages, loaded for the comparison above, logged the same 404 once per page they loaded
+  fresh, 21 times (`meas3/keep.jsonl.base-console`). No page logs at the head what it didn't at the
+  base.
+- **The time a decision takes on the largest table**: the audit log with 100 entries
+  (`dectime/zz-dectime.spec.ts`, `dectime/out.jsonl`, at 96ae1e1's build, whose component the head
+  keeps), from 1440 to 640 px and back, plain and with text spacing. A decision called by hand
+  takes 6.3 to 8.6 ms plain where it draws columns, 14.0 ms at 640 px (stacked), and 12.4 to
+  18.6 ms with text spacing; the observer's callbacks on one resize take 3.8 to 23.1 ms plain and
+  7.8 to 35.8 ms spaced, the longest when the decision changes and a second pass runs. The page
+  decides on a change of size, zoom, text spacing, rows or words; never on scroll or input.
+- **The presets' tables are unchanged**: no presets file differs from 2c6f95c, and
+  `VersionHistory` and `UpdateOffer` keep `ScrollTable` (`apps/portal/src/components/presets/`).
+- **The four shards**: SHARDS_STANDIN
+
 ## How C2's component decides, for a page's author
 
 Draw the table with `<StackedTable>` (`apps/portal/src/components/StackedTable.tsx`) where you
@@ -541,6 +679,34 @@ that may hold one long word someone typed takes `BREAKS_ANYWHERE` (`SideBySide.t
 with `expectTableWords` and `expectReflowWithSpacing` (`e2e/helpers.ts`) on data with the longest
 words a team could type in each column (the two sets of `LONG`), and wait for the page's decision
 with `tablesDecided` after any change of size you make yourself.
+
+## Signatures and shared files another unit could meet
+
+- `apps/portal/src/components/StackedTable.tsx` (new, a client component):
+  `export function StackedTable({ firstGuess = 640, ref, className, children, ...props }:
+  ComponentProps<'table'> & { firstGuess?: 640 | 800 | 1024 | 1280 })`. It renders
+  `<div data-table-room><table className="px-table …" data-fit? data-measure?>`; a page passes its
+  `<caption>`, `<thead>` and rows as children, and may pass `ref` and `tabIndex` (Patients' results
+  do). I6's lists are drawn by it.
+- `apps/portal/src/components/SideBySide.tsx`: `STACKED_TABLE`, `stackedTable(width)` and
+  `FREE_TEXT` are gone (as is the pair's `FREE_FIELDS`); `WHOLE_VALUE` stays, and `BREAKS_ANYWHERE`
+  is new (a line outside a table that may hold one long typed word). A page that imported one of
+  the three gone names no longer builds: I6's pages, if written against I0-words' head, take
+  `<StackedTable>`.
+- `apps/portal/src/components/SideBySide.module.css`: the stacked table's rules now hang on
+  `data-fit` and `data-measure`, and the table's box is `.room` (marked `data-table-room`), a
+  one-column grid; `.free` is gone, `.anywhere` is new.
+- `apps/portal/src/app/globals.css`: `.px-who span`, `.px-alert` and `.px-warn` wrap anywhere
+  (C3); no other rule there changed.
+- `apps/portal/e2e/helpers.ts` (the functions from `expectReflow` to `expectReflowWithSpacing`):
+  `textSpacing(page, on, { decided = true } = {})` now waits for the tables' decision unless told
+  the page's scripts are off; `tablesDecided(page)`, `LONG` (the two data sets),
+  `withStaffNamed(names, check)`, `expectRoomToSpare(page, label)` and
+  `expectRoomAsInMain(page, label)` are new; `tableWordsSplit()` measures a stacked cell's own line
+  (C1); `expectReflowWithSpacing` restores in a `finally`. A spec that resizes the page itself
+  waits with `tablesDecided` before reading a table.
+- No route, schema, contract, data or permission changes; nothing under `services/`, `db/`,
+  `packages/`, `apps/mobile/` or `tools/`.
 
 ## Lines C2 and C3 make stale (documents are not this unit's: for the landing)
 
@@ -610,3 +776,34 @@ spacing.*
   gives it no first guess. Whether the portal should work without scripts is a question for its
   owner; `no-referrer` is a deliberate privacy rule, and `strict-origin` would keep the path out of
   the header while sending the origin.
+
+## What I could not do, and why
+
+- `c2-contain` has no case that can fail: with the box's containment out, a table that fits widens
+  the box without containment to exactly what its columns need, so the page stacks it before paint
+  and main shrinks back. Its entry is retired with that reason; the grid room that replaced the
+  containment has its own bites (`c2-room-asks`, `c2-room-grid`).
+- `c2-margin` is retired: the 2 px margin it took out is gone (the measuring's first finding).
+- The findings beyond the cards (above) are not built: their files are not this unit's.
+- `tools/bites.mjs`'s Playwright runner is the coordinator's (C6); this round's script stands in.
+
+## Open questions for the coordinator
+
+1. The audit log's Person list widens the page at 320 px (112 px plain, 194 px spaced, with a long
+   display name in it): `max-width: 100%` on a select in `.px-form--inline` (`globals.css`) is the
+   likely fix, untried. Whose is it, and does it go in with I6, whose forms may meet the same?
+2. With scripts off, every form on a server action answers 500 (`Origin: null` under
+   `Referrer-Policy: no-referrer`, `apps/portal/src/proxy.ts`). Should the portal work without
+   scripts? If so, `strict-origin` keeps the path out of the header and sends the origin.
+3. The Details lists (`dl.px-facts`, `globals.css`) keep a one-word name, alias or email whole: a
+   patient's page scrolls 67 px at 320 px with a 41-letter name, a member's page 2 to 6 px with a
+   25-character email and text spacing. Give `.px-facts dd` the X3 rule (`overflow-wrap: anywhere`)
+   as C3 did the top bar's?
+4. The Flags history keeps its first guess of 1280 px, the widest: with usual words the page draws
+   its columns from 1088 px (848 to 952 px before the navigation takes a column), so from 1088 to
+   1279 px a page's first paint is stacked and turns to columns once measured. 1280 px differs from
+   the page's decision at the fewest widths; 1024 px would paint columns that then stack at 1024
+   to 1080 px. Keep it?
+5. The design's As built for RA-10 (the Flags history drawn stacked from 1024 to 1279 px where the
+   base drew columns): with C2 the page draws its columns wherever they fit, from 1088 px with usual
+   words, and the first guess stacks it until measured (question 4).
