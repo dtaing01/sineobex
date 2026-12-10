@@ -33,6 +33,7 @@ Listed in each copy as of the commit before it; the last copy lists them all.
 - `e9df0cbb3f63419849eb3c4a3a8587205ef4549e` A chart's history: stack below 1280 px; a case with long old and new values
 - `78b20ea6766c626688005afecd03de6f105808f8` Duplicates: only a pair's typed fields wrap anywhere; cases for the queue and a pair
 - `625cd9e040a5f4941af0e0ca684d422b29a8f616` Co-sign and attestation queues: cases with a long name beside the notes' lines
+- `201d2209af5f3e6667207bb5fc30ebdce20f26fb` Notes not complete: a case with a long name
 
 ## The earlier agent's work, as found (Dec 10, 01:50 UTC)
 
@@ -193,6 +194,42 @@ rounded up to 640, 800, 1024 or 1280 px; each page says why where the table is d
 | A member's history (`team/members/[membershipId]/page.tsx`, moved) | 640 px | Reason | none | review R3's case, unchanged |
 | Members (`team/members/page.tsx`) | 640 px | none | none | unchanged |
 
+## Card 5: each new case with the old rule
+
+`<work>/i0-words/bite-run.sh` copies a spec to `zz-bite-<spec>` (removed on exit) and, before each
+call of `expectTableWords`, puts `overflow-wrap: anywhere` back on every table cell of main (on
+these pages all the pattern's cells) with `!important`, then runs the new cases, desktop, under the
+lock, on the build of the committed tree. The source is not touched. The stacking widths stay as
+built: only the wrapping is the old rule's.
+
+- bite1 (Dec 10, 02:43 UTC): not a bite. The old rule went in as a style element, which the
+  portal's CSP refuses (`page.addStyleTag`: "violates the following Content Security Policy
+  directive 'style-src'"), so all 7 that ran failed on that, before any check. The script now sets
+  each cell's own style through the CSS object model, as `textSpacing` does.
+- bite2 (02:44 UTC), the six cases of `patients`, `patient-flags`, `duplicates`, `encounters` and
+  `corrections`: **6 failed**, each on `tableWordsSplit` at the first width its table is drawn in
+  columns (`<work>/i0-words/logs/bite2.log`):
+  - a chart's history, at 1280 px: 27 words split ("Usually", "Registered", "Allergies",
+    "Preferred", "language", "situation", "(demo)" and others);
+  - the duplicates queue, at 640 px: 12 ("Likely", "same", "person", "Nickname", "Possibly",
+    "differently,");
+  - a duplicate pair, at 640 px: 36 ("Photo", "Both", "blank", "Differs", "Legal", "Usually",
+    "found", "Living", "situation", "Preferred", "language", "Recent", "encounters" and others);
+  - Notes not complete, at 640 px: "Outreach";
+  - a patient's page, at 800 px: 10 ("Severity", "Recorded", "sulfamethoxazole", "trimethoprim",
+    "Medicine", "Severe", "2026");
+  - the search results, at 800 px: names, "Last", "seen", "matched", "Junebug", "Gardener",
+    "November" and others.
+- bite3 and bite4 (02:45 UTC), the co-sign and attestation queues, each alone (the spec runs in
+  serial mode, so a failure skips the cases after it): **both passed**: their data did not show
+  the old rule's split. A name of four words gives its column a large share of the width, which
+  kept every word whole even with `anywhere`; VR6 saw a name split beside the notes' lines. The
+  cases' name is now the visit's name and one long word (`Lark <surname> Marigoldthistlewood`), so
+  the notes' lines take the width under the old rule.
+- bite5 and bite6 (02:47 UTC), the same two cases with that name: **both failed**, at 640 px,
+  "Marigoldthistlewood" split (`<work>/i0-words/logs/bite5.log`, `bite6.log`). With the rule, the
+  whole spec passes, desktop and narrow: 27 passed in 1.8 min (`whole2.log`).
+
 ## Checks so far
 
 | Check | When | Exit |
@@ -203,13 +240,60 @@ rounded up to 640, 800, 1024 or 1280 px; each page says why where the table is d
 | `pnpm -s --filter @sineobex/portal test` | same: 56 files, 603 tests passed | 0 |
 | The moved tables' specs, unchanged, under the lock: `patient-flags.spec.ts`, `phones.spec.ts`, `admin.spec.ts`, desktop and narrow projects, the new cases left out (`--grep-invert "short words whole"`, a phrase only they carry) | Dec 10, 01:55 to 01:59 UTC: 32 passed in 3.3 min, among them R3's "the Flags history splits no word with a reason of 500 characters, at 1280 and 640 px and on a phone" (`<work>/i0-words/logs/moved1.log`) | 0 |
 | The eight pages' specs and `a11y.spec.ts`, whole, desktop and narrow projects, under the lock: `patients`, `patient-flags`, `duplicates`, `attestation`, `encounters`, `corrections`, `phones`, `admin`, `a11y` | Dec 10, 02:30 to 02:42 UTC, on the tree committed next (cards 3 to 5): 140 passed in 11.1 min, the 8 new cases among them (`<work>/i0-words/logs/whole1.log`) | 0 |
+| On the committed tree (`201d220`): `pnpm -s lint`, `pnpm -s format:check`, `pnpm -s typecheck`, `node tools/phi-guard.mjs` (1300 files clean), `node tools/card-check.mjs` (3 cards clean), `node tools/decisions-check.mjs` (375 markers clean), `git diff --check 24ceb45..HEAD` | Dec 10, 02:43 UTC | each 0 |
+| `pnpm -s --filter @sineobex/portal test` | Dec 10, 02:44 UTC: 56 files, 603 tests passed | 0 |
+| `attestation.spec.ts` whole, desktop and narrow, under the lock, after the queue cases' name changed | Dec 10, 02:47 to 02:49 UTC: 27 passed in 1.8 min (`<work>/i0-words/logs/whole2.log`) | 0 |
 
 ## Departures
 
 - `expectTableWords` also checks 960 px, which the brief does not name (640, 800, 1024, 1280). At
   960 px the navigation takes a 240 px column, so main's content is about 671 px, narrower than at
   800 px (about 752 px): a table stacked below 800 px has least room in columns there.
+- A fourth stacking width, 1280 px (`stackedTable(1280)`, the `.to1280` block): the brief and the
+  design name 800 and 1024 px. Two tables need it by the brief's own measure: a chart's history
+  splits up to 1024 px with text spacing (so stacked below 1024 px, it still split at 1024 px
+  itself), and the Flags history up to 1240 px.
+- The Flags history no longer keeps what it did (card 2 says it should): stacked below 1024 px since
+  phase 5's review R3, it is stacked below 1280 px from commit `a02685d`. Card 2's commit
+  (`3ceee3d`) kept 1024 px and R3's case passed with it; card 3's case (a 500-character reason
+  beside an entry in error, whose button and time stay whole) split the reason's words up to
+  1240 px and scrolled the page sideways up to 1176 px with text spacing. R3's case passes as
+  built (whole1).
+- The duplicates spec's pair case does not paste a word into its note for field staff, as the
+  earlier agent wrote it: the pair page shows that note in a paragraph outside its table, which a
+  pasted word widens (Open questions). The queue's case pastes it, in its Notes cell.
 
 ## Open questions
 
-(none yet)
+- The pair page's note for field staff (`(app)/team/duplicates/[pairId]/page.tsx`, line 76:
+  `<p>Note for field staff: {pair.note}</p>`) wraps at spaces only, so a pasted word wider than
+  main makes the page scroll sideways at every width up to that word's: m1 measured 600 to 1104 px
+  plain and to 1296 px with text spacing for a 95-character word, and at 320 px it would fail WCAG
+  1.4.10 the same way. It was so before this unit and is outside the table rule, so it is left as
+  it is. A fix is one class (`overflow-wrap: anywhere` on that paragraph) and the pair case
+  pasting its note again. Who takes it?
+- A cell that keeps its words whole and holds a typed word wider than its table widens the table
+  in columns: names (80 characters at most: about 690 px as one word, 850 px with text spacing),
+  an allergy's substance, a problem's title. Stacked (below each table's width) it breaks, as
+  everything does. Only typed text that may be one long word is `FREE_TEXT`, as the brief has it;
+  a name of one 80-character word would scroll the page sideways from 640 px until main is wider
+  than it. Should names and substances wrap anywhere past a line's width some other way, or is
+  that left as is?
+- The design and the plan still name 640, 800 and 1024 px (Stale lines below) and the Flags
+  history's 1024 px; the coordinator's landing documents should say 640, 800, 960, 1024 and
+  1280 px, and the Flags history stacked below 1280 px.
+
+## Stale lines in the design and the plan
+
+- `docs/design/phase-6-orders-inventory-alerts.md` line 267: names
+  `apps/portal/src/app/(app)/team/devices/devices.module.css` as the home of "the Phones page's
+  rule that wraps cells at spaces" (deleted: the rule is `SideBySide.module.css`'s) and
+  `apps/portal/e2e/helpers.ts` 184-283 (the file had 274 lines at the base; with `expectTableWords`, those helpers are lines 184 to 299).
+- Same file, line 299 (2.3 row 14), line 652 (section 8), line 864 (the Done when row) and line
+  900 (13.4, I0-words: "`expectTableWords`: `tableWordsSplit` at 640, 800 and 1024 px"): the widths
+  are 640, 800, 960, 1024 and 1280 px, and a table may stay stacked up to 1280 px.
+- `IMPLEMENTATION_PLAN.md` line 505 (risk 14): "held by the `tableWordsSplit` check ... at 640, 800
+  and 1024 px"; and its remedy is now one rule of the stacked table (`SideBySide.module.css`,
+  `stackedTable`, `FREE_TEXT`, `WHOLE_VALUE`), no longer the Flags history's own.
+- `docs/compliance/accessibility.md` lines 75 to 83: the remedy is "in phase 6's first unit"; it is
+  built (I0-words), with the tables' widths above.
