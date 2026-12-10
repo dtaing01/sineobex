@@ -457,6 +457,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/inventory/field-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a phone holds to choose where an order’s supplies come from
+         * @description Needs encounters.chart or inventory.view (D164). The team’s outings whose service date is the server’s UTC date or a day either side, each with its lead, members and bags; the active bags the caller owns; and for each bag those name, the items it lists, each with whether it holds any. No number. Names no patient, so nothing is logged.
+         */
+        get: operations["getFieldBundle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inventory/locations": {
         parameters: {
             query?: never;
@@ -2136,6 +2156,41 @@ export interface components {
         FetchRecordsResult: {
             missing: components["schemas"]["RecordRef"][];
             records: components["schemas"]["RecordSnapshot"][];
+        };
+        FieldBundle: {
+            /** @description Each bag the outings or ownBagIds name, A–Z, with the items it lists */
+            bags: components["schemas"]["FieldBundleBag"][];
+            /** @description By service date, then as they were made */
+            outings: components["schemas"]["Outing"][];
+            /** @description The active bags the caller owns, A–Z: each carried by its owner on a day no outing takes it (BM-101) */
+            ownBagIds: string[];
+            /**
+             * @description The server’s UTC date: the outings are of it and of the day either side
+             * @example 2026-10-20
+             */
+            serverDate: string;
+        };
+        FieldBundleBag: {
+            /**
+             * Format: uuid
+             * @description The bag preset, whose ID is its location’s
+             */
+            bagId: string;
+            /** @description The items it lists (carries), by item ID: one it no longer carries is not among them */
+            items: components["schemas"]["FieldBundleItem"][];
+            /** @description The bag’s name now */
+            name: string;
+            /**
+             * @description The bag preset’s
+             * @enum {string}
+             */
+            state: "active" | "archived";
+        };
+        FieldBundleItem: {
+            /** @description The bag holds one or more now */
+            inStock: boolean;
+            /** Format: uuid */
+            itemId: string;
         };
         FieldHistoryEntry: {
             approvedBy: components["schemas"]["UserRef"] | null;
@@ -5894,6 +5949,44 @@ export interface operations {
             };
             /** @description Validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getFieldBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The field bundle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBundle"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed; the refusal is logged */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

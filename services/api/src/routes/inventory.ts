@@ -8,6 +8,7 @@ import {
   NotCarriedParams,
   recordCount,
 } from '../inventory/counts.ts';
+import { FieldBundle, fieldBundle } from '../inventory/field-bundle.ts';
 import {
   InventoryLocation,
   InventoryLocations,
@@ -246,6 +247,21 @@ const endOutingRoute = createRoute({
   },
 });
 
+const fieldBundleRoute = createRoute({
+  method: 'get',
+  path: '/v1/inventory/field-bundle',
+  operationId: 'getFieldBundle',
+  tags: ['inventory'],
+  summary: 'What a phone holds to choose where an order’s supplies come from',
+  description:
+    'Needs encounters.chart or inventory.view (D164). The team’s outings whose service date is the server’s UTC ' +
+    'date or a day either side, each with its lead, members and bags; the active bags the caller owns; and for ' +
+    'each bag those name, the items it lists, each with whether it holds any. No number. Names no patient, so ' +
+    'nothing is logged.',
+  security: [{ bearer: [] }],
+  responses: { 200: { description: 'The field bundle', ...json(FieldBundle) }, ...errors(401, 403) },
+});
+
 export function registerInventoryRoutes(app: App, deps: Deps) {
   app.openapi(listLocationsRoute, async (c) => {
     const scope = await teamScope(c, deps, { permissions: ['inventory.view'] });
@@ -307,5 +323,13 @@ export function registerInventoryRoutes(app: App, deps: Deps) {
     // known to be needed before anything is read; which, only once the outing is (endOuting).
     await scope.requireAny(['routes.manage', 'routes.view'], c.req.routePath);
     return c.json(await endOuting(scope, c.req.valid('param').id, c.req.routePath), 200);
+  });
+
+  app.openapi(fieldBundleRoute, async (c) => {
+    const scope = await teamScope(c, deps);
+    // A phone that charts orders from it, and a desk that sees stock reads it too (D164): the one
+    // read that answers either key.
+    await scope.requireAny(['encounters.chart', 'inventory.view'], c.req.routePath);
+    return c.json(await fieldBundle(scope), 200);
   });
 }

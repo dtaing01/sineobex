@@ -1587,6 +1587,96 @@
         ],
         "type": "object"
       },
+      "FieldBundle": {
+        "properties": {
+          "bags": {
+            "description": "Each bag the outings or ownBagIds name, A–Z, with the items it lists",
+            "items": {
+              "$ref": "#/components/schemas/FieldBundleBag"
+            },
+            "type": "array"
+          },
+          "outings": {
+            "description": "By service date, then as they were made",
+            "items": {
+              "$ref": "#/components/schemas/Outing"
+            },
+            "type": "array"
+          },
+          "ownBagIds": {
+            "description": "The active bags the caller owns, A–Z: each carried by its owner on a day no outing takes it (BM-101)",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "serverDate": {
+            "description": "The server’s UTC date: the outings are of it and of the day either side",
+            "example": "2026-10-20",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serverDate",
+          "outings",
+          "ownBagIds",
+          "bags"
+        ],
+        "type": "object"
+      },
+      "FieldBundleBag": {
+        "properties": {
+          "bagId": {
+            "description": "The bag preset, whose ID is its location’s",
+            "format": "uuid",
+            "type": "string"
+          },
+          "items": {
+            "description": "The items it lists (carries), by item ID: one it no longer carries is not among them",
+            "items": {
+              "$ref": "#/components/schemas/FieldBundleItem"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The bag’s name now",
+            "type": "string"
+          },
+          "state": {
+            "description": "The bag preset’s",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bagId",
+          "name",
+          "state",
+          "items"
+        ],
+        "type": "object"
+      },
+      "FieldBundleItem": {
+        "properties": {
+          "inStock": {
+            "description": "The bag holds one or more now",
+            "type": "boolean"
+          },
+          "itemId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itemId",
+          "inStock"
+        ],
+        "type": "object"
+      },
       "FieldHistoryEntry": {
         "properties": {
           "approvedBy": {
@@ -10739,6 +10829,53 @@
           }
         ],
         "summary": "Set a location up with its first count, or correct its count",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/v1/inventory/field-bundle": {
+      "get": {
+        "description": "Needs encounters.chart or inventory.view (D164). The team’s outings whose service date is the server’s UTC date or a day either side, each with its lead, members and bags; the active bags the caller owns; and for each bag those name, the items it lists, each with whether it holds any. No number. Names no patient, so nothing is logged.",
+        "operationId": "getFieldBundle",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBundle"
+                }
+              }
+            },
+            "description": "The field bundle"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in, or the session expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not allowed; the refusal is logged"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What a phone holds to choose where an order’s supplies come from",
         "tags": [
           "inventory"
         ]

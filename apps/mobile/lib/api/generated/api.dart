@@ -489,6 +489,23 @@ enum FetchChartsReason {
   String toJson() => wire;
 }
 
+/// The bag preset’s
+enum FieldBundleBagState {
+  active('active'),
+  archived('archived'),
+
+  /// A value this app version does not know yet. Kept so a newer server never breaks decoding.
+  unknown('');
+
+  const FieldBundleBagState(this.wire);
+  final String wire;
+
+  static FieldBundleBagState fromJson(String value) =>
+      FieldBundleBagState.values.firstWhere((e) => e.wire == value, orElse: () => FieldBundleBagState.unknown);
+
+  String toJson() => wire;
+}
+
 enum FieldReviewViewStatus {
   open('open'),
   decided('decided'),
@@ -3236,6 +3253,91 @@ class FetchRecordsResult {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'missing': missing.map((e) => e.toJson()).toList(),
         'records': records.map((e) => e.toJson()).toList(),
+      };
+}
+
+class FieldBundle {
+  const FieldBundle({
+    required this.bags,
+    required this.outings,
+    required this.ownBagIds,
+    required this.serverDate,
+  });
+
+  /// Each bag the outings or ownBagIds name, A–Z, with the items it lists
+  final List<FieldBundleBag> bags;
+  /// By service date, then as they were made
+  final List<Outing> outings;
+  /// The active bags the caller owns, A–Z: each carried by its owner on a day no outing takes it (BM-101)
+  final List<String> ownBagIds;
+  /// The server’s UTC date: the outings are of it and of the day either side
+  final String serverDate;
+
+  factory FieldBundle.fromJson(Map<String, dynamic> json) => FieldBundle(
+        bags: (json['bags'] as List<dynamic>).map((e) => FieldBundleBag.fromJson(e as Map<String, dynamic>)).toList(),
+        outings: (json['outings'] as List<dynamic>).map((e) => Outing.fromJson(e as Map<String, dynamic>)).toList(),
+        ownBagIds: (json['ownBagIds'] as List<dynamic>).map((e) => e as String).toList(),
+        serverDate: json['serverDate'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bags': bags.map((e) => e.toJson()).toList(),
+        'outings': outings.map((e) => e.toJson()).toList(),
+        'ownBagIds': ownBagIds.map((e) => e).toList(),
+        'serverDate': serverDate,
+      };
+}
+
+class FieldBundleBag {
+  const FieldBundleBag({
+    required this.bagId,
+    required this.items,
+    required this.name,
+    required this.state,
+  });
+
+  /// The bag preset, whose ID is its location’s
+  final String bagId;
+  /// The items it lists (carries), by item ID: one it no longer carries is not among them
+  final List<FieldBundleItem> items;
+  /// The bag’s name now
+  final String name;
+  /// The bag preset’s
+  final FieldBundleBagState state;
+
+  factory FieldBundleBag.fromJson(Map<String, dynamic> json) => FieldBundleBag(
+        bagId: json['bagId'] as String,
+        items: (json['items'] as List<dynamic>).map((e) => FieldBundleItem.fromJson(e as Map<String, dynamic>)).toList(),
+        name: json['name'] as String,
+        state: FieldBundleBagState.fromJson(json['state'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'bagId': bagId,
+        'items': items.map((e) => e.toJson()).toList(),
+        'name': name,
+        'state': state.toJson(),
+      };
+}
+
+class FieldBundleItem {
+  const FieldBundleItem({
+    required this.inStock,
+    required this.itemId,
+  });
+
+  /// The bag holds one or more now
+  final bool inStock;
+  final String itemId;
+
+  factory FieldBundleItem.fromJson(Map<String, dynamic> json) => FieldBundleItem(
+        inStock: json['inStock'] as bool,
+        itemId: json['itemId'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'inStock': inStock,
+        'itemId': itemId,
       };
 }
 
@@ -9320,6 +9422,12 @@ class SineobexApi {
   Future<VisitRead> getEncounter({required String encounterId}) async {
     final json = await _transport.send('GET', '/v1/encounters/${Uri.encodeComponent(encounterId)}');
     return VisitRead.fromJson(json as Map<String, dynamic>);
+  }
+
+  /// What a phone holds to choose where an order’s supplies come from
+  Future<FieldBundle> getFieldBundle() async {
+    final json = await _transport.send('GET', '/v1/inventory/field-bundle');
+    return FieldBundle.fromJson(json as Map<String, dynamic>);
   }
 
   /// Liveness, database reachability and whether this is a demo deployment
