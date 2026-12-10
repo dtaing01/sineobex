@@ -246,6 +246,31 @@ export function tableWordsSplit(): string[] {
 }
 
 /**
+ * A stacked table's words where its columns have the least room (SideBySide.tsx, STACKED_TABLE):
+ * at 640, 800 and 1024 px, where a table stacked below each starts to draw columns; at 960 px,
+ * where the navigation takes a column and main is narrower than at 800 px; and at 1280 px. At each,
+ * plain and with text spacing, no table splits a word that fits a line of it and nothing scrolls
+ * sideways. The spacing is taken off and the viewport put back after, as the check fails or passes.
+ */
+export async function expectTableWords(page: Page, label: string) {
+  const before = page.viewportSize();
+  try {
+    for (const width of [640, 800, 960, 1024, 1280]) {
+      for (const spaced of [false, true]) {
+        await textSpacing(page, spaced);
+        await page.setViewportSize({ width, height: before?.height ?? 800 });
+        const at = `${label} at ${width} px${spaced ? ', with text spacing' : ''}`;
+        expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
+        await expectReflow(page, at, width);
+      }
+    }
+  } finally {
+    await textSpacing(page, false);
+    if (before) await page.setViewportSize(before);
+  }
+}
+
+/**
  * WCAG 1.4.10 under 1.4.12, as the preset pages check it: nothing scrolls sideways at 320 px, nor
  * with text spacing there and at 640 px (1280 px at 200% zoom), and no table splits a word that fits
  * a line of it, there or at the page's own width; with `axe`, then axe in all three themes at 320 px,

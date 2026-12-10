@@ -33,10 +33,10 @@
   display: none;
 }
 
-/* Stacked: below 640 px every table, below 800 or 1024 px a table whose columns need the room
-   (stackedTable). The three blocks say the same. A table drawn as a block would otherwise wrap its
-   caption in a box as narrow as its longest word; a whole value wraps at its spaces like any other
-   line. */
+/* Stacked: below 640 px every table, below 800, 1024 or 1280 px a table whose columns need the
+   room (stackedTable). The four blocks say the same. A table drawn as a block would otherwise wrap
+   its caption in a box as narrow as its longest word; a whole value wraps at its spaces like any
+   other line. */
 @media (max-width: 639.98px) {
   .stacked,
   .stacked > caption,
@@ -142,6 +142,41 @@
     font-weight: 700;
   }
   .to1024 .whole {
+    white-space: normal;
+  }
+}
+@media (max-width: 1279.98px) {
+  .to1280,
+  .to1280 > caption,
+  .to1280 tbody,
+  .to1280 tr,
+  .to1280 th,
+  .to1280 td {
+    display: block;
+  }
+  .to1280 thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .to1280 tbody tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+  }
+  .to1280 tbody td {
+    border-bottom: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .to1280 td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+  .to1280 .whole {
     white-space: normal;
   }
 }
