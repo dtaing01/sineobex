@@ -18,7 +18,8 @@ cases: whether `tools/bites.mjs` runs Playwright cases yet (the coordinator’s 
   `team.view_audit`. Section 8 gives the page and no way to reach it. Home shows no count of it:
   every read of the list writes `order.review_viewed` naming each patient on the page (7), so a
   count on Home would log a read nobody made. For the same reason the entry’s link is never
-  prefetched, as the chart’s links are not.
+  prefetched, as the chart’s links are not, and nor, from this unit on, are the eight entries at
+  the base whose pages log their read (card 1).
 - The banners are drawn by the portal’s server from the alerts and lab orders the chart answer
   carries, with a copy of `chartBanners` in the portal held to the API’s vectors. 8’s "computed by
   the server from the alerts and lab orders the chart answer carries" is read so: the chart answer
@@ -31,8 +32,9 @@ cases: whether `tools/bites.mjs` runs Playwright cases yet (the coordinator’s 
   many, from which bag, a result, a lot) is none of the sentences `madeAtText` makes, which names an
   order "A record" at the base, and the phone gives orders the same heading on its visit screen
   (8.5; I4’s brief takes them out of `_snapshotRow`).
-- The cards touch files 13.4’s rows don’t name: `layout.tsx` and `NavLink.tsx` (the entry),
-  `lib/encounters.ts` (orders out of the records’ list), `lib/orders.ts` and `lib/banners.ts` (new),
+- The cards touch files 13.4’s rows don’t name: `layout.tsx` and `NavLink.tsx` (the entries),
+  `lib/nav-prefetch.test.ts` (new), `lib/encounters.ts` (orders out of the records’ list),
+  `lib/orders.ts` and `lib/banners.ts` (new),
   `ItemsView.tsx`, which holds the add form, and its test, `lib/presets.ts` (the three fields’
   types), and `DaysField.tsx` (a hint, and a field that may be left empty).
 - Sensitivity on the add form starts at "Not sensitive", chosen. `ChoiceGroup.tsx` chooses nothing
@@ -150,7 +152,8 @@ Read, in this order:
 1. **I6-review** (R): `apps/portal/src/app/(app)/team/orders-review/page.tsx` (new),
    `apps/portal/src/lib/orders.ts` (new), `apps/portal/src/lib/orders.test.ts` (new),
    `apps/portal/src/lib/inventory.ts` (`ordersToReview`), `apps/portal/src/app/(app)/layout.tsx`,
-   `apps/portal/src/components/NavLink.tsx`, `docs/decisions-for-review.md` (BM-93’s Where cell).
+   `apps/portal/src/components/NavLink.tsx`, `apps/portal/src/lib/nav-prefetch.test.ts` (new),
+   `docs/decisions-for-review.md` (BM-93’s Where cell).
    - `ordersToReview(afterId?: string)` joins I6a’s calls in `lib/inventory.ts`, built as they are:
      `unwrap((await api()).GET('/v1/team/orders-to-review', …))`, typed `Schemas['OrdersToReview']`,
      with `afterId` in the query only when it is given.
@@ -198,6 +201,20 @@ Read, in this order:
      `team.view_audit`, after "Problem reversals" and before I6a’s "Inventory". Give `NavLink` an
      optional `prefetch?: boolean`, passed to its `Link`, and the navigation’s entries the same
      field; this entry sets it false. `NavLink.tsx` is used by `layout.tsx` alone.
+   - Eight entries at the base lead to a page whose read writes an event as it loads, and none has
+     the flag: Reviews (`field_review.viewed`, and `patient.viewed` for each patient it lists),
+     Co-sign queue (`cosign_queue.viewed`), Attestation queue (`attestation_queue.viewed`), Notes
+     not complete (`incomplete_notes.viewed`), Duplicates (`duplicates.viewed`), Merges
+     (`merges.viewed`), Problem reversals (`problem.reversals_viewed`, and `patient.viewed`) and
+     Quarantine (`quarantine.viewed`). Give each `prefetch: false` too, in a commit of its own that
+     says why: yours has the flag for their reason, the file is yours, and the rules below ask it.
+     No other entry’s page writes an event when it loads.
+   - Hold the flags with a source check, `apps/portal/src/lib/nav-prefetch.test.ts` (new), on the
+     model of `apps/portal/src/lib/patient-links.test.ts`: it reads `layout.tsx` and fails unless
+     the entry of each of the nine addresses is there and holds `prefetch: false`, and reads
+     `NavLink.tsx` and fails unless its `Link` is given the `prefetch` it is passed. The default
+     prefetch may fetch nothing of these pages, which read the session, so card 5’s Home case may
+     pass without the flags; this check bites either way.
    - The list leaves out each order its reader may not read (`ordersToReview` in
      `services/api/src/orders/reads.ts`, BM-108), so a reader may see fewer orders than the team
      flagged, and a treatment item’s flagged order may be seen by no one. The page says nothing of
@@ -213,10 +230,14 @@ Read, in this order:
    `docs/decisions-for-review.md` (BM-95’s Where cell).
    - First, in a commit of its own, add the portal’s copy, `apps/portal/src/lib/banners.ts` (new),
      to `answeredBy.chartBanners` in the vectors (not to `patientAlertShown`), and to the note’s
-     sentence that names the files and their readers: "and apps/portal/src/lib/banners.ts (read by
-     apps/portal/src/lib/banners.test.ts)". Both readers on the branch check that `answeredBy`’s
-     keys are the cases’ and that the functions naming their own file are the ones they answer, so a
-     third file in one list changes neither. See it:
+     sentence that names the files and their readers. That sentence says the files "must give every
+     answer", which the portal’s copy does for one function only, so it becomes: "`answeredBy`
+     names the files that must give every answer of a function, services/api/src/alerts/banners.ts
+     (read by services/api/test/chart-banners.test.ts) and apps/mobile/lib/alerts/banners.dart (read
+     by apps/mobile/test/alerts/banners_test.dart) for both, and apps/portal/src/lib/banners.ts
+     (read by apps/portal/src/lib/banners.test.ts) for chartBanners alone." Both readers on the
+     branch check that `answeredBy`’s keys are the cases’ and that the functions naming their own
+     file are the ones they answer, so a third file in one list changes neither. See it:
      `pnpm -s --filter @sineobex/api exec vitest run test/chart-banners.test.ts`, and in
      `apps/mobile` `flutter test test/alerts/banners_test.dart`. The file is I1a’s, under
      `packages/`: say why in the commit message, and list the commit in your report as a change
@@ -238,27 +259,31 @@ Read, in this order:
      the portal server’s time. A lab order the reader may not read is not in the answer, so it makes
      no banner for them (10.2, "One "New test result" for both sides").
    - `Banners.tsx`, a server component, draws the strip right after `<PatientHeader>` and before the
-     "This chart" tabs; the banner about being unable to consent (phase 3) stays where it is (5.5).
-     With no banner it draws nothing. With some, a list (`<ul aria-label="Alerts and results">`), a
-     banner an item, in `chartBanners`’ order: an icon from `lucide-react`, hidden from screen
-     readers (`ShieldAlert` for safety, `Stethoscope` for clinical, `FlaskConical` for New test
-     result, `Info` for other), a title in bold, and the detail. The words are the ones I5’s brief
-     gives the phone, so both say the same: the titles "Safety alert", "Clinical alert", "New test
-     result" and "Alert"; an alert’s detail its own text (its record’s `attributes.text`, found by
-     `alertId`), and for one marked sensitive also "Only for staff who see sensitive details."; New
-     test result’s "A test result was recorded in the last 7 days.", never naming the result. No
-     live region: the strip is part of the page as it loads.
+     "This chart" tabs. 5.5’s "The banner about being unable to consent (phase 3) stays where it is"
+     is the phone’s ("Consent not recorded yet. Ask at the next visit.",
+     `apps/mobile/lib/features/patients/patient_screen.dart`): the portal has none, and its Consent
+     section, with "Unable to consent yet", stays as it is. With no banner the strip draws nothing.
+     With some, a list (`<ul aria-label="Alerts and results">`), a banner an item, in
+     `chartBanners`’ order: an icon from `lucide-react`, hidden from screen readers (`ShieldAlert`
+     for safety, `Stethoscope` for clinical, `FlaskConical` for New test result, `Info` for other),
+     a title in bold, and the detail. The words are the ones I5’s brief gives the phone, so both say
+     the same: the titles "Safety alert", "Clinical alert", "New test result" and "Alert"; an
+     alert’s detail its own text (its record’s `attributes.text`, found by `alertId`), and for one
+     marked sensitive also "Only for staff who see sensitive details."; New test result’s "A test
+     result was recorded in the last 7 days.", never naming the result. No live region: the strip is
+     part of the page as it loads.
    - `PLAN-OPEN (BM-95):` goes above the kinds’ words in `Banners.tsx`, with the row’s question. In
      the same commit change BM-95’s Where cell, "Phase 6 design 11 #27, 5.5; not built, so no marker
      yet", to the file’s path in backticks, then "; Phase 6 design 11 #27, 5.5". I5 adds its file to
      the cell after you.
-   - `Banners.module.css` gives each tone its colours from the tokens of
-     `apps/portal/src/app/globals.css`, which each theme sets: danger `--critical` on
-     `--critical-soft`, warning `--warning` on `--warning-soft`, info `--info` on `--info-soft`, and
-     neutral `--line-strong` on `--surface-sunken`. A border, not a colour alone, sets a banner
-     apart from the page, so High contrast shows it. A long word in an alert’s text breaks anywhere
-     (`BREAKS_ANYWHERE`, `apps/portal/src/components/SideBySide.tsx`): a banner’s words wrap, never
-     truncate, and the strip scrolls with the page and never covers it (5.5).
+   - `Banners.module.css` gives each tone its colours from the tokens each theme sets
+     (`apps/portal/src/styles/tokens.css`, which `apps/portal/src/app/globals.css` imports and
+     copies for the system’s dark preference): danger `--critical` on `--critical-soft`, warning
+     `--warning` on `--warning-soft`, info `--info` on `--info-soft`, and neutral `--line-strong` on
+     `--surface-sunken`. A border, not a colour alone, sets a banner apart from the page, so High
+     contrast shows it. A long word in an alert’s text breaks anywhere (`BREAKS_ANYWHERE`,
+     `apps/portal/src/components/SideBySide.tsx`): a banner’s words wrap, never truncate, and the
+     strip scrolls with the page and never covers it (5.5).
    - `Banners.test.ts` draws the strip with `renderToStaticMarkup`, as `PatientHeader.test.ts` does:
      nothing for no banners; the four kinds in their order with their titles and details; the
      sensitive line; no result in New test result’s words.
@@ -290,14 +315,15 @@ Read, in this order:
        visit read gives the override’s reason to whoever may read the order (7);
      - a voided order struck through, with "Removed: {reason}" when the answer carries the reason
        and "Removed" when it doesn’t (`fields.voided.value` is `{}` for a reader the reason isn’t
-       shown to: `voidReasonShown` in `services/api/src/orders/rules.ts` gives it to the order’s
-       author and a Program Admin);
+       shown to: the `voidReasonShown` that `orderVisibleTo` in `services/api/src/orders/rules.ts`
+       answers gives it to the order’s author and to a reader with `team.manage_users`, the Program
+       Admin among the standard roles, as `services/api/src/sync/read-rules.ts` asks);
      - "On another chart now" for an order the visit read lists in `recordsOnAnotherChart`, as the
        records above say it, with no chart link: an order names no patient of its own.
    - The page draws them under "Given in this visit", a section of its own (`aria-labelledby`) after
      "Recorded at this visit", in the same plain list style (`styles.plain`); a visit with no order
-     the reader may read has no such section. A typed part (a lot, a result, a reason) may hold one
-     long word: `BREAKS_ANYWHERE`.
+     the reader may read has no such section. A typed part (an item’s or a bag’s name, a lot, a
+     result, a reason) may hold one long word: `BREAKS_ANYWHERE`.
    - Test `orderRows` in `orders.test.ts`: each part; a void with and without its reason; an order
      from team stock; an item the presets don’t name; the unit for 1, for more, and "each".
 
@@ -371,14 +397,21 @@ Read, in this order:
    - The spec makes all its data and reads none another spec makes (standing rules, "Each end-to-end
      spec stands alone"). Make it in a `beforeAll`, through the API and the phones (`phoneOf`), each
      change accepted, each order `minutesAgo: 0`, each value the entity’s in
-     `services/api/src/sync/entities/values.ts` (`OrderCreate`, the alert’s and the allergy’s):
+     `services/api/src/sync/entities/values.ts` (`OrderCreate`, the alert’s and the allergy’s).
+     Every bag, item and role the spec makes takes a name no run has used: a preset’s name is its
+     kind’s once (`name_taken`, `services/api/src/presets/store.ts`), so put this run’s
+     `newSurname()` (`apps/portal/e2e/phone-records.ts`) in each bag’s and item’s name; the role
+     takes a name no other spec gives one, since `customRole` reuses a role it finds by name. Tag
+     no case `@responsive`: the narrow project would run the `beforeAll` again, and the checks at
+     320 px set the width themselves (`expectReflow`, `expectReflowWithSpacing`), as
+     `apps/portal/e2e/phones.spec.ts`, which tags none, relies on. The `beforeAll` makes:
      - a bag of the spec’s own (`POST /v1/admin/presets/bag`, as I6a’s spec makes its bags), from
        which every order comes, with no outing. No order comes from team stock (`locationId` null):
        I6a’s Done when case expects team stock not set up, and an order from it would give team
        stock its ID. Say so in a comment.
-     - a Non-Medical item of the team’s own (`POST /v1/admin/presets/item`, in a category whose
-       behaviour is neither medication nor lab) with the allergy word "Zorblat", a made-up word, and
-       nothing else that could match;
+     - a Non-Medical item of the team’s own (`POST /v1/admin/presets/item`, `medical: false`, in the
+       team’s Supplies category, behaviour `supply`, found by its name in `GET /v1/presets`) with
+       the allergy word "Zorblat", a made-up word, and nothing else that could match;
      - the clinician’s phone (`clinician@example.com`: Healthcare Staff, credential attending): a
        patient (`newPatient`), a visit, an allergy of substance "Zorblat" (5.4: equal words match),
        and three alerts (`entity: 'patient_alert'`, "Demo:" text): safety, clinical marked
@@ -395,17 +428,20 @@ Read, in this order:
      overridden, each with its words, the voided one struck. Find them by their visits’ addresses,
      never by place or count: other specs’ orders may be listed. Logistics, Healthcare Staff and
      Billing/Data have no entry, and `/team/orders-review` sends them to `/home?denied=1`. A role of
-     the spec’s own with `team.view_audit` and `patients.view` alone (`customRole` and `setRole`
-     from `helpers.ts`, on a seeded member who made none of the spec’s orders, put back in a
-     `finally`) sees the two Zorblat orders and neither of Logistics’: an order of a Medical item
-     needs a key that reads Medical (10.2, "Permissions, and who reads an order").
-   - **Home**: the Program Admin opens Home and waits for the network to go quiet; the count of
-     their `order.review_viewed` events (`POST /v1/team/audit/search`, as `audited` in
-     `encounters.spec.ts` counts) is the same after as before. Count `problem.reversals_viewed`
-     beside it: that entry logs a read too, and has no `prefetch={false}` at the base. If taking
-     your entry’s flag out doesn’t make the case fail, Next prefetches no page of the navigation
-     today, and the flag guards against a later version that does: say which in your report. If the
-     reversals count moves, give that entry the flag too, in a commit of its own.
+     the spec’s own with `team.view_audit` and `patients.view` alone, named "Orders review (demo)"
+     (`customRole` and `setRole` from `apps/portal/e2e/helpers.ts`), given to the resident
+     (`resident@example.com`, who made none of the spec’s orders) and put back to
+     `healthcare_staff` in a `finally`, as `apps/portal/e2e/presets-pages.spec.ts` does, sees the
+     two Zorblat orders and neither of Logistics’: an order of a Medical item needs a key that reads
+     Medical (10.2, "Permissions, and who reads an order").
+   - **Home**: note the time, sign the Program Admin in, open Home and wait for the network to go
+     quiet. Then search the audit log (`POST /v1/team/audit/search`) by the Program Admin’s user
+     and `from` that time, with no patient, on the model of `auditOf` in
+     `apps/portal/e2e/presets.spec.ts` (write your own): it holds none of the nine events of card
+     1’s logged entries, `order.review_viewed` among them. A search by patient, as `audited` in
+     `encounters.spec.ts` makes, would miss a read that names none of the spec’s patients. Take the
+     nine entries’ flags out and run the case: if it still passes, Next prefetches no page of the
+     navigation today, and card 1’s source check is what holds the flags. Say which in your report.
    - **The banners**, on the patient page: the Program Admin, the clinician (the sensitive alert’s
      author) and Logistics see four, in the order safety, clinical, New test result, other, with
      their words; Billing/Data (`billing@example.com`: `patients.view` and `billing.view_codes`,
@@ -417,9 +453,9 @@ Read, in this order:
    - **A visit’s orders**: on the clinician’s visit, the Program Admin sees the three orders under
      "Given in this visit", with "From {the spec’s bag}", "Result: 110 mg/dL", the flag’s words, the
      override’s reason and "Removed: {reason}"; the clinician sees the void’s reason too; the
-     resident (`resident@example.com`, Healthcare Staff, not the author) sees "Removed" alone; no
-     order shows as "A record". On Logistics’ visit, Billing/Data sees Acetaminophen and not the
-     Naloxone kit; the Community health worker sees neither.
+     resident (`resident@example.com`, Healthcare Staff, not the author) sees "Removed" with no
+     reason after it; no order shows as "A record". On Logistics’ visit, Billing/Data sees
+     Acetaminophen and not the Naloxone kit; the Community health worker sees neither.
    - **The item form**: add an item on the page with two allergy words and "Sensitive", and see its
      body through `GET /v1/admin/presets/item` and its line on the Items page; a word of one letter
      is refused beside its box. Its edit form offers "Sensitive" and "Treatment record" only; raised
@@ -429,12 +465,26 @@ Read, in this order:
      refused at the field; emptied, "Saved: recounts are off."; emptied again, "You haven’t changed
      anything.". Put the settings back in a `finally`, as `settingsBack` does (write your own: a
      spec stands alone).
-   - **Long words**, both of `LONG`’s sets (`helpers.ts`), each within its field’s limit: set (a),
-     an alert’s text of `LONG.clinical` and an item named for `LONG.medicine`; set (b), an alert’s
-     text of `LONG.pasted`, a bag named `LONG.oneWord` and an override’s reason of `LONG.pasted`;
-     `withStaffNamed` for the orders’ authors. Then `expectTableWords` on Orders to review and
-     `expectReflowWithSpacing(page, label, { axe: true })` on the three pages, after `tablesDecided`
-     whenever you change the size yourself.
+   - **Long words**, in two cases, one for each of `LONG`’s sets (`apps/portal/e2e/helpers.ts`), as
+     `longPhones` in `apps/portal/e2e/phones.spec.ts` checks each set in its own case. Each case
+     makes data no other case reads: through the clinician’s phone, a patient (`newPatient`, with
+     an ordinary name: a long one meets I0-words’ open question 3 on the patient page, which is not
+     yours), an allergy of substance "Zorblat", a visit and a safety alert; through the API, a bag
+     and a Non-Medical item in Supplies with the allergy word "Zorblat"; then one order of it from
+     the bag, with an override naming the allergy, so Orders to review lists it. Each value is
+     within its field’s limit (a preset’s name 80 characters, an alert’s text 200, a reason 300):
+     - set (a): the alert’s text `LONG.clinical`; the item named `LONG.medicine`, a space and this
+       run’s `newSurname()`; the bag an ordinary name with this run’s surname; the override’s
+       reason `LONG.clinical`; the clinician named `LONG.staff('Jordan')`;
+     - set (b): the alert’s text and the override’s reason "Demo: " and `LONG.pasted`; the item and
+       the bag each `LONG.oneWord` run into this run’s surname, one word
+       (`${LONG.oneWord}${newSurname().toLowerCase()}`, as `draftNote` in `encounters.spec.ts`
+       makes its set (b) name); the clinician named `LONG.staffEmail('Jordan')`.
+
+     With the clinician so named (`withStaffNamed`), run `expectTableWords` on Orders to review,
+     then `expectReflowWithSpacing(page, label, { axe: true })` on Orders to review, the case’s
+     patient page and its visit page, after `tablesDecided` whenever you change the size yourself.
+     If a case nears the default 30 s, mark it `test.slow()`, as `longPhones` does.
    - **Each page**: its title names the screen ("Orders to review", "Patient", "Visit"); each
      address holds only IDs; `expectAccessible` in the three themes and `expectNothingStored` after
      each form.
@@ -501,9 +551,20 @@ brief’s.
 - **A table is a `<StackedTable>`, on I0-words’ rule.** No width, no `min-width`, no scroll box.
   Choose its `firstGuess` by measuring it with the data a team usually has, and say in a comment
   what you measured. `WHOLE_VALUE` only on a value short by nature.
+- **I0-words’ open questions are the coordinator’s: report what your pages meet, and fix none.**
+  Question 2 of its report: with scripts off, the item form and the recount setting answer as every
+  server-action form of the portal does. Question 3, `.px-facts dd` keeping a long word whole: the
+  long-words cases give their patient an ordinary name, so they don’t meet it on the patient page;
+  say if one of your parts does. Question 1, a select at 320 px: none of your new parts is a
+  select. The landing notes’ explicit table roles for a stacked table
+  (`{{WORK}}/i0-words-fix/landing-notes.md`, their first item) are the coordinator’s too
+  (`StackedTable.tsx`): add no role, and report whether Chromium’s accessibility tree reads Orders
+  to review, stacked, as a table.
 - **The API decides; the page shows.** No permission is checked by the page alone, and none is added
-  (the PRD allows no new key). A page checks `can()` before a link or a read the API would refuse,
-  and before nothing else. Nothing of what a reader isn’t shown is worked out by the page: a hidden
+  (the PRD allows no new key). A page checks `can()` before a link it offers, and before nothing
+  else: Orders to review makes its own read first, unchecked, so the API refuses a typed address
+  and logs it (card 1), where I6a’s pages check their key first, as the Patients page does; both
+  end at `/home?denied=1`. Nothing of what a reader isn’t shown is worked out by the page: a hidden
   order or alert, a void’s reason and the lab orders are the API’s answer.
 - **No patient detail in an address, a title, storage or a log line.** Addresses hold IDs; titles
   name the screen; a link to a visit or a chart carries `prefetch={false}`, and so does the entry of
@@ -542,12 +603,14 @@ brief’s.
 **Yours:**
 - `apps/portal/src/app/(app)/team/orders-review/page.tsx` (new)
 - `apps/portal/src/lib/orders.ts` (new), `apps/portal/src/lib/orders.test.ts` (new),
-  `apps/portal/src/lib/banners.ts` (new), `apps/portal/src/lib/banners.test.ts` (new)
+  `apps/portal/src/lib/banners.ts` (new), `apps/portal/src/lib/banners.test.ts` (new),
+  `apps/portal/src/lib/nav-prefetch.test.ts` (new)
 - `apps/portal/src/app/(app)/patients/[patientId]/Banners.tsx` (new), with `Banners.module.css` and
   `Banners.test.ts` beside it (new)
 - `apps/portal/e2e/orders.spec.ts` (new)
 - In earlier files, the edits your cards name: `apps/portal/src/lib/inventory.ts` (one call);
-  `apps/portal/src/app/(app)/layout.tsx` and `apps/portal/src/components/NavLink.tsx` (the entry);
+  `apps/portal/src/app/(app)/layout.tsx` and `apps/portal/src/components/NavLink.tsx` (the entry,
+  and the flag of the eight logged entries);
   `apps/portal/src/app/(app)/patients/[patientId]/page.tsx` (the strip);
   `apps/portal/src/app/(app)/encounters/[encounterId]/page.tsx` (the section);
   `apps/portal/src/lib/encounters.ts` and `apps/portal/src/lib/encounters.test.ts` (orders out of
@@ -598,8 +661,10 @@ Beyond the standing report:
   and the addresses Orders to review takes;
 - the departures above, with what you found building them, and the commit to the vectors outside
   `apps/portal`;
-- whether the bite of the entry’s `prefetch` bit, so whether Next prefetches a page in the
-  navigation, and what you did for Problem reversals’ entry;
+- whether the Home case failed with the entries’ flags taken out, so whether Next prefetches a page
+  of the navigation, and the commit that gave the eight entries their flags;
+- what you found of I0-words’ open questions on your pages, and whether Chromium’s accessibility
+  tree reads Orders to review, stacked, as a table;
 - the design lines your cards make stale: 13.4’s I6-visit-orders row ("among its records"), 13.4’s
   I6b rows (the files they don’t name), 8’s `STACKED_TABLE` and `tableWordsSplit` widths, 8’s
   "computed by the server", and BM-95’s Where cell, which said "not built" while I1a’s two copies of
@@ -607,10 +672,11 @@ Beyond the standing report:
 - the limits that stay: the orders each reader can’t see are left out of Orders to review (BM-108);
   the unit’s plural is the phone’s rule ("box" would read "boxs"); the banners’ time is the portal
   server’s clock, the lab orders’ window the API’s;
-- the bites, at least: the entry by its key, and its `prefetch`; the flags’ words and their order;
-  the override’s line; a voided row struck; "Open the visit" only with `patients.view`; a bad
-  `after` read as the first page; the vectors’ `answeredBy` check; the banners’ order, the sensitive
-  line, and no result named; orders out of `madeAtRows`; a void’s reason shown and not; the add
-  form’s left-out defaults; the edit’s new fields sent only when held or changed; the levels offered
-  upward only; `recountDays` emptied to null only when held; who sees which order, banner and void
-  reason, end to end; Home writing no `order.review_viewed`.
+- the bites, at least: the entry by its key; each logged entry’s `prefetch`, by the source check;
+  the flags’ words and their order; the override’s line; a voided row struck; "Open the visit" only
+  with `patients.view`; a bad `after` read as the first page; the vectors’ `answeredBy` check; the
+  banners’ order, the sensitive line, and no result named; orders out of `madeAtRows`; a void’s
+  reason shown and not; the add form’s left-out defaults; the edit’s new fields sent only when held
+  or changed; the levels offered upward only; `recountDays` emptied to null only when held; who
+  sees which order, banner and void reason, end to end; and Home writing none of the nine events,
+  if that case bites.
