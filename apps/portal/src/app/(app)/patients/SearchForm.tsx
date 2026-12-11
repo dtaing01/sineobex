@@ -12,6 +12,7 @@ import {
   useFormState,
 } from '@/components/ActionForm';
 import { FlagPill } from '@/components/presets/FlagPill';
+import { StackedTable } from '@/components/StackedTable';
 import type { ListedFlag } from '@/lib/flags';
 import styles from './patients.module.css';
 
@@ -35,7 +36,12 @@ function Results() {
   const rows = state.rows;
   if (!rows?.length) return null;
   return (
-    <table ref={table} tabIndex={-1} className={`px-table ${styles.stack}`}>
+    // No first guess: the results come only with a search's answer, drawn by the page's script,
+    // which decides the table before the browser first paints it. With usual names the page draws
+    // columns from 640 px (672 px with text spacing, 680 px for the seeded ones); with 18-letter
+    // names and long places, from 832 px (stacked again from 960 to 1064 px, where the navigation
+    // takes a column; 1208 px spaced); with a one-word name, stacked at every width to 1440 px.
+    <StackedTable ref={table} tabIndex={-1}>
       <caption>Search results</caption>
       <thead>
         <tr>
@@ -71,7 +77,7 @@ function Results() {
           </tr>
         ))}
       </tbody>
-    </table>
+    </StackedTable>
   );
 }
 

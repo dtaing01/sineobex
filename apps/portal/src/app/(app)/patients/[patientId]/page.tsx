@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { IdCardPanel, type CardView } from '@/components/IdCardPanel';
 import { chartValue, PatientHeader } from '@/components/PatientHeader';
 import { ReviewForm } from '@/components/ReviewForm';
+import { StackedTable } from '@/components/StackedTable';
 import { teamToday } from '@/lib/dob';
 import { referralRows, TIMELINE_PAGE, visitRow } from '@/lib/encounters';
 import { flagChoices, listFlags, markableChanges } from '@/lib/flags';
@@ -234,7 +235,12 @@ export default async function PatientPage({
             {chartValue(chart, 'allergyScreen') === 'none_known' ? 'No known allergies.' : 'Not asked yet.'}
           </p>
         ) : (
-          <table className={`px-table ${styles.stack}`}>
+          // First guess 640 px (none given): with a usual medicine and reaction the page draws
+          // columns from there (656 px with text spacing). With a 19-letter medicine and long
+          // clinical words, from 776 px (stacked again from 960 to 1008 px, where the navigation
+          // takes a column; 904 px spaced, stacked again from 960 to 1136 px); with a one-word
+          // substance or pasted words, stacked at every width to 1440 px.
+          <StackedTable>
             <caption className="sr-only">Allergies on the chart</caption>
             <thead>
               <tr>
@@ -260,7 +266,7 @@ export default async function PatientPage({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </StackedTable>
         )}
         {allergyErrors.length > 0 && (
           <ul className="px-list">

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { inviteMember } from '@/app/actions/team';
 import { ActionForm, SelectField, SubmitButton, TextField } from '@/components/ActionForm';
 import { CredentialFields } from '@/components/CredentialFields';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { CREDENTIAL_LABELS, formatDateTime } from '@/lib/labels';
 import { can, currentUser } from '@/lib/me';
@@ -36,7 +36,12 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
         <h2 id="active-heading" className="px-h2">
           Active ({active.length})
         </h2>
-        <table className={STACKED_TABLE}>
+        {/* First guess 640 px (none given): with usual names, as the seeded team has, the page draws
+            columns from there, plain and with text spacing. With 18-letter names, from 640 px
+            (672 px spaced); with names typed as emails, from 776 px (stacked again from 960 to
+            1008 px, where the navigation takes a column; 912 px spaced, stacked again from 960 to
+            1144 px). */}
+        <StackedTable>
           <caption className="sr-only">Active team members</caption>
           <thead>
             <tr>
@@ -62,7 +67,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
               </tr>
             ))}
           </tbody>
-        </table>
+        </StackedTable>
       </section>
 
       {manage && (

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { changeCredential, changeRole, removeMember } from '@/app/actions/team';
 import { ActionForm, SelectField, SubmitButton, TextField } from '@/components/ActionForm';
 import { CredentialFields } from '@/components/CredentialFields';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { CREDENTIAL_LABELS, formatDateTime } from '@/lib/labels';
 import { currentUser } from '@/lib/me';
@@ -119,7 +119,12 @@ export default async function MemberPage({ params }: { params: Promise<{ members
         <h2 id="history-heading" className="px-h2">
           History
         </h2>
-        <table className={`${STACKED_TABLE} ${styles.history}`}>
+        {/* First guess 640 px (none given): with usual names and reasons, as the seeded team has,
+            the page draws columns from there, plain and with text spacing. With an 18-letter name
+            and a long reason, from 664 px (776 px spaced, stacked again from 960 to 1008 px, where
+            the navigation takes a column); with an email for a name or a pasted reason, stacked at
+            every width to 1440 px. */}
+        <StackedTable>
           <caption className="sr-only">Changes to this person’s access, newest first</caption>
           <thead>
             <tr>
@@ -135,13 +140,11 @@ export default async function MemberPage({ params }: { params: Promise<{ members
                 <td data-label="When">{formatDateTime(c.changedAt)}</td>
                 <td data-label="Change">{KIND_LABELS[c.kind] ?? c.kind}</td>
                 <td data-label="By">{c.changedBy.displayName}</td>
-                <td data-label="Reason" className={styles.why}>
-                  {c.reason ?? '—'}
-                </td>
+                <td data-label="Reason">{c.reason ?? '—'}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </StackedTable>
       </section>
     </>
   );

@@ -2,10 +2,12 @@ import type { Schemas } from '@sineobex/contract';
 import { fieldValueText, historyFieldLabel, historyHow } from '@/app/(app)/patients/format';
 import styles from '@/app/(app)/patients/patients.module.css';
 import { formatDateTime } from '@/lib/labels';
+import { StackedTable } from './StackedTable';
 
 /**
  * Every recorded value of a chart's fields, old and new, with who, when and how (design 11.7,
- * 12.2). A row header names the field; below 640 px each row stacks, naming its columns.
+ * 12.2). A row header names the field; wherever the columns' words don't fit, and below 640 px, each
+ * row stacks, naming its columns (StackedTable).
  */
 export function FieldHistory({
   entries,
@@ -20,7 +22,12 @@ export function FieldHistory({
   caption: string;
 }) {
   return (
-    <table className={`px-table ${styles.stack}`}>
+    // First guess 640 px (none given): with usual values the page draws columns from there (688 px
+    // with text spacing, 704 px for a seeded chart). With 18-letter names and long clinical words,
+    // from 824 px (stacked again from 960 to 1056 px, where the navigation takes a column; 1224 px
+    // spaced); with a one-word name, an email for a name or a pasted place, stacked at every width to
+    // 1440 px.
+    <StackedTable>
       <caption>{caption}</caption>
       <thead>
         <tr>
@@ -55,6 +62,6 @@ export function FieldHistory({
           </tr>
         ))}
       </tbody>
-    </table>
+    </StackedTable>
   );
 }

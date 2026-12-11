@@ -14,6 +14,7 @@ import {
   TAGS,
   watchCsp,
   watchTraffic,
+  withStaffNamed,
 } from './helpers';
 
 test('@responsive the sign-in page is accessible in all three themes, with no CSP violations', async ({
@@ -358,4 +359,44 @@ test('a phone holding patient and problem work says so in words on the Phones pa
     // Other specs count the phones still holding work.
     await phone.push([], {});
   }
+});
+
+test('the reflow check puts the viewport and the text spacing back when it fails', async ({ page }) => {
+  await signIn(page, 'admin@example.com');
+  // A line that fits main at 320 px but not with text spacing: the check fails there, narrow and
+  // spaced, the state a failure must not leave behind for the rest of a case.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    const style = getComputedStyle(main);
+    const room = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const line = document.createElement('span');
+    line.style.whiteSpace = 'nowrap';
+    const p = document.createElement('p');
+    p.append(line);
+    main.prepend(p);
+    for (line.textContent = 'x'; line.getBoundingClientRect().width < room - 24;) line.textContent += 'x';
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(expectReflowWithSpacing(page, 'a line too wide with text spacing')).rejects.toThrow(
+    /at 320 px, with text spacing scrolls sideways/,
+  );
+  expect(page.viewportSize()).toEqual({ width: 1440, height: 900 });
+  expect(
+    await page.evaluate(() => document.querySelector('main')!.style.getPropertyValue('letter-spacing')),
+  ).toBe('');
+});
+
+// Review A's RA-9: a signed-in person's display name with one long word (here typed as an email, as
+// an admin may) widened every page at 320 px with text spacing from the top bar, which wrapped at
+// spaces only.
+test('a signed-in name typed as one long word breaks in the top bar, at 320 px and with text spacing', async ({
+  page,
+}) => {
+  const name = 'riley.chen.billing.desk.northside@example.org';
+  await withStaffNamed({ 'billing@example.com': name }, async () => {
+    await signIn(page, 'billing@example.com');
+    await expect(page.locator('.px-who span')).toHaveText(new RegExp(`^${name.replace(/\./g, '\\.')}`));
+    await expectReflowWithSpacing(page, 'Home, a long display name', { axe: true });
+  });
 });

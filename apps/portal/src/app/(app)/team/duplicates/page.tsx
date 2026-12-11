@@ -1,7 +1,8 @@
 import type { Schemas } from '@sineobex/contract';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatDay, STACKED_TABLE } from '@/components/SideBySide';
+import { formatDay } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { matchReasons } from '@/lib/labels';
 import { ArrivalHeading } from './ArrivalHeading';
@@ -124,7 +125,11 @@ export default async function DuplicatesPage({
               : 'No pairs here.'}
         </p>
       ) : (
-        <table className={STACKED_TABLE}>
+        // First guess 640 px (none given): with usual names and notes, as the seeded pairs have, the
+        // page draws columns from there, plain and with text spacing. With 18-letter names and a
+        // long note, from 640 px (712 px spaced); with a one-word name or a pasted note, stacked at
+        // every width to 1440 px.
+        <StackedTable>
           <caption>
             {CAPTION[status]}, oldest flagged first. Page {page}: {count} {count === 1 ? 'pair' : 'pairs'}.
           </caption>
@@ -155,7 +160,7 @@ export default async function DuplicatesPage({
               );
             })}
           </tbody>
-        </table>
+        </StackedTable>
       )}
       {(page > 1 || queue.nextAfterId) && (
         <nav aria-label="Duplicate pages" className="px-tabs px-pager">

@@ -7,12 +7,16 @@ import {
   expectAccessible,
   expectNothingStored,
   expectReflow,
+  expectReflowWithSpacing,
+  expectTableWords,
+  LONG,
   registerPhone,
   setRole,
   signIn,
   staffToken,
   watchCsp,
   watchTraffic,
+  withStaffNamed,
 } from './helpers';
 import { newBirthDate, newPatient, newSurname, phoneOf, type PhoneChange } from './phone-records';
 
@@ -1097,4 +1101,133 @@ test('@responsive Risk level and Conditions narrow a name search in the search�
   for (const secret of [high.flagId, frost.flagId, family])
     expect(urls.filter((u) => u.includes(secret))).toEqual([]);
   await expectNothingStored(page, 'a search narrowed by flags');
+});
+
+/**
+ * A patient whose page holds the tables' two data sets (helpers.ts, LONG) in its allergies and its
+ * Flags history: (a) a 19-letter medicine, clinical words and an email address in a reaction and a
+ * reason, and a long reason in words; (b) a substance typed as one long word, and a pasted string of
+ * 150 characters in a reaction and a reason. Neither table shows the patient's name or aliases. The
+ * flags are set by Casey (a resident) and admin, named as the set names staff while the case runs.
+ * Phase 5's second verification (VR6) found the Flags history splitting "because:" and "patient"
+ * mid-word at 1280 px beside a long reason.
+ */
+async function longPatientPage(set: 'a' | 'b') {
+  const patient = await freshPatient();
+  const frost = await flagNamed('Frost risk');
+  const dehydration = await flagNamed('Dehydration risk');
+  const reason =
+    set === 'a'
+      ? `Demo: ${'slept outside again in the made-up park by the river path with wet clothes and no blanket, '.repeat(5)}lymphadenopathy noted, ask at dropin.centre@example.org`
+          .slice(0, 500)
+          .trim()
+      : `Demo: as pasted from a made-up message: ${LONG.pasted}`;
+  await changeFlag(CASEY, patient.id, frost.flagId, 'set', reason);
+  await changeFlag(ADMIN, patient.id, dehydration.flagId, 'set', 'Demo: no water source nearby');
+  const setChange = (await chartFor(ADMIN, patient.id)).flags!.history.find(
+    (h) => h.name === 'Dehydration risk',
+  )!;
+  const marked = await apiCall(
+    await staffToken(ADMIN),
+    'POST',
+    `/v1/patients/${patient.id}/flag-changes/${setChange.changeId}/entered-in-error`,
+    { reason: 'Demo: set on the wrong patient' },
+  );
+  expect(marked.status).toBe(200);
+  const allergy = (substance: string, reaction: string, minutesAgo: number): PhoneChange => ({
+    entity: 'patient_allergy',
+    recordId: randomUUID(),
+    op: 'create',
+    value: { patientId: patient.id, substance, category: 'drug', reaction, severity: 'severe' },
+    minutesAgo,
+  });
+  await (
+    await phoneOf(ADMIN)
+  ).send(
+    ...(set === 'a'
+      ? [
+          allergy(
+            `Demo: ${LONG.medicine}`,
+            'Demo: bronchospasm and an erythematous rash within the hour, thrombocytopenia later, as written at dropin.centre@example.org',
+            20,
+          ),
+          allergy(
+            'Demo: sulfamethoxazole and trimethoprim',
+            'Demo: a rash over both arms and the chest, then swelling of the lips and trouble breathing within the hour',
+            19,
+          ),
+        ]
+      : [
+          allergy('Demo: methylprednisolonehydrocortisonedexamethasone', 'Demo: hives', 20),
+          allergy('Demo: penicillin', `Demo: hives, as written on a made-up card: ${LONG.pasted}`, 19),
+        ]),
+  );
+  return patient;
+}
+
+// Phase 5's second verification (VR6): beside a long reason, the Flags history split "because:" and
+// "patient" mid-word at 1280 px with text spacing, and the allergies' columns are as narrow.
+test('a patient’s page keeps its tables’ short words whole beside long reasons and reactions, in columns and stacked', async ({
+  page,
+}) => {
+  const patient = await longPatientPage('a');
+  await withStaffNamed({ [ADMIN]: LONG.staff('Alex'), [CASEY]: LONG.staff('Casey') }, async () => {
+    await signIn(page, ADMIN);
+    await page.goto(`/patients/${patient.id}`);
+    await expect(partsOf(page).rows).toHaveCount(2);
+    await expect(partsOf(page).panel).toContainText(
+      'Entered in error because: Demo: set on the wrong patient',
+    );
+    await expect(partsOf(page).panel).toContainText(LONG.staff('Casey'));
+    const allergies = page.getByRole('table', { name: 'Allergies on the chart' });
+    await expect(allergies.getByRole('row')).toHaveCount(3);
+    await expect(allergies).toContainText(`Demo: ${LONG.medicine}`);
+    await expectTableWords(page, 'a patient’s page');
+    await expectReflowWithSpacing(page, 'a patient’s page', { axe: true });
+  });
+});
+
+test('a patient’s page breaks only a word longer than its line: a one-word substance, an email for a name, pasted words', async ({
+  page,
+}) => {
+  const patient = await longPatientPage('b');
+  await withStaffNamed({ [ADMIN]: LONG.staffEmail('Alex'), [CASEY]: LONG.staffEmail('Casey') }, async () => {
+    await signIn(page, ADMIN);
+    await page.goto(`/patients/${patient.id}`);
+    await expect(partsOf(page).rows).toHaveCount(2);
+    await expect(partsOf(page).panel).toContainText(LONG.staffEmail('Casey'));
+    await expect(partsOf(page).panel).toContainText('Demo: as pasted from a made-up message: xxx');
+    const allergies = page.getByRole('table', { name: 'Allergies on the chart' });
+    await expect(allergies).toContainText('Demo: methylprednisolonehydrocortisonedexamethasone');
+    await expectTableWords(page, 'a patient’s page, one long word');
+    await expectReflowWithSpacing(page, 'a patient’s page, one long word', { axe: true });
+  });
+});
+
+// Review B's Limits: an allergy's substance typed as one long word widened the page from the
+// header's allergy line, which wrapped at spaces only, the severe alert and the plain line alike.
+test('a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing', async ({
+  page,
+}) => {
+  const substance = 'Demo: methylprednisolonehydrocortisonedexamethasone';
+  const severe = await freshPatient();
+  const mild = await freshPatient();
+  const allergy = (patientId: string, severity: string): PhoneChange => ({
+    entity: 'patient_allergy',
+    recordId: randomUUID(),
+    op: 'create',
+    value: { patientId, substance, category: 'drug', reaction: 'Demo: hives', severity },
+    minutesAgo: 10,
+  });
+  await (await phoneOf(ADMIN)).send(allergy(severe.id, 'severe'), allergy(mild.id, 'mild'));
+
+  await signIn(page, ADMIN);
+  for (const [patient, line] of [
+    [severe, `Severe allergy: ${substance}`],
+    [mild, `Allergies: ${substance}`],
+  ] as const) {
+    await page.goto(`/patients/${patient.id}`);
+    await expect(page.getByRole('main').locator('p', { hasText: line })).toHaveText(line);
+    await expectReflowWithSpacing(page, `a patient’s page, ${line.split(':')[0]}`, { axe: true });
+  }
 });

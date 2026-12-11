@@ -1,13 +1,16 @@
 import { createHash, randomUUID, webcrypto } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   customRole,
   expectAccessible,
   expectReflowWithSpacing,
+  expectTableWords,
+  LONG,
   MFA_CODE,
   PASSWORD,
   setRole as moveTo,
   signIn,
+  withStaffNamed,
 } from './helpers';
 
 // Phase 2 admin screens with real data: phones register and sync against the API the portal
@@ -163,6 +166,38 @@ test('a Program Admin sees what each phone holds and wipes a lost one', async ({
     changes: [createEncounter('medical')],
   });
   expect(await json(next)).toMatchObject({ results: [], device: { status: 'wipe_requested' } });
+});
+
+/**
+ * Jordan's phone holding work, a minute behind, with Jordan named as the tables' two data sets name
+ * staff (helpers.ts, LONG): (a) with an 18-letter surname; (b) typed as an email. The phones' words
+ * are set phrases and times besides; no column holds typed text.
+ */
+async function longPhones(page: Page, set: 'a' | 'b', label: string) {
+  // The page lists every phone the team has, and the suite's specs before this one register many:
+  // at about 140, the words and reflow checks with axe in three themes take near the default 30 s.
+  test.slow();
+  await phoneSync('clinician@example.com', { minutesBehind: 1, counts: { encounters: 2, notes: 1 } });
+  const name = set === 'a' ? LONG.staff('Jordan') : LONG.staffEmail('Jordan');
+  await withStaffNamed({ 'clinician@example.com': name }, async () => {
+    await signIn(page, 'admin@example.com');
+    await page.goto('/team/devices');
+    await expect(
+      page.getByRole('row').filter({ hasText: name }).filter({ hasText: '2 encounters, 1 note' }).first(),
+    ).toBeVisible();
+    await expectTableWords(page, label);
+    await expectReflowWithSpacing(page, label, { axe: true });
+  });
+}
+
+test('the phones keep their short words whole beside a long name, in columns and stacked', async ({
+  page,
+}) => {
+  await longPhones(page, 'a', '/team/devices, long names');
+});
+
+test('the phones break only a word longer than its line: a name typed as an email', async ({ page }) => {
+  await longPhones(page, 'b', '/team/devices, one long word');
 });
 
 test('a record from someone whose role no longer allows it is reviewed and accepted onto the chart', async ({

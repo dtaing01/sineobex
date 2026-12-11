@@ -1,20 +1,83 @@
-/* The pair table and the duplicate queue: a real table on wide screens. Below 640 px each row
-   becomes a block, its row header first and every cell labelled, so nothing scrolls sideways at
-   320 px (WCAG 1.4.10). */
-.stacked th,
-.stacked td {
+/* The portal's tables, each drawn by StackedTable (StackedTable.tsx says how a page uses it): a
+   real table where its columns have room for every word, each row a block everywhere else, its row
+   header first and every other cell labelled.
+
+   The page decides which (data-fit on the table), before it paints and again whenever the window's
+   width, the room or the table changes: columns only where the table's narrowest width with every
+   word whole fits the room main gives it; below 640 px, stacked. To read that width the table is
+   drawn in columns at its narrowest (data-measure) for as long as the reading takes, never
+   painted. No width is chosen by hand but the first guess: until the page has measured (its
+   server HTML, before scripts run), a table is stacked below its first guess (.to800, .to1024,
+   .to1280) or 640 px.
+
+   The room never comes from the table's narrowest: the box around it (.room) is a grid whose one
+   column may shrink to nothing, so a word too long for the room can't widen main and the shell's
+   grid track (review finding X3). It asks main for the table's widest, as a table in main did:
+   main is centred by auto margins, so it is as wide as its content asks, up to its track. A box
+   that asked for nothing (contain: inline-size, this round's first build) left main as narrow as
+   its other content, and the table stacked or squeezed where the base drew columns. */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Stacked, and until measured, a cell wraps anywhere: a word longer than its line breaks and one
+   that fits stays whole, so no word makes the table wider than its room (break-word would count a
+   long name in the width main is sized by, and at 320 px it scrolled the page: review RB-1). In
+   columns every word fits, so a cell wraps only at spaces and breaks no word (a column squeezed
+   below its words split them: review R3, phase 5's VR6). Not even by a fraction of a pixel:
+   Chromium may draw a column at its narrowest a little short of its longest word, and shares the
+   room to spare by how much each column could grow, so a column beside a long note gets almost
+   none of it. With break-word, "Possibly" split there with 2 to 3 px to spare (this round's
+   measuring); kept whole, such a word runs into its cell's padding by that fraction. A list, a
+   link or a pill in a cell wraps as its cell does, whatever its own rule says: important, as a
+   page's rule as specific as this one and loaded after it (the visits' .plain > li) would
+   otherwise win, and a word that breaks anywhere is left out of the width the page measures, so
+   its column is drawn narrower than the word. */
+.stacked :is(th, td) {
   overflow-wrap: anywhere;
 }
+.stacked :is(th, td) * {
+  overflow-wrap: inherit !important;
+}
+/* A short value read as one (WHOLE_VALUE: a time, a button): on one line in columns, where its
+   whole width counts in what the table needs, so each one moves up the width from which the table
+   draws columns; stacked, it wraps at its spaces like any other line. */
+.stacked .whole {
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .stacked:is([data-fit='columns'], [data-measure]) :is(th, td) {
+    overflow-wrap: normal;
+  }
+  .stacked[data-measure] {
+    width: min-content;
+  }
+}
+
 .lines {
   margin: 0;
   padding-left: var(--space-4);
 }
-/* Who made each record. The column headers say it on wide screens; stacked, they are hidden. */
+/* A line beside a table that may hold one long word, a pasted note or a one-word name: it breaks
+   the word rather than widen the page at 320 px (as the headings' X3 rule). */
+.anywhere {
+  overflow-wrap: anywhere;
+}
+/* Who made each record. The column headers say it in columns; stacked, they are hidden. */
 .provenance {
   display: none;
 }
+.provenance:has(+ .room > [data-fit='stacked']) {
+  display: block;
+}
+
+/* Stacked: below 640 px every table; at any width a table the page measured as not fitting; and
+   until it has measured, a table below its first guess. The five blocks say the same. A table drawn
+   as a block would otherwise wrap its caption in a box as narrow as its longest word. */
 @media (max-width: 639.98px) {
   .stacked,
+  .stacked > caption,
   .stacked tbody,
   .stacked tr,
   .stacked th,
@@ -43,7 +106,148 @@
     content: attr(data-label) ': ';
     font-weight: 700;
   }
+  .stacked .whole {
+    white-space: normal;
+  }
   .provenance {
     display: block;
+  }
+}
+.stacked[data-fit='stacked']:not([data-measure]),
+.stacked[data-fit='stacked']:not([data-measure]) > caption,
+.stacked[data-fit='stacked']:not([data-measure]) tbody,
+.stacked[data-fit='stacked']:not([data-measure]) tr,
+.stacked[data-fit='stacked']:not([data-measure]) th,
+.stacked[data-fit='stacked']:not([data-measure]) td {
+  display: block;
+}
+.stacked[data-fit='stacked']:not([data-measure]) thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.stacked[data-fit='stacked']:not([data-measure]) tbody tr {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+}
+.stacked[data-fit='stacked']:not([data-measure]) tbody td {
+  border-bottom: 0;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+.stacked[data-fit='stacked']:not([data-measure]) td[data-label]::before {
+  content: attr(data-label) ': ';
+  font-weight: 700;
+}
+.stacked[data-fit='stacked']:not([data-measure]) .whole {
+  white-space: normal;
+}
+@media (max-width: 799.98px) {
+  .to800:not([data-fit], [data-measure]),
+  .to800:not([data-fit], [data-measure]) > caption,
+  .to800:not([data-fit], [data-measure]) tbody,
+  .to800:not([data-fit], [data-measure]) tr,
+  .to800:not([data-fit], [data-measure]) th,
+  .to800:not([data-fit], [data-measure]) td {
+    display: block;
+  }
+  .to800:not([data-fit], [data-measure]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .to800:not([data-fit], [data-measure]) tbody tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+  }
+  .to800:not([data-fit], [data-measure]) tbody td {
+    border-bottom: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .to800:not([data-fit], [data-measure]) td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+  .to800:not([data-fit], [data-measure]) .whole {
+    white-space: normal;
+  }
+}
+@media (max-width: 1023.98px) {
+  .to1024:not([data-fit], [data-measure]),
+  .to1024:not([data-fit], [data-measure]) > caption,
+  .to1024:not([data-fit], [data-measure]) tbody,
+  .to1024:not([data-fit], [data-measure]) tr,
+  .to1024:not([data-fit], [data-measure]) th,
+  .to1024:not([data-fit], [data-measure]) td {
+    display: block;
+  }
+  .to1024:not([data-fit], [data-measure]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .to1024:not([data-fit], [data-measure]) tbody tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+  }
+  .to1024:not([data-fit], [data-measure]) tbody td {
+    border-bottom: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .to1024:not([data-fit], [data-measure]) td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+  .to1024:not([data-fit], [data-measure]) .whole {
+    white-space: normal;
+  }
+}
+@media (max-width: 1279.98px) {
+  .to1280:not([data-fit], [data-measure]),
+  .to1280:not([data-fit], [data-measure]) > caption,
+  .to1280:not([data-fit], [data-measure]) tbody,
+  .to1280:not([data-fit], [data-measure]) tr,
+  .to1280:not([data-fit], [data-measure]) th,
+  .to1280:not([data-fit], [data-measure]) td {
+    display: block;
+  }
+  .to1280:not([data-fit], [data-measure]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .to1280:not([data-fit], [data-measure]) tbody tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+  }
+  .to1280:not([data-fit], [data-measure]) tbody td {
+    border-bottom: 0;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .to1280:not([data-fit], [data-measure]) td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+  .to1280:not([data-fit], [data-measure]) .whole {
+    white-space: normal;
   }
 }

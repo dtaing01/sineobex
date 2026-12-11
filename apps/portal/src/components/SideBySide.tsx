@@ -2,13 +2,21 @@ import type { Schemas } from '@sineobex/contract';
 import { birthViewReadBack } from '@/lib/dob';
 import { LIVING_SITUATION, PROBLEM_STATUS, syncFieldLabel } from '@/lib/labels';
 import styles from './SideBySide.module.css';
+import { StackedTable } from './StackedTable';
 
 type Detail = Schemas['DuplicatePairDetail'];
 type Side = Schemas['PairSide'];
 type Summary = Schemas['PatientSummary'];
 
-/** Below 640 px a table with this class becomes stacked blocks; each cell needs a `data-label`. */
-export const STACKED_TABLE = `px-table ${styles.stacked}`;
+/**
+ * A short value a table keeps on one line in columns: a time, a button (see StackedTable). Its whole
+ * width counts in what the table needs for columns, so each one moves up the width from which the
+ * table draws them; stacked, it wraps at its spaces like any other line.
+ */
+export const WHOLE_VALUE = styles.whole;
+
+/** A line outside a table that may hold one long word someone typed: it breaks the word. */
+export const BREAKS_ANYWHERE = styles.anywhere;
 
 const TEAM_DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'America/Detroit' });
 const CALENDAR_DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -236,7 +244,11 @@ export function SideBySide({ detail, today }: { detail: Detail; today: string })
         <li>Record A was {provenance(detail.a)}.</li>
         <li>Record B was {provenance(detail.b)}.</li>
       </ul>
-      <table className={STACKED_TABLE}>
+      {/* First guess 640 px (none given): with usual values, as the seeded pair has, the page draws
+          columns from there, plain and with text spacing. With 18-letter names and long places, from
+          656 px (768 px spaced, stacked again from 960 to 1000 px, where the navigation takes a
+          column); with a one-word name or pasted words, stacked at every width to 1440 px. */}
+      <StackedTable>
         <caption>Two records that may be the same person</caption>
         <thead>
           <tr>
@@ -259,7 +271,7 @@ export function SideBySide({ detail, today }: { detail: Detail; today: string })
             );
           })}
         </tbody>
-      </table>
+      </StackedTable>
     </>
   );
 }

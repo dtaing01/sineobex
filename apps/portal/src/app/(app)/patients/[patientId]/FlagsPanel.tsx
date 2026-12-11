@@ -3,6 +3,8 @@
 import type { Schemas } from '@sineobex/contract';
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import styles from '@/app/(app)/patients/patients.module.css';
+import { WHOLE_VALUE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import type { FlagAnswer, FlagChoice } from '@/lib/flags';
 import local from './FlagsPanel.module.css';
 import { formatDateTime } from '@/lib/labels';
@@ -330,7 +332,12 @@ export function FlagsPanel({
       {history.length === 0 ? (
         <p>No flag has been set or cleared.</p>
       ) : (
-        <table className={`px-table ${styles.stack} ${local.history}`}>
+        // First guess 1280 px: with usual words the page draws columns from 1088 px (and from 848
+        // to 952 px, before the navigation takes a column), 1240 px with text spacing, and of the
+        // first guesses 1280 px differs from that at the fewest widths. With an 18-letter name and
+        // long clinical words, from 1360 px (stacked at every width to 1440 px spaced); with an
+        // email for a name or pasted words, stacked at every width to 1440 px.
+        <StackedTable firstGuess={1280}>
           <caption className="sr-only">Each flag set or cleared, oldest first</caption>
           <thead>
             <tr>
@@ -365,9 +372,9 @@ export function FlagsPanel({
                   </td>
                   <td data-label="By">{row.authorName}</td>
                   <td data-label="When">
-                    <span className={local.whole}>{formatDateTime(row.effectiveAt)}</span>
+                    <span className={WHOLE_VALUE}>{formatDateTime(row.effectiveAt)}</span>
                   </td>
-                  <td data-label="Why" className={local.why}>
+                  <td data-label="Why">
                     {row.reason ?? 'Only the person who made it and Program Admins see why.'}
                     {error?.reason && (
                       <span className={styles.meta}>Entered in error because: {error.reason}</span>
@@ -382,7 +389,7 @@ export function FlagsPanel({
                             if (el) markButtons.current.set(row.changeId, el);
                             else markButtons.current.delete(row.changeId);
                           }}
-                          className={`sx-btn sx-btn--secondary ${local.whole}`}
+                          className={`sx-btn sx-btn--secondary ${WHOLE_VALUE}`}
                           aria-expanded={marking === row.changeId}
                           aria-controls={marking === row.changeId ? 'flags-mark' : undefined}
                           onClick={() => openMark(row)}
@@ -400,7 +407,7 @@ export function FlagsPanel({
               );
             })}
           </tbody>
-        </table>
+        </StackedTable>
       )}
 
       {marked && (

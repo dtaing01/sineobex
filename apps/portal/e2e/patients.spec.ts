@@ -1,7 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, expectNothingStored, expectReflow, signIn, watchTraffic } from './helpers';
-import { phoneOf } from './phone-records';
+import {
+  expectAccessible,
+  expectNothingStored,
+  expectReflow,
+  expectReflowWithSpacing,
+  expectRoomAsInMain,
+  expectTableWords,
+  LONG,
+  signIn,
+  tablesDecided,
+  watchTraffic,
+} from './helpers';
+import { newBirthDate, newPatient, newSurname, phoneOf } from './phone-records';
 
 // Phase 3 design 13.7: search, the profile as each role sees it, field reviews and history, against
 // the seeded demo team (made-up people, db/seed/demo-patients.ts).
@@ -230,4 +241,118 @@ test('a merged record’s address opens the chart it was merged into, with the b
   ]);
   for (const token of ['DemoCardToken000000009', 'DemoCardToken000000008'])
     expect(await traffic.carrying(token)).toEqual([]);
+});
+
+/**
+ * Two patients the search finds by a family name of this run's (their legal names'), holding the
+ * tables' two data sets (helpers.ts, LONG): (a) names with an 18-letter surname, clinical words and
+ * an email address in what they look like and where they are found, an alias in words; (b) a name
+ * of one 41-letter word and an alias of one, a pasted string of 150 characters in a description and
+ * a place. The names they go by end in a fixed wide surname, so the columns are as wide every run
+ * (review A's RA-2: with a random one, the case passed or failed by the surname drawn).
+ */
+async function longResults(set: 'a' | 'b') {
+  const family = newSurname();
+  const phone = await phoneOf('admin@example.com');
+  const juniper = newPatient(
+    set === 'a'
+      ? {
+          preferredName: `Juniper ${LONG.surname} Mmwwmm`,
+          legalName: { given: 'Juniper Rosalind', family },
+          birth: { precision: 'day', date: newBirthDate() },
+          visualDescriptor:
+            'Demo: tall, erythematous patches on both hands, a green army jacket with a torn sleeve',
+          usualArea: 'Demo: the made-up drop-in centre on Elm, ask at dropin.centre@example.org',
+        }
+      : {
+          preferredName: LONG.oneWord,
+          legalName: { given: 'Juniper', family },
+          birth: { precision: 'day', date: newBirthDate() },
+          visualDescriptor: `Demo: short, a grey beard, ${LONG.pasted}`,
+          usualArea: `Demo: near ${LONG.pasted}`,
+        },
+    30,
+  );
+  const smitty = newPatient(
+    {
+      preferredName: set === 'a' ? `Smitty ${LONG.surname} Mmwwmm` : 'Smitty Mmwwmm',
+      legalName: { given: 'Smitty', family },
+      birth: { precision: 'year', year: 1961 },
+      visualDescriptor: 'Demo: short, a grey beard and a made-up cart of cans',
+      usualArea: 'Demo: under the made-up Fifth Street overpass near the old rail yard, most evenings',
+    },
+    29,
+  );
+  await phone.send(juniper, smitty, {
+    entity: 'patient_alias',
+    recordId: randomUUID(),
+    op: 'create',
+    value: { patientId: juniper.recordId, alias: set === 'a' ? 'Junebug the Gardener' : LONG.oneWordAlias },
+    minutesAgo: 28,
+  });
+  return {
+    family,
+    rows: [
+      { id: juniper.recordId, name: set === 'a' ? `Juniper ${LONG.surname} Mmwwmm` : LONG.oneWord },
+      { id: smitty.recordId, name: set === 'a' ? `Smitty ${LONG.surname} Mmwwmm` : 'Smitty Mmwwmm' },
+    ],
+  };
+}
+
+/**
+ * The search by this run's family name, and the two charts' rows in its results, found by their
+ * links: on a database that earlier runs filled, a family name like this one finds their charts too,
+ * by the same names.
+ */
+async function searchFor(page: Page, family: string, rows: { id: string; name: string }[]) {
+  await signIn(page, 'admin@example.com');
+  await page.goto('/patients');
+  await page.getByLabel(/^Name, street name or description/).fill(family);
+  await page.getByRole('button', { name: 'Search' }).click();
+  const results = page.getByRole('table', { name: 'Search results' });
+  for (const { id, name } of rows)
+    await expect(results.locator(`a[href="/patients/${id}"]`)).toHaveAccessibleName(
+      new RegExp(`^Open chart: ${name}`),
+    );
+  return results;
+}
+
+// Phase 5's second verification (VR6): beside long names, descriptions and places, the results split
+// their short words mid-word ("Smit|ty", "Like|ly:") up to 1280 px with text spacing.
+test('the results keep their short words whole beside long names, descriptions and places, in columns and stacked', async ({
+  page,
+}) => {
+  const { family, rows } = await longResults('a');
+  const results = await searchFor(page, family, rows);
+  await expect(results).toContainText('dropin.centre@example.org');
+  await expectTableWords(page, 'search results');
+  await expectReflowWithSpacing(page, 'search results', { axe: true });
+  await expectNothingStored(page, 'search results');
+});
+
+// This round's measuring: the results' box asked main for nothing (contain: inline-size), so main
+// shrank to the search form and drew the results in 630 px at 1440 px, where the base drew them in
+// 1102. Read as the table is drawn, the room would keep a stacked table stacked after a narrow window.
+test('the results have the room a table in main had, on a wide window and after a narrow one', async ({
+  page,
+}) => {
+  const { family, rows } = await longResults('a');
+  await searchFor(page, family, rows);
+  await tablesDecided(page);
+  await expectRoomAsInMain(page, 'search results at 1440 px');
+  for (const width of [640, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await tablesDecided(page);
+    await expectRoomAsInMain(page, `search results at ${width} px${width === 640 ? '' : ', after 640 px'}`);
+  }
+});
+
+test('the results break only a word longer than its line: a one-word name and alias, pasted words', async ({
+  page,
+}) => {
+  const { family, rows } = await longResults('b');
+  const results = await searchFor(page, family, rows);
+  await expect(results).toContainText(LONG.oneWordAlias);
+  await expectTableWords(page, 'search results, one long word');
+  await expectReflowWithSpacing(page, 'search results, one long word', { axe: true });
 });

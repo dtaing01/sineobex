@@ -1,0 +1,296 @@
+[
+  {
+    "id": "c1-stacked-line",
+    "file": "apps/portal/e2e/helpers.ts",
+    "old": "    const line =\n      style.display === 'table-cell'\n        ? cell.closest('table')!.clientWidth - padding\n        : cell.getBoundingClientRect().width -\n          padding -\n          parseFloat(style.borderLeftWidth) -\n          parseFloat(style.borderRightWidth);\n",
+    "new": "    const line = cell.closest('table')!.clientWidth - padding;\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "a stacked cell’s word that doesn’t fit the cell’s own line may break: the check measures the cell, not the table"
+      }
+    ]
+  },
+  {
+    "id": "c1-restore-on-failure",
+    "file": "apps/portal/e2e/helpers.ts",
+    "old": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n    await textSpacing(page, false);\n    if (before) {\n      await page.setViewportSize(before);\n      await tablesDecided(page);\n    }\n  }\n",
+    "new": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n  }\n  await textSpacing(page, false);\n  if (before) {\n    await page.setViewportSize(before);\n    await tablesDecided(page);\n  }\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/a11y.spec.ts",
+        "name": "the reflow check puts the viewport and the text spacing back when it fails"
+      }
+    ],
+    "was": "      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });\n    }\n  } finally {\n    await textSpacing(page, false);\n    if (before) await page.setViewportSize(before);\n  }\n",
+    "note": "Re-pointed at C2: the finally now waits for the tables after putting the viewport back."
+  },
+  {
+    "id": "c3-who",
+    "file": "apps/portal/src/app/globals.css",
+    "old": ".px-who span {\n  overflow-wrap: anywhere;\n}\n",
+    "new": ".px-who span {\n}\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/a11y.spec.ts",
+        "name": "a signed-in name typed as one long word breaks in the top bar, at 320 px and with text spacing"
+      }
+    ]
+  },
+  {
+    "id": "c3-alert",
+    "file": "apps/portal/src/app/globals.css",
+    "old": "     the page at 320 px (as the headings' X3 rule); a word that fits its line stays whole. */\n  overflow-wrap: anywhere;\n",
+    "new": "     the page at 320 px (as the headings' X3 rule); a word that fits its line stays whole. */\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/patient-flags.spec.ts",
+        "name": "a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing"
+      }
+    ]
+  },
+  {
+    "id": "c3-warn",
+    "file": "apps/portal/src/app/globals.css",
+    "old": "  /* As .px-alert: a one-word substance breaks rather than widen the page. */\n  overflow-wrap: anywhere;\n",
+    "new": "  /* As .px-alert: a one-word substance breaks rather than widen the page. */\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/patient-flags.spec.ts",
+        "name": "a substance typed as one long word breaks in the header’s allergy line, at 320 px and with text spacing"
+      }
+    ]
+  },
+  {
+    "id": "c3-pair-note",
+    "file": "apps/portal/src/app/(app)/team/duplicates/[pairId]/page.tsx",
+    "old": "<p className={BREAKS_ANYWHERE}>Note for field staff:",
+    "new": "<p>Note for field staff:",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words"
+      }
+    ]
+  },
+  {
+    "id": "c3-pair-charts",
+    "file": "apps/portal/src/app/(app)/team/duplicates/[pairId]/page.tsx",
+    "old": "      <p className={BREAKS_ANYWHERE}>\n        Full charts:",
+    "new": "      <p>\n        Full charts:",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words"
+      }
+    ]
+  },
+  {
+    "id": "c3-pair-dismissed",
+    "file": "apps/portal/src/app/(app)/team/duplicates/[pairId]/page.tsx",
+    "old": "          <p className={BREAKS_ANYWHERE}>\n            {newer.createdBy.displayName} saw this match",
+    "new": "          <p>\n            {newer.createdBy.displayName} saw this match",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the pair page breaks only a word longer than its line: a one-word name and alias, an email for a name, pasted words"
+      }
+    ]
+  },
+  {
+    "id": "c2-cell-inherit",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".stacked :is(th, td) * {\n  overflow-wrap: inherit !important;\n}",
+    "new": ".stacked :is(th, td) * {\n  overflow-wrap: inherit;\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      }
+    ]
+  },
+  {
+    "id": "c2-measure",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "if (needed <= most) fit = 'columns';",
+    "new": "fit = 'columns';",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      }
+    ],
+    "note": "Columns from 640 px whatever they need: both data sets split a word at 640 px."
+  },
+  {
+    "id": "c2-anywhere",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".stacked :is(th, td) {\n  overflow-wrap: anywhere;\n}",
+    "new": ".stacked :is(th, td) {\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "with scripts off, the members list scrolls nowhere at 320 and 640 px beside a name typed as an email"
+      }
+    ],
+    "note": "RA-1, RB-1: a stacked cell that may not break a word scrolls the page at 320 px. Narrowed at ecfb445 to set (b)'s case and the scripts-off case: set (a)'s Notes not complete case failed at 320 px under this bite at 15f3c5f, and passes with the rule out at ecfb445, where its 18-letter words fit their stacked lines at 320 px (nothing scrolls without the rule); only a word longer than its line needs the rule. In between, the room became a grid that asks main for the table's widest (f6329bc); which of its effects keeps the word in its line was not measured.",
+    "repointed": "ecfb445: tests narrowed, see the note"
+  },
+  {
+    "id": "c2-columns-normal",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".stacked:is([data-fit='columns'], [data-measure]) :is(th, td) {\n    overflow-wrap: normal;\n  }",
+    "new": ".stacked:is([data-fit='columns'], [data-measure]) :is(th, td) {\n    overflow-wrap: break-word;\n  }",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete draws columns from the width they need, and splits no word with little room to spare"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/duplicates.spec.ts",
+        "name": "the queue keeps its short words whole beside long names and a long note, in columns and stacked"
+      }
+    ],
+    "note": "A cell in columns that may break a word: at its narrowest Chromium draws a column a fraction short of its longest word, which then splits."
+  },
+  {
+    "id": "c2-margin",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "if (needed + 2 <= width) fit = 'columns';",
+    "new": "if (needed <= width) fit = 'columns';",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete stacks until its columns have 2 px to spare, where a column rounded down would split a word"
+      }
+    ],
+    "retired": "The margin is gone: in columns no word breaks (overflow-wrap: normal), so a table draws columns from the very width its words need, and no room to spare is left to take out. 2 px did not hold anyway: the duplicates queue split \"Possibly\" with 2 to 3 px to spare (this round's measuring). c2-columns-normal holds what the margin was for."
+  },
+  {
+    "id": "c2-room-asks",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".room {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n}",
+    "new": ".room {\n  contain: inline-size;\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/patients.spec.ts",
+        "name": "the results have the room a table in main had, on a wide window and after a narrow one"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the members list draws columns again on a wide window after a narrow one, with nothing wider beside it"
+      }
+    ],
+    "note": "C2's first build's box, which asked main for nothing: main shrank to its other content."
+  },
+  {
+    "id": "c2-room-most",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "    const most = room.getBoundingClientRect().width;\n    delete table.dataset.measure;\n",
+    "new": "    delete table.dataset.measure;\n    const most = room.getBoundingClientRect().width;\n",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the members list draws columns again on a wide window after a narrow one, with nothing wider beside it"
+      }
+    ],
+    "note": "The room read as the table is drawn: stacked, it asks main for its lines only, so where main holds little else the page reads less room than main could give, and the table stays stacked on a wide window. The search results case does not hold it: its stacked lines are wider than its columns need."
+  },
+  {
+    "id": "c2-room-grid",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".room {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n}",
+    "new": ".room {\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      }
+    ],
+    "note": "A plain box: the table's narrowest, read in columns, widens main and the shell's track, so the page reads room for columns it doesn't have."
+  },
+  {
+    "id": "c2-room-window",
+    "file": "apps/portal/src/components/StackedTable.tsx",
+    "old": "  const windowChanged = root !== undefined && root.contentRect.width !== rootWidth;",
+    "new": "  const windowChanged = false;",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the members list draws columns again on a wide window after a narrow one, with nothing wider beside it"
+      }
+    ],
+    "note": "No decision on the window's width: a table stacked on a narrow window, beside nothing wider in main, changes no size when the window widens, and stays stacked."
+  },
+  {
+    "id": "c2-contain",
+    "file": "apps/portal/src/components/SideBySide.module.css",
+    "old": ".room {\n  contain: inline-size;\n}",
+    "new": ".room {\n}",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/encounters.spec.ts",
+        "name": "Notes not complete breaks only a word longer than its line: a one-word name, an email for a name"
+      }
+    ],
+    "retired": "Containment is gone (this round's measuring: a box that asked main for nothing left main as narrow as its other content). The box is a grid whose one column may shrink to nothing, which c2-room-grid holds, and asks main for the table's widest, which c2-room-asks holds."
+  },
+  {
+    "id": "c4-audit",
+    "file": "apps/portal/src/components/AuditSearch.tsx",
+    "old": "import { StackedTable } from './StackedTable';",
+    "new": "import type { ReactNode } from 'react';\n\n// The bite: the results drawn as a plain table again, off the rule.\nconst StackedTable = ({ children }: { children: ReactNode }) => <table className=\"px-table\">{children}</table>;",
+    "tests": [
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the audit log keeps its short words whole beside a long name, in columns and stacked"
+      },
+      {
+        "runner": "playwright",
+        "file": "e2e/admin.spec.ts",
+        "name": "the audit log breaks only a word longer than its line: a name typed as an email"
+      }
+    ]
+  }
+]

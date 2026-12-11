@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type Request } from '@playwright/test';
 
@@ -190,15 +191,23 @@ export async function expectNothingStored(page: Page, label: string) {
 export async function expectReflow(page: Page, label: string, width = 320) {
   const before = page.viewportSize();
   await page.setViewportSize({ width, height: before?.height ?? 800 });
+  await tablesDecided(page);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, `${label} scrolls sideways at ${width} px`).toBeLessThanOrEqual(0);
-  if (before) await page.setViewportSize(before);
+  if (before) {
+    await page.setViewportSize(before);
+    await tablesDecided(page);
+  }
 }
 
-/** WCAG 1.4.12's text spacing on every element, as a reader's own style sheet sets it, or taken off. */
-export async function textSpacing(page: Page, on: boolean) {
+/**
+ * WCAG 1.4.12's text spacing on every element, as a reader's own style sheet sets it, or taken off;
+ * then, unless `decided` is false (a page whose scripts are off decides nothing), until the page has
+ * decided its tables again.
+ */
+export async function textSpacing(page: Page, on: boolean, { decided = true } = {}) {
   await page.evaluate((on) => {
     const spacing: [string, string][] = [
       ['line-height', '1.5'],
@@ -213,14 +222,92 @@ export async function textSpacing(page: Page, on: boolean) {
       }
     }
   }, on);
+  if (decided) await tablesDecided(page);
 }
 
 /**
- * The words a table in main draws across two lines although they would fit on one line of the
- * table: only a word wider than the table may break. A table whose columns can't give each word its
- * room must stack instead, as a column squeezed to keep the page from scrolling splits nearly every
- * word in it. A break after a hyphen or a slash is a line break, not a split word; a stacked table's
- * heading row, kept for screen readers in a box one pixel wide, is not drawn.
+ * Until the page has decided each table in main as it now is, columns or stacked (StackedTable's
+ * data-fit, set before the browser paints the size or the words it decides on), and two frames have
+ * passed, so a table it decided again is drawn as decided. A hidden table is decided once shown.
+ */
+export async function tablesDecided(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLElement>('main [data-table-room] > table')].every(
+      (table) =>
+        table.parentElement!.getBoundingClientRect().width === 0 ||
+        (table.dataset.fit !== undefined && table.dataset.measure === undefined),
+    ),
+  );
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))),
+  );
+}
+
+/**
+ * The words of the tables' two data sets. (a) What a team ordinarily writes, at its longest: an
+ * 18-letter surname in every name a table shows, patients' and staff's; a 19-letter medicine where
+ * a table shows one; clinical words of 12 to 17 letters and an email address in free text; a note in
+ * words. (b) One long word wherever a person can type one: a name of one 41-letter word, an alias of
+ * one, a staff member's display name typed as an email, a pasted string of 150 characters in free
+ * text.
+ */
+export const LONG = {
+  surname: 'Venkatasubramanian',
+  /** Set (a)'s display name for a seeded staff member: "Alex Venkatasubramanian (demo)". */
+  staff: (given: string) => `${given} Venkatasubramanian (demo)`,
+  medicine: 'medroxyprogesterone',
+  clinical:
+    'Demo: erythematous rash on both forearms, lymphadenopathy, thrombocytopenia suspected; ask at dropin.centre@example.org',
+  oneWord: 'Marigoldthistlewoodbriarcliffehaverstocke',
+  oneWordAlias: 'Thistlewoodbriarcliffehaverstockemarigold',
+  /** Set (b)'s display name, typed as an email: "alex.outreach.desk.northside@example.org". */
+  staffEmail: (given: string) => `${given.toLowerCase()}.outreach.desk.northside@example.org`,
+  pasted: 'x'.repeat(150),
+} as const;
+
+/**
+ * Seeded staff under other display names while `check` runs, put back after as it fails or passes:
+ * the long word of a name a team gave someone (an 18-letter surname, a name typed as an email) is
+ * what its table's column needs. No route renames a person, so this writes the name as the API's
+ * own role (playwright.config.ts), as note-types.spec.ts writes an offer.
+ */
+export async function withStaffNamed(names: Record<string, string>, check: () => Promise<void>) {
+  const psql = (sql: string, vars: Record<string, string>) =>
+    execFileSync(
+      'psql',
+      [
+        process.env.E2E_API_DATABASE_URL ??
+          'postgres://sineobex_api_e2e:e2e-local-only@localhost:5432/sineobex_e2e',
+        ...['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'],
+        ...Object.entries(vars).flatMap(([k, v]) => ['-v', `${k}=${v}`]),
+      ],
+      { input: sql, encoding: 'utf8' },
+    ).trim();
+  const named = (email: string, name: string) =>
+    psql(`update sineobex.users set display_name = :'name' where email = :'email' returning email;`, {
+      email,
+      name,
+    });
+  const before = Object.keys(names).map(
+    (email) =>
+      [email, psql(`select display_name from sineobex.users where email = :'email';`, { email })] as const,
+  );
+  try {
+    for (const [email, name] of Object.entries(names)) expect(named(email, name)).toBe(email);
+    await check();
+  } finally {
+    for (const [email, name] of before) named(email, name);
+  }
+}
+
+/**
+ * The words a table in main draws across two lines although they would fit on one line: in
+ * columns, a line of the table, so a word only wider than the table may break, and a table whose
+ * columns can't give each word its room must stack instead (a column squeezed to keep the page from
+ * scrolling splits nearly every word in it); stacked, a line of the cell itself, its content box,
+ * which the row's borders make narrower than the table's. A break after a hyphen or a slash is a
+ * line break, not a split word; a stacked table's heading row, kept for screen readers in a box one
+ * pixel wide, is not drawn.
  */
 export function tableWordsSplit(): string[] {
   const out: string[] = [];
@@ -228,8 +315,14 @@ export function tableWordsSplit(): string[] {
   for (const cell of document.querySelectorAll<HTMLElement>('main table th, main table td')) {
     if (cell.closest('thead') && cell.closest('thead')!.getBoundingClientRect().width <= 1) continue;
     const style = getComputedStyle(cell);
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const line =
-      cell.closest('table')!.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      style.display === 'table-cell'
+        ? cell.closest('table')!.clientWidth - padding
+        : cell.getBoundingClientRect().width -
+          padding -
+          parseFloat(style.borderLeftWidth) -
+          parseFloat(style.borderRightWidth);
     const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (node.parentElement?.closest('.sr-only')) continue;
@@ -246,29 +339,161 @@ export function tableWordsSplit(): string[] {
 }
 
 /**
+ * A table's words where its columns have the least room (StackedTable): at 640 px, the narrowest
+ * width at which a table may draw columns; at 800 and 1024 px, where a first guess lets a table draw
+ * them before the page has measured; at 960 px, where the navigation takes a column and main is
+ * narrower than at 800 px; and at 1280 px. At each, plain and with text spacing, no table splits a
+ * word that fits a line of it and nothing scrolls sideways. The spacing is taken off and the viewport
+ * put back after, as the check fails or passes.
+ */
+export async function expectTableWords(page: Page, label: string) {
+  const before = page.viewportSize();
+  try {
+    for (const width of [640, 800, 960, 1024, 1280]) {
+      for (const spaced of [false, true]) {
+        await textSpacing(page, spaced);
+        await page.setViewportSize({ width, height: before?.height ?? 800 });
+        await tablesDecided(page);
+        const at = `${label} at ${width} px${spaced ? ', with text spacing' : ''}`;
+        expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
+        await expectReflow(page, at, width);
+      }
+    }
+  } finally {
+    await textSpacing(page, false);
+    if (before) {
+      await page.setViewportSize(before);
+      await tablesDecided(page);
+    }
+  }
+}
+
+/**
+ * The first table in main, in a box a quarter of a pixel narrower than what its columns need, then as
+ * wide as that and a little wider (up to 3 px): it stacks in the first, and draws columns in the
+ * others with each word whole. That close to their narrowest, Chromium may draw a column a fraction
+ * of a pixel short of its longest word, and gives each column a share of the room to spare by how
+ * much it could grow, so a column beside a long note gets almost none: a word that may break there
+ * splits ("Possibly" in the duplicates queue with 2 to 3 px to spare, "Older" in Notes not complete
+ * with a tenth of a pixel; review RB-2). The need is measured as the page measures it (StackedTable),
+ * plain and with text spacing, and the box given its width itself, so no breakpoint of the page's
+ * comes into it. The box's width and the spacing are taken off after, as the check fails or passes.
+ */
+export async function expectRoomToSpare(page: Page, label: string) {
+  const roomOf = (spare: number | null) =>
+    page.evaluate((spare) => {
+      const table = document.querySelector<HTMLElement>('main [data-table-room] > table')!;
+      const room = table.parentElement!;
+      room.style.removeProperty('width');
+      if (!room.style.length) room.removeAttribute('style');
+      if (spare === null) return 0;
+      table.dataset.measure = '';
+      const style = getComputedStyle(table);
+      const needed =
+        table.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+      delete table.dataset.measure;
+      room.style.setProperty('width', `${needed + spare}px`);
+      return needed;
+    }, spare);
+  try {
+    for (const spaced of [false, true]) {
+      await textSpacing(page, spaced);
+      for (const [spare, fit] of [
+        [-0.25, 'stacked'],
+        [0, 'columns'],
+        [0.25, 'columns'],
+        [1, 'columns'],
+        [2, 'columns'],
+        [2.5, 'columns'],
+        [3, 'columns'],
+      ] as const) {
+        const needed = await roomOf(spare);
+        await tablesDecided(page);
+        const at = `${label} in a room of ${(needed + spare).toFixed(2)} px, its columns needing ${needed.toFixed(2)}${spaced ? ', with text spacing' : ''}`;
+        expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
+        await expect(page.locator('main [data-table-room] > table').first(), at).toHaveAttribute(
+          'data-fit',
+          fit,
+        );
+      }
+    }
+  } finally {
+    await roomOf(null);
+    await textSpacing(page, false);
+  }
+}
+
+/**
+ * The first table in main has the room a plain table in main had: main is centred by auto margins,
+ * so it is as wide as its content asks, up to its own widest, and the table's box asks for what the
+ * table does. So the table draws columns exactly where what its columns need fits main at its
+ * widest, and in columns main is as wide as the table's widest (each cell on one line) asks. A box
+ * that asked for nothing (this round's measuring) left main as narrow as its other content: Patients'
+ * results in 630 px at 1440 px, where the base drew them in 1102.
+ */
+export async function expectRoomAsInMain(page: Page, label: string) {
+  const m = await page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    const table = main.querySelector<HTMLElement>('[data-table-room] > table')!;
+    const room = table.parentElement!;
+    const style = getComputedStyle(main);
+    const tracks = getComputedStyle(main.parentElement!).gridTemplateColumns.split(' ');
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    // The room at main's widest: main's grid track or its max-width, whichever is less, less its
+    // padding and whatever sits between main's content and the room (a section's own padding).
+    const inset = main.getBoundingClientRect().width - padding - room.getBoundingClientRect().width;
+    const most =
+      Math.min(parseFloat(tracks[tracks.length - 1]!), parseFloat(style.maxWidth)) - padding - inset;
+    const fit = table.dataset.fit;
+    table.dataset.measure = '';
+    const needed = table.getBoundingClientRect().width;
+    table.style.setProperty('width', 'max-content');
+    const widest = table.getBoundingClientRect().width;
+    table.style.removeProperty('width');
+    if (!table.style.length) table.removeAttribute('style');
+    delete table.dataset.measure;
+    return { fit, needed, widest, most, room: room.getBoundingClientRect().width };
+  });
+  const at = `${label}: columns needing ${m.needed.toFixed(2)} px, ${m.widest.toFixed(2)} at their widest, the room at most ${m.most.toFixed(2)}`;
+  // A need within a pixel of main's most is left to expectRoomToSpare.
+  if (Math.abs(m.needed - m.most) >= 1) expect(m.fit, at).toBe(m.needed <= m.most ? 'columns' : 'stacked');
+  if (m.fit === 'columns')
+    expect(m.room, `${at}: the table's room`).toBeGreaterThanOrEqual(Math.min(m.most, m.widest) - 0.5);
+}
+
+/**
  * WCAG 1.4.10 under 1.4.12, as the preset pages check it: nothing scrolls sideways at 320 px, nor
  * with text spacing there and at 640 px (1280 px at 200% zoom), and no table splits a word that fits
  * a line of it, there or at the page's own width; with `axe`, then axe in all three themes at 320 px,
- * in place. The spacing is taken off and the viewport put back after.
+ * in place. The spacing is taken off and the viewport put back after, as the check fails or passes.
  */
 export async function expectReflowWithSpacing(page: Page, label: string, options: { axe?: boolean } = {}) {
   const before = page.viewportSize();
-  for (const [width, spaced] of [
-    [before?.width ?? 1440, false],
-    [320, false],
-    [320, true],
-    [640, true],
-  ] as const) {
-    await textSpacing(page, spaced);
-    await page.setViewportSize({ width, height: before?.height ?? 800 });
-    const at = `${label} at ${width} px${spaced ? ', with text spacing' : ''}`;
-    expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
-    await expectReflow(page, at, width);
+  try {
+    for (const [width, spaced] of [
+      [before?.width ?? 1440, false],
+      [320, false],
+      [320, true],
+      [640, true],
+    ] as const) {
+      await textSpacing(page, spaced);
+      await page.setViewportSize({ width, height: before?.height ?? 800 });
+      await tablesDecided(page);
+      const at = `${label} at ${width} px${spaced ? ', with text spacing' : ''}`;
+      expect(await page.evaluate(tableWordsSplit), `${at}: table words split that fit a line`).toEqual([]);
+      await expectReflow(page, at, width);
+    }
+    await textSpacing(page, false);
+    if (options.axe) {
+      await page.setViewportSize({ width: 320, height: before?.height ?? 800 });
+      await tablesDecided(page);
+      await expectAccessible(page, `${label} at 320 px`, { inPlace: true });
+    }
+  } finally {
+    await textSpacing(page, false);
+    if (before) {
+      await page.setViewportSize(before);
+      await tablesDecided(page);
+    }
   }
-  await textSpacing(page, false);
-  if (options.axe) {
-    await page.setViewportSize({ width: 320, height: before?.height ?? 800 });
-    await expectAccessible(page, `${label} at 320 px`, { inPlace: true });
-  }
-  if (before) await page.setViewportSize(before);
 }

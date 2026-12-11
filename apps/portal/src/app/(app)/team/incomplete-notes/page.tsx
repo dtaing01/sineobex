@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import styles from '@/app/(app)/encounters/encounters.module.css';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { formatDateTime } from '@/lib/labels';
 import { can, currentUser } from '@/lib/me';
@@ -53,7 +53,11 @@ export default async function IncompleteNotesPage() {
       {notes.length === 0 ? (
         <p className="px-panel">No notes are incomplete.</p>
       ) : (
-        <table className={STACKED_TABLE}>
+        // First guess 640 px (none given): with usual names the page draws columns from there,
+        // plain and with text spacing. With an 18-letter name, from 648 px (752 px spaced, stacked
+        // again from 960 to 984 px, where the navigation takes a column); with a one-word name or
+        // an email for a name, from 1280 px (stacked at every width to 1440 px spaced).
+        <StackedTable>
           <caption className={styles.caption}>
             Draft notes, oldest visit first: {notes.length} {notes.length === 1 ? 'note' : 'notes'}, {overdue}{' '}
             older than a day.
@@ -124,7 +128,7 @@ export default async function IncompleteNotesPage() {
               );
             })}
           </tbody>
-        </table>
+        </StackedTable>
       )}
     </>
   );

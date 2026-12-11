@@ -2,10 +2,9 @@ import type { Schemas } from '@sineobex/contract';
 import type { Metadata } from 'next';
 import { wipeDevice } from '@/app/actions/devices';
 import { ActionForm, SubmitButton, TextField } from '@/components/ActionForm';
-import { STACKED_TABLE } from '@/components/SideBySide';
+import { StackedTable } from '@/components/StackedTable';
 import { api, unwrap } from '@/lib/api';
 import { formatDateTime, unsyncedSummary } from '@/lib/labels';
-import styles from './devices.module.css';
 
 export const metadata: Metadata = { title: 'Phones' };
 
@@ -76,7 +75,11 @@ export default async function DevicesPage() {
         {devices.length === 0 ? (
           <p>No phone has synced with this team yet.</p>
         ) : (
-          <table className={`${STACKED_TABLE} ${styles.phones}`}>
+          // First guess 640 px (none given): with usual names the page draws columns from there
+          // (680 px with text spacing). With 18-letter names, from 704 px (808 px spaced, stacked
+          // again from 960 to 1040 px, where the navigation takes a column); with names typed as
+          // emails, from 896 px (stacked again from 960 to 1128 px; 1296 px spaced).
+          <StackedTable>
             <caption className="sr-only">Phones, their sync status and what they still hold</caption>
             <thead>
               <tr>
@@ -120,7 +123,7 @@ export default async function DevicesPage() {
                 );
               })}
             </tbody>
-          </table>
+          </StackedTable>
         )}
       </section>
 
