@@ -28,7 +28,10 @@ a phone’s push token.
   (F7) repeats the note’s words for this brief, and so does I7’s brief, drafted beside this one. The
   walk sets the clock from `select now()` first in `beforeAll` and again at the start of every step,
   and dates step 3’s changes by it. The builder rewrites the clause to say so, in a commit naming
-  I2-done-when, the story’s owner (card 1).
+  I2-done-when, the story’s owner (card 1). I7’s brief gives this unit’s clock, under "What earlier
+  units left for your cards", as `select now()` before step 1: before that brief is used, the
+  coordinator changes the line to say before the first request and again at every step, so that I7
+  reads the note, this unit’s report and its own brief alike.
 - **The sentence on phones.** The note says "Nothing a step answers on a phone or in a push names
   the item, the bag, a balance or the patient; nothing any step writes to the audit log names them
   either (design 9)." By design, step 2’s field bundle names the bag and the outing (8.1, Bags
@@ -117,11 +120,14 @@ Read, in this order:
    `packages/contract/test-vectors/inventory-done-when.json`. Commit the test as each part passes:
    the reader, the set-up and steps 1 and 2; steps 3 to 5; steps 6 to 9 with the scans.
 
-   **The note, in a commit of its own, first.** Show the clock’s fault before you change the note,
-   as the standing part asks of a departure: walk steps 1 to 5 with the clock set once, before step
-   1, see step 4’s push and step 5’s balance fail, and put the failure in your report. Then change
-   two passages of the note and nothing else in the file. The clock’s clause, from "so the API test
-   sets its harness clock" to "as it is in the field", becomes:
+   **The note, in a commit of its own, before the commit of steps 3 to 5.** Steps 1 and 2 pass on
+   either clock, so their commit may come first; step 4’s push and step 5’s balance are the first
+   checks that pass only with the clock set at every step. Show the clock’s fault before you change
+   the note, as the standing part asks of a departure: walk steps 1 to 5 with the clock set once,
+   before step 1 (a local change you run, never committed), see step 4’s push and step 5’s balance
+   fail, and put the failure in your report. Then change two passages of the note and nothing else
+   in the file. The clock’s clause, from "so the API test sets its harness clock" to "as it is in
+   the field", becomes:
 
    ```text
    so the API test sets its harness clock to the database's (select now()) before its first request and again at the start of every step, and dates the phone's changes by it at step 3, after step 1's count, as in the field
@@ -222,8 +228,14 @@ Read, in this order:
    - **Step 2** (Logistics): the outing as the request gives it (201; its answer’s `id` is the
      outing). `audit`, then `fieldBundle` as its `as`, the field user,
      `GET /v1/inventory/field-bundle`: its outings, each with its name, service date, lead, members
-     in the answer’s order and bags; `bagItems`, each bag’s items as `{itemId, inStock}`; and
-     `holdsNoNumber`, each item holding exactly those two keys.
+     in the answer’s order and bags. An answer names a person `{userId, displayName}` and a bag
+     `{bagId, name, state}` (`Outing` in `services/api/src/inventory/outings.ts`): compare their
+     `userId` and `bagId` with what `resolve` gives, never the whole object. `bagItems`’ key
+     `"bag"` resolves as `"at": "bag"` does, to the bag’s ID: its value is the items of the
+     answer’s `bags` entry with that `bagId`, each as `{itemId, inStock}`. `holdsNoNumber`: no
+     value anywhere in the answer is a number (it holds none: its dates are strings), and each
+     item holds exactly those two keys, so a balance or a minimum added to a bag, an item or an
+     outing fails here.
    - **Step 3** (the field user, offline): two changes made on the field user’s phone and kept in
      the test; nothing is sent. Date both by the clock, `deviceTime: h.clock.now.toISOString()`:
      `FakePhone.change` otherwise dates a change `2026-10-20T14:50:00.000Z`, before every count. The
@@ -347,7 +359,9 @@ at the planning base and I3’s brief give them.
   - `queuePush`, in `services/api/src/push/outbox.ts` (I3 makes it), writes one `push_outbox` row
     for each person an opening alert is shown or held from on the phone surface, in the opening
     movement’s transaction. Its `not_before` is the opening for a person shown and the outing’s
-    window end for one held. Its count is the event’s `recipientCount`.
+    window end for one held. It returns how many rows it wrote, the event’s `recipientCount`. A
+    row’s own `count` is another number: the alerts queued for that person in the hour, 1 here,
+    which the drain sets to the number its push says.
   - `outingEnded`, called in `endOuting`, moves the outing’s members’ waiting rows to its
     `ended_at`.
   - `drainPush`, in `services/api/src/push/drain.ts` (I3 makes it), runs inside every
