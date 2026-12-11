@@ -1,0 +1,28 @@
+Each test run's report and output: /tmp/bites-EC2hPx/<run>.json and <run>.log
+
+loc-owner-audit-details: ok
+  vitest test/inventory-locations.test.ts -t "gives a bag an owner, making its location": bites (1/1 failed on an assertion) [run 1]
+loc-owner-same-writes-nothing: ok
+  vitest test/inventory-locations.test.ts -t "writes and logs nothing for the owner a bag already has": bites (1/1 failed on an assertion) [run 2]
+log-hidden-order-unread: ok
+  vitest test/inventory-stock.test.ts -t "shows a dispense’s visit only to a reader of its order, and anyone else its day alone, after the day’s other lines": bites (1/1 failed on an assertion) [run 3]
+  vitest test/inventory-stock.test.ts -t "shows the count_absorbed that followed a dispense its reader may not read by its day alone": bites (1/1 failed on an assertion) [run 4]
+log-hidden-count-absorbed: ok
+  vitest test/inventory-stock.test.ts -t "shows the count_absorbed that followed a dispense its reader may not read by its day alone": bites (1/1 failed on an assertion) [run 5]
+log-absorbed-follows-order: ok
+  vitest test/inventory-stock.test.ts -t "shows the count_absorbed that followed a dispense its reader may not read by its day alone": bites (1/1 failed on an assertion) [run 6]
+alerts-tie-by-id: ok
+  vitest test/inventory-alerts.test.ts -t "lists the alerts one act opened by ID": bites (1/1 failed on an assertion) [run 7]
+fake-alerts-team: ok
+  flutter test/sync/fake_reads_test.dart -t "lists only the team’s own alerts, and onRun only for the team’s own outings": bites (1/1 failed on an assertion) [run 8]
+fake-alerts-open: ok
+  flutter test/sync/fake_reads_test.dart -t "lists the alerts one act opened by ID, and not one whose line has come back": bites (1/1 failed on an assertion) [run 9]
+fake-alerts-rule: ok
+  flutter test/sync/fake_reads_test.dart -t "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else": bites (1/1 failed on an assertion) [run 10]
+  flutter test/sync/fake_reads_test.dart -t "holds every alert from anyone on an outing under way, with the same answer whether or not one waits (BM-86, BM-87)": bites (1/1 failed on an assertion) [run 11]
+fake-alerts-newest-first: ok
+  flutter test/sync/fake_reads_test.dart -t "lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else": bites (1/1 failed on an assertion) [run 12]
+fake-alerts-then-id: ok
+  flutter test/sync/fake_reads_test.dart -t "lists the alerts one act opened by ID, and not one whose line has come back": bites (1/1 failed on an assertion) [run 13]
+
+11 bites run, 11 bite, 0 failed; 0 retired

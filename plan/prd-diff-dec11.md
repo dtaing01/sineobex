@@ -1,0 +1,1 @@
+No change since Nov 26: both tabs export byte for byte as on Nov 26 (main tab rev 239, Build plan tab rev 4), so no phase, 0 to 12, is touched; the export leaves out the main tab's two diagrams, which have no Nov 26 copy to compare.

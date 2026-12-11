@@ -538,3 +538,29 @@ No defect in the code. Two things for the landing, each with its probe:
 - I3: nothing to build from this round until CO-19's push choice is made; the drain counts with
   `alertsListed`.
 - I7: the story walked on one clock, its members compared in order.
+
+## Checks
+
+At the round's head, `03e0639`. The whole suites ran there on Dec 10 from 15:13 UTC
+(`<work>/i2-fix/suites/`); a usage limit stopped the phone's test run before it ended. On Dec 11
+the coordinator ran the phone's tests and the brief's other checks again at the same head
+(`<work>/i2-fix/end/`), and every bite by script, one run at a time, in a clean checkout of the
+head (`<work>/i2-fix/head-bites/`, which came back with no file changed).
+
+| Check | Exit | What it printed |
+|---|---|---|
+| `pnpm -s lint`, `pnpm -s format:check`, `pnpm -s typecheck` | 0, 0, 0 | Nothing (Dec 10 and Dec 11) |
+| `node tools/phi-guard.mjs`, `node tools/card-check.mjs`, `node tools/decisions-check.mjs` | 0, 0, 0 | Dec 11 |
+| `git diff --check aae74c8..HEAD` | 0 | Nothing (Dec 11) |
+| DB tests | 0 | 29 files, 521 tests passed (Dec 10) |
+| API tests | 0 | 81 files, 2,305 tests passed (Dec 10) |
+| Contract tests | 0 | 3 files, 26 tests passed (Dec 10) |
+| Phone: `tool/format_check.sh`, `flutter analyze --fatal-infos` | 0, 0 | 340 files, 0 changed; no issues found (Dec 10) |
+| Phone: `flutter test` | 0 | 4,819 passed, 29 skipped: "All tests passed!" (Dec 11) |
+| Bites: this round's 17 (`bites/i2-fix.json`) | 0 | 17 run, 17 bite, each on an assertion (Dec 11) |
+| Bites: I2's 11 that F3 and F8 moved, re-pointed (`<work>/i2-fix/i2-repointed.json`) | 0 | 11 run, 11 bite (Dec 11) |
+
+Each card's bites ran after its card too (`<work>/i2-fix/bite-f1.log` to `bite-f9.log`; F6 and F7
+have none, as their cards say), and each bit. The verification runs the round's bites again at the
+head, and the landing runs every bites file of the phase with `--changed-since` the PR head it
+lands on.
