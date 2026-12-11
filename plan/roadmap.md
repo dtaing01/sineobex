@@ -48,11 +48,12 @@ landing.
 ## The order
 
 One step at a time, in this order, unless the section after the table says a step can run on a
-second track. "Side by side" means two units built at once, each owning its own files.
+second track. "Side by side" means two units built at once, each owning its own files. A brief's
+path is under its phase's folder: phase 6's are in `docs/plan/phase-6-orders-inventory-alerts/`.
 
 | Step | Phase | Units | Can start when | Briefs |
 |---|---|---|---|---|
-| 1 | 6, wave 5 | **I2** with **I0-words**: built and fixed, waiting on their verifications, then landed together | Now. Their records and the launch kits for both verifications are on the work branch (phase 6's handoff, "Wave 5 in flight") | `units/i2.md`, `units/i0-words.md`, as sent |
+| 1 | 6, wave 5 | **I2** with **I0-words**: built and fixed, waiting on their verifications, then landed together | Now. Their records and the launch kits for both verifications are on the work branch (phase 6's handoff, "Wave 5, in flight") | `units/i2.md`, `units/i0-words.md`, as sent |
 | 2 | 6, wave 6 | **I3** (push) with **I6a** (the portal's inventory pages) | Step 1 has landed. I6a also needs `kit-pw`, a Playwright runner for `tools/bites.mjs`, before it lands | `units/i3.md`, `units/i6a.md` |
 | 3 | 6, wave 7 | **I4** (the phone's orders) with **I6b** (the portal's orders and chart) | Step 2 has landed. **IF-keep-fix**, a fix round on IF-keep, lands before I4 starts, since both edit the phone's screens | `units/i4.md`, `units/i6b.md` |
 | 4 | 6, wave 8 | **I5** (the phone's banners and stock alerts) with **I7-server** (the Done when's API test) | Step 3 has landed | `units/i5.md`, `units/i7-server.md` |
