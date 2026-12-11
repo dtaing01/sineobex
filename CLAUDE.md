@@ -12,6 +12,7 @@ session can pick it up.
 | Product spec (the PRD) | [Sineobex Build & Strategy Plan](https://claude.ai/code/artifact/6f83b7b9-4134-4c36-ad0c-17a41eed3af3): the main tab is the source of truth for what each feature does; the Build plan tab sets the order. It lives outside the repo. |
 | Plan, decisions, phase status | `IMPLEMENTATION_PLAN.md`: architecture, the decisions of every closed phase (its D-table), regulation mapping, the phase table with each phase's **Done when** and status, defaults for open questions, risks, what needs a person. |
 | The current phase's design and its unit status | `docs/design/phase-<n>-<name>.md`. Its **Status** section says which units are done, which are open and what each needs. Start there. |
+| What is left to build, in order, and what can be built side by side | `docs/plan/roadmap.md`; each phase's handoff and its units' briefs, drafted ahead, are in `docs/plan/phase-<n>-<name>/` |
 | Choices that need a person | `docs/decisions-for-review.md`: each one by who decides, with the default built, a recommendation, what a later change costs and where it lives. Reviewed once the MVP (phases 5 to 10) is built. |
 | Compliance mapping | `docs/compliance/` |
 | Task cards for a small model, and the recipes they point to | `docs/plan/` (start with its `README.md`) |

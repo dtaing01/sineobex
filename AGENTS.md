@@ -11,7 +11,7 @@ Then start where your role starts:
 | Implementing a task card | `docs/plan/implementer-rules-agent.md`, then the card. From there on, read only what the card names. |
 | Building a unit, or doing its fix round | Your brief, then `docs/plan/standing-rules.md`, whole. Your brief names the design's sections to read. |
 | Reviewing or verifying a unit | Your brief, then `docs/plan/standing-rules.md`. You never review or verify a unit you built. |
-| Coordinating a phase | `docs/plan/agent-units.md`, then the phase's design (its Status first) and its handoff, `docs/plan/phase-<n>-<name>/README.md`. |
+| Coordinating a phase | `docs/plan/roadmap.md` for what comes next, then `docs/plan/agent-units.md`, then the phase's design (its Status first) and its handoff, `docs/plan/phase-<n>-<name>/README.md`. |
 | Planning or auditing task cards | `docs/plan/README.md` |
 
 Your brief or card says which files are yours and whether you may commit. Code on the level X
