@@ -1,0 +1,117 @@
+===== p6a
+head bfece6f699fb51ffb8ce122b35f0bc92c15d8079
+commits
+  3757c4a5bc10713644f3e2a7bf740bdb9fc485ac Draft I3's brief: push, with the handoff's three questions settled
+  d58b7594a6b08a5720624115f183c4ed3c01fefb Draft I6a's brief: the portal's inventory pages, restock by route handler
+  47f1a28f69ee7a21c08f44611808374b2717e0d1 Draft I6b's brief: orders to review, banners, a visit's orders, the item form
+  bfece6f699fb51ffb8ce122b35f0bc92c15d8079 Draft I7-server's brief: the Done when walked through the API
+--- choices (30)
+  * I3: the handoff's three questions are settled. (1) A wipe deletes the push token both at the request and at the confirmation, and the row lock and push lock become `for no key update`. (2) outingEnded moves an alert's not_before to the outing's ended_at. (3) The drain counts a row as due under either clock: not_before <= greatest(now(), deps.now())
+  * I3: the recording sender lives in services/api/test/push-fixtures.ts, and harness.ts only wires it in
+  * I3: recipientCount goes on alert_opened only
+  * I3: a token request on another person's device is refused with 403 not_your_device and writes an access.denied audit event
+  * I3: markers are CO-19 (a push held to the outing's end), PL-33, and PL-32/CO-16
+  * I6a: Restock and Receive go through route handlers (fetch forms with method="post") so a double press or a dropped connection replays by act id; the other acts stay server actions
+  * I6a: Home's count uses the portal's list read
+  * I6a: "short" shows on the location page and Restock alerts, not in the list
+  * I6b: the nav entry for orders to review has prefetch={false}, so a logged read is not fetched by a hover
+  * I6b: banners are drawn on the server through lib/banners.ts, held to chart-banners.json
+  * I6b: a visit's orders get their own section, "Given in this visit"
+  * I6b: the brief owns the extra files the design's rows leave out
+  * I6b: an item's sensitivity defaults to "Not sensitive"
+  * I6b: the BM-93 marker goes in lib/orders.ts and the BM-95 marker in Banners.tsx
+  * I6b: the flag words are "Matched an allergy the phone didn't check", "Given without a credential that charts Medical" and "Given without a credential that orders medications"
+  * I7-server's clock: in beforeAll the clock is set from the database's `select now()` before any token is minted, and again at the start of every step. It is never advanced and never read from new Date(), and "today" is dayOf at step 2. This keeps the standing rule "No real clock in a test": every date is built from h.clock, and the API dates a desk act by the database's clock (writeMovement). A clock set once before step 1 makes step 1's count absorb step 3's dispense; steps 4, 5, 6, 8 and 9 would then fail
+  * I7-server's team: built through the owner routes with exactly the story's four people; user IDs are read by email from sineobex.users as phase 5's userIdOf does
+  * I7-server's setup order: createPatient is authored by the Program Admin, and the audit mark is set before phones and tokens are made
+  * I7-server's devices: each phone registers by its own POST /v1/devices with the story's platform, and tokens go through PUT with body {platform, token} taken from the story's device.platform and device.pushToken, answered 204
+  * I7-server: the `as` helper mints a token per call
+  * I7-server step 3: the phone's changes are dated by h.clock.now; the order drops `by` and adds encounterId and itemVersion (OrderCreate is strict)
+  * I7-server step 4: the receipt equals `taken`; the hash is checked against sync_changes; h.push is counted by token
+  * I7-server step 5: checks that no count_absorbed row is written, the xmin check, and recipientCount
+  * I7-server step 6: the outbox rows are listed as sent at step 4's drain, waiting for the outing, and none
+  * I7-server step 8: the lead's empty push drains; the phone's rows are checked; the pushMessage call is parsed from the story
+  * I7-server step 9: checks pair_id and closed_by, then Logistics' empty push
+  * I7-server's audit scans add the patient's details (as phase 4's walk scans for them) and "reason" (10.2)
+  * I7-server: ten bites, each run over the whole file. Bite 2 (the hold) fails at step 6 on the portal, because the drain's second look holds a person who is on a run (I3's card 5)
+  * I7-server's fix policy: fake_server.dart may be touched only for a sync fix
+  * I7-server card 1: the note's clock clause and phone sentence are rewritten in a commit that names I2-done-when; the note stays one string
+--- openQuestions (9)
+  * The I7 brief (p6/plan-p6b, commit 95e491a, line 422) sets I7-server's clock once, "before step 1". The I7-server brief sets it from the database at the start of every step, because a single early clock lets step 1's count absorb step 3's dispense. The two should be aligned when both land
+  * Rewriting the story note's two passages in inventory-done-when.json needs I2-done-when's owner (or the coordinator) to agree, since that file is I2's
+  * I3 is not built yet. The I7-server brief is written to work whether or not I3's push-fixtures.ts has a token helper, and whatever h.push's recorded list is named; check both once I3 lands
+  * FlagsPanel's forms have no method, so with scripts off a GET submit puts the reason in the URL. This is outside I6b's files; it needs an owner
+  * I2-fix's open questions 1-3 are still open: a hidden alert's outing; a hidden alert's day off by one; CO-19, holding a push until the outing's end
+  * I0-words' landing notes are still open: whether tables need explicit roles, and the cost of rendering a large table
+  * Next prefetches dynamic nav routes, and the Problem reversals nav entry has no prefetch={false} although its read writes an audit event. This is outside these units; it needs an owner
+  * BM-108's limit is still a default
+  * BM-93's Where cell in docs/decisions-for-review.md is edited by both I4 and I6b in wave 7; the coordinator should merge the two edits
+--- notDone (3)
+  * All four briefs (I3, I6a, I6b, I7-server) are written, committed, scanned with gitleaks (exit 0) and pushed to claude/p6-wip-plan-p6a at bfece6f. phi-guard reports 1344 files clean and card-check 3 cards clean
+  * The design doc, the handoff README and the story note were not edited: the design and handoff are the coordinator's, and the note is I2-done-when's (I7-server's card 1 rewrites it). What in them is stale is listed under staleDesignLines
+  * No code was written or run for these units; the briefs are plans only. The I6b and I7-server briefs' paths that other units will create are listed under missingPaths
+--- cold: {"head": "39594619700905481647d41d5b0ef16800c955cb", "findingsPath": "<scratch>/plan/coldread-p6a.md", "findings": 36, "fixed": 36}
+cold commits
+  3757c4a
+  d58b759
+  47f1a28
+  bfece6f
+  be6c42b
+  e058fdb
+  c8d04f8
+  3959461
+--- cold open
+  * Q1 (coordinator): I7's brief on p6/plan-p6b (7270365, line 469, under "What earlier units left for your cards") still says I7-server sets its clock with `select now()` before step 1 only. I7-server's brief is the correct one: set once, steps 4, 5, 6, 8 and 9 fail, and review B's walk (B-2) passed with the clock set twice. Before I7 starts, change that line to: before its first request and again at the start of every step, as the story's note says once I7-server rewrites it. I7-server's preamble now says this.
+  * Q2 (coordinator): I7-server's brief gives it the story note's two passages (packages/contract/test-vectors/inventory-done-when.json), in a commit of its own naming I2-done-when as the story's owner. The coordinator approves this by sending the brief, and must tell I7 the note changed once I7-server lands.
+  * Q4 (needs an owner): FlagsPanel's forms set no method, so with scripts off a GET puts the reason in the URL. No brief here covers it. The coordinator assigns a portal fix with an e2e case.
+  * Q5 (coordinator): I2-fix's open questions 1 to 3 are still open. They are outside these four briefs.
+  * Q6 (coordinator, at I0-words' landing): the table roles (StackedTable.tsx) and the cost on a large table. I6a and I6b only report on them, for example whether Chromium reads Orders to review as a table when stacked.
+  * Q8 (person, default built): BM-108's limit is still a default in docs/decisions-for-review.md. No brief here changes it.
+  * Q9 (coordinator): I4 and I6b both edit BM-93's Where cell in wave 7. The coordinator merges the cell when the second of them lands.
+  * Missing paths at base 0d8f4e5, all expected and each marked in its brief with the unit that makes it: i3.md none; i6a.md none. i6b.md: four of I6a's (docs/plan/phase-6-orders-inventory-alerts/reports/i6a.md, apps/portal/e2e/inventory.spec.ts, apps/portal/src/lib/inventory.ts, apps/portal/src/app/actions/inventory.ts). i7-server.md: five of I3's (docs/plan/phase-6-orders-inventory-alerts/reports/i3.md, services/api/test/push-drain.test.ts, services/api/test/push-fixtures.ts, services/api/src/push/outbox.ts, services/api/src/push/drain.ts), one of I7's (services/api/test/inventory-phi.test.ts) and one of I6a's (apps/portal/e2e/inventory.spec.ts).
+===== p6b
+head 95e491aef2e4863b6166a17dafbbd0ff16ec8c60
+commits
+  dd55c4a8a9723b6b12f29c6d9057bbbe42924755 Draft I4's brief: the phone's orders, with three questions settled
+  3f8fbcee14981e49a064e57e2954ee992f65563d Draft I5's brief: the phone's banners and stock alerts
+  5e3aae399ac147cb28e06ca042b30b8b42651ef9 Correct what I4's brief says I5 takes from it
+  95e491aef2e4863b6166a17dafbbd0ff16ec8c60 Draft I7's brief: the Done when on the phone, the screens and live, and the PHI pins
+--- choices (18)
+  * I4: OrderMemory is held by a Riverpod provider (orderMemoryProvider) keyed by person and team. It outlives a lock and goes at a restart, because a lock closes the store and the services.
+  * I4: notice words and problem sentences are BM-93 defaults in order_labels.dart and sync_labels.dart. Needs attention buttons are keyed by action plus change or notice ID. A hidden alert is absent, like flagHidden (no new row; CO-18, BM-96).
+  * I4: voidOrder imports a visit read's snapshot in one transaction. Fixes are modelled on PatientFlags.chooseFlag. A change of bag is allowed only on one's own orders.
+  * I4: the Orders row is the first child of NoteTypeList, keyed orders.open. + Order goes after + Referral, keyed chart.order, and opens the person's open visit's Orders, else phase 4's Start.
+  * I4: Bags today offers the outings of the phone's date (todayOf) that the person is a member of and that are not over. One alone is chosen without asking. On none or several, it opens before the day's first order. teamStockId is an empty-string sentinel read back as null.
+  * I4: the supply screen opens before _busy. A bundle 403 forbidden/not_a_member clears the copy; any other 403 keeps it. "The person's open visit" is the visit Notes to finish lists for them as not yet overdue.
+  * I5: markers are BM-93 (alert_labels.dart), BM-95 (banner_strip.dart), and BM-96 with CO-18 (alert_repository.dart). The stock alerts screen is built in EncountersGate, and its reader lives on no service. The sheets are built before the strip. The contrast fills are already in ringSurfaces. Lab orders are filed with patientId: chart.canonicalId. Home tile tests script the counts through EncounterRoutes.on.
+  * I7: one reader of the story, apps/mobile/test/orders/done_when_story.dart, serves the three phone tests. It holds no assertion and imports no test server or harness, so the live test can import it.
+  * I7: on the screens the harness's one person (clinician@example.com, attending) is the field user in step 3 and plays the lead in step 8. Nothing step 8 shows reads the sign-in or the credential.
+  * I7: step 3's outbox: 1 counts only the outbox entries of entityOrder, since the visit's own changes sit beside it. The patient is put on the server before step 3 (seeded, or registered and synced live). Step 4's outbox: 0 is the whole outbox.
+  * I7: "mentions stock" covers the text or semantics label of Dialog, MaterialBanner and chart.banners, SnackBar, Badge and home.stockAlerts: any case of "stock" (restock included) or the balance -2 with either minus sign. A row naming a bag or team stock as a source is not a mention.
+  * I7: fixed clocks on the test server and the screens (fixtureNow 2026-10-22). The live run uses the real clock, and TestPhone's UTC wall makes the phone's date the server's UTC date.
+  * I7: pushes are asserted only by the API test (recording sender h.push). Live, all four people still register tokens before step 1, as the story's note has them: the desk people with registerDevice then registerPushToken, the phones after their first sync.
+  * I7: Home's count on the screens is scripted from the test server's phone surface list (/v1/inventory/alerts?surface=phone), which is how the API computes stockAlerts (counts.ts:53).
+  * I7: the PHI scan's mark comes after the team setup. The 'sensitive' scan has no exception, since no route at base refuses by patients.view_sensitive. A list of the phase 6 actions must each be written at least once, so the scan can't pass on an empty log. The transaction check matches events to sync_changes by xmin. Bites in {{PLAN_DIR}}/bites/i7.json for order.created itemId, alert_opened locationId, recounted reason, and an event from Home's count.
+  * I7: tools/live-sync.sh runs live_orders_test.dart last. After the chain it fails the run if $LOGS/api.log holds any of the story's neverLogged words, read from the story with node.
+  * I7: a failure in another unit's code gets the smallest fix in that unit's file, in its own commit naming the owner, with a test that fails without it. A story error gets a change committed under I2-done-when's name, with the API walk run over it. I7 adds no PLAN-OPEN row.
+  * I7: I7-review and I7-close stay above the line as the coordinator's work, with what each needs. The review runs three lenses as phase 5's did, with every bites file run first. The close covers IMPLEMENTATION_PLAN.md (D150-D166, sections 6, 7, 8 and the phase row), the design Status, decisions-for-review, docs/compliance and the handoff.
+--- openQuestions (5)
+  * Does the coordinator want the API-log check added to tools/live-sync.sh (I7-live)? It is level X and reads the real process's log for the story's neverLogged words. It could fail on an earlier live test's legitimate log line if the API logs any of those words, which would itself be a finding.
+  * I7-server's brief is not written. How it reads the story (its own reader or inline) and how it sets its clock are unknown. I7's brief asks the builder to read I7-server's report and say where the two places differ.
+  * inventory.alert_opened/.alert_closed details: section 9 names recipientCount, base code doesn't write it. Is I3 adding it? I7's scan doesn't depend on it either way.
+  * Should the desk people (Program Admin, Logistics) register devices and push tokens on the live API? I7's brief says yes, following the story's note that all four register before step 1. The alternative is only the two phones.
+  * I4's report list does not promise to name the function behind Bags today's one-outing choice. I7-live needs that name; the brief tells the builder to find it in order_flow.dart.
+--- notDone (2)
+  * The I3, I6a, I6b and I7-server briefs belong to the other writer (worktree plan-p6a, branch p6/plan-p6a), which had committed I3 (3757c4a) and I6a (d58b759) at the last check. No I6b or I7-server brief existed for I7's brief to rely on.
+  * The design Status, the handoff README rows and the decisions document are the coordinator's. Nothing in them was changed; their stale lines are listed in staleDesignLines.
+--- cold: {"head": "7270365eef3b6138fbc96b1298ff31daa0d53b04", "findingsPath": "<scratch>/plan/coldread-p6b.md", "findings": 28, "fixed": 28}
+cold commits
+  9f505c03910f7db3e993e900de86360d8e244e20
+  eae3b7f159fc0700e61bb004b5f9f81b631e2a6c
+  327e171a37215575ecd006b6bf884f8c500e431d
+  f240f0ece5cac4aa87bbd001a50be5b78fcd0cd5
+  7270365eef3b6138fbc96b1298ff31daa0d53b04
+--- cold open
+  * Drafter's question 2: I7-server's brief is not written yet, so nobody knows how it will read the story or set its clock. I7's brief tells its builder to read I7-server's walk and report any step it reads differently. The coordinator should check I7's brief against I7-server's once both exist.
+  * Drafter's question 3: I3's drafted brief (plan-p6a, 3757c4a) adds recipientCount to inventory.alert_opened only, but design 9 lists it on inventory.alert_closed too. I3's brief reports that line of 9 as stale. This is the coordinator's call, and that brief is outside p6b.
+  * Stale design lines the briefs now depart from, each saying which source it follows. The recording sender: 13.4's I3-sender row puts it in api/push/sender.ts, and section 7's 'Push: built now' puts it in services/api/test/harness.ts. I3's and I7's briefs put it in services/api/test/push-fixtures.ts, which harness.ts wires in as h.push. Separately, 13.2 says the coordinator edits harness.ts in the same commit as the card that needs it. These are the coordinator's documents to correct at the close.

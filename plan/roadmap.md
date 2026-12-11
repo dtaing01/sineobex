@@ -54,7 +54,7 @@ path is under its phase's folder: phase 6's are in `docs/plan/phase-6-orders-inv
 | Step | Phase | Units | Can start when | Briefs |
 |---|---|---|---|---|
 | 1 | 6, wave 5 | **I2** with **I0-words**: built and fixed, waiting on their verifications, then landed together | Now. Their records and the launch kits for both verifications are on the work branch (phase 6's handoff, "Wave 5, in flight") | `units/i2.md`, `units/i0-words.md`, as sent |
-| 2 | 6, wave 6 | **I3** (push) with **I6a** (the portal's inventory pages) | Step 1 has landed. I6a also needs `kit-pw`, a Playwright runner for `tools/bites.mjs`, before it lands | `units/i3.md`, `units/i6a.md` |
+| 2 | 6, wave 6 | **I3** (push) with **I6a** (the portal's inventory pages) | Step 1 has landed. Before I6a starts, **portal-post** (every portal form posts: three forms can put a typed reason in the address) lands; before I6a lands, `kit-pw` (a Playwright runner for `tools/bites.mjs`) | `units/i3.md`, `units/i6a.md` |
 | 3 | 6, wave 7 | **I4** (the phone's orders) with **I6b** (the portal's orders and chart) | Step 2 has landed. **IF-keep-fix**, a fix round on IF-keep, lands before I4 starts, since both edit the phone's screens | `units/i4.md`, `units/i6b.md` |
 | 4 | 6, wave 8 | **I5** (the phone's banners and stock alerts) with **I7-server** (the Done when's API test) | Step 3 has landed | `units/i5.md`, `units/i7-server.md` |
 | 5 | 6, wave 9 | **I7**: the Done when everywhere else, the PHI pins, the whole-phase review, the close | Step 4 has landed | `units/i7.md` |
@@ -136,7 +136,9 @@ it as configuration. These items stop a release.
 - **Briefs go stale.** A brief drafted ahead names the code at its planning base. Every unit that
   lands before it changes something it reads. Step 3 of "Taking up a unit" is not optional.
 - **The later designs have not been critiqued.** Their reviews will move rows and change briefs.
-  A brief that disagrees with its reviewed design follows the design.
+  A later phase's brief that disagrees with its design as reviewed follows the design. Phase 6's
+  briefs were drafted after its design review, and each departs from the design only where its
+  opening says so, with the reason; the phase's close corrects the design.
 - **Usage limits stop agents mid-unit.** Two agents at a time, narrow jobs, a commit and a backup
   push after every card, and records on the phase's work branch keep a stop cheap. Six agents at
   once has twice used a whole window without one finishing.

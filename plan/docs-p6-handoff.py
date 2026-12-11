@@ -124,7 +124,7 @@ apply([(
     "    this file first;\n"
     "  - local CI on the exact commit, the push and the PR description.\n"
     "\n"
-    "Two more pieces of work come before wave 6's units land:\n"
+    "Three more pieces of work come before wave 6's units land:\n"
     "\n"
     "- **IF-keep-fix**: the fix round of IF-keep's verification (IF-keep's row). Its own part is\n"
     "  `if-keep-fix/fix-part.md` on the work branch. It lands before I4 starts, since both edit the\n"
@@ -132,9 +132,68 @@ apply([(
     "- **kit-pw**: a Playwright runner for `tools/bites.mjs`, so the portal's bites run by script as\n"
     "  the API's and the phone's do. I0-words-fix's `reports/i0-words-fix-bites.mjs` shows what it\n"
     "  takes. It lands before I6a does, since I6a's bites are portal cases.\n"
+    "- **portal-post**: every portal form posts (`portal-post/fix-part.md` on the work branch). Three\n"
+    "  forms send a reason typed about a patient's record by script and name no method, so a submit\n"
+    "  before the page hydrates puts the reason in the address. It lands before I6a starts, so that its\n"
+    "  guard test holds wave 6's forms too.\n"
     "\n## Before a brief is used or written\n")])
 
 # The notes on the briefs, now drafted: what each writer settled, and what each brief leaves open.
-⟦notes⟧
+FIRST = ("- Re-read a drafted brief against everything that landed since it was written\n"
+         "  (`docs/plan/agent-units.md`, \"A brief\"): signatures, constraint names, the design's rows, and the\n"
+         "  earlier units' reports. `git log --oneline <drafted at>..<base> -- <the design> <each file it\n"
+         "  names>` lists what to read.\n")
+apply([(FIRST, FIRST + (
+    "- **The briefs of waves 6 to 9** (I3, I6a, I4, I6b, I5, I7-server and I7) were drafted on Dec 11\n"
+    "  against `0d8f4e5`, the PR head `de23687` with wave 5 merged in. Each was then read cold by an\n"
+    "  agent that had not written it, as its builder will read it, and fixed where that reading found a\n"
+    "  gap: 64 gaps over the seven. A brief names a file an earlier unit makes by that unit (\"(I3 makes\n"
+    "  it)\"), and its opening says where it departs from the design and why. None of those departures\n"
+    "  needs a person; the design takes them at the close (I7's brief, \"Two of I7's cards are the\n"
+    "  coordinator's\"). `0d8f4e5` is on the backup branch `claude/p6-wip-plan-base`. If that branch is\n"
+    "  gone, re-read from `de23687` and skip wave 5's own commits, which the briefs already read.\n"))])
+
+text = read()
+start = text.index("- **I3** (not written).")
+tail = "  another today; the unit keys them if it adds one that can.\n"
+if not text.endswith(tail):
+    sys.exit(f'{HANDOFF}: the I4 note is no longer the last thing in the file')
+write(text[:start] + (
+    "- **I3** (`units/i3.md`) settles the three things this note used to leave open. A wipe deletes the\n"
+    "  phone's push token at its request and at its confirmation, and the row lock `requestWipe` and the\n"
+    "  sync push take becomes `for no key update`, which ends a deadlock the writer found. Ending an\n"
+    "  outing early moves its members' waiting pushes to the outing's end, and the drain's second look\n"
+    "  decides the rest. The recording sender lives in `services/api/test/push-fixtures.ts`, and\n"
+    "  `harness.ts` only wires it in as `h.push`, in a commit of its own that the coordinator reviews as\n"
+    "  the helper's owner. CO-19's question on when a push may arrive stays the coordinator's: the card\n"
+    "  builds 5.6 as written and marks it.\n"
+    "- **I6a** (`units/i6a.md`) sends Restock and Receive to route handlers from forms that post, as\n"
+    "  section 8 and D115 say over 13.4's row, and keeps the other acts server actions. It starts after\n"
+    "  portal-post and lands after kit-pw (\"Wave 5, in flight\", above); its bites are written for either\n"
+    "  runner.\n"
+    "- **I4** (`units/i4.md`, \"Needs attention\") settles the questions this note named from I1b-fix2's\n"
+    "  and IF-keep's verifications: an alert hidden from the phone's person is absent, as a hidden flag\n"
+    "  is (no new row: CO-18, BM-96), so End is never offered on it; the not-applied notices take their\n"
+    "  words as BM-93 defaults; and Needs attention's buttons are keyed by action and change. It starts\n"
+    "  from a base that holds IF-keep-fix and wave 6, and re-reads IF-keep-fix's C4 and the names I3\n"
+    "  gave in `app_providers.dart` first.\n"
+    "- **I6b** (`units/i6b.md`) gives Orders to review an entry in the navigation that is never\n"
+    "  prefetched, since every read of it is logged, and stops the prefetch of the eight entries whose\n"
+    "  pages log their read. The portal draws the banners from the chart answer through\n"
+    "  `apps/portal/src/lib/banners.ts`, held to `chart-banners.json`. I6b and I4 both edit BM-93's Where\n"
+    "  cell in wave 7: the coordinator merges the cell when the second of them lands.\n"
+    "- **I5** (`units/i5.md`) builds the hidden-alert rule I4's brief settled for both, and re-reads\n"
+    "  I4's and I6b's names and words first. Its markers: BM-93 in `alert_labels.dart`, BM-95 in\n"
+    "  `banner_strip.dart`, BM-96 and CO-18 in `alert_repository.dart`.\n"
+    "- **I7-server** (`units/i7-server.md`) sets the API test's clock from the database before its first\n"
+    "  request and at the start of every step: one clock set before step 1 dates step 1's count after\n"
+    "  step 3's order, and the count absorbs the dispense (review B of I2, B-2). Its card 1 rewrites the\n"
+    "  story's note to say so, with its sentence on phones, in a commit naming I2-done-when, the story's\n"
+    "  owner. Sending the brief approves that change; I7 is told once it lands.\n"
+    "- **I7** (`units/i7.md`) builds four of 13.4's seven I7 cards: the story on the test server, on the\n"
+    "  screens and live, and the PHI pins. I7-review and I7-close stay the coordinator's, and the brief\n"
+    "  lists what each needs. I7-live ends with a check of the live API's log in `tools/live-sync.sh`\n"
+    "  (level X) for the story's words that are never logged; the coordinator took it on Dec 11, since it\n"
+    "  holds \"no patient details in logs\" on the real process.\n"))
 
 print('docs-p6-handoff: every replacement matched once')
