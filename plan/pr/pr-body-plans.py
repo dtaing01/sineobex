@@ -27,8 +27,8 @@ if ROADMAP not in lines[i]:
 BULLET = "- **The rest of the build, planned for other builders (Dec 11).**"
 P6 = (BULLET + " `docs/plan/roadmap.md` gives what is left, in order: which units can be built side "
       "by side, which phases can run on a second track, what kind of model each unit needs and what "
-      "waits on a person. Each of phase 6's seven units left has a brief drafted ahead under "
-      "`docs/plan/phase-6-orders-inventory-alerts/units/`, and its handoff says where wave 5's "
+      "waits on a person. Each of the seven units of phase 6's waves 6 to 9 has a brief drafted ahead "
+      "under `docs/plan/phase-6-orders-inventory-alerts/units/`, and its handoff says where wave 5's "
       "in-flight work is and how to finish it. Each brief was read cold by an agent that had not "
       "written it, as its builder will read it, and fixed where that reading found a gap. Phases 7 to "
       "10 and 12 are being checked against the code and given briefs the same way.")
