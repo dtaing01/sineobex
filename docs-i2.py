@@ -428,10 +428,9 @@ paragraph_of(HANDOFF, '**As of ', (
     "(`tools/fill-brief.mjs`, `tools/bites.mjs --changed-since`, the `bites/` folder), each with its\n"
     "documents. The landing adds I2, its fix round and their documents on top, through the landing\n"
     "branch `p6/land-i2`, as the units before it landed through theirs.\n"))
-in_row(HANDOFF, 'I2',
-       "Brief drafted; not started. Starts from this landing's head: I1b's second and third fix "
-       "rounds, with IF-keep | None yet | `units/i2.md` |",
-       f"Built from `de23687`: {E['NCOMMITS']} commits ending `{E['UNIT']}` "
+# The row is replaced whole: the handoff's refresh of Dec 11 set it to built and fixed, not landed.
+line_of(HANDOFF, '| I2 |', new=(
+       f"| I2 | 5 | Built from `de23687`: {E['NCOMMITS']} commits ending `{E['UNIT']}` "
        "(`reports/i2.md`). Two reviews (`review-i2/review-a.md` and `review-b.md` on the work "
        "branch) found seven small points and a limit taken as a finding (a stock alert told the "
        "minute of a dispense hidden from its reader, CO-19). A fix round, I2-fix (`i2-fix/fix-part.md` "
@@ -439,7 +438,7 @@ in_row(HANDOFF, 'I2',
        f"ending `{E['FIX']}` (`reports/i2-fix.md`), ⟦verified: what it found⟧. Landed {DATE} in the "
        f"push after `{E['PUSHED']}`, ending `{E['HEAD']}` ⟦bites as run⟧ | `p6/i2` (`{E['FIX']}`); "
        f"`claude/p6-wip-i2` (`{E['UNIT']}`), `claude/p6-wip-i2-fix` | `units/i2.md`, as sent; the fix "
-       "round's own part on the work branch |")
+       "round's own part on the work branch |"))
 in_row(HANDOFF, 'I3', "| Not started | None yet |",
        "| Not started. Can start from this landing's head | None yet |")
 in_row(HANDOFF, 'I6a', "| Not started | None yet |",

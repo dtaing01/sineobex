@@ -59,6 +59,17 @@ def in_row(path, row, old, new):
     open(p, 'w', encoding='utf-8').write('\n'.join(lines))
 
 
+def whole_row(path, row, new):
+    """Replaces the table row whose first cell is `row` by `new`, whatever it holds now."""
+    p = os.path.join(root, path)
+    lines = open(p, encoding='utf-8').read().split('\n')
+    hits = [i for i, l in enumerate(lines) if l.startswith(f'| {row} |')]
+    if len(hits) != 1:
+        sys.exit(f'{path}: {len(hits)} rows named {row!r}')
+    lines[hits[0]] = new
+    open(p, 'w', encoding='utf-8').write('\n'.join(lines))
+
+
 def paragraph_of(path, prefix, new):
     """Replaces the paragraph (up to its blank line) whose first line starts with `prefix`."""
     p = os.path.join(root, path)
@@ -314,18 +325,16 @@ if not WITH_I2:
         "(`tools/fill-brief.mjs`, `tools/bites.mjs --changed-since`, the `bites/` folder), each with its\n"
         "documents. The landing adds I0-words, its fix round and their documents on top, through the\n"
         "landing branch `p6/land-i0-words`, as the units before it landed through theirs.\n"))
-in_row(HANDOFF, 'I0-words',
-       "Building on `p6/i0-words` from `24ceb45`, with two reviews after it, one on the rule and its "
-       "reach, one on each page at every width, theme and zoom | `p6/i0-words`; "
-       "`claude/p6-wip-i0-words` | `units/i0-words.md` |",
-       "Built from `24ceb45`: a usage limit stopped it on Dec 9 after 152 steps with nothing "
+# The row is replaced whole: the handoff's refresh of Dec 11 set it to built and fixed, not landed.
+whole_row(HANDOFF, 'I0-words',
+       "| I0-words | 5 | Built from `24ceb45`: a usage limit stopped it on Dec 9 after 152 steps with nothing "
        "committed, and a continuation on Dec 10 judged that work, measured each table and finished it "
        "at `3fe7949`, 11 commits (`reports/i0-words.md`). Two reviews, one on the rule and its reach, "
        "one on each page at every width, theme and zoom, found that real values broke its fixed "
        "widths; the fix round, on I0-words rebased onto `de23687`, built the measured rule in "
-       "⟦26⟧ commits ending `⟦05f6d21⟧` (`reports/i0-words-fix.md`)⟦, verified ...⟧. Landed "
+       "16 commits ending `75e67e0` (`reports/i0-words-fix.md`)⟦, verified ...⟧. Landed "
        f"{DATE} in the push after `{E['PUSHED']}`, ending `{E['HEAD']}` | `p6/i0-words` (`3fe7949`), "
-       "`p6/i0-words-fix`; `claude/p6-wip-i0-words`, `claude/p6-wip-i0-words-fix` | "
+       "`p6/i0-words-fix` (`75e67e0`); `claude/p6-wip-i0-words`, `claude/p6-wip-i0-words-fix` | "
        "`units/i0-words.md`; the fix round's brief on the work branch |")
 
 BITES_INDEX = 'docs/plan/phase-6-orders-inventory-alerts/bites/README.md'
