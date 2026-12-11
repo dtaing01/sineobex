@@ -11,8 +11,10 @@ replacement must match exactly once.
     stock alert, and the header's line on rows not yet built;
   - the access policy: the orders and supply log paragraph, and phase 6's online routes' events;
   - the plan's phase 6 row; the standing rules;
-  - the handoff: its As of paragraph, I2's row, I3's and I6a's, and the notes for the briefs not yet
-    written; the bites index.
+  - the handoff: its As of paragraph, I2's row, I3's and I6a's, I2's note, and the section on wave 5
+    in flight, which becomes the one on what comes before wave 6 (the briefs of waves 6 to 9 carry
+    what I2 built for them since Dec 11, so the handoff's notes on them stay as they are); the
+    bites index.
 
   DATE="Dec 10" PUSHED=<sha> HEAD=<sha> UNIT=<sha> FIX=<sha> NCOMMITS=<n> NFIX=<n> \
   BITES=<n> BFIX=<n> python3 -I docs-i2.py <landing worktree>
@@ -424,10 +426,13 @@ HANDOFF = 'docs/plan/phase-6-orders-inventory-alerts/README.md'
 paragraph_of(HANDOFF, '**As of ', (
     f"**As of {DATE}.** The PR branch, `claude/modest-feynman-1bz6ws`, was at `{E['PUSHED']}` on the "
     "remote\n"
-    "when I2's landing started: waves 1 to 4, IF-keep, ⟦I0-words,⟧ the kit this folder relies on\n"
-    "(`tools/fill-brief.mjs`, `tools/bites.mjs --changed-since`, the `bites/` folder), each with its\n"
-    "documents. The landing adds I2, its fix round and their documents on top, through the landing\n"
-    "branch `p6/land-i2`, as the units before it landed through theirs.\n"))
+    "when wave 5's landing started: waves 1 to 4, IF-keep, the kit this folder relies on\n"
+    "(`tools/fill-brief.mjs`, `tools/bites.mjs --changed-since`, the `bites/` folder), the briefs of\n"
+    "waves 6 to 9 and the roadmap, each with its documents⟦, and whichever of IF-keep-fix, kit-pw and\n"
+    "portal-post landed before it⟧. The landing adds I0-words and I2, each with its fix round and\n"
+    "their documents, on top, through the landing branch `p6/land-i2`, as the units before them\n"
+    "landed through theirs. The order of everything left, in this phase and the later ones, is\n"
+    "`docs/plan/roadmap.md`.\n"))
 # The row is replaced whole: the handoff's refresh of Dec 11 set it to built and fixed, not landed.
 line_of(HANDOFF, '| I2 |', new=(
        f"| I2 | 5 | Built from `de23687`: {E['NCOMMITS']} commits ending `{E['UNIT']}` "
@@ -442,7 +447,8 @@ line_of(HANDOFF, '| I2 |', new=(
 in_row(HANDOFF, 'I3', "| Not started | None yet |",
        "| Not started. Can start from this landing's head | None yet |")
 in_row(HANDOFF, 'I6a', "| Not started | None yet |",
-       "| Not started. Can start from this landing's head⟦, I0-words having landed⟧ | None yet |")
+       "| Not started. Can start from this landing's head⟦ once portal-post has landed, if it has "
+       "not⟧ | None yet |")
 apply(HANDOFF, [
     ("- **I2** reads I1a's and I1b's reports, I1b's two reviews, and I1b's fix round's report and\n"
      "  verification by path, from the work branch. Its brief was brought up to date with the fix round\n"
@@ -455,35 +461,26 @@ apply(HANDOFF, [
      "- **I2** was sent from `units/i2.md` as brought up to date at I1b's landing (Dec 9) and at the\n"
      "  landing of I1b's last two fix rounds (Dec 10). What the later units read of it is in the\n"
      "  design's section 7, \"As built (I2)\" and \"As built (I2-fix)\", and in the notes below.\n"),
-    ("  reader new to the kit, is on the work branch (`kit/cold-read-brief.md`): a start, not reviewed.\n",
-     "  reader new to the kit, is on the work branch (`kit/cold-read-brief.md`): a start, not reviewed.\n"
-     "  I2 built what I3 reads: `outingsWhere(tx, teamId, {dates} | {ids})` in\n"
-     "  `services/api/src/inventory/outings.ts`, and the end's transaction, where a comment in\n"
-     "  `endOuting` marks the place the held pushes become due. I3 edits `outings.ts` there, and I1b's\n"
-     "  `services/api/src/inventory/movements.ts`, whose opening movement's transaction queues a push.\n"),
-    ("  another today; the unit keys them if it adds one that can.\n",
-     "  another today; the unit keys them if it adds one that can.\n"
-     "  It reads the field bundle as I2 built it: `serverDate`, the owned bags but an archived one,\n"
-     "  and only the bags the outings or the owned list name (the design's 6.4).\n"
-     "- **I5** (not written). It reads Home's `stockAlerts` (`HomeCounts`, optional in the contract\n"
-     "  though the API always sends it) and a chart's `alerts` and `labOrders` (`PatientChart`), which\n"
-     "  only `GET /v1/patients/{patientId}` and `POST /v1/patients/charts` send; ⟦F8: an alert's\n"
-     "  `since` may be null, with its `day` and `hidden` (the design's 5.6)⟧.\n"
-     "- **I6a** (not written). `apps/portal/src/lib/refusals.ts` needs words for 422\n"
-     "  `count_out_of_range` (a line that would move a balance by more than 9999), which 13.4's I6-count\n"
-     "  row doesn't name. Team stock's `id` is null in the list until its first movement. ⟦F8: an\n"
-     "  alert shown by its day only, on the Inventory page, a location's page and Restock alerts.⟧ The\n"
-     "  demo team's stock is seeded (`db/seed/demo-inventory.ts`): Demo: Outreach backpack, set up on\n"
-     "  23 October 2026 with five lines, none under its minimum, owned by the resident, and out on\n"
-     "  24 October on Demo: River path loop, ended; the preview holds the set-up alone. Every table\n"
-     "  takes I0-words' rule (`docs/plan/standing-rules.md`, \"The portal\").\n"
-     "- **I6b** (not written). The orders to review page reads `GET /v1/team/orders-to-review`: 50 a\n"
-     "  page by `afterId` and `nextAfterId`, each order with `overriddenAllergyIds` and `voided`, never\n"
-     "  a reason (the design's 7).\n"
-     "- **I7** (not written). The inventory story (`packages/contract/test-vectors/\n"
-     "  inventory-done-when.json`) walks on one clock, as its note says, and lists an outing's members\n"
-     "  A–Z by display name, as the API answers (I2-fix, F6 and F7).\n"),
 ])
+
+
+def between(path, start, end, new):
+    """Replaces the text from `start` up to, not including, `end`; each must occur once."""
+    p = os.path.join(root, path)
+    text = open(p, encoding='utf-8').read()
+    for s in (start, end):
+        if text.count(s) != 1:
+            sys.exit(f'{path}: {text.count(s)} matches for {s[:80]!r}')
+    i, j = text.index(start), text.index(end)
+    if j < i:
+        sys.exit(f'{path}: {end[:40]!r} comes before {start[:40]!r}')
+    open(p, 'w', encoding='utf-8').write(text[:i] + new + text[j:])
+
+
+between(HANDOFF, "## Wave 5, in flight\n", "- **IF-keep-fix**: ", (
+    "## Before wave 6\n\n"
+    "⟦Which of these three have landed, and the bullets of those that have: say so, or drop them.⟧\n"
+    "Three pieces of work come before wave 6's units land:\n\n"))
 
 BITES_INDEX = 'docs/plan/phase-6-orders-inventory-alerts/bites/README.md'
 came_that_way(BITES_INDEX, ['i2.json', 'i2-fix.json'])
