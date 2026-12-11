@@ -1,0 +1,17 @@
+{
+  "PHASE": "N",
+  "DESIGN": "docs/design/phase-N-stand-in.md",
+  "UNIT": "stand-in",
+  "CHECKOUT": "/stand-in/checkout",
+  "WT": "/stand-in/checkout/.claude/worktrees/pN-stand-in",
+  "BRANCH": "pN/stand-in",
+  "BASE": "0000000000000000000000000000000000000000",
+  "BASE_DESC": "a stand-in base for checking a brief's paths",
+  "BACKUP": "claude/pN-wip-stand-in",
+  "LOCK": "/stand-in/ci.lock",
+  "WORK": "/stand-in/work",
+  "PLAN_DIR": "docs/plan/phase-N-stand-in",
+  "TRAILER": "(none)",
+  "HEAD": "1111111111111111111111111111111111111111",
+  "RANGE": "0000000..1111111"
+}
