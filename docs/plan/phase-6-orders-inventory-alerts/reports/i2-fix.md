@@ -8,12 +8,28 @@ Unit I2-fix of phase 6, built in the worktree `.claude/worktrees/p6-i2` on branc
 
 ## Commits
 
-Every commit past `aae74c8`, oldest first (the structured answer gives each SHA in full). Filled in
-as each card lands.
+Every commit past `aae74c8`, oldest first (the structured answer gives each SHA in full). Each
+carries the copies of this report and the bites file as they stood.
+
+| SHA | Subject | Card |
+|---|---|---|
+| `87e1ff4` | Hold the settings read to its team with a case that fails without it | F1 |
+| `c540903` | Keep the orders to review whole when another team's order is among a page's rows | F2 |
+| `7f69ed9` | Type the settings case's two teams, which the typecheck refused | F1 (its case's types) |
+| `31ac129` | Make a bag's location only when its owner changes | F3 |
+| `a38c3cf` | Write the demo stock with plain inserts and say why when its outing's ID is held | F4 |
+| `4009487` | Hold the supply log's first day and a line's alert order with cases | F5 |
+| `a27c39d` | List the story's outing members as the API answers them | F6 |
+| `5980d9c` | Say the Done when story is walked on one clock | F7 |
+| `92d108b` | Show a stock alert opened by an order line the reader may not read by its day only (F8) | F8 |
+| `03e0639` | Hold outingFor's bag filter with a case, list the test server in answeredBy, fix a stale sentence (F9) | F9 |
+
+Then one commit that carries this report's last copy, with no code (its SHA is in the structured
+answer's `head`).
 
 ## Cards
 
-Each card: what changed, its tests, its bites, any departure. Filled in as each card lands.
+Each card: what changed, its tests, its bites, any departure.
 
 ### F1. The settings read keeps its team, and a case fails without it (A: I2A-1): done
 
@@ -74,6 +90,9 @@ moved has its location made here".
   `aae74c8`; the case fails on the same assertion.
 - Departure: none. The existing case "writes and logs nothing for the owner a bag already has" ends
   with "A bag with no owner given none makes no location either", which is now what the code does.
+- The test server: no change. Its `setBagOwner` is a test hook keyed by team and bag, with no
+  location rows and no events, and none for a bag with no owner already leaves it as it was. No
+  phone sees whether a location row exists, only a bag's owner (the field bundle).
 
 ### F4. The demo seed writes plain inserts, and says why when another team holds its outing's ID (A: I2A-4): done
 
@@ -322,3 +341,226 @@ Words for the coordinator, as the card gives them:
   "as the other two do" (exactly the functions `answeredBy` gives the file) would hold a list that
   leaves out two functions the file answers. The one check sits in the `outingOf` reader's file,
   naming the other reader; `fake_parity_test.dart`'s reader is as it was.
+
+## Signatures and shared files another unit could meet
+
+- `services/api/src/inventory/alerts.ts` (I2's file; I3, I5 and I6 read what it answers):
+  - `OpenAlert` gains `openerReason: MovementReason`, `openerOrderId: string | null` and
+    `openerAbsorbsMovementId: string | null`, which `openAlertsShown` reads with each alert (its
+    opening movement, joined by the team).
+  - `interface OrderLine { reason: MovementReason; orderId: string | null; absorbsMovementId: string | null }`.
+  - `interface OrderLinesRead { orderOf(line): string | null; orders: ReadonlyMap<string, { encounterId: string; patientId: string | null } | null>; hidden(line): boolean }`.
+  - `orderLinesRead(tx: Tx, scope: TeamScope, lines: readonly OrderLine[]): Promise<OrderLinesRead>`:
+    CO-19's one predicate (D99), asked by the supply log and by the alerts. A later read that shows
+    an order line, or anything an order line opened, asks it rather than a copy.
+  - `alertsByDay(tx: Tx, scope: TeamScope, rows: readonly OpenAlert[]): Promise<Set<string>>`: the IDs
+    of the alerts shown by their day only. It carries the `PLAN-OPEN (CO-19):` marker.
+  - `dayOpened(a: { openedAt: Date }): string`: an alert's UTC date.
+  - `StockAlert` (each item of `GET /v1/inventory/alerts?surface=`): `since` is `string | null` now,
+    with `day: string` and `hidden: boolean` added. `StockAlerts.alerts` is described as by UTC day,
+    newest first; in a day, the alerts with a minute newest first, then by ID, then those shown by
+    their day only.
+  - `alertsListed(tx, scope, surface)` returns its shown rows unsorted now. Home's count
+    (`services/api/src/encounters/counts.ts`) counts them, and `listAlerts` places them. I3's drain,
+    which sends a person's count of shown alerts, calls `alertsListed` (D99) and needs no order.
+- `services/api/src/inventory/reads.ts`: `AlertRef` (a stock line's `alerts[]` on
+  `GET /v1/inventory/locations/{id}/stock`) has the same three fields, placed by day, oldest first.
+  The supply log's own answer is unchanged.
+- The contract, written by `pnpm contract:generate` in F8's commit: `packages/contract/openapi.json`,
+  `packages/contract/src/generated/api.ts`, `apps/mobile/lib/api/generated/api.dart` (`StockAlert` and
+  `StockLineAlertsItem` gain `String day`, `bool hidden`, `DateTime? since`). No app code reads
+  either shape yet: the portal has no inventory page (I6), and the phone's alerts list is I5's.
+- The test server, `apps/mobile/test/sync/fake_server.dart`: `_stockAlerts` answers the same three
+  fields and places the alerts as `listAlerts` does; `_orderLineHidden(userId, perms, teamId,
+  movementId)` is its reading of the predicate. I5's tests read alerts from it.
+- `packages/contract/test-vectors/inventory-done-when.json` (I7 walks it): step 2's field bundle
+  lists the outing's members A–Z by display name, and the note says the story is walked on one clock.
+- `packages/contract/test-vectors/stock-rules.json`: `answeredBy` gives
+  `apps/mobile/test/sync/fake_server.dart` under `outingOf`, `alertEffect` and `absorbs`, and a
+  test-server case holds exactly that list. A function the test server comes to answer goes in both.
+- `db/seed/demo-inventory.ts` (I6 and I7 read the seeded stock): what it writes for the demo team is
+  unchanged; where another team holds the demo outing's ID it writes none of the stock and says why.
+- `services/api/src/inventory/locations.ts`, `setBagOwner`: none for a bag with no location answers
+  the listing and writes nothing.
+- `db/test/demo-inventory.test.ts`'s own `waitedForTheLock(sql, insertInto?)` takes an optional
+  table to wait at. It is local to that file.
+
+## The reviews' findings and questions, and what closed each
+
+| Raised | What it was | Closed by, or why it stays |
+|---|---|---|
+| A: I2A-1 | The settings read's team taken out with no case failing | F1, `87e1ff4` (with `7f69ed9`): `inventory-locations.test.ts` "reads only its own team’s settings: its minimums, Recount due and alerts, with row-level security out of the way (D146)"; bite `settings-team` |
+| A: I2A-2 | The review list's team taken out with no case failing, and a page then comes back short | F2, `c540903`: `orders-review.test.ts` "keeps a page whole when another team’s flagged order falls among its rows, on the bypass scope"; bite `review-page-team` |
+| A: I2A-3 | An owner of none on a bag that never moved writes a location row and no event | F3, `31ac129`: `setBagOwner` makes the location only when the owner changes; `inventory-locations.test.ts` "an owner set to none on a bag with no location writes no row without its event"; bite `owner-none-no-location` |
+| A: I2A-4 | The seed drops the demo outing without a word when another team holds its ID | F4, `a38c3cf`: plain inserts and a check that says why; `db/test/demo-inventory.test.ts`, describe "where another team holds the demo outing’s ID", two cases; bites `seed-outing-id-free`, `seed-outing-plain-insert` |
+| A: I2A-5 | Two read rules of `reads.ts` pass without them | F5, `4009487`: `inventory-stock.test.ts` "lists the from day from its first instant and the to day to its last, and nothing past either" and "lists a line’s two alerts oldest first, each with its minute: below its minimum, then below 0"; bites `log-from-inclusive`, `stock-alerts-oldest-first` (re-pointed in F8) |
+| A: limit | An outing sent again with the same body by someone else answers 201 | Stays: a limit the coordinator lists in the As built. Nothing built |
+| A: limit | An end's body `{id}` is stored nowhere | Stays: a limit in the As built |
+| A: limit | An outing's end is stamped by the API's clock, movements by the database's | Stays: a limit in the As built (I2's documented departure) |
+| A: limit | The locations list's statistics query's team (`locations.ts:233` at `aae74c8`) can be taken out with no answer changing | Stays: a limit in the As built, with the next row. The query is unchanged at the head |
+| A: limit | Most other team filters read by IDs the team's own rows gave, so no case can fail on them | Stays: a limit in the As built |
+| A: question 1 | The same act ID in another team: restocks, receipts, counts and Not carried accept it, outings refuse it | Stays: the coordinator records the rule in section 7 (a restock's, receipt's, count's and Not carried's IDs are the team's own, 0028's key; an outing's is global, 409 `id_taken`). Nothing built |
+| A: question 2 | An online act is dated by its transaction's start, not by when it took the team lock | Stays: a limit in the As built. I1b's `movements.ts` is as it was |
+| B: B-1 | The story's step 2 lists the outing's members in the order they were sent | F6, `a27c39d`: the field bundle's members A–Z by display name, and the note says so. Review B's walk, `ALIGN=1`: 44 `ok`, `BAD 0` after F6 and again at `03e0639`. No test reads the story yet (I7 walks it) |
+| B: B-2 | The story's "today" is the harness clock's, but the routes date rows by the database's | F7, `5980d9c`: the note says the story is walked on one clock, set from `select now()`. The same walk: `BAD 0`. The line for I7-server's brief is below |
+| B: L-1 | A stock alert tells the minute of a dispense the supply log hides by its day (CO-19) | F8, `92d108b`: such an alert is shown by its day only, on the portal, the phone and a stock line, by the supply log's one predicate (`orderLinesRead`), and the test server alike. Cases "an alert opened by a dispense the reader may not read is shown by its day only" in `inventory-alerts.test.ts`, `inventory-stock.test.ts` and `fake_reads_test.dart`; eight bites, with F5's re-pointed (F8's section); CO-19's Where cell. CO-19's Choice words are the coordinator's (below) |
+| B: L-2 | The test server orders names by code unit, the API by English rules | Stays: a limit, which the test server's header states (its `_byName` paragraph). F8's differential shows the same 20 differences, all this one |
+| B: L-3 | The reads' Not carried check on a below-minimum alert is a second line no write reaches | Stays: a limit. Neither side's check changed |
+| B: questions | "None open beyond L-1" | L-1 is closed by F8 |
+| Brief: F8's push | A push to `inventory.manage` and the lead is queued when the alert opens, so its arrival tells when the dispense reached the server | Stays: it goes in CO-19's row (the coordinator's), with the choice to hold such a push to the outing's end. No push is built yet (I3) |
+| I2's report | The stale sentence in `fake_parity_test.dart`; `outingFor`'s bag filter held by no case; `answeredBy` without the test server | F9, `03e0639`: the sentence says what the case does; `inventory-movements.test.ts` "finds a bag’s outing by the bag" gains another bag's run, bite `outing-for-bag-filter`; `answeredBy` names the test server under three functions, `fake_reads_test.dart` "answers exactly the functions stock-rules.json gives the test server", bite `answered-by-test-server` |
+| I2's report | I2's departures and the design's stale lines | Stay: the coordinator's, at the landing. This round's are listed below |
+
+## Stale design lines
+
+In `docs/design/phase-6-orders-inventory-alerts.md`, by section and the design's words (line numbers
+at the head), for the coordinator to update when the unit lands. I2's own (its report's "Stale design
+lines") still stand beside these.
+
+1. 5.6, "Who is shown a stock alert, and when" (lines 519 to 528): no sentence gives an alert's time.
+   The card's words: it gains "by its day only, when its opener is an order line the reader may not
+   read." (F8). It fits after the portal's and the phone's bullets: an alert whose opening movement is
+   a dispense, a void or the `count_absorbed` that gives one back, whose order the reader may not
+   read, is shown with its day and no minute, after that day's alerts with a minute.
+2. Section 7, the `GET /v1/inventory/alerts?surface=` row (line 619): "bag, item, kind, since when,
+   and on the portal balance and who was out with it". The card's words: "since when" gains "by its
+   day only, when its opener is an order line the reader may not read." (F8). The row names no order;
+   the answer is by UTC day, newest first, the alerts with a minute first in a day.
+3. Section 8, the "Restock alerts, and a count on Home" row (line 652): "Open alerts as 5.6 shows
+   them: bag, item, balance, since when, who was out with it." Its "since when" is stale the same
+   way (F8).
+4. Section 11, row 13 (CO-19, line 753), the default: "The supply log shows a reader a dispense of an
+   order they may not read by its day only, with no user, time or visit, since those are its visit's
+   author and minute (4.3, 5.1, 6.1, 7)". It gains CO-19's new sentence: "An alert opened by an order
+   line the reader may not read is shown by its day only, as its supply log line is." (F8).
+5. "Decisions to copy into the plan's D-table", D156 (line 50): "The supply log shows a movement of
+   an order it hides by its day only, with no user, time or visit (5.1, 6.1, 7)". It covers the stock
+   alert that such a movement opened too, by the same function (`orderLinesRead`, D99) (F8).
+6. 13.4, the I2-alerts row (line 963): its markers are "`PLAN-OPEN (PL-27)`, `(BM-86)`, `(BM-87)`";
+   `api/inventory/alerts.ts` carries `(CO-19)` too, on `alertsByDay` (F8).
+7. 13.4, the I2-fake-reads row (line 968): "`GET /v1/inventory/alerts?surface=phone` by
+   `alertVisibleTo`". The test server's answer also shows an alert by its day only when its opener is
+   an order line the reader may not read (`_orderLineHidden`) (F8).
+8. "As built (I1b, Dec 9)" (line 597): "The test server keeps no outings (an order's `outingId` is
+   stored as none)". It keeps outings since I2, and stores an order's outing when the order's team
+   holds it (`_outing`); F9's sentence in `fake_parity_test.dart` now says so of its case.
+
+Not stale, checked: 4.1's "`ensureLocation` inserts it in the transaction of the bag's first
+movement, owner change or outing" (line 358) is what F3 makes true; section 7's stock row (line 610)
+names no alert time; 10.1 names neither the members' order nor a clock (the story's note does, F6
+and F7).
+
+## Lines for later units' briefs
+
+Taken already from I2's report, and still true after this round: `count_out_of_range`'s words (I6);
+the seeded stock (I6, I7: F4 changes nothing the demo team holds); the readers of I2's shared names
+(I3, I5, I6). This round adds:
+
+- I3 (push): the drain's count of a person's shown alerts is `alertsListed`'s (D99), which now
+  returns its rows unsorted; a count does not mind. A push queued when an alert opens tells, by
+  arriving, about when its opener reached the server; whether to hold such a push to the outing's
+  end, when its opener is an order line the person may not read, is CO-19's row (the coordinator's
+  choice). Until it is chosen, 5.6's push is built as written.
+- I5 (the phone's stock alerts): `GET /v1/inventory/alerts?surface=phone` answers `since` as
+  `DateTime?`, with `day` (a UTC date) and `hidden`. An alert with `hidden` true has no `since`: show
+  its day alone, with no time and nothing relative ("2 hours ago"), and keep the API's order (by day,
+  newest first; in a day, the alerts with a minute, then those by their day only), never sorted
+  again by `since`. The test server answers the same. In a test, a reader without
+  `patients.view_sensitive` reads a sensitive item's alert by its day only, and a reader without
+  `patients.view` every alert an order opened; a reader who must see the minute holds both.
+- I6 (the portal): Restock alerts, the Inventory page's and a location page's alerts, and a stock
+  line's `alerts[]` (`GET /v1/inventory/locations/{id}/stock`, by day, oldest first) show an alert
+  with `since` null by its day alone, in the API's order. A hidden alert keeps its balance and its
+  outing (open question 1). Its day can be one later than its supply log line's (open question 2).
+- I7 (the Done when, the PHI pins and the whole-phase review): walk the story with the harness
+  clock set from `select now()` before step 1 and the phone's change dated by it (F7); compare step
+  2's members in order, A–Z by display name (F6). Review B's walk (`probes-b/rev-b-story.probe.test.ts`
+  with `ALIGN=1`) passes at this round's head, 44 `ok`, `BAD 0`. The whole-phase review checks that
+  no other surface tells an order line's minute to a reader who may not read the order: the supply
+  log and the alerts are held (F8's bites); Home's count and the locations list give numbers only;
+  the push is CO-19's row.
+- Any unit that shows an order line, or something an order line opened: ask `orderLinesRead`
+  (`services/api/src/inventory/alerts.ts`), and in the test server `_orderLineHidden`, rather than a
+  copy (D99, D52).
+
+## What I could not do
+
+Nothing of F1 to F9 is left. Nothing renders the new fields yet (the portal's pages are I6's, the
+phone's list I5's), so no screen pins an alert shown by its day only; the API, the stock line and the
+test server do.
+
+## Open questions
+
+1. The portal keeps a hidden alert's `balance` and `outing` (its name, service date, lead and
+   members), since the card's rule names only `since`. The supply log's hidden line keeps its bag and
+   day, from which that day's outing follows, so neither tells more than the log; should a hidden
+   alert drop its outing all the same, as its log line names no user? For CO-19's row.
+2. A hidden alert's `day` is its `opened_at`'s UTC date: for an online order its transaction's, for a
+   phone's push the day the server received it. Its supply log line's day is the movement's own
+   (the order's time, held to its receipt). For an order given before midnight UTC and synced after,
+   the two differ by one, which tells that the order reached the server on a later day than it was
+   given, and nothing of its minute. Should the alert take its opener's day instead? It would need
+   the opener's `effective_at` in the read; nothing else changes.
+3. F8's push (from the brief): CO-19's row gains the choice to hold a push to `inventory.manage` and
+   the lead until the outing's end when its opener is an order line they may not read. The
+   coordinator's.
+
+## Found outside the cards
+
+No defect in the code. Two things for the landing, each with its probe:
+
+1. Eleven of I2's bites (`docs/plan/phase-6-orders-inventory-alerts/bites/i2.json`, not this unit's
+   file) no longer find their text, because F3 and F8 moved it: `loc-owner-audit-details` and
+   `loc-owner-same-writes-nothing` (F3's `previous`); `log-hidden-order-unread`,
+   `log-hidden-count-absorbed` and `log-absorbed-follows-order` (the supply log's predicate, now
+   `orderLinesRead` in `services/api/src/inventory/alerts.ts`, whose line is `l`); `alerts-tie-by-id`
+   (the alerts with a minute, now tied by `cmp`); and `fake-alerts-team`, `-open`, `-rule`,
+   `-newest-first` and `-then-id` (the test server's `_stockAlerts`, re-indented). Each is re-pointed,
+   with the same tests and the rule taken out the same way, in `<work>/i2-fix/i2-repointed.json`
+   (a `note` on each says what moved), and run by script at this round's head (Checks, below). The
+   coordinator re-points them in `i2.json` at the landing. Probe: a script that counts each bite's
+   `old` in its file at the head, over every bites file of the phase.
+2. The same count finds two older bites that did not apply at `aae74c8` either, so not moved by this
+   round: `g4-fake-absorbed-date` (`i1b-fix.json`; the test server's line is now
+   `last = write(-quantity, 'count_absorbed', receivedAt, absorbedOuting, absorbs: made.id);`) and
+   `ph-alert-permission` (`i1b.json`; `apps/mobile/lib/sync/entities.dart`, whose comment above
+   `permission: (_, _) => _chart,` has changed). For the coordinator; not re-pointed here.
+
+## Needs another unit, or the coordinator
+
+- The coordinator, at the landing: CO-19's Choice gains F8's sentence, and its row the push choice
+  (open question 3); section 7 records the act-ID rule (A's question 1); the As built lists A's limits,
+  A's question 2 and B's L-2 and L-3; the stale lines above; I2's eleven moved bites re-pointed
+  (`<work>/i2-fix/i2-repointed.json`).
+- I5: the phone's alerts list shows an alert with `since` null by its day, in the API's order.
+- I6: the portal's alert lists and a stock line's alerts the same; the open questions on a hidden
+  alert's outing and its day (1, 2).
+- I3: nothing to build from this round until CO-19's push choice is made; the drain counts with
+  `alertsListed`.
+- I7: the story walked on one clock, its members compared in order.
+
+## Checks
+
+At the round's head, `03e0639`. The whole suites ran there on Dec 10 from 15:13 UTC
+(`<work>/i2-fix/suites/`); a usage limit stopped the phone's test run before it ended. On Dec 11
+the coordinator ran the phone's tests and the brief's other checks again at the same head
+(`<work>/i2-fix/end/`), and every bite by script, one run at a time, in a clean checkout of the
+head (`<work>/i2-fix/head-bites/`, which came back with no file changed).
+
+| Check | Exit | What it printed |
+|---|---|---|
+| `pnpm -s lint`, `pnpm -s format:check`, `pnpm -s typecheck` | 0, 0, 0 | Nothing (Dec 10 and Dec 11) |
+| `node tools/phi-guard.mjs`, `node tools/card-check.mjs`, `node tools/decisions-check.mjs` | 0, 0, 0 | Dec 11 |
+| `git diff --check aae74c8..HEAD` | 0 | Nothing (Dec 11) |
+| DB tests | 0 | 29 files, 521 tests passed (Dec 10) |
+| API tests | 0 | 81 files, 2,305 tests passed (Dec 10) |
+| Contract tests | 0 | 3 files, 26 tests passed (Dec 10) |
+| Phone: `tool/format_check.sh`, `flutter analyze --fatal-infos` | 0, 0 | 340 files, 0 changed; no issues found (Dec 10) |
+| Phone: `flutter test` | 0 | 4,819 passed, 29 skipped: "All tests passed!" (Dec 11) |
+| Bites: this round's 17 (`bites/i2-fix.json`) | 0 | 17 run, 17 bite, each on an assertion (Dec 11) |
+| Bites: I2's 11 that F3 and F8 moved, re-pointed (`<work>/i2-fix/i2-repointed.json`) | 0 | 11 run, 11 bite (Dec 11) |
+
+Each card's bites ran after its card too (`<work>/i2-fix/bite-f1.log` to `bite-f9.log`; F6 and F7
+have none, as their cards say), and each bit. The verification runs the round's bites again at the
+head, and the landing runs every bites file of the phase with `--changed-since` the PR head it
+lands on.
