@@ -174,7 +174,11 @@ Read, in this order:
      reader on a run) and its count state. Below the table, links for those who may use them: Supply
      log and Restock alerts (`inventory.view`), Bags out today (`routes.view`), and "Add bag" to
      `/team/presets/bag-minimums#add-bag` (`team.manage_presets`; 8: "Add bag" links to phase 5’s
-     Bag minimums page, whose "Add a bag" heading has that ID in `BagMinimumsView.tsx`).
+     Bag minimums page, whose "Add a bag" heading has that ID in `BagMinimumsView.tsx`). The
+     Supply log’s link carries `prefetch={false}`: its read writes `inventory.log_viewed` when a
+     page shows a visit, and the portal turns prefetch off on every link to a page whose read is
+     logged, as the Reviews page’s own paging links show
+     (`apps/portal/src/app/(app)/team/reviews/page.tsx`). No other inventory read writes an event.
    - Addresses: `/inventory`; `/inventory/team-stock` for team stock, always, since its ID is null
      until its first movement; `/inventory/<id>` for a bag, the list’s `id`, which is the bag
      preset’s ID even before the bag holds anything (a bag’s location ID is its preset’s,
@@ -187,9 +191,16 @@ Read, in this order:
      Give such a role an entry of its own, "Bags out today", to `/inventory/outings`, shown only
      then: each reader sees one of the two at most. `a11y.spec.ts`’s navigation test counts only the
      patient screens (`patientScreens`), so it doesn’t change.
-   - Every page checks `can(team, key)` (`apps/portal/src/lib/me.ts`) before a read it may not make:
-     `unwrap` sends a refused read to `/home?denied=1`, and the API writes an `access.denied` event
-     for it, which a reader who only lacks a link should not cause.
+   - Every page checks `can(team, key)` (`currentUser` and `can` in `apps/portal/src/lib/me.ts`)
+     before a read it may not make. A reader without the page’s own key is sent to `/home?denied=1`
+     by the page, before any read, as `apps/portal/src/app/(app)/patients/page.tsx` does
+     (`if (!can(team, 'patients.view')) redirect('/home?denied=1')`); a read a page makes only for
+     one of its forms (the members, for Change owner and New run) is made only for a reader that
+     form is offered to. `unwrap` would end at `/home?denied=1` too, but only after the API had
+     written an `access.denied` event, which a reader following an old link should not cause. The
+     preset pages do let the API refuse a typed address and log it
+     (`apps/portal/e2e/presets.spec.ts`, step 5); these pages follow the Patients page. Card 8’s
+     Community health worker case holds it.
 
 2. **I6-location** (R): `apps/portal/src/app/(app)/inventory/[locationId]/page.tsx` (new),
    `apps/portal/src/app/(app)/inventory/[locationId]/StockList.tsx` (new),
@@ -229,16 +240,20 @@ Read, in this order:
    - **Change owner** (PL-29): `setBagOwner` needs `team.manage_presets`, and the choice needs the
      team’s members, which `GET /v1/team/members` gives to `team.manage_users` or `routes.manage`.
      Offer it on a bag to a role holding `team.manage_presets` and one of those two; to a role with
-     `team.manage_presets` alone, show the owner with no form, and report the limit (no standard
-     role is one). The form, an `ActionForm` (`id` "owner"), is a select of the active members A–Z
-     by display name, the owner chosen, and "No owner", with **Save owner**. Its action,
-     `ownerAction` in `actions/inventory.ts`, sends `{id, ownerUserId}`.
+     `team.manage_presets` and neither of them (and `inventory.view`, without which the page is
+     refused), show the owner with no form, and report the limit (no standard role is one). The
+     form, an `ActionForm` (`id` "owner"), is a select of the active members A–Z by display name,
+     the owner chosen, and "No owner", with **Save owner**. Its action, `ownerAction` in
+     `actions/inventory.ts`, sends `{id, ownerUserId}`.
    - Every action in `actions/inventory.ts` takes its act’s ID from a hidden field `id` the page
      fills with `randomUUID()` (`node:crypto`), one per form (the vectors’ note: "Each act’s id is
      made once by its form"). A refused act wrote nothing, so sending its ID again, or a new one a
      re-render draws, is harmless. It refuses an ID that is not a UUID as a page left open too long
      ("Reload the page and try again."), turns a `PortalApiError` into the inventory section’s
-     words, and redirects with `?saved=` outside its `try`, as `decideReview` does.
+     words, and redirects with `?saved=` outside its `try`, as `decideReview` does. It calls the
+     API through `unwrap`, as every portal action does, so a 403 never reaches it as an error:
+     `refusalRedirect` in `apps/portal/src/lib/refusals.ts` sends `forbidden` to `/home?denied=1`
+     first, as it sends an ended session to sign in.
      `actions/inventory.test.ts` holds each action’s body, each refusal’s words and field, and its
      redirect.
    - `refusals.ts` gains an inventory section, built as the flag section is: for each act, a record
@@ -249,10 +264,13 @@ Read, in this order:
      and `bag_taken`’s (card 6). The codes, each card adding its own: `owner_not_member`,
      `team_stock_fixed`, `bag_archived`, `item_unknown`, `id_taken`, `reason_invalid`,
      `already_set_up`, `not_set_up`, `count_out_of_range`, `bag_taken`, `team_size`,
-     `lead_not_member`, `member_not_field`, `already_ended`, and `forbidden` and `not_found`, each
-     in words for its act. Test each code’s words in `refusals.test.ts`.
+     `lead_not_member`, `member_not_field`, `already_ended`, and `not_found` in words for each act;
+     `forbidden` only for Restock and Receive, whose route handler says a 403 in words as
+     `flagAnswer` does (card 3), since an action never sees one. Test each code’s words in
+     `refusals.test.ts`.
 
-3. **I6-restock** (R): `apps/portal/src/app/(app)/inventory/[locationId]/RestockForm.tsx` (new),
+3. **I6-restock** (R): `apps/portal/src/app/(app)/inventory/[locationId]/RestockForm.tsx` (new)
+   and `apps/portal/src/app/(app)/inventory/[locationId]/RestockForm.test.ts` (new),
    `apps/portal/src/app/(app)/inventory/[locationId]/restock/route.ts` (new) and
    `apps/portal/src/app/(app)/inventory/[locationId]/restock/route.test.ts` (new),
    `apps/portal/src/app/(app)/inventory/inventory.module.css` (new), `lib/inventory.ts` (the act and
@@ -305,6 +323,13 @@ Read, in this order:
    - The form element carries `method="post"`: with scripts off, a form with no method sends its
      fields in the address. It does not save without scripts, as no fetch-posted form of the portal
      does (card 8, I0-words’ open question 2).
+   - Its tests. What the form decides in the browser is exported from `RestockForm.tsx` and tested
+     in `RestockForm.test.ts`, as `FlagsPanel.tsx` exports `flagAnswerOf` and `checkFlagForm` for
+     `FlagsPanel.test.ts`: its reading of the route’s answer (any other JSON, or none, is a dropped
+     connection) and its check before sending. The lines’ order and their pre-filled quantities
+     are the page’s, worked out on the server from the stock it reads by a function in
+     `lib/inventory.ts` that `inventory.test.ts` tests, so the form only keeps the order it is
+     given.
 
 4. **I6-count** (R): `apps/portal/src/app/(app)/inventory/[locationId]/CountForm.tsx` (new),
    `actions/inventory.ts` (`countAction`, `notCarriedAction`), `lib/refusals.ts` (`reason_invalid`,
@@ -329,8 +354,12 @@ Read, in this order:
      Open it again to see its count."
    - Not carried, on one line (`?form=not-carried&item=<itemId>`; 8): an `ActionForm` (`id`
      "not-carried") naming the item, with `ReasonBox` labelled "Why isn’t it carried any more?", and
-     **Mark not carried**. `notCarriedAction` sends `markNotCarried`. Offer it on a line the
-     location holds a balance of, the only lines the API takes (404 otherwise).
+     **Mark not carried**. `notCarriedAction` sends `markNotCarried`. Offer it on every line the
+     stock lists, a carried line at 0 among them: `stockAt` in
+     `services/api/src/inventory/reads.ts` lists only lines with a balance row (carried, or not at
+     0), and the API answers 404 only for an item the location never held. On a line already not
+     carried (an order of an item the bag doesn’t list), it takes what is held or owed to 0, and the
+     line leaves the list. A balance beyond 9,999 either way is refused `count_out_of_range`.
    - Sent again under a new ID, a set-up is refused `already_set_up`, a correction writes rows of 0,
      and Not carried a row of 0: none moves stock twice.
 
@@ -338,16 +367,20 @@ Read, in this order:
    - The Supply log (`inventory.view`; title "Supply log") draws `listMovements` in one
      `<StackedTable>`, in the API’s order (newest first): the time (`formatDateTime(at)`), the
      location, the item and its unit, the quantity, signed, with what a count counted ("+2, counted
-     5"), the reason in words, the user, a count’s note, and the visit (PRD main 475; 8).
+     5"), the reason in words, the user, the note (a correction’s or a Not carried’s reason), and
+     the visit (PRD main 475; 8).
    - A visit’s link only where the line gives `encounterId` (the API gives it only to a reader who
      may read the order), to `/encounters/<id>` with `prefetch={false}`: a visit page logs a read,
-     and a prefetch would log one nobody made. A line `hidden` is true for shows only its day,
-     location, item, quantity and reason, where the API put it, after that day’s other lines (8).
+     and a prefetch would log one nobody made (`apps/portal/src/lib/patient-links.test.ts` already
+     fails a link to a visit without it). A line `hidden` is true for shows only its day, location,
+     item, quantity and reason, where the API put it, after that day’s other lines (8). Its `id` is
+     null, so key the table’s rows by their place in the answer, not by `id`.
    - Its filters are a `GET` form: location (team stock once it has an ID, and the bags), item (the
      team’s items, archived ones included), reason, From and To (`type="date"`). Each is an ID, a
      listed word or a day, so the address may hold them. From and To are whole UTC days, as the API
      counts them; say so beside them in plain words. "Older lines" links to the same filters with
-     `to` set to the answer’s `nextTo`; with no `nextTo`, there is no link.
+     `to` set to the answer’s `nextTo`, with `prefetch={false}` (card 1); with no `nextTo`, there is
+     no link.
    - Days: a `day` the API sends is a UTC date. Draw it with `timeZone: 'UTC'`:
      `new Date('2026-12-11')` drawn in the team’s zone reads Dec 10.
 
@@ -364,9 +397,11 @@ Read, in this order:
      day. One `<StackedTable>`: the run’s name (or "Run on {date}"), its lead, its members A–Z, its
      bags, and its end: ended, when and by whom; or under way, with **End**. None that day: "No runs
      on {date}."
-   - **End** (`endOutingAction`, an `ActionForm` per run with the act’s ID): offered with
-     `routes.manage`, and to the run’s own lead with `routes.view` (7). Its button’s name says which
-     run it ends. Sent again by its sender, the API answers it as ended; refused `already_ended`:
+   - **End** (`endOutingAction`, an `ActionForm` per run with the act’s ID; its `id` is `end-` and
+     the run’s ID, since `ActionForm`’s `id` prefixes its fields’ ids and must be unique on the
+     page): offered with `routes.manage`, and with `routes.view` to the run’s own lead, the run
+     whose `lead.userId` is `me.user.id` from `currentUser()` (7). Its button’s name says which run
+     it ends. Sent again by its sender, the API answers it as ended; refused `already_ended`:
      "Someone ended this run already. Open the page again to see it." Done: `?date=` its day and
      `?saved=ended`, "Run ended."
    - **New run** (`routes.manage`; `outingAction`, an `ActionForm` with the act’s ID): the day
@@ -425,11 +460,12 @@ Read, in this order:
      3. Steps 3 to 5 as the field user’s phone does them: `phoneOf` the field user’s email sends a
         new patient, a visit for them, and an order of 3 of the item from the bag on the run, each
         with `minutesAgo: 0`, after step 1’s count. The order’s value is `OrderCreate` in
-        `services/api/src/sync/entities/values.ts`: the item’s ID and version from
-        `GET /v1/presets`, the bag’s ID and the run’s (read through `apiCall`), `source: 'manual'`,
-        the rest null, as the vectors’ `order` gives it. An order dated before the set-up count
-        would be counted into it (`count_absorbed`, 5.2), and the bag would stay at 1. Each change
-        is accepted.
+        `services/api/src/sync/entities/values.ts`, which requires every field: `encounterId` the
+        visit’s; `itemId` and `itemVersion` from `GET /v1/presets`; `locationId` the bag’s ID and
+        `outingId` the run’s (read through `apiCall`); `quantity: 3`, `source: 'manual'`, and the
+        rest null, as the vectors’ `order` gives them (it leaves out the visit and the version,
+        which a test fills). An order dated before the set-up count would be counted into it
+        (`count_absorbed`, 5.2), and the bag would stay at 1. Each change is accepted.
      4. Step 6: the Program Admin’s Restock alerts lists the bag’s alert, "Below zero" at "−2
         short", with the run’s name; Logistics’ says "Stock alerts show here once your run is over."
         with no row, Logistics’ Home card says the same, and the bag’s page shows Logistics no open
@@ -442,6 +478,16 @@ Read, in this order:
 
      If the case fails before step 8, end the run in a `finally` through the API, so the shard’s
      later cases don’t find three people on a run.
+   - **Names, and no `@responsive`.** Tag no case `@responsive`, as `phones.spec.ts` tags none: the
+     narrow project (`apps/portal/playwright.config.ts`) runs a tagged case a second time on the
+     same database, where the Done when’s bag name is taken (409 `name_taken`: a preset’s name is
+     its kind’s once, `services/api/src/presets/store.ts`) and team stock is set up already. A case
+     checks 320 px by setting the size itself, as the checks below do. Every other bag and item a
+     case makes takes a name new to the run, with `newSurname()` from
+     `apps/portal/e2e/phone-records.ts` in it, since the shard’s other specs make presets too; a
+     long word keeps its length, as `draftNote` in `encounters.spec.ts` names its patient
+     (`${LONG.oneWord}${newSurname().toLowerCase()}`). `customRole` reuses a role it finds by name,
+     so give yours a name no other spec uses.
    - **Each page** at its states and words, each case making its own bags through the API
      (`apiCall`; `POST /v1/admin/presets/bag`, then the counts and receipts I2’s routes take) where
      the page under test isn’t the one that makes them: Inventory with a bag owned and one archived;
@@ -457,28 +503,35 @@ Read, in this order:
      and `expectNothingStored` passes after each form.
    - **Who sees what**: the Community health worker (`chw@example.com`, `routes.view` without
      `inventory.view`) has "Bags out today" and no "Inventory" in the navigation, and `/inventory`
-     sends them to `/home?denied=1`; Logistics sees Restock and Set up but not Correct the count or
-     Not carried (PL-31); a member who isn’t the lead and lacks `routes.manage` sees no End; Change
-     owner as card 2 offers it, with `customRole` and `setRole` from `helpers.ts` for a role with
-     `team.manage_presets` alone, and the changed role put back.
+     sends them to `/home?denied=1` with no new `access.denied` event for them (count them before
+     and after, as `auditOf` in `apps/portal/e2e/presets.spec.ts` reads them: write your own in the
+     spec); Logistics sees Restock and Set up but not Correct the count or Not carried (PL-31); a
+     member who isn’t the lead and lacks `routes.manage` sees no End; Change owner as card 2 offers
+     it, with `customRole` and `setRole` from `helpers.ts` for a role holding `inventory.view` and
+     `team.manage_presets` and neither `team.manage_users` nor `routes.manage`, and the changed
+     role put back in a `finally`.
    - **The forms**: each refusal said at its field or in the summary, which takes the focus, then
      `expectAccessible(…, { inPlace: true })`; Restock pressed twice, and pressed again after its
-     answer was dropped (`page.route` aborting the first post), moves stock once; changed after a
-     dropped answer, it says nothing more was saved; the pinned Save keeps the last focused line in
-     view at 320 px.
+     answer was dropped, moves stock once; changed after a dropped answer, it says nothing more was
+     saved; the pinned Save keeps the last focused line in view at 320 px. Drop an answer as the
+     flags case does: `page.route` sends the first post on with `await r.fetch()`, then calls
+     `r.abort('connectionreset')`, so the API saves it and only its answer is lost. A post aborted
+     before it is sent saves nothing, and the `id_taken` case after a change could not happen.
    - **Long words**: the pages with the longest words a team could type in each column, both of
-     `LONG`’s sets (`helpers.ts`): set (a), an item named `LONG.medicine` and a count’s note of
-     `LONG.clinical`; set (b), a bag named `LONG.oneWord` and a note of `LONG.pasted`;
+     `LONG`’s sets (`helpers.ts`): set (a), an item named `LONG.medicine` and this run’s surname,
+     and a correction’s note of `LONG.clinical`; set (b), a bag named `LONG.oneWord` run into this
+     run’s surname, and a note of `LONG.pasted`;
      `withStaffNamed` for the owner, lead and members. Then `expectTableWords` and
      `expectReflowWithSpacing(page, label, { axe: true })`, after `tablesDecided` whenever you
      change the size yourself. `longPhones` in `phones.spec.ts` is the model.
-   - `a11y.spec.ts`: add the five addresses to "pages behind sign-in redirect to the sign-in page",
-     and a sweep beside `PHASE_4_SCREENS`’s: the Program Admin’s Inventory, the seeded bag’s page
-     (its link on Inventory, "Demo: Outreach backpack"), team stock’s page, the Supply log, Bags out
-     today and Restock alerts, each `expectAccessible`, `expectReflow` and `expectNothingStored`,
-     with no CSP violation (`watchCsp`). The seeded data is enough for it. Assert no number:
-     `a11y.spec.ts` shares its shard with other specs, whose cases may have moved team stock or
-     opened alerts before it runs.
+   - `a11y.spec.ts`: add `/inventory`, `/inventory/team-stock`, `/inventory/log`,
+     `/inventory/outings` and `/inventory/alerts` to "pages behind sign-in redirect to the sign-in
+     page", and a sweep beside `PHASE_4_SCREENS`’s: the Program Admin’s Inventory, the seeded bag’s
+     page (its link on Inventory, "Demo: Outreach backpack"), team stock’s page, the Supply log,
+     Bags out today and Restock alerts, each `expectAccessible`, `expectReflow` and
+     `expectNothingStored`, with no CSP violation (`watchCsp`). The seeded data is enough for it.
+     Assert no number: `a11y.spec.ts` shares its shard with other specs, whose cases may have
+     moved team stock or opened alerts before it runs.
    - I0-words’ open questions your pages meet (its report): question 1, a select in a form at 320 px
      (New run’s, the log’s filters, Change owner’s): see whether each widens the page with a long
      display name, and report what you find, since the likely fix is in
@@ -593,7 +646,7 @@ Re-read each at your base; the names below are as they stand at `0d8f4e5`.
 - `apps/portal/src/app/(app)/inventory/page.tsx` (new),
   `apps/portal/src/app/(app)/inventory/inventory.module.css` (new)
 - `apps/portal/src/app/(app)/inventory/[locationId]/page.tsx` (new), with `StockList.tsx`,
-  `RestockForm.tsx` and `CountForm.tsx` beside it (new), and
+  `RestockForm.tsx`, `RestockForm.test.ts` and `CountForm.tsx` beside it (new), and
   `apps/portal/src/app/(app)/inventory/[locationId]/restock/route.ts` (new) with its
   `route.test.ts` (new)
 - `apps/portal/src/app/(app)/inventory/log/page.tsx` (new),
@@ -651,9 +704,10 @@ Beyond the standing report:
 - what you found of I0-words’ open questions 1 to 3 on your pages, whether Chromium reads your
   stacked tables as tables, and whether the Supply log’s largest page lags while the window is
   resized (the landing notes’ last item);
-- the bites, at least: the navigation’s two entries by their keys; each act offered only to the keys
-  the API asks; the restock’s ID kept for the form’s life (the dropped connection) and `id_taken`’s
-  words after a change; its rows’ order kept and the pre-filled rows on top; the pinned bar’s scroll
-  padding; Home’s count from the portal’s list, and its reads only with `inventory.view`; the run’s
-  sentence; a hidden log line’s day only; a UTC day drawn as UTC; each refusal’s words; the route
-  handler’s origin check and its answer.
+- the bites, at least: the navigation’s two entries by their keys; a page’s own check of its key
+  before any read (no new `access.denied`); each act offered only to the keys the API asks; the
+  restock’s ID kept for the form’s life (the dropped connection) and `id_taken`’s words after a
+  change; its rows’ order kept and the pre-filled rows on top; the pinned bar’s scroll padding;
+  Home’s count from the portal’s list, and its reads only with `inventory.view`; the run’s sentence;
+  a hidden log line’s day only; a UTC day drawn as UTC; each refusal’s words; the route handler’s
+  origin check and its answer.
