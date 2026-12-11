@@ -28,10 +28,9 @@ a phone’s push token.
   (F7) repeats the note’s words for this brief, and so does I7’s brief, drafted beside this one. The
   walk sets the clock from `select now()` first in `beforeAll` and again at the start of every step,
   and dates step 3’s changes by it. The builder rewrites the clause to say so, in a commit naming
-  I2-done-when, the story’s owner (card 1). I7’s brief gives this unit’s clock, under "What earlier
-  units left for your cards", as `select now()` before step 1: before that brief is used, the
-  coordinator changes the line to say before the first request and again at every step, so that I7
-  reads the note, this unit’s report and its own brief alike.
+  I2-done-when, the story’s owner (card 1). I7’s brief, under "What earlier units left for your
+  cards", gives this unit’s clock the same way, so that I7 reads the note, this unit’s report and
+  its own brief alike.
 - **The sentence on phones.** The note says "Nothing a step answers on a phone or in a push names
   the item, the bag, a balance or the patient; nothing any step writes to the audit log names them
   either (design 9)." By design, step 2’s field bundle names the bag and the outing (8.1, Bags
