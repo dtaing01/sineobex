@@ -1,5 +1,6 @@
 import { z } from '@hono/zod-openapi';
 import type { TeamScope } from '../auth/context.ts';
+import { alertsListed } from '../inventory/alerts.ts';
 import { draftsAsRead } from './incomplete.ts';
 import { mayOpenQueue, queueRows } from './queues.ts';
 
@@ -34,6 +35,12 @@ export const HomeCounts = z
     teamOverdue: count.optional().openapi({
       description: 'How many of the team’s drafts are overdue, as that list says each is; team.manage_users',
     }),
+    // Optional in the contract, though the API sends it to every member: a phone reading an API
+    // from before phase 6 still reads the answer, and the phone builds HomeCounts without it.
+    stockAlerts: count.optional().openapi({
+      description:
+        'The stock alerts a phone shows the caller (GET /v1/inventory/alerts?surface=phone), 0 while they are on an outing under way; sent to every member, since that list is open to every member',
+    }),
   })
   .openapi('HomeCounts');
 
@@ -42,7 +49,8 @@ export type HomeCountsValue = z.infer<typeof HomeCounts>;
 /** GET /v1/me/counts: any member may ask. */
 export function homeCounts(scope: TeamScope): Promise<HomeCountsValue> {
   return scope.tx(async (tx) => {
-    const counts: HomeCountsValue = {};
+    // Supplies to restock (design 7, 8.7): the phone's own list, which every member may open.
+    const counts: HomeCountsValue = { stockAlerts: (await alertsListed(tx, scope, 'phone')).rows.length };
     if (scope.can('encounters.chart')) {
       const mine = await draftsAsRead(tx, scope, scope.principal.userId);
       counts.notesToFinish = mine.length;

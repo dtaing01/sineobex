@@ -20,6 +20,7 @@ import {
   type Permission,
 } from '../src/auth/permissions.ts';
 import { createHarness, type Harness } from './harness.ts';
+import { inventoryTeam, newItem, type InventoryTeam } from './inventory-fixtures.ts';
 import { auditMark, createPatient, createTeam, expectAudit, memberWith } from './patient-fixtures.ts';
 import {
   auditAfter,
@@ -95,7 +96,7 @@ describe('access rules over the existing permissions', () => {
 
 /** A route, a body it accepts, what it needs, and a role that lacks it. */
 interface RouteCase {
-  method: 'GET' | 'POST' | 'PUT';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH';
   path: string;
   body?: unknown;
   /** Tells two cases of one route apart in the test name. */
@@ -1520,6 +1521,242 @@ describe('phase 5 flag routes, a flag the caller may not see', () => {
     expect((await post(await tokenOf(h, team.staff), path, body)).status).toBe(200);
     expect(await changeOf(changeId)).toEqual({ status: 'entered_in_error' });
     await expectAudit(h, 'access.denied', { after: mark, count: 0 });
+  });
+});
+
+/**
+ * Phase 6's inventory routes and the orders to review (design 7, unit I2). Each asks an existing
+ * catalog key before it reads anything, or one of two (requireAny, logged with both); a count's kind
+ * names its keys before it is read, so a correction is refused to Logistics, which holds
+ * inventory.manage without team.manage_users (PL-31), as Not carried is. A phone's stock alerts are
+ * every member's, whatever the role. Each ID below is no row of the team, so a role past the check
+ * gets 404 or an empty list, but where a route needs a real one to get that far: a receipt's item and
+ * an outing's person are the team's own, made before the cases run and read when each case is sent.
+ */
+const INVENTORY = { item: '', rider: '' };
+const LOGISTICS = vectors.cases.find((c) => c.name === 'Logistics')!.permissions as Permission[];
+const allButEither = (a: Permission, b: Permission) => PERMISSION_KEYS.filter((k) => k !== a && k !== b);
+const PHONE_ALERTS = '/v1/inventory/alerts?surface=phone';
+
+const INVENTORY_ROUTES: RouteCase[] = [
+  {
+    method: 'GET',
+    path: '/v1/inventory/locations',
+    allowed: ['inventory.view'],
+    refused: allBut('inventory.view'),
+    logged: { permission: 'inventory.view' },
+  },
+  {
+    method: 'PATCH',
+    path: `/v1/inventory/locations/${id()}`,
+    body: { id: id(), ownerUserId: null },
+    allowed: ['team.manage_presets'],
+    refused: allBut('team.manage_presets'),
+    logged: { permission: 'team.manage_presets' },
+  },
+  {
+    method: 'GET',
+    path: `/v1/inventory/locations/${id()}/stock`,
+    allowed: ['inventory.view'],
+    refused: allBut('inventory.view'),
+    logged: { permission: 'inventory.view' },
+  },
+  {
+    method: 'GET',
+    path: '/v1/inventory/movements',
+    allowed: ['inventory.view'],
+    refused: allBut('inventory.view'),
+    logged: { permission: 'inventory.view' },
+  },
+  {
+    method: 'POST',
+    path: '/v1/inventory/restocks',
+    body: { id: id(), bagId: id(), source: 'team_stock', lines: [{ itemId: id(), quantity: 2 }] },
+    allowed: ['inventory.manage'],
+    refused: allBut('inventory.manage'),
+    logged: { permission: 'inventory.manage' },
+  },
+  {
+    method: 'POST',
+    path: '/v1/inventory/receipts',
+    get body() {
+      return { id: id(), lines: [{ itemId: INVENTORY.item, quantity: 12 }] };
+    },
+    allowed: ['inventory.manage'],
+    refused: allBut('inventory.manage'),
+    logged: { permission: 'inventory.manage' },
+  },
+  {
+    label: 'a set-up',
+    method: 'POST',
+    path: '/v1/inventory/counts',
+    body: { id: id(), locationId: id(), kind: 'setup', lines: [{ itemId: id(), counted: 4 }] },
+    allowed: ['inventory.manage'],
+    refused: allBut('inventory.manage'),
+    logged: { permission: 'inventory.manage' },
+  },
+  {
+    label: 'a correction, refused to Logistics',
+    method: 'POST',
+    path: '/v1/inventory/counts',
+    body: {
+      id: id(),
+      locationId: id(),
+      kind: 'correction',
+      reason: 'Demo: counted again at the van',
+      lines: [{ itemId: id(), counted: 3 }],
+    },
+    allowed: ['inventory.manage', 'team.manage_users'],
+    refused: LOGISTICS,
+    logged: { permission: 'team.manage_users' },
+  },
+  {
+    label: 'a correction, without inventory.manage',
+    method: 'POST',
+    path: '/v1/inventory/counts',
+    body: {
+      id: id(),
+      locationId: id(),
+      kind: 'correction',
+      reason: 'Demo: counted again at the van',
+      lines: [{ itemId: id(), counted: 3 }],
+    },
+    allowed: ['inventory.manage', 'team.manage_users'],
+    refused: allBut('inventory.manage'),
+    logged: { permission: 'inventory.manage' },
+  },
+  {
+    label: 'refused to Logistics',
+    method: 'POST',
+    path: `/v1/inventory/locations/${id()}/items/${id()}/not-carried`,
+    body: { id: id(), reason: 'Demo: taken off the bag for winter' },
+    allowed: ['inventory.manage', 'team.manage_users'],
+    refused: LOGISTICS,
+    logged: { permission: 'team.manage_users' },
+  },
+  {
+    label: 'without inventory.manage',
+    method: 'POST',
+    path: `/v1/inventory/locations/${id()}/items/${id()}/not-carried`,
+    body: { id: id(), reason: 'Demo: taken off the bag for winter' },
+    allowed: ['inventory.manage', 'team.manage_users'],
+    refused: allBut('inventory.manage'),
+    logged: { permission: 'inventory.manage' },
+  },
+  {
+    method: 'GET',
+    path: '/v1/inventory/outings?date=2026-10-20',
+    allowed: ['routes.view'],
+    refused: allBut('routes.view'),
+    logged: { permission: 'routes.view' },
+  },
+  {
+    method: 'POST',
+    path: '/v1/inventory/outings',
+    get body() {
+      return {
+        id: id(),
+        serviceDate: '2026-10-20',
+        leadUserId: INVENTORY.rider,
+        memberIds: [INVENTORY.rider],
+        bagIds: [],
+      };
+    },
+    allowed: ['routes.manage'],
+    refused: allBut('routes.manage'),
+    logged: { permission: 'routes.manage' },
+  },
+  {
+    // Its lead ends it with routes.view, which is known only once the outing is read (D98).
+    method: 'POST',
+    path: `/v1/inventory/outings/${id()}/end`,
+    body: { id: id() },
+    allowed: ['routes.view'],
+    refused: allButEither('routes.manage', 'routes.view'),
+    logged: { anyOf: ['routes.manage', 'routes.view'] },
+  },
+  {
+    method: 'GET',
+    path: '/v1/inventory/field-bundle',
+    allowed: ['inventory.view'],
+    refused: allButEither('encounters.chart', 'inventory.view'),
+    logged: { anyOf: ['encounters.chart', 'inventory.view'] },
+  },
+  {
+    label: 'with encounters.chart',
+    method: 'GET',
+    path: '/v1/inventory/field-bundle',
+    allowed: ['encounters.chart'],
+    refused: allButEither('encounters.chart', 'inventory.view'),
+    logged: { anyOf: ['encounters.chart', 'inventory.view'] },
+  },
+  {
+    method: 'GET',
+    path: '/v1/inventory/alerts?surface=portal',
+    allowed: ['inventory.view'],
+    refused: allBut('inventory.view'),
+    logged: { permission: 'inventory.view' },
+  },
+  {
+    method: 'GET',
+    path: '/v1/team/orders-to-review',
+    allowed: ['team.view_audit'],
+    refused: allBut('team.view_audit'),
+    logged: { permission: 'team.view_audit' },
+  },
+];
+
+describe('phase 6 inventory routes and the orders to review', () => {
+  let h: Harness;
+  let team: InventoryTeam;
+  let otherTeamId: string;
+
+  beforeAll(async () => {
+    h = await createHarness();
+    team = await inventoryTeam(h, 'Stock Keys Team (demo)');
+    otherTeamId = await createTeam(h, 'Stock Keys Other Team (demo)');
+    INVENTORY.item = await newItem(h, team, 'Demo: wool socks');
+    INVENTORY.rider = (
+      await memberWith(h, team.teamId, ['routes.view'], { displayName: 'Demo Rider' })
+    ).userId;
+  });
+  afterAll(async () => {
+    await h.close();
+  });
+
+  checksEach(INVENTORY_ROUTES, () => ({ h, teamId: team.teamId }));
+
+  checksMembership([{ path: PHONE_ALERTS, route: PHONE_ALERTS }], () => ({
+    h,
+    teamId: team.teamId,
+    otherTeamId,
+  }));
+
+  it('refuses Logistics a count correction and Not carried, and lets it set up a count', async () => {
+    const logistics = await memberWith(h, team.teamId, LOGISTICS);
+    const sent = (path: string, json: unknown) =>
+      h.request(path, { method: 'POST', token: logistics.token, teamId: team.teamId, json });
+    const lines = [{ itemId: INVENTORY.item, counted: 5 }];
+    const mark = await auditMark(h);
+    const correction = await sent('/v1/inventory/counts', {
+      id: id(),
+      locationId: null,
+      kind: 'correction',
+      reason: 'Demo: counted again at the van',
+      lines,
+    });
+    const notCarried = await sent(`/v1/inventory/locations/${id()}/items/${INVENTORY.item}/not-carried`, {
+      id: id(),
+      reason: 'Demo: taken off the bag for winter',
+    });
+    // Team stock's first count is theirs to make (no case above sets it up).
+    const setUp = await sent('/v1/inventory/counts', { id: id(), locationId: null, kind: 'setup', lines });
+    expect([correction.status, notCarried.status, setUp.status]).toEqual([403, 403, 200]);
+    const denied = await expectAudit(h, 'access.denied', { after: mark, teamId: team.teamId, count: 2 });
+    expect(denied.map((d) => d.details)).toEqual([
+      { permission: 'team.manage_users', route: '/v1/inventory/counts' },
+      { permission: 'team.manage_users', route: '/v1/inventory/locations/:id/items/:itemId/not-carried' },
+    ]);
   });
 });
 

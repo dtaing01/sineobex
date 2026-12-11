@@ -61,6 +61,24 @@ describe('openapi.json', () => {
     // Use z.union([Schema, z.null()]) instead of Schema.nullable() for registered schemas.
     expect(bad).toEqual([]);
   });
+
+  // A registered schema's .nullable() can drop the null altogether, leaving a bare $ref that a
+  // client reads as always there and fails on null (the phone's decoder throws). The inventory
+  // fields the API sends null in, each a union (outings.ts, locations.ts).
+  it('lets an outing’s endedBy and a location’s owner be null', async () => {
+    const schemas = (await loadSpec()).components.schemas as Record<
+      string,
+      { properties: Record<string, { anyOf?: unknown[] }> }
+    >;
+    for (const [schema, field] of [
+      ['Outing', 'endedBy'],
+      ['InventoryLocation', 'owner'],
+    ] as const)
+      // A bare $ref has no anyOf: read as none, so the expect says what is missing.
+      expect(schemas[schema]!.properties[field]!.anyOf ?? [], `${schema}.${field}`).toContainEqual({
+        type: 'null',
+      });
+  });
 });
 
 /** Patient details stay out of URLs and out of refusals (phase 3 design 3). */
@@ -111,11 +129,15 @@ describe('openapi.json, patient data in requests and refusals', () => {
   const isNoteTypeKey = (path: string, name: string, s: Schema) =>
     name === 'key' && NOTE_TYPE_KEY_PATHS.includes(path) && s.pattern === '^[a-z][a-z0-9_]{1,60}$';
   // The reader's time zone names a place, never a patient: the handoff prints its times in it
-  // (lifecycle 5.7). Only on that route's query, and only with exactly the API's pattern.
+  // (lifecycle 5.7). A day names no one: the outings of a day and how far the supply log reaches
+  // (phase 6 design 7). Each only on its route's query, and only with exactly the API's pattern.
+  const DAY = '^\\d{4}-\\d{2}-\\d{2}$';
   const QUERY_PATTERNS: Record<string, Record<string, string>> = {
     '/v1/encounters/{encounterId}/ems-handoff': {
       timeZone: '^[A-Za-z][A-Za-z0-9_+-]{0,40}(\\/[A-Za-z0-9_+-]{1,40}){0,2}$',
     },
+    '/v1/inventory/outings': { date: DAY },
+    '/v1/inventory/movements': { from: DAY, to: DAY },
   };
 
   it('takes no name, birth date or search text outside a POST body', async () => {
@@ -141,6 +163,20 @@ describe('openapi.json, patient data in requests and refusals', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('takes a day or a time zone on exactly the queries that take one, with the API’s pattern', async () => {
+    // Every entry is a query some route takes, so none is left for a later route on its path.
+    const spec = await loadSpec();
+    const taken: Record<string, Record<string, string>> = {};
+    for (const [path, item] of Object.entries(spec.paths))
+      for (const op of Object.values(item))
+        for (const p of op.parameters ?? []) {
+          const pattern = p.schema?.pattern;
+          if (p.in === 'query' && pattern !== undefined && !ALLOWED_PATTERNS.includes(pattern))
+            (taken[path] ??= {})[p.name] = pattern;
+        }
+    expect(taken).toEqual(QUERY_PATTERNS);
   });
 
   it('takes a preset’s kind on exactly the admin preset paths, as the enum of the kinds', async () => {

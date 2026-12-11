@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sineobex_field/alerts/banners.dart' show newResultHours;
 import 'package:sineobex_field/api/generated/api.dart';
 import 'package:sineobex_field/api/transport.dart';
 import 'package:sineobex_field/encounters/content_hash.dart';
@@ -9,6 +11,7 @@ import 'package:sineobex_field/patients/id_link_token.dart';
 import 'package:sineobex_field/sync/canonical_json.dart';
 import 'package:sineobex_field/sync/entities.dart';
 
+import '../presets/platform_presets.dart';
 import 'fake_server.dart';
 import 'test_note_types.dart';
 
@@ -1908,6 +1911,1289 @@ void main() {
           ),
         );
         expect(server.serverAudit, hasLength(audited), reason: 'nothing logged, no search event');
+      }
+    });
+  });
+
+  // ---- phase 6 (design 5.2, 5.5, 5.6, 6.4, 7): an order's movements on their outings, the field
+  // bundle, a phone's stock alerts, and a chart's alerts and lab orders ----
+
+  const theirTeam = '6b2a1d3f-9c8e-4f7b-8d4c-2e3f4a5b6c7d';
+  var made = 0;
+  var sent = 0;
+  String newId() => 'f6f60000-0000-4000-8000-${(++made).toString().padLeft(12, '0')}';
+
+  /// [now]'s UTC midnight, plus [hours].
+  DateTime atHour(num hours) => DateTime.utc(now.year, now.month, now.day).add(Duration(minutes: (hours * 60).round()));
+
+  /// [now]'s UTC date, plus [days].
+  String dayOf(int days) => atHour(24 * days).toIso8601String().substring(0, 10);
+
+  Future<void> register(String user) => server.handle(user, team, 'POST', '/v1/devices', {
+    'deviceId': 'dev-$user',
+    'platform': 'android',
+    'appVersion': 'test',
+    'publicKey': 'key-dev-$user',
+  });
+
+  /// A change as a phone sends it, made at [at], else at the server's now.
+  Map<String, Object?> change(
+    String entity,
+    String op,
+    Object? value, {
+    String? recordId,
+    String? field,
+    DateTime? at,
+  }) => {
+    'changeId': newId(),
+    'seq': ++sent,
+    'entity': entity,
+    'recordId': recordId ?? newId(),
+    'op': op,
+    'field': ?field,
+    'value': value,
+    'valueHash': valueHash(value),
+    'baseVersion': 0,
+    'deviceTime': (at ?? server.now()).toUtc().toIso8601String(),
+    'clockVerified': true,
+  };
+
+  /// What [user]'s phone is answered for [changes], sent at the server's now.
+  Future<List<Map<String, Object?>>> push(String user, List<Map<String, Object?>> changes) async {
+    final body = await server.handle(user, team, 'POST', '/v1/sync/push', {
+      'deviceId': 'dev-$user',
+      'clock': {'deviceTime': server.now().toUtc().toIso8601String()},
+      'unsynced': {'counts': <String, Object?>{}},
+      'changes': changes,
+    }) as Map<String, Object?>;
+    return (body['results']! as List<Object?>).cast<Map<String, Object?>>();
+  }
+
+  List<Object?> statusesOf(List<Map<String, Object?>> answers) => [for (final a in answers) a['status']];
+  String idOf(Map<String, Object?> c) => c['recordId']! as String;
+
+  /// Held for a Program Admin (lifecycle 4.2).
+  final heldForReview = allOf(
+    containsPair('status', 'rejected'),
+    containsPair('reason', 'permission'),
+    containsPair('quarantined', true),
+  );
+
+  /// An order's value as a phone sends it: one of [itemId] given at [encounterId].
+  Map<String, Object?> orderOf(String encounterId, String itemId, [Map<String, Object?> more = const {}]) => {
+    'encounterId': encounterId,
+    'itemId': itemId,
+    'itemVersion': 1,
+    'quantity': 1,
+    'locationId': null,
+    'outingId': null,
+    'source': 'manual',
+    'bundleId': null,
+    'bundleVersion': null,
+    'mapId': null,
+    'noteId': null,
+    'labResult': null,
+    'lot': null,
+    'expiry': null,
+    'allergyOverride': null,
+    ...more,
+  };
+
+  Map<String, Object?> voiding(String orderId, String reason, {DateTime? at}) =>
+      change(entityOrder, 'set', {'reason': reason}, recordId: orderId, field: 'voided', at: at);
+
+  /// A visit of [patientId] the team holds, made by [by] at [at].
+  String visitOf(String patientId, {String by = alex, DateTime? at}) =>
+      server.seed(entityEncounter, {'kind': 'medical', 'patientId': patientId}, by: by, at: at, team: team);
+
+  /// An item's body: a supply, given by the each, recording nothing, unless [more] says otherwise.
+  Map<String, Object?> itemBody(Map<String, String> presets, String name, [Map<String, Object?> more = const {}]) => {
+    'name': name,
+    'categoryId': presets['order_category.supplies'],
+    'unit': 'each',
+    'medical': false,
+    'captureLot': false,
+    'result': null,
+    ...more,
+  };
+
+  /// Every number in [value], however deep: what a phone may not be sent of stock.
+  List<Object?> numbersIn(Object? value) => switch (value) {
+    num() => [value],
+    List<Object?>() => [for (final v in value) ...numbersIn(v)],
+    Map<String, Object?>() => [for (final v in value.values) ...numbersIn(v)],
+    _ => const [],
+  };
+
+  group('phase 6: the outing an order’s movements are on, and what a voided order sends back (design 5.2, 6.1)', () {
+    // Each case is named after its twin in services/api/test/sync-orders.test.ts, but the two before
+    // the vectors' case, whose twins are in inventory-movements.test.ts, and the last, whose twin is in
+    // sync-orders-read.test.ts. Every time is built from the test's clock.
+    const voidReason = 'Demo: given from the wrong bag';
+    const otherVoid = 'Demo: a second look';
+    const kim = 'b0000000-0000-4000-8000-00000000000b';
+    const lou = 'c0000000-0000-4000-8000-00000000000c';
+    const admin = 'ad000000-0000-4000-8000-0000000000ad';
+    late Map<String, String> presets;
+    late String visit;
+    String gauze() => presets['item.gauze']!;
+
+    setUp(() async {
+      // Receipts later than every time a case sends, as the database clock that dates the API's runs
+      // past its harness's.
+      server.now = () => atHour(45);
+      for (final user in [alex, kim, lou, admin]) {
+        await register(user);
+      }
+      server.permissions[admin] = {...FakeSyncServer.healthcareStaff, 'team.manage_users', 'quarantine.review'};
+      presets = givePlatformPresets(server, team);
+      visit = visitOf(
+        server.seedPatient(preferredName: 'Demo Ash', team: team),
+        at: atHour(-48),
+      );
+    });
+
+    /// A bag with its line of gauze, made by a count two days before any order here.
+    String bagOut(String name) {
+      final bag = server.addPreset(team, 'bag', {'name': name, 'minimums': <Object?>[]});
+      server.countLine(team, bag, gauze(), 20, at: atHour(-48));
+      return bag;
+    }
+
+    /// An order's movements as written: each one's reason, outing and who recorded it.
+    List<(String, String?, String)> outingsOf(String orderId) => [
+      for (final m in server.movements)
+        if (m.orderId == orderId) (m.reason, m.outingId, m.recordedBy),
+    ];
+
+    test(
+      'puts a dispense on the outing its order names when two take its bag at its time, and its void with it',
+      () async {
+        final bag = bagOut('Demo: two runs bag');
+        final today = server.addOuting(team, serviceDate: dayOf(0), members: [admin], bags: [bag]);
+        final tomorrow = server.addOuting(team, serviceDate: dayOf(1), members: [admin], bags: [bag]);
+        // 30 hours past today's UTC midnight, both windows hold the order's time: unnamed, it is on the
+        // earlier run's, today's.
+        final unnamed = change(entityOrder, 'create', orderOf(visit, gauze(), {'locationId': bag}), at: atHour(30));
+        final named = change(
+          entityOrder,
+          'create',
+          orderOf(visit, gauze(), {'locationId': bag, 'outingId': tomorrow}),
+          at: atHour(30),
+        );
+        expect(statusesOf(await push(alex, [unnamed, named])), ['accepted', 'accepted']);
+        expect(statusesOf(await push(alex, [voiding(idOf(named), voidReason, at: atHour(31))])), ['accepted']);
+        expect(server.records[idOf(named)]!.attributes['outingId'], tomorrow);
+        expect(outingsOf(idOf(unnamed)), [('dispense', today, alex)]);
+        expect(outingsOf(idOf(named)), [('dispense', tomorrow, alex), ('void', tomorrow, alex)]);
+      },
+    );
+
+    test('puts a void sent when another outing’s window holds its time on its dispense’s outing', () async {
+      final bag = bagOut('Demo: next day bag');
+      final today = server.addOuting(team, serviceDate: dayOf(0), members: [admin], bags: [bag]);
+      server.addOuting(team, serviceDate: dayOf(1), members: [admin], bags: [bag]);
+      // Given at 15:00, which only today's window holds; removed the next afternoon, when today's run
+      // is over and tomorrow's is under way with the same bag.
+      final given = change(entityOrder, 'create', orderOf(visit, gauze(), {'locationId': bag}), at: atHour(15));
+      expect(statusesOf(await push(alex, [given])), ['accepted']);
+      expect(statusesOf(await push(alex, [voiding(idOf(given), voidReason, at: atHour(40))])), ['accepted']);
+      expect(
+        [
+          for (final m in server.movements)
+            if (m.orderId == idOf(given)) m.effectiveAt,
+        ],
+        [atHour(15), atHour(40)],
+      );
+      expect(outingsOf(idOf(given)), [('dispense', today, alex), ('void', today, alex)]);
+    });
+
+    test('puts a void by another member, held and accepted, on its dispense’s outing at team stock, recorded by the voider', () async {
+      // Lou alone is on today's run: team stock's dispense is found on its author's. Kim is on none.
+      final today = server.addOuting(team, serviceDate: dayOf(0), members: [lou]);
+      final given = change(entityOrder, 'create', orderOf(visit, gauze()), at: atHour(15));
+      expect(statusesOf(await push(lou, [given])), ['accepted']);
+      final theirs = voiding(idOf(given), voidReason, at: atHour(16));
+      expect((await push(kim, [theirs])).single, heldForReview);
+      server.acceptHeld(theirs['changeId']! as String, by: admin);
+      expect(outingsOf(idOf(given)), [('dispense', today, lou), ('void', today, kim)]);
+    });
+
+    test(
+      'finds a late void’s count_absorbed at its receipt, on the outing its order names when two hold that time',
+      () async {
+        final bag = bagOut('Demo: late void bag');
+        // Today's run, the one outingOf picks among the two when the order names none.
+        server.addOuting(team, serviceDate: dayOf(0), members: [admin], bags: [bag]);
+        final tomorrow = server.addOuting(team, serviceDate: dayOf(1), members: [admin], bags: [bag]);
+        final given = change(
+          entityOrder,
+          'create',
+          orderOf(visit, gauze(), {'locationId': bag, 'outingId': tomorrow}),
+          at: atHour(30),
+        );
+        expect(statusesOf(await push(alex, [given])), ['accepted']);
+        final theirs = voiding(idOf(given), voidReason, at: atHour(31));
+        expect((await push(kim, [theirs])).single, heldForReview);
+        // A count after the void's time already held the item back. The void's push arrived 33 hours
+        // past today's midnight, inside both runs' windows: accepted, its count_absorbed is the server's
+        // own act, dated by that receipt and found on an outing there, as the order names.
+        server.countLine(team, bag, gauze(), 20, at: atHour(32));
+        server.heldAt[theirs['changeId']! as String] = atHour(33);
+        server.acceptHeld(theirs['changeId']! as String, by: admin);
+        final back = server.movements.singleWhere((m) => m.orderId == idOf(given) && m.reason == 'void');
+        expect(
+          [
+            for (final a in server.movements)
+              if (a.absorbs == back.id) (a.outingId, a.effectiveAt, a.recordedBy),
+          ],
+          [(tomorrow, atHour(33), kim)],
+        );
+        expect(outingsOf(idOf(given)), [('dispense', tomorrow, alex), ('void', tomorrow, kim)]);
+      },
+    );
+
+    // Sent through a push, where their twins call the movement writer itself. As in the twin, yesterday's
+    // run, which does not take the bag, holds the order's time too and would come first by its date, so
+    // the bag is what finds today's. The twin's takes another bag, since its read joins an outing's bags.
+    test('finds a bag’s outing by the bag', () async {
+      final bag = bagOut('Demo: route bag');
+      server.addOuting(team, serviceDate: dayOf(-1), members: [alex]);
+      final today = server.addOuting(team, serviceDate: dayOf(0), members: [admin], bags: [bag]);
+      final given = change(entityOrder, 'create', orderOf(visit, gauze(), {'locationId': bag}), at: atHour(5));
+      expect(statusesOf(await push(alex, [given])), ['accepted']);
+      expect(outingsOf(idOf(given)), [('dispense', today, alex)]);
+    });
+
+    // Its twin holds it on a connection that bypasses row-level security.
+    test('finds no other team’s bag or outing', () async {
+      // Kim is on both teams, out with the other team's bag on its run today.
+      givePlatformPresets(server, theirTeam);
+      final theirBag = server.addPreset(theirTeam, 'bag', {'name': 'Demo: other bag', 'minimums': <Object?>[]});
+      final theirRun = server.addOuting(theirTeam, serviceDate: dayOf(0), members: [kim], bags: [theirBag]);
+      // Their bag is none of this team's: refused, and nothing is written anywhere.
+      final fromTheirBag = change(
+        entityOrder,
+        'create',
+        orderOf(visit, gauze(), {'locationId': theirBag}),
+        at: atHour(15),
+      );
+      expect(
+        (await push(kim, [fromTheirBag])).single,
+        allOf(containsPair('status', 'rejected'), containsPair('details', {'problem': 'unknown_bag'})),
+      );
+      // Team stock given by someone out on the other team's run, naming it: the order keeps no outing,
+      // and its movement is on no run of this team's.
+      final given = change(entityOrder, 'create', orderOf(visit, gauze(), {'outingId': theirRun}), at: atHour(15));
+      expect(statusesOf(await push(kim, [given])), ['accepted']);
+      expect(server.records[idOf(given)]!.attributes['outingId'], isNull);
+      expect(outingsOf(idOf(given)), [('dispense', null, kim)]);
+      expect([for (final m in server.movements) m.teamId], isNot(contains(theirTeam)));
+    });
+
+    // The test server answers three of stock-rules.json's functions by its own code: outingOf, read
+    // below, and alertEffect and absorbs, read by fake_parity_test.dart.
+    test('answers exactly the functions stock-rules.json gives the test server', () {
+      final vectors = jsonDecode(
+        File('../../packages/contract/test-vectors/stock-rules.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect([
+        for (final MapEntry(:key, :value) in (vectors['answeredBy']! as Map<String, Object?>).entries)
+          if ((value! as List<Object?>).contains('apps/mobile/test/sync/fake_server.dart')) key,
+      ], unorderedEquals(['outingOf', 'alertEffect', 'absorbs']));
+    });
+
+    test('finds the outing a movement is on as stock-rules.json holds', () {
+      final cases =
+          ((jsonDecode(File('../../packages/contract/test-vectors/stock-rules.json').readAsStringSync())
+                      as Map<String, Object?>)['cases']!
+                  as Map<String, Object?>)['outingOf']!
+              as List<Object?>;
+      expect(cases, isNotEmpty);
+      for (final c in cases.cast<Map<String, Object?>>()) {
+        final input = c['input']! as Map<String, Object?>;
+        final found = FakeSyncServer.outingOf(
+          at: DateTime.parse(input['at']! as String),
+          named: input['named'] as String?,
+          outings: [
+            for (final o in (input['outings']! as List<Object?>).cast<Map<String, Object?>>())
+              (
+                id: o['id']! as String,
+                serviceDate: o['serviceDate']! as String,
+                endedAt: o['endedAt'] == null ? null : DateTime.parse(o['endedAt']! as String),
+              ),
+          ],
+        );
+        expect(found, c['expected'], reason: c['name'] as String?);
+      }
+    });
+
+    // What the server sends back reads its sender's own credential (review finding A-7).
+    test(
+      'sends a CHW credential nothing of a treatment item’s voided order when its held void is taken into history',
+      () async {
+        const cal = 'ca100000-0000-4000-8000-0000000000ca';
+        const boss = 'b0550000-0000-4000-8000-0000000000b0';
+        await register(cal);
+        server.credentials[cal] = 'chw';
+        // Reads the treatment item's order and its void's reason, so may accept a held void of it.
+        server.permissions[boss] = {
+          'quarantine.review',
+          'team.manage_users',
+          'patients.view',
+          'patients.view_sensitive',
+          'encounters.chart',
+        };
+        final treatment = server.addPreset(
+          team,
+          'item',
+          itemBody(presets, 'Demo: treatment item', {'medical': true, 'sensitivity': 'treatment'}),
+        );
+        final given = change(entityOrder, 'create', orderOf(visit, treatment));
+        expect(statusesOf(await push(alex, [given])), ['accepted']);
+        expect(statusesOf(await push(alex, [voiding(idOf(given), voidReason)])), ['accepted']);
+        // Cal's credential charts no Medical: the records read hides a treatment item's order from her,
+        // and what the server sends her back reads her own credential.
+        final read = await SineobexApi(server.transportFor(cal, team)).fetchRecords(
+          body: FetchRecords(
+            records: [RecordRef(entity: RecordEntity.encounterOrder, id: idOf(given))],
+          ),
+        );
+        expect(read.records, isEmpty);
+        final theirs = voiding(idOf(given), otherVoid);
+        expect((await push(cal, [theirs])).single, heldForReview);
+        server.acceptHeld(theirs['changeId']! as String, by: boss);
+        final before = server.serverAudit.length;
+        final retry = (await push(cal, [theirs])).single;
+        expect(retry, allOf(containsPair('status', 'accepted'), containsPair('details', {'outcome': 'history_only'})));
+        expect(retry['server'], {'value': null, 'version': 0, 'changedBy': null, 'changedAt': null});
+        expect([
+          for (final e in server.serverAudit.skip(before))
+            if (e['action'] == 'patient.viewed' && e['userId'] == cal) e,
+        ], isEmpty);
+      },
+    );
+  });
+
+  group('phase 6: the field bundle (design 6.4)', () {
+    // Each case is named after its twin in services/api/test/inventory-field-bundle.test.ts.
+    const lead = 'e1000000-0000-4000-8000-0000000000e1';
+    const rider = 'e2000000-0000-4000-8000-0000000000e2';
+    const admin = 'ad000000-0000-4000-8000-0000000000ad';
+    late Map<String, String> presets;
+
+    setUp(() {
+      presets = givePlatformPresets(server, team);
+      server.names
+        ..[lead] = 'Demo Bundle Lead'
+        ..[rider] = 'Demo Bundle Rider'
+        ..[admin] = 'Demo Bundle Admin';
+    });
+
+    Future<Map<String, Object?>> rawBundleOf(String user) async =>
+        await server.handle(user, team, 'GET', '/v1/inventory/field-bundle', null) as Map<String, Object?>;
+    Future<FieldBundle> bundleOf(String user) => SineobexApi(server.transportFor(user, team)).getFieldBundle();
+    String newBag(String teamId, String name) =>
+        server.addPreset(teamId, 'bag', {'name': name, 'minimums': <Object?>[]});
+    String newItem(String name) => server.addPreset(team, 'item', itemBody(presets, name));
+    Map<String, Object?> ref(String userId) => {'userId': userId, 'displayName': server.nameOf(userId)};
+
+    test('holds the team’s outings of the server’s date and the day either side, as the outings list answers them, and '
+        'no other day’s or team’s', () async {
+      const theirLead = 'e3000000-0000-4000-8000-0000000000e3';
+      final bag = newBag(team, 'Demo: bundle run bag');
+      String make(
+        String teamId,
+        int days, {
+        String leadId = lead,
+        List<String> members = const [lead, rider],
+        List<String> bags = const [],
+      }) => server.addOuting(
+        teamId,
+        serviceDate: dayOf(days),
+        lead: leadId,
+        members: members,
+        bags: bags,
+        name: 'Demo: run $days',
+      );
+      make(team, -2);
+      // Made out of date order, so their dates order them, and tomorrow's people out of name order.
+      final tomorrow = make(team, 1, members: const [rider, lead]);
+      final yesterday = make(team, -1);
+      final today = make(team, 0, bags: [bag]);
+      final alsoToday = make(team, 0, leadId: rider, members: [rider]);
+      make(team, 2);
+      make(theirTeam, 0, leadId: theirLead, members: [theirLead]);
+      // Yesterday's run is back: the bundle shows it ended.
+      server.endOuting(yesterday, by: admin);
+      Map<String, Object?> outing(
+        String id,
+        int days, {
+        String leadId = lead,
+        List<String> members = const [lead, rider],
+        List<Map<String, Object?>> bags = const [],
+        bool ended = false,
+      }) => {
+        'id': id,
+        'serviceDate': dayOf(days),
+        'name': 'Demo: run $days',
+        'lead': ref(leadId),
+        'members': [for (final m in members) ref(m)],
+        'bags': bags,
+        'endedAt': ended ? now.toIso8601String() : null,
+        'endedBy': ended ? ref(admin) : null,
+      };
+
+      final audited = server.serverAudit.length;
+      expect(await rawBundleOf(rider), {
+        'serverDate': dayOf(0),
+        'outings': [
+          outing(yesterday, -1, ended: true),
+          outing(
+            today,
+            0,
+            bags: [
+              {'bagId': bag, 'name': 'Demo: bundle run bag', 'state': 'active'},
+            ],
+          ),
+          outing(alsoToday, 0, leadId: rider, members: [rider]),
+          outing(tomorrow, 1),
+        ],
+        'ownBagIds': <Object?>[],
+        'bags': [
+          {'bagId': bag, 'name': 'Demo: bundle run bag', 'state': 'active', 'items': <Object?>[]},
+        ],
+      });
+      // The phone reads it whole: an outing not yet ended has no end, nor anyone who ended it.
+      expect(
+        [for (final o in (await bundleOf(rider)).outings) (o.id, o.endedAt, o.endedBy?.userId)],
+        [(yesterday, now, admin), (today, null, null), (alsoToday, null, null), (tomorrow, null, null)],
+      );
+      // Names no patient, so it logs nothing.
+      expect(server.serverAudit, hasLength(audited));
+    });
+
+    test('lists each bag’s carried items by item ID, each with whether it holds any, and no number anywhere', () async {
+      await register(lead);
+      final bag = newBag(team, 'Demo: items bag');
+      final elsewhere = newBag(team, 'Demo: bag at home');
+      final [socks, gloves, wipes, blankets, soap] = [
+        for (final name in ['Demo: socks', 'Demo: gloves', 'Demo: wipes', 'Demo: blankets', 'Demo: soap'])
+          newItem(name),
+      ];
+      final earlier = now.subtract(const Duration(hours: 1));
+      server
+        ..countLine(team, bag, socks, 3, at: earlier)
+        ..countLine(team, bag, gloves, 0, at: earlier)
+        ..countLine(team, bag, wipes, 2, at: earlier);
+      final visit = visitOf(
+        server.seedPatient(preferredName: 'Demo Ash', team: team),
+        by: lead,
+        at: earlier,
+      );
+      expect(
+        statusesOf(
+          await push(lead, [
+            change(entityOrder, 'create', orderOf(visit, wipes, {'quantity': 2, 'locationId': bag})),
+            // Given from the bag though it lists none: a balance below 0, not carried, so not listed.
+            change(entityOrder, 'create', orderOf(visit, blankets, {'quantity': 2, 'locationId': bag})),
+          ]),
+        ),
+        ['accepted', 'accepted'],
+      );
+      // Taken off the bag: not carried.
+      server
+        ..countLine(team, elsewhere, soap, 4, at: earlier)
+        ..countLine(team, bag, soap, 5, at: earlier)
+        ..notCarried(team, bag, soap)
+        ..countLine(team, null, socks, 40, at: earlier)
+        ..addOuting(team, serviceDate: dayOf(0), members: [lead], bags: [bag]);
+
+      final raw = await rawBundleOf(lead);
+      final listed = [(socks, true), (gloves, false), (wipes, false)]..sort((a, b) => a.$1.compareTo(b.$1));
+      expect(raw['bags'], [
+        {
+          'bagId': bag,
+          'name': 'Demo: items bag',
+          'state': 'active',
+          'items': [
+            for (final (itemId, inStock) in listed) {'itemId': itemId, 'inStock': inStock},
+          ],
+        },
+      ]);
+      expect(numbersIn(raw), isEmpty);
+      expect([for (final i in (await bundleOf(lead)).bags.single.items) (i.itemId, i.inStock)], listed);
+    });
+
+    test(
+      'names the active bags the caller owns A–Z, with their items, and not another’s or an archived one (BM-101)',
+      () async {
+        const carrier = 'e4000000-0000-4000-8000-0000000000e4';
+        const neighbour = 'e5000000-0000-4000-8000-0000000000e5';
+        final zed = newBag(team, 'Demo: zed pack');
+        final alpha = newBag(team, 'Demo: alpha pack');
+        final theirs = newBag(team, 'Demo: neighbour pack');
+        final shelved = newBag(team, 'Demo: shelved pack');
+        final item = newItem('Demo: owner socks');
+        server.countLine(team, alpha, item, 2);
+        for (final (bag, who) in [(zed, carrier), (alpha, carrier), (theirs, neighbour), (shelved, carrier)]) {
+          server.setBagOwner(team, bag, who);
+        }
+        server.archivePreset(team, shelved);
+        // Out on today's run too: listed once.
+        server.addOuting(team, serviceDate: dayOf(0), members: [neighbour], bags: [zed]);
+
+        final bundle = await bundleOf(carrier);
+        expect(bundle.ownBagIds, [alpha, zed]);
+        expect(
+          [for (final b in bundle.bags) b.toJson()],
+          [
+            {
+              'bagId': alpha,
+              'name': 'Demo: alpha pack',
+              'state': 'active',
+              'items': [
+                {'itemId': item, 'inStock': true},
+              ],
+            },
+            {'bagId': zed, 'name': 'Demo: zed pack', 'state': 'active', 'items': <Object?>[]},
+          ],
+        );
+        // Given away, it is the neighbour's.
+        server.setBagOwner(team, alpha, neighbour);
+        expect((await bundleOf(carrier)).ownBagIds, [zed]);
+        expect((await bundleOf(neighbour)).ownBagIds, [alpha, theirs]);
+      },
+    );
+
+    // The API's twin also reads the refusal's `access.denied`, which the test server does not log.
+    test('answers encounters.chart or inventory.view, and refuses anyone with neither', () async {
+      const charting = 'e6000000-0000-4000-8000-0000000000e6';
+      const viewing = 'e7000000-0000-4000-8000-0000000000e7';
+      const routing = 'e8000000-0000-4000-8000-0000000000e8';
+      server.permissions
+        ..[charting] = {'encounters.chart'}
+        ..[viewing] = {'inventory.view'}
+        ..[routing] = {'routes.view', 'routes.manage'};
+      // The bundle, or the refusal's status and code.
+      Future<Object?> answerOf(String user) async {
+        try {
+          return await rawBundleOf(user);
+        } on ApiException catch (e) {
+          return (e.status, e.code);
+        }
+      }
+
+      for (final m in [charting, viewing]) {
+        expect(await answerOf(m), {
+          'serverDate': dayOf(0),
+          'outings': <Object?>[],
+          'ownBagIds': <Object?>[],
+          'bags': <Object?>[],
+        });
+      }
+      await expectLater(
+        bundleOf(routing),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 403).having((e) => e.code, 'code', 'forbidden')),
+      );
+    });
+
+    // The API's twin holds it on a connection that bypasses row-level security.
+    test('holds only the team’s own outings and the bags its caller owns there', () async {
+      const me = 'e9000000-0000-4000-8000-0000000000e9';
+      // The same person on another team, owning a bag there and on its run today.
+      final theirPresets = givePlatformPresets(server, theirTeam);
+      final theirBag = newBag(theirTeam, 'Demo: their owned bag');
+      final theirItem = server.addPreset(theirTeam, 'item', itemBody(theirPresets, 'Demo: their socks'));
+      server
+        ..countLine(theirTeam, theirBag, theirItem, 4)
+        ..setBagOwner(theirTeam, theirBag, me)
+        ..addOuting(theirTeam, serviceDate: dayOf(0), members: [me], bags: [theirBag]);
+      final myBag = newBag(team, 'Demo: my own bag');
+      server.setBagOwner(team, myBag, me);
+
+      expect(await rawBundleOf(me), {
+        'serverDate': dayOf(0),
+        'outings': <Object?>[],
+        'ownBagIds': [myBag],
+        'bags': [
+          {'bagId': myBag, 'name': 'Demo: my own bag', 'state': 'active', 'items': <Object?>[]},
+        ],
+      });
+    });
+  });
+
+  group('phase 6: a phone’s stock alerts (design 5.6, 7)', () {
+    // Each case is named after its twin in services/api/test/inventory-alerts.test.ts, its portal part
+    // left out: the test server does not serve the portal's surface.
+    const lead = 'e1000000-0000-4000-8000-0000000000e1';
+    const rider = 'e2000000-0000-4000-8000-0000000000e2';
+    const desk = 'e3000000-0000-4000-8000-0000000000e3';
+    const logistics = 'e4000000-0000-4000-8000-0000000000e4';
+    const runner = 'e5000000-0000-4000-8000-0000000000e5';
+    late Map<String, String> presets;
+    late String bag;
+    late String socks;
+    late String gloves;
+    late String outingId;
+    late String visit;
+    // Opened by the rider's dispense from the bag, on today's run.
+    late FakeStockAlert bagAlert;
+    // Opened after it by a dispense from team stock, by someone on no outing.
+    late FakeStockAlert stockAlert;
+    final earlier = now.subtract(const Duration(hours: 1));
+
+    FakeStockAlert openAlert(String itemId, [String kind = 'negative']) =>
+        server.stockAlerts.singleWhere((a) => a.itemId == itemId && a.kind == kind && a.closedAt == null);
+
+    setUp(() async {
+      for (final user in [alex, rider]) {
+        await register(user);
+      }
+      // Logistics and the runner read patients too, so each may read the orders that opened these
+      // alerts and reads each alert's minute; one they may not read is CO-19's case, below.
+      server.permissions
+        ..[desk] = {'inventory.view'}
+        ..[logistics] = {'inventory.view', 'inventory.manage', 'patients.view'}
+        ..[runner] = {'routes.view', 'inventory.view', 'inventory.manage', 'patients.view'};
+      presets = givePlatformPresets(server, team);
+      bag = server.addPreset(team, 'bag', {'name': 'Demo: alert bag', 'minimums': <Object?>[]});
+      socks = server.addPreset(team, 'item', itemBody(presets, 'Demo: alert socks', {'unit': 'pair'}));
+      gloves = server.addPreset(team, 'item', itemBody(presets, 'Demo: alert gloves'));
+      outingId = server.addOuting(
+        team,
+        serviceDate: dayOf(0),
+        lead: lead,
+        members: [rider, lead, runner],
+        bags: [bag],
+        name: 'Demo: alert run',
+      );
+      visit = visitOf(
+        server.seedPatient(preferredName: 'Demo Ash', team: team),
+        at: earlier,
+      );
+      server.countLine(team, bag, socks, 1, at: earlier);
+      expect(
+        statusesOf(
+          await push(rider, [
+            change(entityOrder, 'create', orderOf(visit, socks, {'quantity': 3, 'locationId': bag})),
+          ]),
+        ),
+        ['accepted'],
+      );
+      expect(statusesOf(await push(alex, [change(entityOrder, 'create', orderOf(visit, gloves))])), ['accepted']);
+      bagAlert = openAlert(socks);
+      stockAlert = openAlert(gloves);
+      expect(stockAlert.openedAt.isAfter(bagAlert.openedAt), isTrue);
+    });
+
+    Future<StockAlerts> alertsOf(String user, [String teamId = team]) =>
+        SineobexApi(server.transportFor(user, teamId)).listStockAlerts(surface: ListStockAlertsSurface.phone);
+
+    /// Everything a phone decodes of an alert, a balance and an outing (the portal's) included.
+    List<Object?> rowOf(StockAlert a) => [
+      a.id,
+      a.kind,
+      a.since,
+      a.day,
+      a.hidden,
+      a.location.id,
+      a.location.kind,
+      a.location.bagId,
+      a.location.name,
+      a.item.id,
+      a.item.name,
+      a.item.unit,
+      a.balance,
+      a.outing,
+    ];
+    List<Object?> shown(StockAlerts s) => [
+      s.onRun,
+      [for (final a in s.alerts) rowOf(a)],
+    ];
+
+    /// The UTC date an alert opened.
+    String openedOn(FakeStockAlert a) => a.openedAt.toUtc().toIso8601String().substring(0, 10);
+
+    /// Each alert as a phone is sent it: its bag, item, kind and since when, nothing more. Team stock's
+    /// location is made when it is first read ([stockLocation]).
+    List<Object?> onPhone(String which, [String? stockLocation]) => which == 'bag'
+        ? [
+            bagAlert.id,
+            StockAlertKind.negative,
+            bagAlert.openedAt,
+            openedOn(bagAlert),
+            false,
+            bag,
+            StockAlertLocationKind.bag,
+            bag,
+            'Demo: alert bag',
+            socks,
+            'Demo: alert socks',
+            'pair',
+            null,
+            null,
+          ]
+        : [
+            stockAlert.id,
+            StockAlertKind.negative,
+            stockAlert.openedAt,
+            openedOn(stockAlert),
+            false,
+            stockLocation,
+            StockAlertLocationKind.teamStock,
+            null,
+            null,
+            gloves,
+            'Demo: alert gloves',
+            'each',
+            null,
+            null,
+          ];
+
+    Future<String> stockLocation() async =>
+        (await alertsOf(logistics)).alerts.singleWhere((a) => a.id == stockAlert.id).location.id;
+
+    /// Turns the team's bag minimums on or off, as a settings edit does.
+    void minimumsOn(bool on) {
+      final id = presets['settings.team']!;
+      final head = server.presetsOf(team).heads[id]!;
+      server.editPreset(team, id, {...head.versions[head.currentVersion]!, 'bagMinimumsOn': on});
+    }
+
+    test('lists them for inventory.manage with no balance or outing, the lead their run’s once it is over, and nobody else', () async {
+      // Each is on the outing of the movement that opened it: the rider's on today's run, team
+      // stock's on none.
+      expect([bagAlert.outingId, stockAlert.outingId], [outingId, null]);
+      final first = await alertsOf(logistics);
+      expect([for (final a in first.alerts) a.id], [stockAlert.id, bagAlert.id]);
+      final location = first.alerts.first.location.id;
+      expect(location, isNot(bag));
+      expect(shown(first), [
+        false,
+        [onPhone('stock', location), onPhone('bag')],
+      ]);
+      expect(await stockLocation(), location, reason: 'one location for team stock');
+      final raw = await server.handle(
+        logistics,
+        team,
+        'GET',
+        '/v1/inventory/alerts',
+        null,
+        query: const {'surface': 'phone'},
+      ) as Map<String, Object?>;
+      expect([
+        for (final a in (raw['alerts']! as List<Object?>).cast<Map<String, Object?>>()) a.keys.toList()..sort(),
+      ], List.filled(2, ['day', 'hidden', 'id', 'item', 'kind', 'location', 'since']));
+      // inventory.view alone tells the portal, not a phone.
+      expect(shown(await alertsOf(desk)), [false, isEmpty]);
+      // On the run, the lead and the rider are told nothing, and know only that they are on it.
+      for (final m in [lead, rider]) {
+        expect(shown(await alertsOf(m)), [true, isEmpty]);
+      }
+      server.endOuting(outingId, by: lead);
+      // The lead is told their own run's alert, not team stock's; the rider nothing.
+      expect(shown(await alertsOf(lead)), [
+        false,
+        [onPhone('bag')],
+      ]);
+      expect(shown(await alertsOf(rider)), [false, isEmpty]);
+    });
+
+    // The API's twin holds the portal's surface to the same rule.
+    test('holds every alert from anyone on an outing under way, with the same answer whether or not one waits (BM-86, BM-87)', () async {
+      const quietTeam = '7c3b2e4f-0d9f-4a8c-9e5d-3f4a5b6c7d8e';
+      const out = 'e6000000-0000-4000-8000-0000000000e6';
+      final held = [true, isEmpty];
+      expect(shown(await alertsOf(runner)), held);
+      // A rider who would be told nothing anyway gets the same answer, as does someone on a run of a
+      // team with no alert open at all.
+      expect(shown(await alertsOf(rider)), held);
+      server
+        ..permissions[out] = {'routes.view', 'inventory.view', 'inventory.manage'}
+        ..addOuting(quietTeam, serviceDate: dayOf(0), members: [out]);
+      expect(shown(await alertsOf(out, quietTeam)), held);
+      server.endOuting(outingId, by: lead);
+      expect(shown(await alertsOf(runner)), [
+        false,
+        [onPhone('stock', await stockLocation()), onPhone('bag')],
+      ]);
+    });
+
+    test(
+      'holds them through the outing’s window, 36 hours from its date’s UTC midnight, though no one ends it (TM-37)',
+      () async {
+        final next = dayOf(1);
+        // The next morning the run is still under way.
+        server.now = () => DateTime.parse('${next}T11:59:00.000Z');
+        expect(shown(await alertsOf(lead)), [true, isEmpty]);
+        // Past noon it is over, and its lead is told.
+        server.now = () => DateTime.parse('${next}T12:01:00.000Z');
+        expect(shown(await alertsOf(lead)), [
+          false,
+          [onPhone('bag')],
+        ]);
+      },
+    );
+
+    // The API's twin also reads the portal's surface, three kits given in either order, a count's and a
+    // restock's alerts and a Program Admin; here the phone's: Logistics, who may not read the kit's
+    // orders, reads both kits by their day after that day's alerts with a minute, team stock's first
+    // though it opened first; the run's lead without patients.view_sensitive reads the bag's once the
+    // run is over; and an inventory.manage holder who may read the orders reads every minute.
+    test('an alert opened by a dispense the reader may not read is shown by its day only', () async {
+      const keeper = 'e8000000-0000-4000-8000-0000000000e8';
+      server.permissions
+        ..[lead] = FakeSyncServer.healthcareStaff.difference({'patients.view_sensitive'})
+        ..[keeper] = {'patients.view', 'patients.view_sensitive', 'encounters.chart', 'inventory.manage'};
+      final kit = server.addPreset(
+        team,
+        'item',
+        itemBody(presets, 'Demo: co19 safer use kit', {'sensitivity': 'sensitive'}),
+      );
+      server.countLine(team, bag, kit, 1, at: earlier);
+      // Given from team stock by someone on no outing, then from the bag on the run.
+      expect(statusesOf(await push(alex, [change(entityOrder, 'create', orderOf(visit, kit))])), ['accepted']);
+      expect(
+        statusesOf(
+          await push(rider, [
+            change(entityOrder, 'create', orderOf(visit, kit, {'quantity': 2, 'locationId': bag})),
+          ]),
+        ),
+        ['accepted'],
+      );
+      FakeStockAlert kitAt(String? bagId) =>
+          server.stockAlerts.singleWhere((a) => a.itemId == kit && a.bagId == bagId && a.closedAt == null);
+      final stockKit = kitAt(null);
+      final bagKit = kitAt(bag);
+      expect([stockKit.kind, bagKit.kind], ['negative', 'negative']);
+      expect([stockKit.outingId, bagKit.outingId], [null, outingId]);
+      expect(stockKit.openedAt.isAfter(stockAlert.openedAt), isTrue);
+      expect(bagKit.openedAt.isAfter(stockKit.openedAt), isTrue);
+      final location = await stockLocation();
+      List<Object?> kitRow(FakeStockAlert a, {required bool byDay}) => [
+        a.id,
+        StockAlertKind.negative,
+        byDay ? null : a.openedAt,
+        openedOn(a),
+        byDay,
+        a.bagId ?? location,
+        a.bagId == null ? StockAlertLocationKind.teamStock : StockAlertLocationKind.bag,
+        a.bagId,
+        a.bagId == null ? null : 'Demo: alert bag',
+        kit,
+        'Demo: co19 safer use kit',
+        'each',
+        null,
+        null,
+      ];
+      expect([openedOn(stockKit), openedOn(bagKit)], [openedOn(bagAlert), openedOn(bagAlert)]);
+      expect(shown(await alertsOf(logistics)), [
+        false,
+        [onPhone('stock', location), onPhone('bag'), kitRow(stockKit, byDay: true), kitRow(bagKit, byDay: true)],
+      ]);
+      final raw = await server.handle(
+        logistics,
+        team,
+        'GET',
+        '/v1/inventory/alerts',
+        null,
+        query: const {'surface': 'phone'},
+      ) as Map<String, Object?>;
+      expect((raw['alerts']! as List<Object?>).last, containsPair('since', null));
+      // Held from the lead while the run is under way, as every alert is.
+      expect(shown(await alertsOf(lead)), [true, isEmpty]);
+      server.endOuting(outingId, by: lead);
+      // Then the run's alerts: the socks' with its minute, then the kit's by its day.
+      expect(shown(await alertsOf(lead)), [
+        false,
+        [onPhone('bag'), kitRow(bagKit, byDay: true)],
+      ]);
+      // An inventory.manage holder who may read the orders reads every minute, newest first.
+      expect(shown(await alertsOf(keeper)), [
+        false,
+        [kitRow(bagKit, byDay: false), kitRow(stockKit, byDay: false), onPhone('stock', location), onPhone('bag')],
+      ]);
+    });
+
+    // The API's twin's one act is a restock from team stock, a portal route; here it is one dispense
+    // that takes a kit's line below 0 and below its minimum at once.
+    test('lists the alerts one act opened by ID, and not one whose line has come back', () async {
+      minimumsOn(true);
+      final wipes = server.addPreset(team, 'item', itemBody(presets, 'Demo: alert wipes'));
+      final kit = server.addPreset(team, 'bag', {
+        'name': 'Demo: minimum kit',
+        'minimums': [
+          {'itemId': wipes, 'min': 5},
+        ],
+      });
+      server.countLine(team, kit, wipes, 6, at: earlier);
+      expect(
+        statusesOf(
+          await push(alex, [
+            change(entityOrder, 'create', orderOf(visit, wipes, {'quantity': 7, 'locationId': kit})),
+          ]),
+        ),
+        ['accepted'],
+      );
+      final below = openAlert(wipes, 'below_minimum');
+      final negative = openAlert(wipes);
+      expect(below.openedAt, negative.openedAt);
+      // The bag's socks come back above 0.
+      server.countLine(team, bag, socks, 4);
+      expect(
+        [for (final a in (await alertsOf(logistics)).alerts) a.id],
+        [
+          ...[below.id, negative.id]..sort(),
+          stockAlert.id,
+        ],
+      );
+    });
+
+    test(
+      'hides a below-minimum alert while its minimum does not hold: minimums off, or the bag’s minimum lowered',
+      () async {
+        minimumsOn(true);
+        final wipes = server.addPreset(team, 'item', itemBody(presets, 'Demo: alert wipes'));
+        Map<String, Object?> kitAt(int min) => {
+          'name': 'Demo: minimum kit',
+          'minimums': [
+            {'itemId': wipes, 'min': min},
+          ],
+        };
+        final kit = server.addPreset(team, 'bag', kitAt(5));
+        server.countLine(team, kit, wipes, 6, at: earlier);
+        expect(
+          statusesOf(
+            await push(alex, [
+              change(entityOrder, 'create', orderOf(visit, wipes, {'quantity': 2, 'locationId': kit})),
+            ]),
+          ),
+          ['accepted'],
+        );
+        final low = openAlert(wipes, 'below_minimum');
+        Future<List<String>> shownIds() async => [for (final a in (await alertsOf(logistics)).alerts) a.id];
+        expect(await shownIds(), contains(low.id));
+        minimumsOn(false);
+        expect(await shownIds(), isNot(contains(low.id)));
+        minimumsOn(true);
+        expect(await shownIds(), contains(low.id));
+        server.editPreset(team, kit, kitAt(4));
+        expect(await shownIds(), isNot(contains(low.id)));
+        server.editPreset(team, kit, kitAt(5));
+        expect(await shownIds(), contains(low.id));
+      },
+    );
+
+    // The API's twin also reads the portal's key, whose refusal it logs; the test server serves no
+    // portal surface.
+    test('a phone’s list is any member’s, and another surface, or none, is 422 whoever asks', () async {
+      const nobody = 'e7000000-0000-4000-8000-0000000000e7';
+      server.permissions[nobody] = {};
+      final audited = server.serverAudit.length;
+      expect(shown(await alertsOf(nobody)), [false, isEmpty]);
+      // The surface is read before the team is: refused even to someone the team no longer has.
+      server.removedFromTeam.add('$nobody/$team');
+      for (final query in [
+        {'surface': 'desk'},
+        <String, String>{},
+      ]) {
+        for (final user in [logistics, nobody]) {
+          await expectLater(
+            server.handle(user, team, 'GET', '/v1/inventory/alerts', null, query: query),
+            throwsA(
+              isA<ApiException>().having((e) => e.status, 'status', 422).having((e) => e.details?['fields'], 'fields', [
+                {'path': 'surface', 'problem': 'invalid_value'},
+              ]),
+            ),
+          );
+        }
+      }
+      await expectLater(
+        server.handle(logistics, team, 'GET', '/v1/inventory/alerts', null, query: const {'surface': 'portal'}),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 404)),
+      );
+      // Names no patient, so it logs nothing.
+      expect(server.serverAudit, hasLength(audited));
+    });
+
+    // The API's twin holds it on a connection that bypasses row-level security.
+    test('lists only the team’s own alerts, and onRun only for the team’s own outings', () async {
+      const me = 'e8000000-0000-4000-8000-0000000000e8';
+      // patients.view too, so they read the orders that opened their own team's alerts, and each one's
+      // minute.
+      server.permissions[me] = {'routes.view', 'inventory.view', 'inventory.manage', 'patients.view'};
+      // The same person on another team, out on its run today, which an alert of its bag opened on.
+      final theirPresets = givePlatformPresets(server, theirTeam);
+      final theirBag = server.addPreset(theirTeam, 'bag', {'name': 'Demo: their alert bag', 'minimums': <Object?>[]});
+      final theirItem = server.addPreset(theirTeam, 'item', itemBody(theirPresets, 'Demo: their alert socks'));
+      final theirRun = server.addOuting(theirTeam, serviceDate: dayOf(0), members: [me], bags: [theirBag]);
+      server.stockAlerts.add(
+        FakeStockAlert(
+          id: newId(),
+          teamId: theirTeam,
+          bagId: theirBag,
+          itemId: theirItem,
+          kind: 'negative',
+          openedAt: earlier,
+          openedByMovement: newId(),
+          openedBy: me,
+          outingId: theirRun,
+        ),
+      );
+      // There, they are on its run.
+      expect(shown(await alertsOf(me, theirTeam)), [true, isEmpty]);
+      expect(shown(await alertsOf(me)), [
+        false,
+        [onPhone('stock', await stockLocation()), onPhone('bag')],
+      ]);
+    });
+  });
+
+  group('phase 6: the chart’s alerts and lab orders (design 5.5, 6.4, 7)', () {
+    // Each case is named after its twin in services/api/test/chart-alerts.test.ts. Not here: its New
+    // test result case, which reads the cached chart's recentVisits, scripted for the phone's tests;
+    // and its refusal when a lab order's view cannot be logged, as the test server's log never refuses.
+    const endReason = 'Demo: moved indoors';
+    const voidReason = 'Demo: given from the wrong bag';
+    const bo = 'b0000000-0000-4000-8000-00000000000b';
+    const rae = 'aae00000-0000-4000-8000-000000000aae';
+    const dee = 'dee00000-0000-4000-8000-000000000dee';
+    const billing = 'b1110000-0000-4000-8000-000000000b11';
+    const billingKeys = {'patients.view', 'billing.view_codes', 'inventory.view', 'exports.billing', 'exports.grant'};
+    late Map<String, String> presets;
+    late String ash;
+    late String twin;
+    late String cy;
+    late String eve;
+    late String gauzeLine;
+    final alerts = <String, String>{};
+    final labs = <String, String>{};
+
+    DateTime at(num hoursAgo) =>
+        now.subtract(Duration(microseconds: (hoursAgo * Duration.microsecondsPerHour).round()));
+    String lab(String by, String visit, String item, String? result, DateTime when) =>
+        server.seed(entityOrder, orderOf(visit, presets[item]!, {'labResult': result}), by: by, at: when, team: team);
+    String alert(String by, String patientId, String kind, num hoursAgo, {bool sensitive = false}) => server.seed(
+      entityPatientAlert,
+      {'patientId': patientId, 'kind': kind, 'text': 'Demo: a $kind alert', 'sensitive': sensitive},
+      by: by,
+      at: at(hoursAgo),
+      team: team,
+    );
+
+    setUp(() async {
+      await register(alex);
+      presets = givePlatformPresets(server, team);
+      server.permissions
+        ..[dee] = {'patients.view', 'encounters.chart'}
+        ..[billing] = billingKeys;
+      server.credentials[billing] = 'none';
+      alerts.clear();
+      labs.clear();
+      String patient(String name) => server.seedPatient(preferredName: name, team: team);
+      ash = patient('Demo Ash');
+      twin = patient('Demo Ash Twin');
+      cy = patient('Demo Cy');
+      eve = patient('Demo Eve');
+
+      // The twin's record, made before the merge, is on ash's chart after it.
+      final twinVisit = visitOf(twin, by: bo, at: at(30));
+      labs['twin'] = lab(bo, twinVisit, 'item.glucose_test', '98', at(29));
+      alerts['twin'] = alert(bo, twin, 'safety', 7);
+      server.merge(twin, ash);
+
+      // Ash's alerts: active, ended and one marked sensitive.
+      alerts['safety'] = alert(alex, ash, 'safety', 10);
+      alerts['clinical'] = alert(alex, ash, 'clinical', 9);
+      alerts['marked'] = alert(alex, ash, 'other', 8, sensitive: true);
+      final ending = change(
+        entityPatientAlert,
+        'set',
+        {'reason': endReason},
+        recordId: alerts['clinical'],
+        field: 'ended',
+      );
+      expect(statusesOf(await push(alex, [ending])), ['accepted']);
+
+      // Ash's orders, about the 7 days' edges: one 168 hours old, one a millisecond younger.
+      final old = visitOf(ash, at: at(200));
+      labs['tooOld'] = lab(alex, old, 'item.glucose_test', '120', at(199.5));
+      final edge = visitOf(ash, at: at(169));
+      labs['edgeOut'] = lab(alex, edge, 'item.glucose_test', '121', at(newResultHours));
+      labs['edgeIn'] = lab(
+        alex,
+        edge,
+        'item.glucose_test',
+        '122',
+        at(newResultHours).add(const Duration(milliseconds: 1)),
+      );
+      final v3 = visitOf(ash, at: at(72));
+      gauzeLine = lab(alex, v3, 'item.gauze', null, at(71.5));
+      labs['voided'] = lab(alex, v3, 'item.glucose_test', '123', at(71));
+      final v2 = visitOf(ash, at: at(48));
+      labs['sensitive'] = lab(alex, v2, 'item.pregnancy_test', 'Negative', at(47));
+      final v1 = visitOf(ash, at: at(24));
+      // A phone whose clock ran two hours ahead, received later still, as the database clock that
+      // dates the API's receipts runs past its harness's: its time stands, after now.
+      server.now = () => at(-3);
+      labs['ahead'] = lab(alex, v1, 'item.glucose_test', '124', at(-2));
+      server.now = () => now;
+      expect(DateTime.parse(server.records[labs['ahead']]!.attributes['orderedAt']! as String), at(-2));
+      expect(statusesOf(await push(alex, [voiding(labs['voided']!, voidReason)])), ['accepted']);
+
+      // Cy: a sensitive item's result alone, and Rae's sensitive alert.
+      final cyVisit = visitOf(cy, at: at(20));
+      labs['cy'] = lab(alex, cyVisit, 'item.pregnancy_test', 'Positive', at(19));
+      alerts['rae'] = alert(rae, cy, 'clinical', 6, sensitive: true);
+    });
+
+    SineobexApi as(String user) => SineobexApi(server.transportFor(user, team));
+    Future<PatientChart> chartAs(String user, String patientId) => as(user).getPatient(patientId: patientId);
+    Future<PatientChart> cachedAs(String user, String patientId) async => (await as(user).fetchCharts(
+      body: FetchCharts(patientIds: [patientId], reason: FetchChartsReason.opened),
+    )).charts.single;
+    Future<List<RecordSnapshot>> syncedAs(String user, RecordEntity entity, List<String> ids) async =>
+        (await as(user).fetchRecords(
+          body: FetchRecords(
+            records: [for (final id in ids) RecordRef(entity: entity, id: id)],
+          ),
+        )).records;
+    List<String> idsOf(List<RecordSnapshot>? records) => [for (final r in records ?? const <RecordSnapshot>[]) r.id];
+    List<Object?> jsonOf(List<RecordSnapshot>? records) => [
+      for (final r in records ?? const <RecordSnapshot>[]) r.toJson(),
+    ];
+
+    test(
+      'carries the group’s alerts, active and ended, oldest first, as records with their versions, alike on the chart '
+      'and in the phone’s cache',
+      () async {
+        final chart = await chartAs(alex, ash);
+        final expected = [alerts['safety']!, alerts['clinical']!, alerts['marked']!, alerts['twin']!];
+        expect(idsOf(chart.alerts), expected);
+        // Whole, as the records read sends each, so the phone imports it as a record and can end it.
+        final synced = await syncedAs(alex, RecordEntity.patientAlert, expected);
+        expect(jsonOf(chart.alerts), [for (final id in expected) synced.singleWhere((s) => s.id == id).toJson()]);
+        final ended = chart.alerts!.singleWhere((a) => a.id == alerts['clinical']);
+        expect(
+          [ended.status, ended.fields['ended']!.value],
+          [
+            'ended',
+            {'reason': endReason},
+          ],
+        );
+        // The phone's cache, and the twin's ID, answer the group's alerts alike.
+        expect(jsonOf((await cachedAs(alex, ash)).alerts), jsonOf(chart.alerts));
+        expect(jsonOf((await chartAs(alex, twin)).alerts), jsonOf(chart.alerts));
+        expect(jsonOf((await cachedAs(alex, twin)).alerts), jsonOf(chart.alerts));
+        // A chart with none sends an empty list, so a phone lets go of the alerts it held.
+        expect((await chartAs(alex, eve)).alerts, isEmpty);
+        expect((await cachedAs(alex, eve)).alerts, isEmpty);
+      },
+    );
+
+    test(
+      'leaves out an alert marked sensitive for a reader without the sensitive projection, and keeps it for its author',
+      () async {
+        final unmarked = [alerts['safety'], alerts['clinical'], alerts['twin']];
+        expect(idsOf((await chartAs(dee, ash)).alerts), unmarked);
+        expect(idsOf((await cachedAs(dee, ash)).alerts), unmarked);
+        expect(idsOf((await chartAs(billing, ash)).alerts), unmarked);
+        // The sensitive projection reads it, whoever wrote it.
+        expect(idsOf((await chartAs(bo, ash)).alerts), contains(alerts['marked']));
+        // Rae wrote one, then lost the projection: theirs stays theirs to read, and no one else's shows.
+        server.permissions[rae] = billingKeys;
+        expect(idsOf((await chartAs(rae, cy)).alerts), [alerts['rae']]);
+        expect(idsOf((await chartAs(rae, ash)).alerts), unmarked);
+        expect(idsOf((await chartAs(billing, cy)).alerts), isEmpty);
+        expect(idsOf((await chartAs(bo, cy)).alerts), [alerts['rae']]);
+      },
+    );
+
+    test('carries the group’s lab orders of the last 7 days the reader may read, voided ones too, oldest first, and no '
+        'other order', () async {
+      final chart = await chartAs(alex, ash);
+      final expected = [labs['edgeIn']!, labs['voided']!, labs['sensitive']!, labs['twin']!, labs['ahead']!];
+      expect(idsOf(chart.labOrders), expected);
+      expect(idsOf(chart.labOrders), isNot(contains(gauzeLine)));
+      // Whole, as the records read sends each.
+      final synced = await syncedAs(alex, RecordEntity.encounterOrder, expected);
+      expect(jsonOf(chart.labOrders), [for (final id in expected) synced.singleWhere((s) => s.id == id).toJson()]);
+      expect(chart.labOrders!.singleWhere((o) => o.id == labs['voided']).fields['voided']!.value, {
+        'reason': voidReason,
+      });
+      expect(jsonOf((await cachedAs(alex, ash)).labOrders), jsonOf(chart.labOrders));
+      expect(jsonOf((await chartAs(alex, twin)).labOrders), jsonOf(chart.labOrders));
+
+      // Without the sensitive key, the pregnancy test is left out, and a void's reason with it.
+      final unmarked = [
+        for (final id in expected)
+          if (id != labs['sensitive']) id,
+      ];
+      for (final reader in [dee, billing]) {
+        final theirs = await chartAs(reader, ash);
+        expect(idsOf(theirs.labOrders), unmarked);
+        expect(
+          theirs.labOrders!.singleWhere((o) => o.id == labs['voided']).fields['voided']!.value,
+          <String, Object?>{},
+        );
+        expect(jsonEncode(theirs.toJson()), isNot(contains(voidReason)));
+        expect(jsonOf((await cachedAs(reader, ash)).labOrders), jsonOf(theirs.labOrders));
+      }
+      final dees = await syncedAs(dee, RecordEntity.encounterOrder, unmarked);
+      expect(jsonOf((await chartAs(dee, ash)).labOrders), [
+        for (final id in unmarked) dees.singleWhere((s) => s.id == id).toJson(),
+      ]);
+      expect((await chartAs(alex, eve)).labOrders, isEmpty);
+    });
+
+    test('logs each lab order sent as a view of its own patient, and none it leaves out', () async {
+      List<Map<String, Object?>> orderViewsAfter(int mark) => [
+        for (final e in server.serverAudit.skip(mark))
+          if (e['action'] == 'patient.viewed' && e['entity'] == entityOrder) e,
+      ];
+      final phone = server.serverAudit.length;
+      final chart = await chartAs(dee, ash);
+      final views = orderViewsAfter(phone);
+      expect(idsOf(chart.labOrders), [labs['edgeIn'], labs['voided'], labs['twin'], labs['ahead']]);
+      expect([for (final v in views) v['entityId']], idsOf(chart.labOrders));
+      for (final v in views) {
+        expect(v['userId'], dee);
+        expect(v['patientId'], v['entityId'] == labs['twin'] ? twin : ash);
+        // The phone reads a chart, so its source is the phone (the API's twin reads it on the portal).
+        expect(v['details'], {'source': 'phone'});
+      }
+      final cache = server.serverAudit.length;
+      final cached = await cachedAs(dee, ash);
+      final cacheViews = orderViewsAfter(cache);
+      // The test server's cached chart carries no recent visits, so these are its lab orders' alone.
+      expect([for (final v in cacheViews) v['entityId']], idsOf(cached.labOrders));
+      for (final v in cacheViews) {
+        expect(
+          [v['userId'], v['details']],
+          [
+            dee,
+            {'source': 'cache'},
+          ],
+        );
+      }
+      // Nothing of what dee may not read: the pregnancy test, the old results and the gauze line.
+      final named = [
+        for (final v in [...views, ...cacheViews]) v['entityId'],
+      ];
+      for (final id in [labs['sensitive'], labs['tooOld'], labs['edgeOut'], gauzeLine]) {
+        expect(named, isNot(contains(id)));
+      }
+    });
+
+    // The API's twin holds it on a connection that bypasses row-level security; here the rows another
+    // team holds of the group's patients stand for theirs, as the server never reads them.
+    test('reads only the team’s own alerts and lab orders', () async {
+      server.records[alerts['safety']]!.teamId = theirTeam;
+      server.records[labs['edgeIn']]!.teamId = theirTeam;
+      for (final chart in [await chartAs(alex, ash), await cachedAs(alex, ash)]) {
+        expect(idsOf(chart.alerts), [alerts['clinical'], alerts['marked'], alerts['twin']]);
+        expect(idsOf(chart.labOrders), [labs['voided'], labs['sensitive'], labs['twin'], labs['ahead']]);
       }
     });
   });

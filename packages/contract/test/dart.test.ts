@@ -104,6 +104,29 @@ describe('Dart generator', () => {
     expect(out).toContain('Future<void> addProblem({required Problem body}) async {');
   });
 
+  it('sends a required query parameter without a null check, which the analyser refuses', () => {
+    const required = generateDart({
+      ...doc,
+      paths: {
+        '/v1/days': {
+          get: {
+            operationId: 'listDays',
+            parameters: [
+              { name: 'date', in: 'query', required: true, schema: { type: 'string' } },
+              { name: 'status', in: 'query', schema: { $ref: '#/components/schemas/Status' } },
+            ],
+            responses: { '204': { description: 'done' } },
+          },
+        },
+      },
+    });
+    expect(required).toContain('Future<void> listDays({required String date, Status? status}) async {');
+    expect(required).toContain(
+      "query: <String, String>{'date': (date).toString(), if (status != null) 'status': (status.toJson()).toString()}",
+    );
+    expect(required).not.toContain('if (date != null)');
+  });
+
   it('merges allOf (Zod extend) into one class', () => {
     const extended = generateDart({
       ...doc,

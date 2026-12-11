@@ -1,0 +1,252 @@
+[
+  {
+    "id": "settings-team",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "    where p.team_id = ${teamId} and p.kind = 'settings'`;",
+    "new": "    where p.kind = 'settings' order by (p.team_id = ${teamId}) limit 1`;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "reads only its own team’s settings"
+      }
+    ],
+    "note": "F1 (review A, I2A-1): another team's settings read first, as review A's mutation settings-team reads them"
+  },
+  {
+    "id": "review-page-team",
+    "file": "services/api/src/orders/reads.ts",
+    "old": "        where o.team_id = ${teamId}\n          and (cardinality",
+    "new": "        where true\n          and (cardinality",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/orders-review.test.ts"
+      }
+    ],
+    "note": "F2 (review A, I2A-2): the batch query's team taken out, as review A's mutations-review-team.json takes it out. The whole file runs: the case reads on from the bypass and paging cases before it"
+  },
+  {
+    "id": "owner-none-no-location",
+    "file": "services/api/src/inventory/locations.ts",
+    "old": "    const previous = before?.ownerUserId ?? null;\n    if (previous !== owner) {\n      const locationId = await ensureLocation(tx, teamId, named.bagId);\n",
+    "new": "    const previous = before?.ownerUserId ?? null;\n    const locationId = await ensureLocation(tx, teamId, named.bagId);\n    if (previous !== owner) {\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-locations.test.ts",
+        "name": "an owner set to none on a bag with no location writes no row without its event"
+      }
+    ],
+    "note": "F3 (review A, I2A-3): ensureLocation called before the owners are compared again, as at aae74c8"
+  },
+  {
+    "id": "seed-outing-id-free",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "    if (held) return none('the outing would be refused (id_taken)');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "writes none of the stock where another team’s outing holds the ID"
+      }
+    ],
+    "note": "F4 (review A, I2A-4): the check that the demo outing's ID is free taken out; the plain insert then refuses the run with 23505 at bag_outings_pkey, so the seed throws where it should say why"
+  },
+  {
+    "id": "seed-outing-plain-insert",
+    "file": "db/seed/demo-inventory.ts",
+    "old": "      ${DEMO_OUTING.endedAt}, ${lead}, ${DEMO_OUTING.madeAt})`;\n",
+    "new": "      ${DEMO_OUTING.endedAt}, ${lead}, ${DEMO_OUTING.madeAt})\n    on conflict (id) do nothing`;\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/demo-inventory.test.ts",
+        "name": "fails at the outing’s own key where another team makes an outing with the ID while it runs"
+      }
+    ],
+    "note": "F4 (review A, I2A-4): `on conflict (id) do nothing` put back on the outing's insert; an outing another team commits under the ID while the run works is dropped, and the run fails at its members' key (23503), another table's"
+  },
+  {
+    "id": "log-from-inclusive",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "and m.effective_at >= ${q.from}::date::timestamp at time zone 'UTC'",
+    "new": "and m.effective_at > ${q.from}::date::timestamp at time zone 'UTC'",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists the from day from its first instant and the to day to its last"
+      }
+    ],
+    "note": "F5 (review A, I2A-5): review A's mutation from probes-a/mutations-rules.json; the from day's first instant left out"
+  },
+  {
+    "id": "stock-alerts-oldest-first",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "        : a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id)),",
+    "new": "        : b.openedAt.getTime() - a.openedAt.getTime() || cmp(a.id, b.id)),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "lists a line’s two alerts oldest first"
+      }
+    ],
+    "note": "F5 (review A, I2A-5): review A's mutation from probes-a/mutations-rules.json; a line's alerts newest first",
+    "was": "Written at 40094871 on the line sort F8 replaced; re-pointed to the minute branch of stockAt’s placement in F8’s commit."
+  },
+  {
+    "id": "order-line-hidden",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "    return isOrderLine && (orderId === null || orders.get(orderId) === null);",
+    "new": "    return false;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "shows a dispense’s visit only to a reader of its order"
+      }
+    ],
+    "note": "F8: the one predicate (orderLinesRead, D99) never true: the alerts list, a location’s alerts and the supply log each tell what they hid."
+  },
+  {
+    "id": "order-line-hidden-test-server",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "    return order == null ||\n        order.entity != entityOrder ||\n        !_inTeam(order, teamId) ||\n        _orderShown(userId, perms, order) == null;\n",
+    "new": "    return false;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the test server’s predicate (_orderLineHidden) never true."
+  },
+  {
+    "id": "alerts-day-only-placement",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "    const listed = [...rows].sort(\n      (a, b) =>\n        cmp(dayOpened(b), dayOpened(a)) ||\n",
+    "new": "    const listed = [...rows].sort(\n      (a, b) =>\n        b.openedAt.getTime() - a.openedAt.getTime() ||\n        cmp(dayOpened(b), dayOpened(a)) ||\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the alerts list placed by the minute, newest first, as before: an alert shown by its day only falls where its minute puts it."
+  },
+  {
+    "id": "alerts-day-only-by-place",
+    "file": "services/api/src/inventory/alerts.ts",
+    "old": "          ? Number(a.locationKind === 'bag') - Number(b.locationKind === 'bag') ||\n            byName(bagName(a), bagName(b)) ||\n            cmp(a.locationId, b.locationId) ||\n            byName(itemName(a), itemName(b)) ||\n            cmp(a.itemId, b.itemId) ||\n            cmp(a.kind, b.kind) ||\n            cmp(a.id, b.id)\n",
+    "new": "          ? b.openedAt.getTime() - a.openedAt.getTime() || cmp(a.id, b.id)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-alerts.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the alerts the list shows by their day only placed among themselves by their minute, newest first, not by location, item, kind and ID."
+  },
+  {
+    "id": "alerts-day-only-placement-test-server",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      final hidden = (byDay.contains(a.id) ? 1 : 0).compareTo(byDay.contains(b.id) ? 1 : 0);\n      if (hidden != 0) return hidden;\n      if (byDay.contains(a.id)) return byPlace(a, b);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the test server places an alert shown by its day only by its minute, newest first."
+  },
+  {
+    "id": "alerts-day-only-by-place-test-server",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "      if (byDay.contains(a.id)) return byPlace(a, b);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: the test server places the alerts it shows by their day only among themselves by their minute, newest first."
+  },
+  {
+    "id": "stock-alerts-day-only-placement",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "      cmp(dayOpened(a), dayOpened(b)) ||\n      Number(byDay.has(a.id)) - Number(byDay.has(b.id)) ||\n",
+    "new": "      a.openedAt.getTime() - b.openedAt.getTime() ||\n      cmp(dayOpened(a), dayOpened(b)) ||\n      Number(byDay.has(a.id)) - Number(byDay.has(b.id)) ||\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: a location’s alerts placed by the minute, oldest first, as before."
+  },
+  {
+    "id": "stock-alerts-day-only-by-kind",
+    "file": "services/api/src/inventory/reads.ts",
+    "old": "        ? cmp(a.kind, b.kind) || cmp(a.id, b.id)\n",
+    "new": "        ? a.openedAt.getTime() - b.openedAt.getTime() || cmp(a.id, b.id)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-stock.test.ts",
+        "name": "an alert opened by a dispense the reader may not read is shown by its day only"
+      }
+    ],
+    "note": "F8: two alerts a line shows by their day only placed by their minute, not by kind and ID."
+  },
+  {
+    "id": "outing-for-bag-filter",
+    "file": "services/api/src/inventory/movements.ts",
+    "old": "          where o.team_id = ${teamId} and b.location_id = ${on.locationId}\n",
+    "new": "          where o.team_id = ${teamId}\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-movements.test.ts",
+        "name": "finds a bag’s outing by the bag"
+      }
+    ],
+    "note": "F9: outingFor reads every outing of the team, whatever bags it takes. Before F9 no case failed (the whole file passed with the filter out)."
+  },
+  {
+    "id": "answered-by-test-server",
+    "file": "packages/contract/test-vectors/stock-rules.json",
+    "old": "    \"outingOf\": [\"services/api/src/inventory/rules.ts\", \"apps/mobile/test/sync/fake_server.dart\"],\n",
+    "new": "    \"outingOf\": [\"services/api/src/inventory/rules.ts\"],\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_reads_test.dart",
+        "name": "answers exactly the functions stock-rules.json gives the test server"
+      }
+    ],
+    "note": "F9: answeredBy no longer names the test server under outingOf, which it answers."
+  }
+]

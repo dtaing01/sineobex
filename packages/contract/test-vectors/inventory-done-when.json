@@ -1,0 +1,359 @@
+{
+  "note": "Hand-written. The phase 6 Done when (design 10.1; Build plan 98): \"Dispensing 3 of an item a bag holds 1 of leaves it at minus 2 and alerts all three roles, with nothing shown to the field user during the run.\" The three roles are the Program Admin, Logistics and the route lead (PRD main 126). One story for every test that walks it: services/api/test/inventory-done-when.test.ts (steps 1 to 9, card I7-server), apps/mobile/test/orders/done_when_test.dart (steps 3 and 4, and step 5's receipt and ledger, the phone's test server), apps/mobile/test/orders/live_orders_test.dart (steps 1 to 9, the field user's and the lead's phones against the real API, last in tools/live-sync.sh), apps/mobile/test/features/orders/done_when_screens_test.dart (steps 3 and 8 on the screens, in Day, Night run and High contrast, at 200% text and 320 px wide, offline for step 3) and apps/portal/e2e/inventory.spec.ts (steps 1, 2, 6 and 9 through the pages). The people are the seeded staff of db/seed/seed.ts, by email; a test that makes its own team makes them with these names, roles and credentials. The field user is not the lead, and one of the alerted roles, Logistics, goes on the run (PRD main 327, 956). Each of the four has signed in on a device of their own and registered its push token there before step 1 (PUT /v1/devices/{deviceId}/push-token, unit I3), so the recording sender can show who was pushed; a place that has no sender (the phone's test server, the screens, the portal) reads the 'pushes' of a step as nothing it asserts. In a body, an object where an ID goes names something this story or the team holds: {\"platform\": originKey} the team's copy of that platform preset (packages/presets/data/platform.json), {\"bag\": \"bag\"} the bag step 1 adds, {\"outing\": \"outing\"} the outing step 2 makes, {\"person\": role} that person's user ID, {\"teamStock\": true} the team's stock location, which the server makes at the team's first movement and a count names by null. 'today' is the server's UTC date when step 2 runs (the harness clock in the API test), and every step runs within that outing's window (36 hours from that date's UTC midnight, TM-37) until step 8 ends it. Every place walks the story on one clock: an online act (step 1's count and receipt, step 9's restock) is dated by the database's time, so the API test sets its harness clock to the database's (select now()) before step 1 and dates the phone's change by it, and step 1's count is dated before step 4's order, as it is in the field; in production the API's and the database's clocks agree. A request lists an outing's members in the order it sends them; an answer lists them A–Z by display name, so this story's outing answers Casey Nguyen (the lead), Jordan Lee (the field user) and Sam Okafor (Logistics), in that order. Each act's id is made once by its form (D115) and is new to every run. A quantity is in the item's unit; a balance is the sum of a location's movements of the item (0028). Nothing a step answers on a phone or in a push names the item, the bag, a balance or the patient; nothing any step writes to the audit log names them either (design 9). Everyone and everything here is invented.",
+
+  "people": {
+    "programAdmin": {
+      "email": "admin@example.com",
+      "displayName": "Alex Rivera (demo)",
+      "role": "program_admin",
+      "credential": "attending",
+      "device": { "platform": "android", "pushToken": "demo-push-token-program-admin" }
+    },
+    "logistics": {
+      "email": "logistics@example.com",
+      "displayName": "Sam Okafor (demo)",
+      "role": "logistics",
+      "credential": "none",
+      "device": { "platform": "ios", "pushToken": "demo-push-token-logistics" }
+    },
+    "fieldUser": {
+      "email": "clinician@example.com",
+      "displayName": "Jordan Lee (demo)",
+      "role": "healthcare_staff",
+      "credential": "attending",
+      "device": { "platform": "android", "pushToken": "demo-push-token-field-user" }
+    },
+    "lead": {
+      "email": "resident@example.com",
+      "displayName": "Casey Nguyen (demo)",
+      "role": "healthcare_staff",
+      "credential": "resident",
+      "device": { "platform": "ios", "pushToken": "demo-push-token-route-lead" }
+    }
+  },
+
+  "alerted": ["programAdmin", "logistics", "lead"],
+  "notAlerted": ["fieldUser"],
+
+  "bag": {
+    "kind": "bag",
+    "body": { "name": "Demo: Done-when backpack", "minimums": [] },
+    "reason": "Demo: a backpack for the Done when run",
+    "why": "No minimums, so the only alert the story opens is negative (design 5.2, 5.6)"
+  },
+
+  "item": {
+    "id": { "platform": "item.socks" },
+    "name": "Socks",
+    "unit": "each",
+    "medical": false,
+    "sensitivity": "none",
+    "category": { "platform": "order_category.supplies" }
+  },
+
+  "outing": {
+    "serviceDate": "today",
+    "name": "Demo: Done-when run",
+    "lead": "lead",
+    "members": ["fieldUser", "lead", "logistics"],
+    "bags": [{ "bag": "bag" }],
+    "madeBy": "logistics",
+    "endedBy": "lead"
+  },
+
+  "patient": {
+    "id": "d06e0000-0000-4000-8000-000000000001",
+    "preferredName": "Kestrel",
+    "visualDescriptor": "Demo: orange hat, blue sleeping bag",
+    "usualArea": "Demo: under the made-up rail bridge",
+    "livingSituation": { "kind": "unsheltered" },
+    "preferredLanguage": "en"
+  },
+
+  "encounter": {
+    "kind": "medical",
+    "locationText": "Demo: under the made-up rail bridge"
+  },
+
+  "order": {
+    "by": "fieldUser",
+    "itemId": { "platform": "item.socks" },
+    "quantity": 3,
+    "locationId": { "bag": "bag" },
+    "outingId": { "outing": "outing" },
+    "source": "manual",
+    "bundleId": null,
+    "bundleVersion": null,
+    "mapId": null,
+    "noteId": null,
+    "labResult": null,
+    "lot": null,
+    "expiry": null,
+    "allergyOverride": null
+  },
+
+  "steps": [
+    {
+      "n": 1,
+      "online": true,
+      "by": "programAdmin",
+      "story": "A Program Admin adds the bag (POST /v1/admin/presets/bag, phase 5's route, with bag.reason), sets it up with 1 of the item (POST /v1/inventory/counts, kind setup, locationId the bag, one line counted 1) and receives 10 of the item into team stock (POST /v1/inventory/receipts, one line of 10).",
+      "requests": [
+        { "method": "POST", "path": "/v1/admin/presets/bag", "status": 201 },
+        {
+          "method": "POST",
+          "path": "/v1/inventory/counts",
+          "body": {
+            "kind": "setup",
+            "locationId": { "bag": "bag" },
+            "lines": [{ "itemId": { "platform": "item.socks" }, "counted": 1 }]
+          },
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/v1/inventory/receipts",
+          "body": { "lines": [{ "itemId": { "platform": "item.socks" }, "quantity": 10 }] },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "api": {
+          "balances": { "bag": 1, "teamStock": 10 },
+          "movements": [
+            { "at": "bag", "reason": "setup_count", "quantity": 1, "counted": 1, "outing": null },
+            { "at": "teamStock", "reason": "received", "quantity": 10, "counted": null, "outing": null }
+          ],
+          "openAlerts": 0,
+          "audit": [
+            { "action": "inventory.set_up", "count": 1 },
+            { "action": "inventory.received", "count": 1 }
+          ]
+        },
+        "live": { "balances": { "bag": 1, "teamStock": 10 }, "openAlerts": 0 },
+        "portal": {
+          "inventoryPage": { "bag": { "setUp": true }, "teamStock": { "setUp": false } },
+          "locationPage": { "bag": [{ "item": "Socks", "balance": 1, "carried": true }] }
+        }
+      }
+    },
+    {
+      "n": 2,
+      "online": true,
+      "by": "logistics",
+      "story": "Logistics creates today's outing (POST /v1/inventory/outings): the bag; its members the field user, the lead and Logistics; the lead its lead.",
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/inventory/outings",
+          "body": {
+            "serviceDate": "today",
+            "leadUserId": { "person": "lead" },
+            "memberIds": [{ "person": "fieldUser" }, { "person": "lead" }, { "person": "logistics" }],
+            "name": "Demo: Done-when run",
+            "bagIds": [{ "bag": "bag" }]
+          },
+          "status": 201
+        }
+      ],
+      "expect": {
+        "api": {
+          "audit": [{ "action": "inventory.outing_created", "count": 1 }],
+          "fieldBundle": {
+            "as": "fieldUser",
+            "outings": [
+              {
+                "name": "Demo: Done-when run",
+                "serviceDate": "today",
+                "lead": "lead",
+                "members": ["lead", "fieldUser", "logistics"],
+                "bags": [{ "bag": "bag" }]
+              }
+            ],
+            "bagItems": { "bag": [{ "itemId": { "platform": "item.socks" }, "inStock": true }] },
+            "holdsNoNumber": true
+          }
+        },
+        "live": {
+          "fieldBundle": { "as": "fieldUser", "outings": 1, "inStock": true, "holdsNoNumber": true },
+          "bagsToday": { "as": "fieldUser", "chosen": "outing", "asked": false }
+        },
+        "portal": { "outingsPage": { "date": "today", "outings": ["Demo: Done-when run"] } }
+      }
+    },
+    {
+      "n": 3,
+      "online": false,
+      "by": "fieldUser",
+      "story": "The field user's phone goes offline, opens a visit for the patient and orders 3 of the item from the bag, on the outing Bags today chose.",
+      "expect": {
+        "testServer": {
+          "localOrder": {
+            "quantity": 3,
+            "locationId": { "bag": "bag" },
+            "outingId": { "outing": "outing" },
+            "withItsEncounter": true
+          },
+          "outbox": 1
+        },
+        "live": { "localOrder": { "quantity": 3, "locationId": { "bag": "bag" } }, "outbox": 1 },
+        "screens": {
+          "says": "Saved",
+          "mentionsStock": false,
+          "where": ["dialog", "banner", "snack bar", "badge", "tile"]
+        }
+      }
+    },
+    {
+      "n": 4,
+      "online": true,
+      "by": "fieldUser",
+      "story": "The phone syncs; the drain runs.",
+      "expect": {
+        "testServer": {
+          "receipt": { "status": "accepted", "hashMatches": true, "details": null },
+          "receiptHoldsNoStockKey": true,
+          "outbox": 0
+        },
+        "live": {
+          "receipt": { "status": "accepted", "hashMatches": true, "details": null },
+          "outbox": 0
+        },
+        "api": {
+          "receipt": { "status": "accepted", "hashMatches": true, "details": null },
+          "pushes": { "programAdmin": 1, "logistics": 0, "lead": 0, "fieldUser": 0 }
+        }
+      }
+    },
+    {
+      "n": 5,
+      "online": true,
+      "by": "programAdmin",
+      "story": "Read the server: the bag's stock, the supply log and the alerts.",
+      "expect": {
+        "api": {
+          "balances": { "bag": -2, "teamStock": 10 },
+          "movements": [
+            {
+              "at": "bag",
+              "reason": "dispense",
+              "quantity": -3,
+              "outing": { "outing": "outing" },
+              "count": 1
+            }
+          ],
+          "alerts": [{ "at": "bag", "kind": "negative", "open": true, "outing": { "outing": "outing" } }],
+          "audit": [{ "action": "inventory.alert_opened", "count": 1, "inTheOrdersTransaction": true }]
+        },
+        "testServer": { "receipt": "accepted", "ledger": { "bag": -2 } },
+        "live": { "balances": { "bag": -2 }, "openAlerts": 1 }
+      }
+    },
+    {
+      "n": 6,
+      "online": true,
+      "by": "each",
+      "story": "Read the alerts as each person, on the portal's surface (GET /v1/inventory/alerts?surface=portal), during the outing.",
+      "expect": {
+        "api": {
+          "portalAlerts": { "programAdmin": 1, "fieldUser": 0, "lead": 0, "logistics": 0 },
+          "onRun": { "programAdmin": false, "fieldUser": true, "lead": true, "logistics": true },
+          "why": "Each of the three is on the outing, so held there (BM-87); the field user holds inventory.view, so would be shown it once off the run",
+          "pushes": {
+            "programAdmin": "sent at step 4's drain",
+            "logistics": "waiting for the outing",
+            "lead": "waiting for the outing",
+            "fieldUser": "none: no inventory.manage and not the lead"
+          }
+        },
+        "live": { "portalAlerts": { "programAdmin": 1, "fieldUser": 0, "lead": 0, "logistics": 0 } },
+        "portal": { "restockAlerts": { "programAdmin": 1, "logistics": 0 } }
+      }
+    },
+    {
+      "n": 7,
+      "online": true,
+      "by": ["fieldUser", "lead", "logistics"],
+      "story": "Read the alerts on the phone's surface (GET /v1/inventory/alerts?surface=phone) and GET /v1/me/counts as the field user, the lead and Logistics, during the outing.",
+      "expect": {
+        "api": {
+          "phoneAlerts": { "fieldUser": 0, "lead": 0, "logistics": 0 },
+          "stockAlerts": { "fieldUser": 0, "lead": 0, "logistics": 0 },
+          "countsAuditRows": 0,
+          "pushesSoFar": { "fieldUser": 0, "lead": 0, "logistics": 0 }
+        },
+        "live": { "stockAlerts": { "fieldUser": 0, "lead": 0 } }
+      }
+    },
+    {
+      "n": 8,
+      "online": true,
+      "by": "lead",
+      "story": "The lead ends the outing (POST /v1/inventory/outings/{id}/end, its lead with routes.view); the drain runs.",
+      "expect": {
+        "api": {
+          "audit": [{ "action": "inventory.outing_ended", "count": 1 }],
+          "phoneAlerts": { "lead": 1, "logistics": 1, "fieldUser": 0, "programAdmin": 1 },
+          "portalAlerts": { "programAdmin": 1, "logistics": 1, "lead": 1, "fieldUser": 1 },
+          "stockAlerts": { "lead": 1, "logistics": 1, "fieldUser": 0 },
+          "pushes": {
+            "lead": 1,
+            "logistics": 1,
+            "fieldUser": 0,
+            "programAdmin": 1,
+            "body": "pushMessage('stock_alert', 1).body"
+          }
+        },
+        "live": { "stockAlerts": { "lead": 1, "fieldUser": 0 } },
+        "screens": { "as": "lead", "home": "Supplies to restock", "count": 1 }
+      }
+    },
+    {
+      "n": 9,
+      "online": true,
+      "by": "logistics",
+      "story": "Logistics restocks 5 of the item into the bag from team stock (POST /v1/inventory/restocks, source team_stock).",
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/v1/inventory/restocks",
+          "body": {
+            "bagId": { "bag": "bag" },
+            "source": "team_stock",
+            "lines": [{ "itemId": { "platform": "item.socks" }, "quantity": 5 }]
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "api": {
+          "balances": { "bag": 3, "teamStock": 5 },
+          "movements": [
+            { "at": "teamStock", "reason": "restock_out", "quantity": -5, "pairedWith": "restock_in" },
+            { "at": "bag", "reason": "restock_in", "quantity": 5, "pairedWith": "restock_out" }
+          ],
+          "alerts": [{ "at": "bag", "kind": "negative", "open": false, "closedByThisRestock": true }],
+          "openAlerts": 0,
+          "audit": [
+            { "action": "inventory.restocked", "count": 1 },
+            { "action": "inventory.alert_closed", "count": 1 }
+          ],
+          "pushesAfterDrain": "none more"
+        },
+        "live": { "balances": { "bag": 3, "teamStock": 5 }, "openAlerts": 0 },
+        "portal": { "restockAlerts": { "programAdmin": 0 }, "locationPage": { "bag": [{ "item": "Socks", "balance": 3 }] } }
+      }
+    }
+  ],
+
+  "neverInAuditDetails": [
+    "Socks",
+    "Demo: Done-when backpack",
+    "Demo: Done-when run",
+    "Kestrel",
+    "Demo: orange hat, blue sleeping bag",
+    "demo-push-token",
+    "sensitive"
+  ],
+  "neverLogged": ["Socks", "Demo: Done-when backpack", "Kestrel", "demo-push-token"]
+}

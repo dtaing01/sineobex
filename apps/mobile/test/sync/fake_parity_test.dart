@@ -8798,7 +8798,9 @@ void main() {
 
     // services/api/test/sync-orders.test.ts holds the same case on a connection that bypasses
     // row-level security, where only the API's own SQL keeps to the team (review finding B-1 for the
-    // visit and the note). The test server holds no outings: theirs is one the team does not hold.
+    // visit and the note). Its outing is another team's; here it is an ID no team holds, which the
+    // order stores as none all the same, since the test server finds an order's outing in its own team
+    // alone (`_outing`).
     test(
       'finds nothing of another team’s by its ID: their item, bag, category, bundle, map, outing, visit or note',
       () async {

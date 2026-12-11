@@ -122,9 +122,10 @@ describe('phase 4: the counts Home shows', () => {
       for (const key of ['cosignWaiting', 'attestationWaiting', 'teamIncomplete', 'teamOverdue'])
         expect(c).not.toHaveProperty(key);
     }
-    // Billing/Data charts nothing, so has no notes to finish either.
+    // Billing/Data charts nothing, so has no notes to finish either; the phone's stock alert list is
+    // every member's, so its number is theirs too (phase 6 design 7).
     const bea = await counts(w.bea.token);
-    expect(bea).toEqual({});
+    expect(bea).toEqual({ stockAlerts: 0 });
   });
 
   it('names no patient, and logs no patient', async () => {

@@ -9,9 +9,11 @@ import { registerDeviceRoutes } from './routes/devices.ts';
 import { registerDuplicateRoutes } from './routes/duplicates.ts';
 import { registerEncounterRoutes } from './routes/encounters.ts';
 import { IMMUTABLE_NO_PHI, registerFormRoutes } from './routes/forms.ts';
+import { registerInventoryRoutes } from './routes/inventory.ts';
 import { registerMeRoutes } from './routes/me.ts';
 import { registerMemberRoutes } from './routes/members.ts';
 import { registerNoteTypeAdminRoutes } from './routes/note-types-admin.ts';
+import { registerOrderRoutes } from './routes/orders.ts';
 import { registerOwnerRoutes } from './routes/owner.ts';
 import { registerPatientRoutes } from './routes/patients.ts';
 import { registerPresetAdminRoutes } from './routes/presets-admin.ts';
@@ -119,6 +121,8 @@ export function createApp(deps: Deps): App {
   registerPresetRoutes(app, deps);
   registerPresetAdminRoutes(app, deps);
   registerNoteTypeAdminRoutes(app, deps);
+  registerInventoryRoutes(app, deps);
+  registerOrderRoutes(app, deps);
 
   if (deps.config.APP_ENV !== 'production') {
     app.doc31('/openapi.json', openApiInfo);

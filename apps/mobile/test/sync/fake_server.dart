@@ -4,7 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
-import 'package:sineobex_field/alerts/banners.dart' show patientAlertShown;
+import 'package:sineobex_field/alerts/banners.dart' show newResultHours, patientAlertShown;
 import 'package:sineobex_field/api/transport.dart';
 import 'package:sineobex_field/encounters/content_hash.dart';
 import 'package:sineobex_field/encounters/rules.dart';
@@ -16,6 +16,8 @@ import 'package:sineobex_field/forms/field_at.dart';
 import 'package:sineobex_field/forms/paths.dart' show CodesHolds, FieldNode;
 import 'package:sineobex_field/forms/finish.dart';
 import 'package:sineobex_field/forms/visible.dart';
+import 'package:sineobex_field/inventory/rules.dart'
+    show AlertShown, AlertSurface, StockAlertKind, alertVisibleTo, outingUnderway;
 import 'package:sineobex_field/orders/allergy_check.dart' show AllergyOutcome, allergyMatches, allergyOutcome;
 import 'package:sineobex_field/orders/rules.dart' show ReviewFlag, mayOrderItem, orderProblem, orderVisibleTo;
 import 'package:sineobex_field/patients/access.dart';
@@ -149,18 +151,41 @@ import 'test_note_types.dart';
 /// ([_rowSnapshot]; review finding B-2), where most records here read at version 1, made and updated
 /// at the read's moment; another team's order missing, and another team's visit or note, as its
 /// parents, missing too (review finding B-1); and each order its own receipt instant. A test counts a
-/// line as I2's count route will ([countLine]). Not mirrored: the team lock and the audit events
-/// (`order.created`, `order.flagged`, `order.allergy_override`, `order.voided`,
-/// `inventory.alert_opened` and `inventory.alert_closed`); outings, which the fake holds none of until
-/// the field bundle brings them, so every order's outing is stored as none, as the API stores one the
-/// team does not hold, and every movement and alert is on none (when they come: a dispense on the one
-/// `outingOf` picks, its void on the dispense's whoever voids it and whenever, a `count_absorbed` found
-/// at its receipt, an alert on its opener's, each with its API case's twin); a stock location's own
-/// row, a movement naming its bag or none for the team's stock; the review queue and the orders to
+/// line as the count route does ([countLine]), and takes an item off a bag as Not carried does
+/// ([notCarried]). Each movement is on an outing as the API's is
+/// ([_outingFor], by [outingOf], whose answers stock-rules.json holds), each rule with its API case's
+/// twin in fake_reads_test.dart: of the outings under way at its time that take its bag (for the
+/// team's stock, that its recorder goes on), the order's own when it is among them, an outing the team
+/// does not hold stored as none; a void on its dispense's, whoever voids it and whenever; a
+/// `count_absorbed` found at its receipt; and an alert on the outing of the movement that opened it.
+/// Not mirrored: the team lock and the audit events (`order.created`, `order.flagged`,
+/// `order.allergy_override`, `order.voided`, `inventory.alert_opened` and `inventory.alert_closed`); a
+/// stock location's own row, a movement naming its bag or none for the team's stock, and team stock's
+/// location ID made when a read first names it ([_locationId]) where the API makes it at the team's
+/// first movement; the portal's routes that make and end an outing and give a bag its owner, which a
+/// test stands in for ([addOuting], [endOuting], [setBagOwner]); the review queue and the orders to
 /// review; the visit read (with its orders among `records`), `recentVisits` and `/v1/me/counts`, which
 /// the fake does not serve and tests script (`scripted_api.dart`), as phase 4's do, the API's own tests
 /// and the live job holding them; the portal's inventory routes and the push routes (a device's push
 /// token), which the fake answers with its catch-all 404; and `queuePush` and the drain.
+///
+/// Phase 6's reads (design 5.6, 6.4, 7), as services/api/src/inventory/field-bundle.ts, inventory/
+/// alerts.ts and patients/charts.ts answer them, each rule with its case in fake_reads_test.dart named
+/// as the API's own, each reading the team's own rows alone: the field bundle ([_fieldBundle]), for
+/// encounters.chart or inventory.view, with the outings of the server's UTC date and the day either
+/// side, the active bags the caller owns, and the items each bag lists, whether it holds any and no
+/// number; a phone's stock alerts (`surface=phone`, [_stockAlerts]), any member's, as [alertVisibleTo]
+/// shows them, one opened by an order line the caller may not read by its day only ([_orderLineHidden],
+/// CO-19), with `onRun` ([_onRun]), the surface read before the team is, so one that is neither is
+/// 422 whoever asks; and a chart's patient alerts and lab orders ([_alertsAndLabOrders]), each at its
+/// row's version and times ([_rowSnapshot]), each lab order sent logged as a `patient.viewed` of it.
+/// None names a patient but the chart, so neither stock read logs anything. Not mirrored: the
+/// `access.denied` a refusal is logged with; the portal's surface of the alerts list (each alert's
+/// balance and outing), which the fake answers with its catch-all 404; names sorted as English sorts
+/// them, which [_byName] matches only where two names first differ in a letter, a digit or a space;
+/// and a chart refused when a lab order's view cannot be logged, since the test server's log never
+/// refuses. The visit read, `recentVisits` (whose visits the API's New test result case reads beside
+/// the lab orders) and `/v1/me/counts` stay scripted, as above.
 ///
 /// Phase 6's patient alerts (design 6.2), as services/api/src/sync/entities/patient-alert.ts,
 /// sync/read-rules.ts and sync/review.ts build them, each rule with its case in fake_parity_test.dart:
@@ -174,9 +199,10 @@ import 'test_note_types.dart';
 /// `patient_alert_not_applied`, naming its patient, or none when the team's chart does not hold them
 /// ([_orderOrAlertNotApplied]). Another team's alert, and its patient, are missing, as another team's
 /// record and parent are wherever the test server keeps a record's team ([_inTeam], [_set],
-/// [_exists]): a patient, a visit, a note, a flag change, an order and an alert. Not mirrored: the team
-/// lock, the audit events (`patient_alert.created` and `patient_alert.ended`), the chart's alerts and
-/// the review queue; an alert under the ID of another team's, which the fake answers `record_exists`
+/// [_exists]): a patient, a visit, a note, a flag change, an order and an alert; and a chart's alerts
+/// by the same rule ([_alertsAndLabOrders]). Not mirrored: the team lock, the audit events
+/// (`patient_alert.created` and `patient_alert.ended`) and the review queue; an alert under the ID of
+/// another team's, which the fake answers `record_exists`
 /// where the API's key refuses it (`server_constraint`); and the team of a problem and of what hangs
 /// off a note (a sign-off, an addendum, a correction), which keep none here, so another team's is found
 /// where the API finds none.
@@ -869,6 +895,9 @@ class FakeSyncServer {
       // The route's schema reads the pull's query before its handler runs teamScope (app.ts), so a
       // malformed one is refused whoever asks.
       final presetsQuery = method == 'GET' && path == '/v1/presets' ? _pullQuery(query ?? const {}) : null;
+      final alertsSurface = method == 'GET' && path == '/v1/inventory/alerts'
+          ? _alertsSurface(query ?? const {})
+          : null;
       if (removedUsers.contains(userId) || removedFromTeam.contains('$userId/$teamId')) {
         throw const ApiException(403, 'not_a_member', 'You are not a member of this team.');
       }
@@ -895,6 +924,8 @@ class FakeSyncServer {
           body!,
         ),
         ('GET', '/v1/presets') => _pullPresets(teamId, presetsQuery!),
+        ('GET', '/v1/inventory/field-bundle') => _fieldBundle(userId, teamId),
+        ('GET', '/v1/inventory/alerts') => _stockAlerts(userId, teamId, alertsSurface!),
         ('GET', '/v1/time') => {'epochMs': now().millisecondsSinceEpoch, 'serverTime': now().toUtc().toIso8601String()},
         _ => throw ApiException(404, 'not_found', 'no route $method $path'),
       };
@@ -1503,6 +1534,7 @@ class FakeSyncServer {
           clockVerified: c['clockVerified'] == true,
           deviceId: actor.deviceId,
           changeId: changeId,
+          namedOuting: order.attributes['outingId'] as String?,
         );
         if (order.flags.isNotEmpty) details = {'flags': order.flags};
       // As its row holds it (patient-alert.ts alertRecord): the team's, recorded at the change's own
@@ -3586,8 +3618,9 @@ class FakeSyncServer {
   /// How many charts each request asked for (tests watch the phone's batch sizes).
   final chartRequests = <int>[];
 
-  /// POST /v1/patients/charts: the charts of the requested patients' groups, and every live
-  /// redirect into the returned groups. One `patient.viewed {source: 'cache'}` per chart.
+  /// POST /v1/patients/charts: the charts of the requested patients' groups, each with its alerts and
+  /// lab orders ([_alertsAndLabOrders]), and every live redirect into the returned groups. One
+  /// `patient.viewed {source: 'cache'}` per chart, and one per lab order it carries.
   Map<String, Object?> _charts(String userId, String teamId, Map<String, Object?> b) {
     _require(userId, 'patients.view');
     final requested = {for (final id in (b['patientIds']! as List<Object?>).cast<String>()) id.toLowerCase()};
@@ -3598,11 +3631,10 @@ class FakeSyncServer {
       for (final id in requested)
         if (records[id] case final r? when r.entity == entityPatient && _inTeam(r, teamId)) canonicalOf(id),
     };
-    final charts = [
-      for (final id in groups)
-        if (records[id]!.status == 'active') _chartOf(userId, teamId, id),
-    ];
-    for (final c in charts) {
+    final charts = <Map<String, Object?>>[];
+    for (final id in groups) {
+      if (records[id]!.status != 'active') continue;
+      final c = _chartOf(userId, teamId, id);
       serverAudit.add({
         'action': 'patient.viewed',
         'userId': userId,
@@ -3610,6 +3642,13 @@ class FakeSyncServer {
         'details': {'source': 'cache', 'reason': b['reason']},
       });
       _auditLinkViews(userId, c, 'cache');
+      final (:alerts, :labOrders) = _alertsAndLabOrders(userId, teamId, id);
+      _logLabOrders(userId, labOrders, 'cache');
+      charts.add({
+        ...c,
+        'alerts': alerts,
+        'labOrders': [for (final o in labOrders) o.shown],
+      });
     }
     final returned = {for (final c in charts) c['canonicalId']! as String};
     return {
@@ -3622,8 +3661,62 @@ class FakeSyncServer {
     };
   }
 
-  /// GET /v1/patients/{id}: the group's chart; a merged ID answers the survivor's with
-  /// `redirectedFrom`.
+  /// A chart's patient alerts and lab orders as [userId] may see them (charts.ts alertsAndLabOrders,
+  /// design 5.5, 6.4, 7), each of the team and as the records read sends it ([_rowSnapshot]): every
+  /// alert of the group, active or ended, the alert rule gives them ([_alertShown]), by when it was
+  /// recorded, then by ID; and the orders of the group's visits that record a result, voided ones
+  /// too, ordered in the last [newResultHours] or after now (by a phone whose clock ran ahead), as the
+  /// order rule shows them ([_orderShown]), by when they were ordered, then by ID. Those are the orders
+  /// that make "New test result", so a phone draws it from the same orders as the portal.
+  ({List<Map<String, Object?>> alerts, List<({FakeRecord order, Map<String, Object?> shown})> labOrders})
+  _alertsAndLabOrders(String userId, String teamId, String canonicalId) {
+    final perms = permissionsOf(userId);
+    int byTimeThenId(FakeRecord a, FakeRecord b, String key) {
+      final at = DateTime.parse(a.attributes[key]! as String).compareTo(DateTime.parse(b.attributes[key]! as String));
+      return at != 0 ? at : a.id.compareTo(b.id);
+    }
+
+    final since = _toMs(now()).subtract(const Duration(hours: newResultHours));
+    final alerts = [
+      for (final a in _ofGroup(entityPatientAlert, canonicalId))
+        if (_inTeam(a, teamId) && _alertShown(userId, perms, a)) a,
+    ]..sort((a, b) => byTimeThenId(a, b, 'recordedAt'));
+    final orders = [
+      for (final o in records.values)
+        if (o.entity == entityOrder &&
+            _inTeam(o, teamId) &&
+            o.attributes['labResult'] != null &&
+            DateTime.parse(o.attributes['orderedAt']! as String).isAfter(since) &&
+            _patientOf(o) != null &&
+            canonicalOf(_patientOf(o)!) == canonicalId)
+          o,
+    ]..sort((a, b) => byTimeThenId(a, b, 'orderedAt'));
+    return (
+      alerts: [for (final a in alerts) _rowSnapshot(a, 'ended')],
+      labOrders: [
+        for (final o in orders)
+          if (_orderShown(userId, perms, o) case final shown?) (order: o, shown: shown),
+      ],
+    );
+  }
+
+  /// Each lab order a chart sends is a read of that order (charts.ts logLabOrders, design 7):
+  /// `patient.viewed` on the order, naming its own visit's patient, after the chart's own events.
+  void _logLabOrders(String userId, List<({FakeRecord order, Map<String, Object?> shown})> orders, String source) {
+    for (final (:order, shown: _) in orders) {
+      serverAudit.add({
+        'action': 'patient.viewed',
+        'userId': userId,
+        'patientId': _patientOf(order),
+        'entity': entityOrder,
+        'entityId': order.id,
+        'details': {'source': source},
+      });
+    }
+  }
+
+  /// GET /v1/patients/{id}: the group's chart, with its alerts and lab orders
+  /// ([_alertsAndLabOrders]); a merged ID answers the survivor's with `redirectedFrom`.
   Map<String, Object?> _chart(String userId, String teamId, String patientId) {
     _require(userId, 'patients.view');
     final named = records[patientId];
@@ -3641,7 +3734,14 @@ class FakeSyncServer {
       'details': {'source': 'phone'},
     });
     _auditLinkViews(userId, chart, 'phone');
-    return {...chart, if (canonical != patientId) 'redirectedFrom': patientId};
+    final (:alerts, :labOrders) = _alertsAndLabOrders(userId, teamId, canonical);
+    _logLabOrders(userId, labOrders, 'phone');
+    return {
+      ...chart,
+      'alerts': alerts,
+      'labOrders': [for (final o in labOrders) o.shown],
+      if (canonical != patientId) 'redirectedFrom': patientId,
+    };
   }
 
   /// A chart that carries card links (patients.edit) is a read of those links (charts.ts
@@ -4282,10 +4382,131 @@ class FakeSyncServer {
   // ---- orders and stock (phase 6 design 4.2, 5.1, 5.2, 6.1; services/api/src/sync/entities/order.ts,
   // inventory/movements.ts) ----
 
+  /// The team's outings (bag_outings, with their members and bags), in the order they were made, which
+  /// the API's `created_at` gives outings made one request after another: what a movement is found on
+  /// ([_outingFor]), who is on a run ([_onRun]) and what the field bundle carries ([_fieldBundle]). A
+  /// test makes them as the API's tests write their rows ([addOuting], [endOuting]); the routes that
+  /// make and end one are the portal's.
+  final outings = <FakeOuting>[];
+
+  /// An outing of [teamId] on [serviceDate] (a UTC day), led by [lead], one of [members], else the
+  /// first of them, who go out on it, taking [bags] in the order a phone offers them, as a test
+  /// inserts its rows. Returns its ID.
+  String addOuting(
+    String teamId, {
+    required String serviceDate,
+    required List<String> members,
+    List<String> bags = const [],
+    String? lead,
+    String? name,
+    String? id,
+  }) {
+    // The API refuses a lead who is not going out (outings.ts, `lead_not_member`).
+    if (lead != null && !members.contains(lead)) throw ArgumentError.value(lead, 'lead', 'not among the members');
+    final outing = FakeOuting(
+      id: (id ?? _uuid()).toLowerCase(),
+      teamId: teamId.toLowerCase(),
+      serviceDate: serviceDate,
+      name: name,
+      lead: lead ?? members.first,
+      members: [...members],
+      bags: [for (final bag in bags) bag.toLowerCase()],
+    );
+    outings.add(outing);
+    return outing.id;
+  }
+
+  /// [outingId]'s bags are back, as `POST /v1/inventory/outings/{id}/end` records it: ended by [by]
+  /// at [at], else now.
+  void endOuting(String outingId, {required String by, DateTime? at}) {
+    outings.singleWhere((o) => o.id == outingId.toLowerCase())
+      ..endedAt = (at ?? now()).toUtc()
+      ..endedBy = by;
+  }
+
+  /// [teamId]'s outing [id], its ID read as the database compares a UUID: none for another team's or
+  /// none at all.
+  FakeOuting? _outing(String teamId, String? id) {
+    final team = teamId.toLowerCase();
+    final wanted = id?.toLowerCase();
+    return outings.where((o) => o.teamId == team && o.id == wanted).firstOrNull;
+  }
+
+  /// Each bag's owner (stock_locations.owner_user_id), by team and bag: who carries it on a day no
+  /// outing takes it (BM-101). The portal gives a bag one (`PATCH /v1/inventory/locations/{id}`), a
+  /// test with [setBagOwner]; team stock has none.
+  final bagOwners = <(String, String), String>{};
+
+  /// Gives [teamId]'s bag [bagId] to [userId], or takes it away (null), as the portal's route leaves
+  /// its location's row.
+  void setBagOwner(String teamId, String bagId, String? userId) {
+    final key = (teamId.toLowerCase(), bagId.toLowerCase());
+    if (userId == null) {
+      bagOwners.remove(key);
+    } else {
+      bagOwners[key] = userId;
+    }
+  }
+
+  /// Each team's stock location's ID (stock_locations of kind team_stock), random as ensureLocation
+  /// makes it, here when it is first read; a bag's location's ID is the bag's own.
+  final _teamStockIds = <String, String>{};
+  String _locationId(String teamId, String? bagId) =>
+      bagId?.toLowerCase() ?? _teamStockIds.putIfAbsent(teamId.toLowerCase(), _uuid);
+
+  /// The outing a movement is on (inventory/rules.ts outingOf, 5.2), whose answers stock-rules.json
+  /// holds: of [outings], those under way at [at] ([outingUnderway]); the one [named] when it is among
+  /// them, else the one with the earliest service date, the lower ID on a tie. The phone's word only
+  /// chooses among what the server found.
+  static String? outingOf({
+    required DateTime at,
+    required String? named,
+    required Iterable<({String id, String serviceDate, DateTime? endedAt})> outings,
+  }) {
+    final underway = [
+      for (final o in outings)
+        if (outingUnderway(serviceDate: o.serviceDate, endedAt: o.endedAt, at: at)) o,
+    ];
+    if (named != null && underway.any((o) => o.id == named)) return named;
+    ({String id, String serviceDate, DateTime? endedAt})? first;
+    for (final o in underway) {
+      final earlier = first == null || o.serviceDate.compareTo(first.serviceDate) < 0;
+      if (earlier || (o.serviceDate == first.serviceDate && o.id.compareTo(first.id) < 0)) first = o;
+    }
+    return first?.id;
+  }
+
+  /// The outing a movement is on (movements.ts outingFor, 5.2): of [teamId]'s outings, those that take
+  /// [bagId], or for the team's stock those [recordedBy] goes on, as [outingOf] chooses among them at
+  /// [at], [named] choosing when two hold it.
+  String? _outingFor(String teamId, String? bagId, String recordedBy, DateTime at, String? named) {
+    final team = teamId.toLowerCase();
+    final bag = bagId?.toLowerCase();
+    return outingOf(
+      at: at,
+      named: named?.toLowerCase(),
+      outings: [
+        for (final o in outings)
+          if (o.teamId == team && (bag == null ? o.members.contains(recordedBy) : o.bags.contains(bag)))
+            (id: o.id, serviceDate: o.serviceDate, endedAt: o.endedAt),
+      ],
+    );
+  }
+
+  /// The outing an order's dispense is on (movements.ts dispenseOuting, 5.2), which its void is on
+  /// too: none when the dispense is on none.
+  String? _dispenseOuting(String teamId, String? orderId) {
+    final team = teamId.toLowerCase();
+    return movements
+        .where((m) => m.teamId == team && m.orderId == orderId && m.reason == 'dispense')
+        .firstOrNull
+        ?.outingId;
+  }
+
   /// Every stock movement (stock_movements), in the order the server wrote them: an order's dispense
   /// and its void, the `count_absorbed` that follows a late one, and the counts a test writes
   /// ([countLine]). Stock is their sum ([balanceOf]). A movement names its bag, or none for the
-  /// team's stock, where the API names the bag's location; it is on no outing (the fake holds none).
+  /// team's stock, where the API names the bag's location, and the outing it is on.
   final movements = <FakeMovement>[];
 
   /// Every stock alert (stock_alerts), opened and closed by [alertEffect] where its line's balance
@@ -4308,8 +4529,8 @@ class FakeSyncServer {
     return line;
   }
 
-  /// A set-up count of a line, as the API's tests write one through the movement writer, and as I2's
-  /// count route will: the row that makes the line's balance [counted], dated when the server received
+  /// A set-up count of a line, as the API's tests write one through the movement writer, and as the
+  /// count route does: the row that makes the line's balance [counted], dated when the server received
   /// it ([at], else now), then the line's alerts. A dispense or a void dated before it is held by it.
   void countLine(String teamId, String? bagId, String itemId, int counted, {DateTime? at, String by = 'admin-user'}) =>
       _writeMovement(
@@ -4319,6 +4540,23 @@ class FakeSyncServer {
         quantity: counted - (balanceOf(teamId, bagId, itemId)?.quantity ?? 0),
         reason: 'setup_count',
         counted: counted,
+        at: null,
+        receivedAt: (at ?? now()).toUtc(),
+        recordedBy: by,
+        clockVerified: true,
+      );
+
+  /// A bag no longer listing [itemId], as Not carried takes it off (counts.ts markNotCarried): one
+  /// `not_carried` row of the line's balance taken away, counted 0, dated when the server received it
+  /// ([at], else now), which stops the bag carrying the item; then the line's alerts.
+  void notCarried(String teamId, String bagId, String itemId, {DateTime? at, String by = 'admin-user'}) =>
+      _writeMovement(
+        teamId: teamId,
+        bagId: bagId,
+        itemId: itemId,
+        quantity: -(balanceOf(teamId, bagId, itemId)?.quantity ?? 0),
+        reason: 'not_carried',
+        counted: 0,
         at: null,
         receivedAt: (at ?? now()).toUtc(),
         recordedBy: by,
@@ -4351,10 +4589,12 @@ class FakeSyncServer {
 
   /// The movement writer (movements.ts writeMovement, 5.2), in the change's own step: the movement,
   /// dated by its own time ([at]) and never later than its receipt, or by the receipt when it has
-  /// none; for a dispense or a void dated before a count of its line, the `count_absorbed` that gives
-  /// back what the count already held, the server's own act, dated by the receipt; then the line's
-  /// alerts where its balance now stands ([_followBalance]). IDs as the database writes them. Nothing
-  /// of it reaches an answer (6.1).
+  /// none, on the outing [_outingFor] finds at that time, [namedOuting] choosing when two hold it, or
+  /// a void on its dispense's ([_dispenseOuting]); for a dispense or a void dated before a count of its
+  /// line, the `count_absorbed` that gives back what the count already held, the server's own act,
+  /// dated by the receipt and found on an outing at it; then the line's alerts where its balance now
+  /// stands, on the last row's outing ([_followBalance]). IDs as the database writes them. Nothing of
+  /// it reaches an answer (6.1).
   void _writeMovement({
     required String teamId,
     required String? bagId,
@@ -4369,9 +4609,18 @@ class FakeSyncServer {
     required bool clockVerified,
     String? deviceId,
     String? changeId,
+    String? namedOuting,
   }) {
     final effectiveAt = at == null || at.isAfter(receivedAt) ? receivedAt : at;
-    FakeMovement write(int qty, String why, DateTime when, {String? absorbs, String? order, bool verified = true}) {
+    FakeMovement write(
+      int qty,
+      String why,
+      DateTime when,
+      String? outingId, {
+      String? absorbs,
+      String? order,
+      bool verified = true,
+    }) {
       final m = FakeMovement(
         id: _uuid(),
         teamId: teamId.toLowerCase(),
@@ -4388,12 +4637,18 @@ class FakeSyncServer {
         clockVerified: verified,
         deviceId: deviceId,
         changeId: changeId,
+        outingId: outingId,
       );
       movements.add(m);
       return m;
     }
 
-    final made = write(quantity, reason, effectiveAt, order: orderId, verified: clockVerified);
+    // A void gives back what its dispense took on the outing the dispense is on, whoever voids it and
+    // whenever (review finding A-4): an outing's record of what it used holds both or neither.
+    final outingId = reason == 'void'
+        ? _dispenseOuting(teamId, orderId)
+        : _outingFor(teamId, bagId, recordedBy, effectiveAt, namedOuting);
+    final made = write(quantity, reason, effectiveAt, outingId, order: orderId, verified: clockVerified);
     var last = made;
     // A count records what was there when it was taken: a dispense or a void dated before it already
     // happened by then, so the count held it and the sum must not take it twice ([absorbs]).
@@ -4404,10 +4659,11 @@ class FakeSyncServer {
             m.effectiveAt,
       ];
       if (absorbs(movementAt: effectiveAt, countsAt: countsAt)) {
-        last = write(-quantity, 'count_absorbed', receivedAt, absorbs: made.id);
+        final absorbedOuting = _outingFor(teamId, bagId, recordedBy, receivedAt, namedOuting);
+        last = write(-quantity, 'count_absorbed', receivedAt, absorbedOuting, absorbs: made.id);
       }
     }
-    _followBalance(teamId, bagId, itemId, last.id, recordedBy);
+    _followBalance(teamId, bagId, itemId, last.id, last.outingId, recordedBy);
   }
 
   /// Whether a count of a line already held a movement (inventory/rules.ts absorbs, 5.2), whose
@@ -4418,8 +4674,16 @@ class FakeSyncServer {
 
   /// Opens and closes a line's alerts where its balance now stands (movements.ts followBalance), each
   /// when the server received the change: against the bag's current minimum for the item
-  /// ([_currentMinimum]) while the bag carries it, and none for the team's stock.
-  void _followBalance(String teamId, String? bagId, String itemId, String movementId, String recordedBy) {
+  /// ([_currentMinimum]) while the bag carries it, and none for the team's stock. An alert opens on
+  /// the outing of the movement that opened it ([outingId]).
+  void _followBalance(
+    String teamId,
+    String? bagId,
+    String itemId,
+    String movementId,
+    String? outingId,
+    String recordedBy,
+  ) {
     final balance = balanceOf(teamId, bagId, itemId)!;
     final minimum = bagId == null || !balance.carried ? null : _currentMinimum(teamId, bagId, itemId);
     final open = [
@@ -4444,6 +4708,7 @@ class FakeSyncServer {
           openedAt: at,
           openedByMovement: movementId,
           openedBy: recordedBy,
+          outingId: outingId,
         ),
       );
     }
@@ -4486,6 +4751,272 @@ class FakeSyncServer {
     return _byDefinition(() => parsePreset(preset.kind, body)! as T);
   }
 
+  // ---- the stock reads a phone takes (phase 6 design 5.6, 6.4, 7; services/api/src/inventory/
+  // field-bundle.ts and alerts.ts) ----
+
+  /// [requireAny]: a route that answers whoever holds one of [permissions] (context.ts requireAny).
+  void _requireAny(String userId, List<String> permissions) {
+    final held = permissionsOf(userId);
+    if (!permissions.any(held.contains)) {
+      throw const ApiException(403, 'forbidden', 'Your role doesn’t allow this.');
+    }
+  }
+
+  /// A–Z as the API's byName reads names (locations.ts): by their letters whatever their case, then by
+  /// code units, so the order is total. The API compares as English does (`localeCompare` at base
+  /// sensitivity); the two agree where names first differ in a letter, a digit or a space, and may not
+  /// where they first differ in other punctuation or an accent.
+  static int _byName(String a, String b) {
+    final folded = a.toLowerCase().compareTo(b.toLowerCase());
+    return folded != 0 ? folded : a.compareTo(b);
+  }
+
+  /// [teamId]'s bag [bagId] as the inventory routes read it (locations.ts teamBags): its name and state
+  /// now, and its current minimums, none when its body does not parse. Null for no bag of the team.
+  ({String name, String state, List<({String itemId, int min})> minimums})? _teamBag(String teamId, String bagId) {
+    final bag = _presetOf(teamId, bagId, 'bag');
+    if (bag == null) return null;
+    final body = bag.versions[bag.currentVersion];
+    List<({String itemId, int min})> minimums;
+    try {
+      minimums = [for (final m in _bodyAt<BagBody>(bag, bag.currentVersion).minimums) (itemId: m.itemId, min: m.min)];
+    } on _DefinitionError {
+      minimums = const [];
+    }
+    return (name: body?['name'] is String ? body!['name']! as String : '', state: bag.state, minimums: minimums);
+  }
+
+  /// One outing as the outings list and the field bundle answer it (outings.ts outingsWhere): its
+  /// lead, its members A–Z by name, the lead among them, its bags in the order a phone offers them,
+  /// each by its name and state now, and when it ended and who ended it.
+  Map<String, Object?> _outingView(FakeOuting o) => {
+    'id': o.id,
+    'serviceDate': o.serviceDate,
+    'name': o.name,
+    'lead': _user(o.lead),
+    'members': [for (final m in o.members) _user(m)]
+      ..sort((a, b) {
+        final byName = _byName(a['displayName']! as String, b['displayName']! as String);
+        return byName != 0 ? byName : (a['userId']! as String).compareTo(b['userId']! as String);
+      }),
+    'bags': [
+      for (final (bagId, bag) in [for (final id in o.bags) (id, _teamBag(o.teamId, id))])
+        {'bagId': bagId, 'name': bag?.name ?? '', 'state': bag?.state ?? 'active'},
+    ],
+    'endedAt': o.endedAt == null ? null : _isoMs(o.endedAt!),
+    'endedBy': o.endedBy == null ? null : _user(o.endedBy),
+  };
+
+  /// GET /v1/inventory/field-bundle (field-bundle.ts fieldBundle, design 6.4; D164), for whoever holds
+  /// encounters.chart or inventory.view: the team's outings whose service date is the server's UTC
+  /// date or a day either side, by service date, then as they were made ([_outingView]); the active
+  /// bags the caller owns ([bagOwners]), A–Z; and for each bag either names, A–Z, the items it lists
+  /// (carries), by item ID, each with whether it holds any. No number. Names no patient: logs nothing.
+  Map<String, Object?> _fieldBundle(String userId, String teamId) {
+    _requireAny(userId, const ['encounters.chart', 'inventory.view']);
+    final team = teamId.toLowerCase();
+    String dayAt(int days) => now().toUtc().add(Duration(days: days)).toIso8601String().substring(0, 10);
+    final days = {dayAt(-1), dayAt(0), dayAt(1)};
+    final shown =
+        [
+          for (final (made, o) in outings.indexed)
+            if (o.teamId == team && days.contains(o.serviceDate)) (made: made, outing: o),
+        ]..sort((a, b) {
+          final byDate = a.outing.serviceDate.compareTo(b.outing.serviceDate);
+          return byDate != 0 ? byDate : a.made.compareTo(b.made);
+        });
+    final views = [for (final s in shown) _outingView(s.outing)];
+    final named = <String, ({String name, String state})>{
+      for (final view in views)
+        for (final bag in (view['bags']! as List<Object?>).cast<Map<String, Object?>>())
+          bag['bagId']! as String: (name: bag['name']! as String, state: bag['state']! as String),
+    };
+    final owned = [
+      for (final MapEntry(key: (bagTeam, bagId), value: owner) in bagOwners.entries)
+        if (bagTeam == team && owner == userId)
+          if (_teamBag(team, bagId) case final bag? when bag.state == 'active') (bagId: bagId, name: bag.name),
+    ];
+    for (final bag in owned) {
+      named[bag.bagId] = (name: bag.name, state: 'active');
+    }
+    int aToZ(String a, String b) {
+      final byName = _byName(named[a]!.name, named[b]!.name);
+      return byName != 0 ? byName : a.compareTo(b);
+    }
+
+    final bagIds = named.keys.toList()..sort(aToZ);
+    return {
+      'serverDate': dayAt(0),
+      'outings': views,
+      'ownBagIds': [for (final bag in owned) bag.bagId]..sort(aToZ),
+      'bags': [
+        for (final bagId in bagIds)
+          {
+            'bagId': bagId,
+            'name': named[bagId]!.name,
+            'state': named[bagId]!.state,
+            'items': [
+              for (final itemId in _carriedItems(team, bagId))
+                {'itemId': itemId, 'inStock': balanceOf(team, bagId, itemId)!.quantity > 0},
+            ],
+          },
+      ],
+    };
+  }
+
+  /// The items [bagId] lists (stock_balances where carried), by item ID.
+  List<String> _carriedItems(String teamId, String bagId) => [
+    for (final itemId in {
+      for (final m in movements)
+        if (m.teamId == teamId.toLowerCase() && m.bagId == bagId.toLowerCase()) m.itemId,
+    })
+      if (balanceOf(teamId, bagId, itemId)!.carried) itemId,
+  ]..sort();
+
+  /// Whether [userId] is on an outing under way at [at] (alerts.ts onRunNow, TM-37): a member, the lead
+  /// included, of one of [teamId]'s outings whose window holds [at] and that is not ended.
+  bool _onRun(String teamId, String userId, DateTime at) => outings.any(
+    (o) =>
+        o.teamId == teamId.toLowerCase() &&
+        o.members.contains(userId) &&
+        outingUnderway(serviceDate: o.serviceDate, endedAt: o.endedAt, at: at),
+  );
+
+  /// The alerts list's surface, read before anything else (the route's schema): one that is neither
+  /// `portal` nor `phone`, or none, is 422 whoever asks.
+  static String _alertsSurface(Map<String, String> query) {
+    final surface = query['surface'];
+    if (surface != 'portal' && surface != 'phone') _unreadable(const [('surface', 'invalid_value')]);
+    return surface!;
+  }
+
+  /// GET /v1/inventory/alerts?surface=phone (alerts.ts listAlerts, design 5.6, 7), any member's: the
+  /// team's open stock alerts [alertVisibleTo] shows the caller on a phone now, each with its bag and
+  /// item and nothing more, and `onRun`, the same whether or not one is held. An alert is told to
+  /// whoever holds inventory.manage and to the lead of the outing it opened on, held from anyone on an
+  /// outing under way ([_onRun]); a below-minimum one is hidden while its minimum does not hold. One
+  /// opened by an order line the caller may not read ([_orderLineHidden]) is shown by its day only
+  /// (alerts.ts alertsByDay, CO-19). By UTC day, newest first; in a day, the alerts with a minute
+  /// newest first, then by ID, then those shown by their day only, by location (team stock first,
+  /// then bags A–Z), item, kind and ID. The portal's surface (`surface=portal`) is the portal's: the
+  /// catch-all 404. Names no patient: logs nothing.
+  Map<String, Object?> _stockAlerts(String userId, String teamId, String surface) {
+    if (surface != 'phone') throw ApiException(404, 'not_found', 'no route GET /v1/inventory/alerts?surface=$surface');
+    final team = teamId.toLowerCase();
+    final perms = permissionsOf(userId);
+    final onRun = _onRun(team, userId, now().toUtc());
+    final settings = presetTeams[team]?.heads.values.where((p) => p.kind == 'settings').firstOrNull;
+    bool minimumsOn;
+    try {
+      minimumsOn = settings != null && _bodyAt<SettingsBody>(settings, settings.currentVersion).bagMinimumsOn;
+    } on _DefinitionError {
+      minimumsOn = false;
+    }
+    AlertShown shownOf(FakeStockAlert a) {
+      final line = balanceOf(team, a.bagId, a.itemId);
+      final balance = line?.quantity ?? 0;
+      final minimum = a.bagId == null || !(line?.carried ?? false) || !minimumsOn
+          ? null
+          : _teamBag(team, a.bagId!)?.minimums.where((m) => m.itemId.toLowerCase() == a.itemId).firstOrNull?.min;
+      return alertVisibleTo(
+        surface: AlertSurface.phone,
+        hasInventoryView: perms.contains('inventory.view'),
+        hasInventoryManage: perms.contains('inventory.manage'),
+        leadsAlertOuting: a.outingId != null && _outing(team, a.outingId)?.lead == userId,
+        onOutingUnderway: onRun,
+        kind: StockAlertKind.values.singleWhere((k) => k.code == a.kind),
+        minimumHolds: minimum != null && minimum > balance,
+      );
+    }
+
+    final shown = [
+      for (final a in stockAlerts)
+        if (a.teamId == team && a.closedAt == null && shownOf(a) == AlertShown.shown) a,
+    ];
+    final byDay = {
+      for (final a in shown)
+        if (_orderLineHidden(userId, perms, team, a.openedByMovement)) a.id,
+    };
+    String dayOf(FakeStockAlert a) => _isoMs(a.openedAt).substring(0, 10);
+    String bagName(FakeStockAlert a) => a.bagId == null ? '' : _teamBag(team, a.bagId!)?.name ?? '';
+    String itemName(FakeStockAlert a) => (_alertItem(team, a.itemId)['name'] as String?) ?? '';
+    int byPlace(FakeStockAlert a, FakeStockAlert b) {
+      for (final c in <int Function()>[
+        () => (a.bagId == null ? 0 : 1).compareTo(b.bagId == null ? 0 : 1),
+        () => _byName(bagName(a), bagName(b)),
+        () => _locationId(team, a.bagId).compareTo(_locationId(team, b.bagId)),
+        () => _byName(itemName(a), itemName(b)),
+        () => a.itemId.compareTo(b.itemId),
+        () => a.kind.compareTo(b.kind),
+        () => a.id.compareTo(b.id),
+      ]) {
+        final order = c();
+        if (order != 0) return order;
+      }
+      return 0;
+    }
+
+    shown.sort((a, b) {
+      final day = dayOf(b).compareTo(dayOf(a));
+      if (day != 0) return day;
+      final hidden = (byDay.contains(a.id) ? 1 : 0).compareTo(byDay.contains(b.id) ? 1 : 0);
+      if (hidden != 0) return hidden;
+      if (byDay.contains(a.id)) return byPlace(a, b);
+      final newest = b.openedAt.millisecondsSinceEpoch.compareTo(a.openedAt.millisecondsSinceEpoch);
+      return newest != 0 ? newest : a.id.compareTo(b.id);
+    });
+    return {
+      'onRun': onRun,
+      'alerts': [
+        for (final a in shown)
+          {
+            'id': a.id,
+            'kind': a.kind,
+            'since': byDay.contains(a.id) ? null : _isoMs(a.openedAt),
+            'day': dayOf(a),
+            'hidden': byDay.contains(a.id),
+            'location': {
+              'id': _locationId(team, a.bagId),
+              'kind': a.bagId == null ? 'team_stock' : 'bag',
+              'bagId': a.bagId,
+              'name': a.bagId == null ? null : _teamBag(team, a.bagId!)?.name,
+            },
+            'item': _alertItem(team, a.itemId),
+          },
+      ],
+    };
+  }
+
+  /// Whether [userId] reads movement [movementId] of [teamId] by its day only (alerts.ts
+  /// orderLinesRead, CO-19, D99): a dispense, a void or a `count_absorbed` whose order, its own or the
+  /// order of the movement it gives back, they may not read ([_orderShown]), or which the team does not
+  /// hold, which tells nothing either. An alert a test made by hand may name no movement here: it opened
+  /// on no order line.
+  bool _orderLineHidden(String userId, Set<String> perms, String teamId, String movementId) {
+    final m = movements.where((m) => m.id == movementId).firstOrNull;
+    if (m == null || !const {'dispense', 'void', 'count_absorbed'}.contains(m.reason)) return false;
+    final orderId = m.orderId ?? movements.where((x) => x.id == m.absorbs).firstOrNull?.orderId;
+    final order = orderId == null ? null : records[orderId];
+    return order == null ||
+        order.entity != entityOrder ||
+        !_inTeam(order, teamId) ||
+        _orderShown(userId, perms, order) == null;
+  }
+
+  /// An alert's item as the team holds it now (locations.ts teamItems): its name, and its unit, none
+  /// when its body does not parse; none of either for no item of the team.
+  Map<String, Object?> _alertItem(String teamId, String itemId) {
+    final item = _presetOf(teamId, itemId, 'item');
+    final body = item?.versions[item.currentVersion];
+    String? unit;
+    try {
+      unit = item == null ? null : _bodyAt<ItemBody>(item, item.currentVersion).unit;
+    } on _DefinitionError {
+      unit = null;
+    }
+    return {'id': itemId, 'name': body?['name'] is String ? body!['name'] : null, 'unit': unit};
+  }
+
   /// An order's checks before its insert (order.ts applyCreate), in the API's order: the item (one of
   /// the team's, in any state, at a version it holds), the bag and the result, each a refusal the
   /// phone fixes by choosing again; the note, one of the same visit; where a suggested line came from,
@@ -4521,6 +5052,8 @@ class FakeSyncServer {
     final keepsBundle = _presetOf(team, bundleId, 'bundle')?.versions.containsKey(v['bundleVersion']) ?? false;
     final mapId = lower(v['mapId']);
     final keepsMap = _presetOf(team, mapId, 'field_supply_map') != null;
+    // An outing the team does not hold is provenance only, stored as none, as a bundle or a map is.
+    final outing = team == null ? null : _outing(team, lower(v['outingId']));
 
     // The credential held at the order's time, when that time is believed, else the credential now, as
     // order.ts reads it (PL-30).
@@ -4571,7 +5104,7 @@ class FakeSyncServer {
         'itemVersion': v['itemVersion'],
         'quantity': v['quantity'],
         'locationId': locationId,
-        'outingId': null,
+        'outingId': outing?.id,
         'source': v['source'],
         'bundleId': keepsBundle ? bundleId : null,
         'bundleVersion': keepsBundle ? v['bundleVersion'] : null,
@@ -4591,7 +5124,8 @@ class FakeSyncServer {
 
   /// An order's void gives its stock back where it was taken (order.ts write and afterWrite): dated by
   /// the void's own time, held to its receipt and never before the order's, so a phone clock behind
-  /// the one that placed it never dates the stock it gives back before the stock left.
+  /// the one that placed it never dates the stock it gives back before the stock left; on its
+  /// dispense's outing, the order's own naming only the outing of a `count_absorbed` that follows it.
   void _voidMoves(_SetContext s) {
     final order = s.rec.attributes;
     final receipt = heldAt[s.c['changeId']] ?? _receiptNow();
@@ -4611,6 +5145,7 @@ class FakeSyncServer {
       clockVerified: s.c['clockVerified'] == true,
       deviceId: s.actor.deviceId,
       changeId: s.c['changeId'] as String?,
+      namedOuting: order['outingId'] as String?,
     );
   }
 
@@ -5576,7 +6111,7 @@ class FakePair {
 
 /// A stock movement (stock_movements): its line (its team, its bag or none for the team's stock, and
 /// its item), what it moved and why, and when: its own time ([effectiveAt]) and when the server
-/// received it.
+/// received it; and the outing it is on.
 class FakeMovement {
   FakeMovement({
     required this.id,
@@ -5594,6 +6129,7 @@ class FakeMovement {
     required this.clockVerified,
     required this.deviceId,
     required this.changeId,
+    this.outingId,
   });
   final String id;
   final String teamId;
@@ -5622,13 +6158,18 @@ class FakeMovement {
   final String? deviceId;
   final String? changeId;
 
+  /// The outing it is on (movements.ts outingFor, [FakeSyncServer.outingOf]): a void's, its dispense's;
+  /// none when no outing that takes its bag, or for the team's stock that its recorder goes on, is
+  /// under way at its time.
+  final String? outingId;
+
   /// Whether it is a movement of [teamId]'s line of [itemId] in [bagId] (none: the team's stock).
   bool isOn(String teamId, String? bagId, String itemId) =>
       this.teamId == teamId.toLowerCase() && this.bagId == bagId?.toLowerCase() && this.itemId == itemId.toLowerCase();
 }
 
-/// A stock alert (stock_alerts): its line, its kind (negative or below_minimum), and the movements
-/// that opened and closed it.
+/// A stock alert (stock_alerts): its line, its kind (negative or below_minimum), the movements that
+/// opened and closed it, and the outing it opened on.
 class FakeStockAlert {
   FakeStockAlert({
     required this.id,
@@ -5639,6 +6180,7 @@ class FakeStockAlert {
     required this.openedAt,
     required this.openedByMovement,
     required this.openedBy,
+    this.outingId,
   });
   final String id;
   final String teamId;
@@ -5648,12 +6190,47 @@ class FakeStockAlert {
   final DateTime openedAt;
   final String openedByMovement;
   final String openedBy;
+
+  /// The outing the movement that opened it is on, whose lead a phone tells once their run is over
+  /// (5.6); none for one opened on no outing.
+  final String? outingId;
   DateTime? closedAt;
   String? closedByMovement;
 
   /// Whether it is an alert of [teamId]'s line of [itemId] in [bagId] (none: the team's stock).
   bool isOn(String teamId, String? bagId, String itemId) =>
       this.teamId == teamId.toLowerCase() && this.bagId == bagId?.toLowerCase() && this.itemId == itemId.toLowerCase();
+}
+
+/// An outing (bag_outings, with its bag_outing_members and bag_outing_bags): a day's run of the team,
+/// its lead, who goes out on it, the lead among them, and the bags it takes, in the order a phone
+/// offers them; and when its bags were back, and who said so.
+class FakeOuting {
+  FakeOuting({
+    required this.id,
+    required this.teamId,
+    required this.serviceDate,
+    required this.name,
+    required this.lead,
+    required this.members,
+    required this.bags,
+  });
+  final String id;
+  final String teamId;
+
+  /// The UTC day its bags go out, as `YYYY-MM-DD`: its window runs 36 hours from that day's UTC
+  /// midnight (TM-37).
+  final String serviceDate;
+
+  /// For the picker; none for none.
+  final String? name;
+  final String lead;
+  final List<String> members;
+
+  /// Its bags' IDs, each its location's.
+  final List<String> bags;
+  DateTime? endedAt;
+  String? endedBy;
 }
 
 class FakeNotice {

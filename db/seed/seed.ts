@@ -10,6 +10,7 @@ import type { Sql } from 'postgres';
 import { DEMO_ENVIRONMENTS, getEnvironment } from '../src/migrate.ts';
 import { seedDemoEncounters } from './demo-encounters.ts';
 import { seedDemoFlags } from './demo-flags.ts';
+import { seedDemoInventory } from './demo-inventory.ts';
 import { NEIGHBOUR_TEAM_ID, seedDemoPatients } from './demo-patients.ts';
 import { seedDemoPresets } from './demo-presets.ts';
 
@@ -203,6 +204,16 @@ export async function seed(
     // author's, as the patients and presets are, so the preview shows flags too.
     const flags = await seedDemoFlags(tx, DEMO_TEAM_ID, author!.id);
     log(flags.skipped ? `  no demo flags: ${flags.skipped}` : `  ${flags.changes} made-up flag change(s)`);
+
+    // Stock needs the demo bag above. It is counted by the demo staff, and owned and taken out by
+    // them, where they are; in the preview, which has none, counted by the seed's own author, as the
+    // bag was made, with no owner and no outing, which need members.
+    const stock = await seedDemoInventory(tx, DEMO_TEAM_ID, author!.id);
+    log(
+      stock.skipped
+        ? `  no demo stock: ${stock.skipped}`
+        : `  ${stock.movements} made-up stock movement(s), ${stock.outings} outing(s)`,
+    );
   });
 }
 

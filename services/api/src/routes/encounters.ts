@@ -200,10 +200,12 @@ const countsRoute = createRoute({
   path: '/v1/me/counts',
   operationId: 'getHomeCounts',
   tags: ['encounters'],
-  summary: 'The numbers Home shows: notes to finish, the queues, the team’s incomplete notes',
+  summary:
+    'The numbers Home shows: notes to finish, the queues, the team’s incomplete notes, supplies to restock',
   description:
-    'Lifecycle 5.6, 9.9. Any member may ask. Each number is the length of the list it stands for, and a number ' +
-    'for a list the caller may not open is absent. Names no patient, so it logs none.',
+    'Lifecycle 5.6, 9.9; phase 6 design 7, 8.7. Any member may ask. Each number is the length of the list it ' +
+    'stands for, and a number for a list the caller may not open is absent: stockAlerts, the phone’s alert ' +
+    'list, is open to every member, so every member gets it. Names no patient, so it logs none.',
   security: [{ bearer: [] }],
   responses: { 200: { description: 'The counts', ...json(HomeCounts) }, ...errors(401, 403) },
 });
