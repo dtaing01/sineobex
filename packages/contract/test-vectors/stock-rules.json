@@ -1,0 +1,621 @@
+{
+  "note": "Hand-written (phase 6 design 5.2, 5.3, 5.6; TM-37, PL-27, BM-86, BM-87). The rules of stock, its alerts and the outings a movement falls on. One list of cases per function; `answeredBy` names the files that must give every answer of a function, services/api/src/inventory/rules.ts (read by services/api/test/inventory-rules.test.ts) and apps/mobile/lib/inventory/rules.dart (read by apps/mobile/test/inventory/rules_test.dart), and each reader checks that it answers exactly the functions `answeredBy` gives its file. Each function is called with a case's input as its one argument. Instants are ISO 8601, in UTC but where a case says otherwise, and read to the millisecond (a fraction of a second keeps its first three digits), so two instants within one millisecond are the same instant. A service date is YYYY-MM-DD, and its window runs from that date's UTC midnight for 36 hours, or until its outing ended if sooner. A service date that is no day (30 February, month 13) is refused, never read as another: such a case expects {\"throws\": \"not a service date\"}, which the server throws as a RangeError and the phone as an ArgumentError, each with that message. alertEffect's kinds are negative and below_minimum, and each of its lists is in that order; its `minimum` is null when no minimum is set, minimums are off or the bag does not carry the item, and a set minimum is 1 to 999 (the bag preset's). The cases marked with a `walk` follow one item in one bag through its movements: each step's openKinds is the one before it with the step's open added and its close taken out, which the TypeScript reader checks. alertVisibleTo's `minimumHolds` says whether a below_minimum alert's line is still under its minimum (minimums on, the bag carrying the item, its current minimum above its balance); a negative alert does not read it. A push asks as the phone surface. pickLocation's bags are in the order the phone looks in them: the chosen outing's, then the person's own. IDs are made up.",
+  "answeredBy": {
+    "alertEffect": ["services/api/src/inventory/rules.ts"],
+    "countDelta": ["services/api/src/inventory/rules.ts"],
+    "absorbs": ["services/api/src/inventory/rules.ts"],
+    "outingOver": ["services/api/src/inventory/rules.ts", "apps/mobile/lib/inventory/rules.dart"],
+    "outingUnderway": ["services/api/src/inventory/rules.ts", "apps/mobile/lib/inventory/rules.dart"],
+    "outingOf": ["services/api/src/inventory/rules.ts"],
+    "alertVisibleTo": ["services/api/src/inventory/rules.ts", "apps/mobile/lib/inventory/rules.dart"],
+    "pickLocation": ["apps/mobile/lib/inventory/rules.dart"]
+  },
+  "cases": {
+    "alertEffect": [
+      {
+        "name": "team stock at 0 opens nothing",
+        "input": {"openKinds": [], "after": 0, "minimum": null},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "team stock below 0 opens negative",
+        "input": {"openKinds": [], "after": -1, "minimum": null},
+        "expected": {"open": ["negative"], "close": []}
+      },
+      {
+        "name": "a bag under its minimum opens below_minimum",
+        "input": {"openKinds": [], "after": 2, "minimum": 5},
+        "expected": {"open": ["below_minimum"], "close": []}
+      },
+      {
+        "name": "a bag at its minimum holds",
+        "input": {"openKinds": [], "after": 5, "minimum": 5},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "a bag below 0 and under its minimum opens both",
+        "input": {"openKinds": [], "after": -2, "minimum": 3},
+        "expected": {"open": ["negative", "below_minimum"], "close": []}
+      },
+      {
+        "name": "a kind already open is never opened again",
+        "input": {"openKinds": ["negative", "below_minimum"], "after": -4, "minimum": 3},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "a minimum raised above the balance opens at the next movement, though that movement added stock",
+        "input": {"openKinds": [], "after": 6, "minimum": 8},
+        "expected": {"open": ["below_minimum"], "close": []}
+      },
+      {
+        "name": "a minimum lowered under an open alert closes it at the next movement, though that movement took stock",
+        "input": {"openKinds": ["below_minimum"], "after": 3, "minimum": 2},
+        "expected": {"open": [], "close": ["below_minimum"]}
+      },
+      {
+        "name": "minimums turned off close an open below_minimum at the next movement",
+        "input": {"openKinds": ["below_minimum"], "after": 1, "minimum": null},
+        "expected": {"open": [], "close": ["below_minimum"]}
+      },
+      {
+        "name": "an item the bag no longer carries closes its below_minimum and keeps its negative",
+        "input": {"openKinds": ["negative", "below_minimum"], "after": -1, "minimum": null},
+        "expected": {"open": [], "close": ["below_minimum"]}
+      },
+      {
+        "name": "a count back to the minimum closes both",
+        "input": {"openKinds": ["negative", "below_minimum"], "after": 5, "minimum": 5},
+        "expected": {"open": [], "close": ["negative", "below_minimum"]}
+      },
+      {
+        "name": "a count that leaves the line under keeps what is open and opens what is not",
+        "input": {"openKinds": ["below_minimum"], "after": -3, "minimum": 2},
+        "expected": {"open": ["negative"], "close": []}
+      },
+      {
+        "name": "walk, step 1: a dispense leaves 4 of a minimum of 3",
+        "walk": "one bag",
+        "input": {"openKinds": [], "after": 4, "minimum": 3},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "walk, step 2: a dispense of 2 leaves 2, under the minimum",
+        "walk": "one bag",
+        "input": {"openKinds": [], "after": 2, "minimum": 3},
+        "expected": {"open": ["below_minimum"], "close": []}
+      },
+      {
+        "name": "walk, step 3: another dispense leaves 1, and below_minimum is already open",
+        "walk": "one bag",
+        "input": {"openKinds": ["below_minimum"], "after": 1, "minimum": 3},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "walk, step 4: a dispense of 2 takes it to -1",
+        "walk": "one bag",
+        "input": {"openKinds": ["below_minimum"], "after": -1, "minimum": 3},
+        "expected": {"open": ["negative"], "close": []}
+      },
+      {
+        "name": "walk, step 5: another dispense, to -2, opens nothing",
+        "walk": "one bag",
+        "input": {"openKinds": ["negative", "below_minimum"], "after": -2, "minimum": 3},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "walk, step 6: a void gives one back, to -1, and nothing changes",
+        "walk": "one bag",
+        "input": {"openKinds": ["negative", "below_minimum"], "after": -1, "minimum": 3},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "walk, step 7: a restock of 2, to 1, closes negative only",
+        "walk": "one bag",
+        "input": {"openKinds": ["negative", "below_minimum"], "after": 1, "minimum": 3},
+        "expected": {"open": [], "close": ["negative"]}
+      },
+      {
+        "name": "walk, step 8: the minimum lowered to 1, then a dispense to 0 keeps below_minimum open",
+        "walk": "one bag",
+        "input": {"openKinds": ["below_minimum"], "after": 0, "minimum": 1},
+        "expected": {"open": [], "close": []}
+      },
+      {
+        "name": "walk, step 9: a restock of 4 closes below_minimum",
+        "walk": "one bag",
+        "input": {"openKinds": ["below_minimum"], "after": 4, "minimum": 1},
+        "expected": {"open": [], "close": ["below_minimum"]}
+      },
+      {
+        "name": "walk, step 10: the minimum raised to 6, then a restock of 1 to 5 opens below_minimum",
+        "walk": "one bag",
+        "input": {"openKinds": [], "after": 5, "minimum": 6},
+        "expected": {"open": ["below_minimum"], "close": []}
+      },
+      {
+        "name": "walk, step 11: minimums turned off, then a dispense to 4 closes below_minimum",
+        "walk": "one bag",
+        "input": {"openKinds": ["below_minimum"], "after": 4, "minimum": null},
+        "expected": {"open": [], "close": ["below_minimum"]}
+      },
+      {
+        "name": "walk, step 12: a dispense of 5, to -1, opens negative only, with minimums off",
+        "walk": "one bag",
+        "input": {"openKinds": [], "after": -1, "minimum": null},
+        "expected": {"open": ["negative"], "close": []}
+      },
+      {
+        "name": "walk, step 13: a correction counted at 3 closes negative",
+        "walk": "one bag",
+        "input": {"openKinds": ["negative"], "after": 3, "minimum": null},
+        "expected": {"open": [], "close": ["negative"]}
+      }
+    ],
+    "countDelta": [
+      {
+        "name": "a count above the balance adds the difference",
+        "input": {"counted": 7, "current": 4},
+        "expected": 3
+      },
+      {
+        "name": "a count below the balance takes the difference",
+        "input": {"counted": 2, "current": 5},
+        "expected": -3
+      },
+      {
+        "name": "a count that matches is a row of 0",
+        "input": {"counted": 5, "current": 5},
+        "expected": 0
+      },
+      {
+        "name": "a count of 0 on a line that owes brings it back to 0",
+        "input": {"counted": 0, "current": -3},
+        "expected": 3
+      },
+      {
+        "name": "a count of 0 empties the line",
+        "input": {"counted": 0, "current": 6},
+        "expected": -6
+      },
+      {
+        "name": "a first count of a line nothing has moved",
+        "input": {"counted": 12, "current": 0},
+        "expected": 12
+      },
+      {
+        "name": "a line counted at 0 that never moved is a row of 0",
+        "input": {"counted": 0, "current": 0},
+        "expected": 0
+      }
+    ],
+    "absorbs": [
+      {
+        "name": "no count of the line: the movement stands",
+        "input": {"movementAt": "2025-01-06T20:00:00Z", "countsAt": []},
+        "expected": false
+      },
+      {
+        "name": "a count taken after the order's time already held what it took",
+        "input": {"movementAt": "2025-01-06T20:00:00Z", "countsAt": ["2025-01-06T21:30:00Z"]},
+        "expected": true
+      },
+      {
+        "name": "a count taken before the order's time did not",
+        "input": {"movementAt": "2025-01-06T20:00:00Z", "countsAt": ["2025-01-06T18:00:00Z"]},
+        "expected": false
+      },
+      {
+        "name": "one count after among older ones is enough",
+        "input": {"movementAt": "2025-01-06T20:00:00Z", "countsAt": ["2025-01-05T10:00:00Z", "2025-01-07T09:00:00Z", "2025-01-06T08:00:00Z"]},
+        "expected": true
+      },
+      {
+        "name": "a count taken at the movement's own instant does not absorb it",
+        "input": {"movementAt": "2025-01-06T20:00:00Z", "countsAt": ["2025-01-06T20:00:00Z"]},
+        "expected": false
+      },
+      {
+        "name": "a count a millisecond after the movement absorbs it",
+        "input": {"movementAt": "2025-01-06T20:00:00.000Z", "countsAt": ["2025-01-06T20:00:00.001Z"]},
+        "expected": true
+      },
+      {
+        "name": "times are compared as instants, not as text: an order at 20:00 in Detroit (UTC-5) is after a count at 00:30 UTC",
+        "input": {"movementAt": "2025-01-06T20:00:00-05:00", "countsAt": ["2025-01-07T00:30:00Z"]},
+        "expected": false
+      },
+      {
+        "name": "a count 400 microseconds after the movement, in the same millisecond, does not absorb it: instants are read to the millisecond",
+        "input": {"movementAt": "2025-01-06T20:00:00.000300Z", "countsAt": ["2025-01-06T20:00:00.000700Z"]},
+        "expected": false
+      }
+    ],
+    "outingOver": [
+      {
+        "name": "the evening before its day it is not over",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-05T23:00:00Z"},
+        "expected": false
+      },
+      {
+        "name": "on its day, not ended, it is not over",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-06T15:00:00Z"},
+        "expected": false
+      },
+      {
+        "name": "the next morning in the US, still inside its 36 hours, it is not over",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-07T11:59:59.999Z"},
+        "expected": false
+      },
+      {
+        "name": "36 hours after its day's UTC midnight it is over, never ended",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-07T12:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "ended, it is over from the instant it ended",
+        "input": {"serviceDate": "2025-01-06", "endedAt": "2025-01-06T22:00:00Z", "at": "2025-01-06T22:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "ended later than the time asked about, it was not over then",
+        "input": {"serviceDate": "2025-01-06", "endedAt": "2025-01-06T22:00:00Z", "at": "2025-01-06T21:59:59Z"},
+        "expected": false
+      },
+      {
+        "name": "ended, it stays over after",
+        "input": {"serviceDate": "2025-01-06", "endedAt": "2025-01-06T22:00:00Z", "at": "2025-01-07T03:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "ended before its day began, it is over on its day",
+        "input": {"serviceDate": "2025-01-06", "endedAt": "2025-01-05T20:00:00Z", "at": "2025-01-06T10:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "ended 26 microseconds after the time asked about, in the same millisecond, it is over: instants are read to the millisecond",
+        "input": {"serviceDate": "2025-01-01", "endedAt": "2025-01-01T00:00:00.000026Z", "at": "2025-01-01T00:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "a service date that is no day is refused: month 00",
+        "input": {"serviceDate": "2025-00-10", "endedAt": null, "at": "2024-12-10T12:00:00Z"},
+        "expected": {"throws": "not a service date"}
+      },
+      {
+        "name": "a service date that is no day is refused: day 00",
+        "input": {"serviceDate": "2025-01-00", "endedAt": null, "at": "2024-12-31T12:00:00Z"},
+        "expected": {"throws": "not a service date"}
+      },
+      {
+        "name": "a service date that is no day is refused: 32 January",
+        "input": {"serviceDate": "2025-01-32", "endedAt": null, "at": "2025-02-01T12:00:00Z"},
+        "expected": {"throws": "not a service date"}
+      },
+      {
+        "name": "a service date that is no day is refused even when its outing ended before the time asked about: 30 February",
+        "input": {"serviceDate": "2025-02-30", "endedAt": "2025-03-02T22:00:00Z", "at": "2025-03-03T09:00:00Z"},
+        "expected": {"throws": "not a service date"}
+      }
+    ],
+    "outingUnderway": [
+      {
+        "name": "a second before its day's UTC midnight it is not under way",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-05T23:59:59Z"},
+        "expected": false
+      },
+      {
+        "name": "from its day's UTC midnight it is under way: 19:00 the evening before in Detroit",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-06T00:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "on its day it is under way",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-06T15:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "the evening of its day in Detroit it is still under way",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-07T01:00:00Z"},
+        "expected": true
+      },
+      {
+        "name": "36 hours after its UTC midnight it is no longer under way",
+        "input": {"serviceDate": "2025-01-06", "endedAt": null, "at": "2025-01-07T12:00:00Z"},
+        "expected": false
+      },
+      {
+        "name": "ended, it is no longer under way",
+        "input": {"serviceDate": "2025-01-06", "endedAt": "2025-01-06T22:00:00Z", "at": "2025-01-06T22:30:00Z"},
+        "expected": false
+      },
+      {
+        "name": "before it ended it was under way",
+        "input": {"serviceDate": "2025-01-06", "endedAt": "2025-01-06T22:00:00Z", "at": "2025-01-06T21:30:00Z"},
+        "expected": true
+      },
+      {
+        "name": "ended before its day began, it is never under way",
+        "input": {"serviceDate": "2025-01-06", "endedAt": "2025-01-05T20:00:00Z", "at": "2025-01-06T10:00:00Z"},
+        "expected": false
+      },
+      {
+        "name": "ended 26 microseconds after the time asked about, in the same millisecond, it is no longer under way: instants are read to the millisecond",
+        "input": {"serviceDate": "2025-01-01", "endedAt": "2025-01-01T00:00:00.000026Z", "at": "2025-01-01T00:00:00Z"},
+        "expected": false
+      },
+      {
+        "name": "a service date that is no day is refused, never read as another: 30 February",
+        "input": {"serviceDate": "2025-02-30", "endedAt": null, "at": "2025-03-01T12:00:00Z"},
+        "expected": {"throws": "not a service date"}
+      },
+      {
+        "name": "a service date that is no day is refused: 31 April",
+        "input": {"serviceDate": "2025-04-31", "endedAt": null, "at": "2025-05-01T12:00:00Z"},
+        "expected": {"throws": "not a service date"}
+      },
+      {
+        "name": "a service date that is no day is refused: month 13",
+        "input": {"serviceDate": "2025-13-01", "endedAt": null, "at": "2026-01-01T12:00:00Z"},
+        "expected": {"throws": "not a service date"}
+      }
+    ],
+    "outingOf": [
+      {
+        "name": "an order at 20:00 in Detroit on today's outing, whose bag is also on tomorrow's, is on today's",
+        "input": {
+          "at": "2025-01-07T01:00:00Z",
+          "named": "00000000-0000-4000-8000-0000000000e1",
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e2", "serviceDate": "2025-01-07", "endedAt": null},
+            {"id": "00000000-0000-4000-8000-0000000000e1", "serviceDate": "2025-01-06", "endedAt": null}
+          ]
+        },
+        "expected": "00000000-0000-4000-8000-0000000000e1"
+      },
+      {
+        "name": "the same order naming no outing is on today's, the earlier",
+        "input": {
+          "at": "2025-01-07T01:00:00Z",
+          "named": null,
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e2", "serviceDate": "2025-01-07", "endedAt": null},
+            {"id": "00000000-0000-4000-8000-0000000000e1", "serviceDate": "2025-01-06", "endedAt": null}
+          ]
+        },
+        "expected": "00000000-0000-4000-8000-0000000000e1"
+      },
+      {
+        "name": "the same order naming tomorrow's outing, which also holds its time, is on tomorrow's",
+        "input": {
+          "at": "2025-01-07T01:00:00Z",
+          "named": "00000000-0000-4000-8000-0000000000e2",
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e1", "serviceDate": "2025-01-06", "endedAt": null},
+            {"id": "00000000-0000-4000-8000-0000000000e2", "serviceDate": "2025-01-07", "endedAt": null}
+          ]
+        },
+        "expected": "00000000-0000-4000-8000-0000000000e2"
+      },
+      {
+        "name": "an order given during a run that ended before it synced is on that run",
+        "input": {
+          "at": "2025-01-06T21:30:00Z",
+          "named": "00000000-0000-4000-8000-0000000000e1",
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e1", "serviceDate": "2025-01-06", "endedAt": "2025-01-06T23:00:00Z"}
+          ]
+        },
+        "expected": "00000000-0000-4000-8000-0000000000e1"
+      },
+      {
+        "name": "an order given after its run ended is on no outing",
+        "input": {
+          "at": "2025-01-06T23:30:00Z",
+          "named": "00000000-0000-4000-8000-0000000000e1",
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e1", "serviceDate": "2025-01-06", "endedAt": "2025-01-06T23:00:00Z"}
+          ]
+        },
+        "expected": null
+      },
+      {
+        "name": "a named outing that does not hold the order's time is passed over for one that does",
+        "input": {
+          "at": "2025-01-06T15:00:00Z",
+          "named": "00000000-0000-4000-8000-0000000000e0",
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e0", "serviceDate": "2025-01-05", "endedAt": "2025-01-05T23:00:00Z"},
+            {"id": "00000000-0000-4000-8000-0000000000e1", "serviceDate": "2025-01-06", "endedAt": null}
+          ]
+        },
+        "expected": "00000000-0000-4000-8000-0000000000e1"
+      },
+      {
+        "name": "a named outing the server did not find is passed over",
+        "input": {
+          "at": "2025-01-06T15:00:00Z",
+          "named": "00000000-0000-4000-8000-0000000000f9",
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e1", "serviceDate": "2025-01-06", "endedAt": null}
+          ]
+        },
+        "expected": "00000000-0000-4000-8000-0000000000e1"
+      },
+      {
+        "name": "two outings of the same day: the lower ID",
+        "input": {
+          "at": "2025-01-06T15:00:00Z",
+          "named": null,
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e4", "serviceDate": "2025-01-06", "endedAt": null},
+            {"id": "00000000-0000-4000-8000-0000000000e3", "serviceDate": "2025-01-06", "endedAt": null}
+          ]
+        },
+        "expected": "00000000-0000-4000-8000-0000000000e3"
+      },
+      {
+        "name": "no outing found: none",
+        "input": {"at": "2025-01-06T15:00:00Z", "named": null, "outings": []},
+        "expected": null
+      },
+      {
+        "name": "outings found, none under way at the order's time: none",
+        "input": {
+          "at": "2025-01-06T15:00:00Z",
+          "named": "00000000-0000-4000-8000-0000000000e2",
+          "outings": [
+            {"id": "00000000-0000-4000-8000-0000000000e2", "serviceDate": "2025-01-07", "endedAt": null},
+            {"id": "00000000-0000-4000-8000-0000000000e0", "serviceDate": "2025-01-04", "endedAt": null}
+          ]
+        },
+        "expected": null
+      }
+    ],
+    "alertVisibleTo": [
+      {
+        "name": "the portal shows an alert to inventory.view off a run",
+        "input": {"surface": "portal", "hasInventoryView": true, "hasInventoryManage": false, "leadsAlertOuting": false, "onOutingUnderway": false, "kind": "negative", "minimumHolds": false},
+        "expected": "shown"
+      },
+      {
+        "name": "the portal holds an alert from inventory.view on an outing under way",
+        "input": {"surface": "portal", "hasInventoryView": true, "hasInventoryManage": true, "leadsAlertOuting": false, "onOutingUnderway": true, "kind": "negative", "minimumHolds": false},
+        "expected": "held"
+      },
+      {
+        "name": "the portal shows nothing to a reader without inventory.view, the run's lead included",
+        "input": {"surface": "portal", "hasInventoryView": false, "hasInventoryManage": false, "leadsAlertOuting": true, "onOutingUnderway": false, "kind": "negative", "minimumHolds": false},
+        "expected": "hidden"
+      },
+      {
+        "name": "the phone shows an alert to inventory.manage off a run",
+        "input": {"surface": "phone", "hasInventoryView": true, "hasInventoryManage": true, "leadsAlertOuting": false, "onOutingUnderway": false, "kind": "negative", "minimumHolds": false},
+        "expected": "shown"
+      },
+      {
+        "name": "the phone holds an alert from inventory.manage on an outing under way",
+        "input": {"surface": "phone", "hasInventoryView": true, "hasInventoryManage": true, "leadsAlertOuting": false, "onOutingUnderway": true, "kind": "negative", "minimumHolds": false},
+        "expected": "held"
+      },
+      {
+        "name": "the lead of the alert's outing is shown it once off the run",
+        "input": {"surface": "phone", "hasInventoryView": false, "hasInventoryManage": false, "leadsAlertOuting": true, "onOutingUnderway": false, "kind": "negative", "minimumHolds": false},
+        "expected": "shown"
+      },
+      {
+        "name": "the lead of the alert's outing is held while still on the run",
+        "input": {"surface": "phone", "hasInventoryView": false, "hasInventoryManage": false, "leadsAlertOuting": true, "onOutingUnderway": true, "kind": "negative", "minimumHolds": false},
+        "expected": "held"
+      },
+      {
+        "name": "the phone shows nothing to a field user who holds inventory.view only",
+        "input": {"surface": "phone", "hasInventoryView": true, "hasInventoryManage": false, "leadsAlertOuting": false, "onOutingUnderway": false, "kind": "negative", "minimumHolds": false},
+        "expected": "hidden"
+      },
+      {
+        "name": "a field user on the run is never told an alert waits",
+        "input": {"surface": "phone", "hasInventoryView": false, "hasInventoryManage": false, "leadsAlertOuting": false, "onOutingUnderway": true, "kind": "negative", "minimumHolds": false},
+        "expected": "hidden"
+      },
+      {
+        "name": "a below_minimum alert whose minimum still holds is shown",
+        "input": {"surface": "phone", "hasInventoryView": true, "hasInventoryManage": true, "leadsAlertOuting": false, "onOutingUnderway": false, "kind": "below_minimum", "minimumHolds": true},
+        "expected": "shown"
+      },
+      {
+        "name": "a below_minimum alert whose minimum no longer holds is hidden on the phone",
+        "input": {"surface": "phone", "hasInventoryView": true, "hasInventoryManage": true, "leadsAlertOuting": true, "onOutingUnderway": false, "kind": "below_minimum", "minimumHolds": false},
+        "expected": "hidden"
+      },
+      {
+        "name": "a below_minimum alert whose minimum no longer holds is hidden on the portal",
+        "input": {"surface": "portal", "hasInventoryView": true, "hasInventoryManage": true, "leadsAlertOuting": false, "onOutingUnderway": false, "kind": "below_minimum", "minimumHolds": false},
+        "expected": "hidden"
+      },
+      {
+        "name": "a below_minimum alert whose minimum no longer holds is hidden, not held, on a run",
+        "input": {"surface": "portal", "hasInventoryView": true, "hasInventoryManage": true, "leadsAlertOuting": false, "onOutingUnderway": true, "kind": "below_minimum", "minimumHolds": false},
+        "expected": "hidden"
+      },
+      {
+        "name": "a below_minimum alert on the portal is held on a run",
+        "input": {"surface": "portal", "hasInventoryView": true, "hasInventoryManage": false, "leadsAlertOuting": false, "onOutingUnderway": true, "kind": "below_minimum", "minimumHolds": true},
+        "expected": "held"
+      },
+      {
+        "name": "a lead on tomorrow's outing in the evening is held from today's alert",
+        "input": {"surface": "phone", "hasInventoryView": false, "hasInventoryManage": false, "leadsAlertOuting": true, "onOutingUnderway": true, "kind": "below_minimum", "minimumHolds": true},
+        "expected": "held"
+      }
+    ],
+    "pickLocation": [
+      {
+        "name": "no bags today: team stock",
+        "input": {"itemId": "00000000-0000-4000-8000-0000000000a1", "bags": [], "teamStockId": "00000000-0000-4000-8000-0000000000c0"},
+        "expected": "00000000-0000-4000-8000-0000000000c0"
+      },
+      {
+        "name": "the first bag holding the item in stock",
+        "input": {
+          "itemId": "00000000-0000-4000-8000-0000000000a1",
+          "bags": [
+            {"id": "00000000-0000-4000-8000-0000000000b1", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": true}]},
+            {"id": "00000000-0000-4000-8000-0000000000b2", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": true}]}
+          ],
+          "teamStockId": "00000000-0000-4000-8000-0000000000c0"
+        },
+        "expected": "00000000-0000-4000-8000-0000000000b1"
+      },
+      {
+        "name": "a later bag holding it in stock comes before an earlier one that lists it empty",
+        "input": {
+          "itemId": "00000000-0000-4000-8000-0000000000a1",
+          "bags": [
+            {"id": "00000000-0000-4000-8000-0000000000b1", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": false}]},
+            {"id": "00000000-0000-4000-8000-0000000000b2", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a2", "inStock": true}]},
+            {"id": "00000000-0000-4000-8000-0000000000b3", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a2", "inStock": true}, {"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": true}]}
+          ],
+          "teamStockId": "00000000-0000-4000-8000-0000000000c0"
+        },
+        "expected": "00000000-0000-4000-8000-0000000000b3"
+      },
+      {
+        "name": "listed in stock nowhere: the first bag that lists it",
+        "input": {
+          "itemId": "00000000-0000-4000-8000-0000000000a1",
+          "bags": [
+            {"id": "00000000-0000-4000-8000-0000000000b1", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a2", "inStock": true}]},
+            {"id": "00000000-0000-4000-8000-0000000000b2", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": false}]},
+            {"id": "00000000-0000-4000-8000-0000000000b3", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": false}]}
+          ],
+          "teamStockId": "00000000-0000-4000-8000-0000000000c0"
+        },
+        "expected": "00000000-0000-4000-8000-0000000000b2"
+      },
+      {
+        "name": "listed by no bag: the first bag",
+        "input": {
+          "itemId": "00000000-0000-4000-8000-0000000000a1",
+          "bags": [
+            {"id": "00000000-0000-4000-8000-0000000000b2", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a2", "inStock": true}]},
+            {"id": "00000000-0000-4000-8000-0000000000b1", "items": []}
+          ],
+          "teamStockId": "00000000-0000-4000-8000-0000000000c0"
+        },
+        "expected": "00000000-0000-4000-8000-0000000000b2"
+      },
+      {
+        "name": "the outing's bag before the person's own when both hold it",
+        "input": {
+          "itemId": "00000000-0000-4000-8000-0000000000a1",
+          "bags": [
+            {"id": "00000000-0000-4000-8000-0000000000b9", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": true}]},
+            {"id": "00000000-0000-4000-8000-0000000000b1", "items": [{"itemId": "00000000-0000-4000-8000-0000000000a1", "inStock": true}]}
+          ],
+          "teamStockId": "00000000-0000-4000-8000-0000000000c0"
+        },
+        "expected": "00000000-0000-4000-8000-0000000000b9"
+      }
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+[
+  {
+    "id": "r1-api-recorded",
+    "note": "F1: a hand-over of a change this phone’s push took, as it was sent, is answered recorded and held for no one (devices.ts uploadQuarantine). Made never true, each such change is held and takes room under the cap, and the hand-over answers 409 quarantine_full. The receipt’s userId part has no bite of its own: a device’s ID is its one person’s (registerDevice refuses another owner), so the deviceId part decides it.",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "          existing?.userId === d.userId &&\n",
+    "new": "          false &&\n          existing?.userId === d.userId &&\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-api-device",
+    "note": "F1, the receipt’s phone: the person’s other phone handing the change over under its ID is held.",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "          existing.deviceId === d.deviceId &&\n",
+    "new": "          true &&\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-api-status",
+    "note": "F1, the receipt’s status: a change whose push was refused, its answer lost, is held.",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "          existing.status === 'accepted' &&\n",
+    "new": "          true &&\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-api-same-change",
+    "note": "F1, this very change (D166): this phone’s hand-over of another record under the ID is held.",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "          sameChange(existing, change) &&\n",
+    "new": "          true &&\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-api-hash",
+    "note": "F1, the value (D147): another value under the ID, PL-36’s fault, is held.",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "          existing.valueHash === check.hash\n",
+    "new": "          true\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-fake-recorded",
+    "note": "F1 in the test server’s hand-over, as devices.ts: made never true, the parity case’s as-sent changes are held, and the phone case’s order and visit wait in the test server’s queue. The userId part has no bite of its own, as on the API.",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "          if (existing != null &&\n",
+    "new": "          if (false &&\n              existing != null &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-fake-device",
+    "note": "F1, the receipt’s phone, in the test server.",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "              existing.deviceId == deviceId &&\n",
+    "new": "              true &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-fake-status",
+    "note": "F1, the receipt’s status, in the test server.",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "              existing.status == 'accepted' &&\n",
+    "new": "              true &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-fake-is-for",
+    "note": "F1, this very change (D166), in the test server.",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "              existing.isFor(c) &&\n",
+    "new": "              true &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-fake-hash",
+    "note": "F1, the value (D147), in the test server.",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "              existing.hash == hash) {\n",
+    "new": "              true) {\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a hand-over of a change the chart already holds as sent is answered recorded and holds nothing"
+      }
+    ]
+  }
+]

@@ -1,0 +1,5198 @@
+[
+  {
+    "id": "f1-sensitive-asks-problem-list-ts",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "(i.sensitivity === 'none' || (i.viewSensitive && i.readsMedical)) &&",
+    "new": "(i.sensitivity === 'none' || i.viewSensitive) &&",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts",
+        "name": "orderVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "f1-sensitive-asks-problem-list-dart",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "(sensitivity == ItemSensitivity.none || (viewSensitive && readsMedical)) &&",
+    "new": "(sensitivity == ItemSensitivity.none || viewSensitive) &&",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart",
+        "name": "orderVisibleTo gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f2-as-written-reading-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten, asWrittenJoined];",
+    "new": "const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWrittenJoined];",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      }
+    ],
+    "note": "Re-pointed by i1a-fix2: the as-written reading that parts a word at a format character; its cases are the zero width space in Cyrillic and the Persian word written apart."
+  },
+  {
+    "id": "f2-as-written-reading-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "const List<String? Function(String)> _readings = [normalizeName, asWritten, asWrittenJoined];",
+    "new": "const List<String? Function(String)> _readings = [normalizeName, asWrittenJoined];",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ],
+    "note": "Re-pointed by i1a-fix2, as the server's."
+  },
+  {
+    "id": "f2-code-points-counted-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const pointsIn = (side: string): number => [...side].length;",
+    "new": "const pointsIn = (side: string): number => side.length;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "code points are counted"
+      }
+    ]
+  },
+  {
+    "id": "f2-code-points-counted-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "a.runes.length >= _shortestRun && b.runes.length >= _shortestRun",
+    "new": "a.length >= _shortestRun && b.length >= _shortestRun",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f2-letter-lower-cased-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const one = [...lower].length === 1 ? lower : letter;",
+    "new": "const one = [...lower].length === 1 ? letter : letter;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      }
+    ]
+  },
+  {
+    "id": "f2-letter-lower-cased-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "final one = lower.runes.length == 1 ? lower : letter;",
+    "new": "final one = lower.runes.length == 1 ? letter : letter;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f2-final-sigma-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "return one === FINAL_SIGMA ? SIGMA : one;",
+    "new": "return one === FINAL_SIGMA ? one : one;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "final sigma"
+      }
+    ]
+  },
+  {
+    "id": "f2-final-sigma-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "return one == _finalSigma ? _sigma : one;",
+    "new": "return one == _finalSigma ? one : one;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f2-marks-dropped-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const MARK = /^\\p{M}$/u;",
+    "new": "const MARK = /^$/u;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "harakat"
+      }
+    ]
+  },
+  {
+    "id": "f2-marks-dropped-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "final _mark = RegExp(r'^\\p{M}$', unicode: true);",
+    "new": "final _mark = RegExp(r'^$', unicode: true);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f2-letters-kept-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const KEPT = /^[\\p{L}\\p{Nd}]$/u;",
+    "new": "const KEPT = /^[\\p{Nd}]$/u;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      }
+    ]
+  },
+  {
+    "id": "f2-letters-kept-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "final _kept = RegExp(r'^[\\p{L}\\p{Nd}]$', unicode: true);",
+    "new": "final _kept = RegExp(r'^[\\p{Nd}]$', unicode: true);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f2-pinned-table-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "    if (_pinned.containsKey(rune)) {",
+    "new": "    if (_pinned.containsKey(rune) && rune < 0) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f3-service-date-reads-back-ts",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== serviceDate)",
+    "new": "  if (Number.isNaN(ms))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "30 February"
+      }
+    ]
+  },
+  {
+    "id": "f3-service-date-not-an-instant-ts",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== serviceDate)",
+    "new": "  if (new Date(ms).toISOString().slice(0, 10) !== serviceDate)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "month 13"
+      }
+    ]
+  },
+  {
+    "id": "f3-service-date-read-first-ts",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "  // Read first, so a date that is no day is refused even for an outing that has ended.\n  const closes = midnightOf(i.serviceDate) + OUTING_WINDOW_HOURS * 3_600_000;\n  const at = msOf(i.at);\n  if (i.endedAt !== null && msOf(i.endedAt) <= at) return true;\n  return at >= closes;",
+    "new": "  const at = msOf(i.at);\n  if (i.endedAt !== null && msOf(i.endedAt) <= at) return true;\n  return at >= midnightOf(i.serviceDate) + OUTING_WINDOW_HOURS * 3_600_000;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "ended before the time asked about"
+      }
+    ]
+  },
+  {
+    "id": "f3-service-date-reads-back-dart",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "    if (midnight.year == year && midnight.month == month && midnight.day == day) return midnight;",
+    "new": "    return midnight;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingUnderway gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f3-service-date-read-first-dart",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "  // Read first, so a date that is no day is refused even for an outing that has ended.\n  final closes = _midnightOf(serviceDate).add(const Duration(hours: outingWindowHours));\n  final now = _toMillisecond(at);\n  if (endedAt != null && !_toMillisecond(endedAt).isAfter(now)) return true;\n  return !now.isBefore(closes);",
+    "new": "  final now = _toMillisecond(at);\n  if (endedAt != null && !_toMillisecond(endedAt).isAfter(now)) return true;\n  return !now.isBefore(_midnightOf(serviceDate).add(const Duration(hours: outingWindowHours)));",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingOver gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f3-ended-to-the-millisecond-dart",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "  if (endedAt != null && !_toMillisecond(endedAt).isAfter(now)) return true;",
+    "new": "  if (endedAt != null && !endedAt.isAfter(now)) return true;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingOver gives every answer the shared vectors give"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingUnderway gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f3-result-to-the-millisecond-dart",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "!order.voided && _toMillisecond(order.orderedAt).isAfter(since)",
+    "new": "!order.voided && order.orderedAt.isAfter(since)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart",
+        "name": "chartBanners gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f3-alerts-tie-to-the-millisecond-dart",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "  final byTime = _toMillisecond(b.recordedAt).compareTo(_toMillisecond(a.recordedAt));",
+    "new": "  final byTime = b.recordedAt.compareTo(a.recordedAt);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart",
+        "name": "chartBanners gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f4-empty-is-none-ts",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "  const given = value === '' ? null : value;",
+    "new": "  const given = value;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts",
+        "name": "an empty value is none given"
+      }
+    ]
+  },
+  {
+    "id": "f4-empty-is-none-dart",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "  final given = value == '' ? null : value;",
+    "new": "  final given = value;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart",
+        "name": "orderProblem gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "f5-dedupe-key-shape",
+    "file": "db/migrations/0031_push.sql",
+    "old": "      then dedupe_key ~ ('^' || user_id::text || ':' || message_key || ':[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}$')",
+    "new": "      then dedupe_key ~ '^[A-Za-z0-9_:.+-]{1,200}$'",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/push.test.ts",
+        "name": "keeps its dedupe key and its error to codes, never words"
+      }
+    ]
+  },
+  {
+    "id": "f5-dedupe-key-person",
+    "file": "db/migrations/0031_push.sql",
+    "old": "      then dedupe_key ~ ('^' || user_id::text || ':' || message_key || ':[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}$')",
+    "new": "      then dedupe_key ~ ('^[0-9a-f-]{36}:' || message_key || ':[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}$')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/push.test.ts",
+        "name": "keeps its dedupe key and its error to codes, never words"
+      }
+    ]
+  },
+  {
+    "id": "f5-dedupe-key-sentence",
+    "file": "db/migrations/0031_push.sql",
+    "old": "      then dedupe_key ~ ('^' || user_id::text || ':' || message_key || ':[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}$')",
+    "new": "      then dedupe_key ~ ('^' || user_id::text || ':[a-z_]+:[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}$')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/push.test.ts",
+        "name": "keeps its dedupe key and its error to codes, never words"
+      }
+    ]
+  },
+  {
+    "id": "f5-error-listed",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  last_error   text check (last_error is null or last_error in ('unregistered', 'invalid_token',\n                 'sender_mismatch', 'rate_limited', 'provider_unavailable', 'auth_failed', 'provider_error')),",
+    "new": "  last_error   text check (last_error is null or last_error ~ '^[a-z][a-z0-9_]{0,59}$'),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/push.test.ts",
+        "name": "keeps its dedupe key and its error to codes, never words"
+      }
+    ]
+  },
+  {
+    "id": "f5-pattern-guard",
+    "file": "db/migrations/0031_push.sql",
+    "old": "    when message_key ~ '^[a-z_]+$'",
+    "new": "    when true",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/push.test.ts",
+        "name": "says one of the listed sentences"
+      }
+    ]
+  },
+  {
+    "id": "f6-note-exact",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check ((note is not null) = (reason in ('recount', 'not_carried')))",
+    "new": "check (note is not null or reason not in ('recount', 'not_carried'))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "says why a count was corrected"
+      }
+    ]
+  },
+  {
+    "id": "f6-pair-with-reason",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (pair_id is null or reason in ('restock_out', 'restock_in'))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "pairs the two rows of a restock"
+      }
+    ]
+  },
+  {
+    "id": "f6-bundle-with-version",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "check ((bundle_id is null) = (bundle_version is null))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "comes from a hand, a bundle or a mapping"
+      }
+    ]
+  },
+  {
+    "id": "f6-list-one-dimension",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "(cardinality(p_values) = 0 or array_ndims(p_values) = 1)",
+    "new": "true",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "overrides an allergy with 1 to 30"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "flags only what the server checks"
+      }
+    ]
+  },
+  {
+    "id": "f6-list-no-null",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "count(distinct v) = count(*)",
+    "new": "count(distinct v) = count(v)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "overrides an allergy with 1 to 30"
+      }
+    ]
+  },
+  {
+    "id": "f6-list-no-repeat",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "count(distinct v) = count(*)",
+    "new": "count(v) = count(*)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "overrides an allergy with 1 to 30"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "flags only what the server checks"
+      }
+    ]
+  },
+  {
+    "id": "f6-override-is-list",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "cardinality(override_allergy_ids) between 1 and 30\n                          and sineobex.is_distinct_list(override_allergy_ids))),",
+    "new": "cardinality(override_allergy_ids) between 1 and 30)),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "overrides an allergy with 1 to 30"
+      }
+    ]
+  },
+  {
+    "id": "f6-flags-are-list",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "sineobex.is_distinct_list(review_flags)\n                          and review_flags <@",
+    "new": "review_flags <@",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "flags only what the server checks"
+      }
+    ]
+  },
+  {
+    "id": "f7-absorbs-line",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "constraint stock_movements_absorbs_its_line foreign key (team_id, absorbs_movement_id, location_id, item_id)\n    references sineobex.stock_movements (team_id, id, location_id, item_id),",
+    "new": "constraint stock_movements_absorbs_its_line foreign key (team_id, absorbs_movement_id)\n    references sineobex.stock_movements (team_id, id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "absorbs only a dispense or a void of its own line"
+      }
+    ]
+  },
+  {
+    "id": "f7-opener-line",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "constraint stock_alerts_opener_of_its_line foreign key (team_id, opened_by_movement_id, location_id, item_id)\n    references sineobex.stock_movements (team_id, id, location_id, item_id),",
+    "new": "constraint stock_alerts_opener_of_its_line foreign key (team_id, opened_by_movement_id)\n    references sineobex.stock_movements (team_id, id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "is opened and closed by movements of its own line"
+      }
+    ]
+  },
+  {
+    "id": "f7-closer-line",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "constraint stock_alerts_closer_of_its_line foreign key (team_id, closed_by_movement_id, location_id, item_id)\n    references sineobex.stock_movements (team_id, id, location_id, item_id),",
+    "new": "constraint stock_alerts_closer_of_its_line foreign key (team_id, closed_by_movement_id)\n    references sineobex.stock_movements (team_id, id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "is opened and closed by movements of its own line"
+      }
+    ]
+  },
+  {
+    "id": "f7-sign-take-away",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "    (reason not in ('dispense', 'restock_out') or quantity <= 0)\n    and (reason",
+    "new": "    (reason",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves each reason its own way"
+      }
+    ]
+  },
+  {
+    "id": "f7-sign-add",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "    and (reason not in ('void', 'restock_in', 'received') or quantity >= 0)),",
+    "new": "    ),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves each reason its own way"
+      }
+    ]
+  },
+  {
+    "id": "f7-alert-outing",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "if found and new.outing_id is distinct from v_outing then",
+    "new": "if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "is opened and closed by movements of its own line"
+      }
+    ]
+  },
+  {
+    "id": "f7-alert-outing-null",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "if found and new.outing_id is distinct from v_outing then",
+    "new": "if found and new.outing_id <> v_outing then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "is opened and closed by movements of its own line"
+      }
+    ]
+  },
+  {
+    "id": "f7-alert-outing-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "where m.team_id = new.team_id and m.id = new.opened_by_movement_id;",
+    "new": "where m.id = new.opened_by_movement_id;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "names a location, an item, movements and an outing of its own team"
+      }
+    ]
+  },
+  {
+    "id": "f7-order-item",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  add foreign key (team_id, order_id, item_id) references sineobex.encounter_orders (team_id, id, item_id);",
+    "new": "  add constraint stock_movements_team_id_order_id_item_id_fkey foreign key (team_id, order_id) references sineobex.encounter_orders (team_id, id);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "moves stock only for an order of its own team"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves a dispense or a void of its order"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-bag",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "else new.location_id <> v_order.location_id end) then",
+    "new": "else false end) then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves a dispense or a void of its order"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-team-stock",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "then not exists (select 1 from sineobex.stock_locations l\n                                where l.team_id = new.team_id and l.id = new.location_id and l.kind = 'team_stock')",
+    "new": "then false",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves a dispense or a void of its order"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-team-stock-kind",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "l.id = new.location_id and l.kind = 'team_stock')",
+    "new": "l.id = new.location_id)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves a dispense or a void of its order"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-team-stock-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "where l.team_id = new.team_id and l.id = new.location_id",
+    "new": "where l.id = new.location_id",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "reads its order, its team stock and what it absorbs in its own team"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-order-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "where o.team_id = new.team_id and o.id = new.order_id;",
+    "new": "where o.id = new.order_id;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "reads its order, its team stock and what it absorbs in its own team"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-quantity",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "if new.quantity <> (case new.reason when 'dispense' then -v_order.quantity else v_order.quantity end) then",
+    "new": "if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves a dispense or a void of its order"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-voided",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "if new.reason = 'void' and v_order.voided_at is null then",
+    "new": "if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "gives stock back only for an order that is voided"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-absorbs-reason",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "if v_absorbed.reason not in ('dispense', 'void') then",
+    "new": "if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "absorbs only a dispense or a void of its own line"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-absorbs-opposite",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "if new.quantity <> -v_absorbed.quantity then",
+    "new": "if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "absorbs only a dispense or a void of its own line"
+      }
+    ]
+  },
+  {
+    "id": "f7-guard-absorbs-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "where m.team_id = new.team_id and m.id = new.absorbs_movement_id;",
+    "new": "where m.id = new.absorbs_movement_id;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/stock-movements.test.ts",
+        "name": "names a location, an item, an outing, a device and an absorbed movement of its own team"
+      }
+    ]
+  },
+  {
+    "id": "f8-note-outlives-map",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "check (map_id is null or note_id is not null)",
+    "new": "check ((note_id is null) = (map_id is null))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "comes from a hand, a bundle or a mapping, and a mapped line names its note"
+      }
+    ]
+  },
+  {
+    "id": "f8-map-needs-note",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "check (map_id is null or note_id is not null)",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "db",
+        "file": "test/encounter-orders.test.ts",
+        "name": "comes from a hand, a bundle or a mapping, and a mapped line names its note"
+      }
+    ]
+  },
+  {
+    "id": "f10-alerts-in-chart-tables",
+    "file": "services/api/src/patients/charts.ts",
+    "old": "  patient_alerts: 'group',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patients-charts.test.ts",
+        "name": "lists every table with a patient_id column"
+      }
+    ]
+  },
+  {
+    "id": "f11-label-allergy-words",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "    allergenTerms: 'Allergy words',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says an item’s allergy words and sensitivity as its form does"
+      }
+    ]
+  },
+  {
+    "id": "f11-label-sensitivity",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "    sensitivity: 'Sensitivity',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says an item’s allergy words and sensitivity as its form does"
+      }
+    ]
+  },
+  {
+    "id": "f11-label-recount",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "    recountDays: 'Ask for a recount every',\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says the recount as the Bag minimums page does"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "leaves out the settings’ name, which is no choice"
+      }
+    ]
+  },
+  {
+    "id": "f11-sensitivity-left-out",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "    if (kind === 'item' && field === 'sensitivity') return SENSITIVITIES.none;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says an item’s allergy words and sensitivity as its form does"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "reads each kind’s values as its page says them"
+      }
+    ]
+  },
+  {
+    "id": "f11-recount-left-out",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "    if (kind === 'settings' && field === 'recountDays') return 'Off';\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says the recount as the Bag minimums page does"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "leaves out the settings’ name, which is no choice"
+      }
+    ]
+  },
+  {
+    "id": "f11-sensitivity-words",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "      return (SENSITIVITIES as Readonly<Record<string, string>>)[String(value)] ?? String(value);\n",
+    "new": "      return String(value);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says an item’s allergy words and sensitivity as its form does"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "reads each kind’s values as its page says them"
+      }
+    ]
+  },
+  {
+    "id": "f11-recount-null-off",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "      return value === null ? 'Off' : `${String(value)} days`;\n",
+    "new": "      return `${String(value)} days`;\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says the recount as the Bag minimums page does"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "reads each kind’s values as its page says them"
+      }
+    ]
+  },
+  {
+    "id": "f11-allergy-words-listed",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "      return Array.isArray(value) ? value.map(String) : String(value);\n",
+    "new": "      return JSON.stringify(value);\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "says an item’s allergy words and sensitivity as its form does"
+      },
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "reads each kind’s values as its page says them"
+      }
+    ]
+  },
+  {
+    "id": "f11b-left-out-held",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "body[field] === undefined ? LEFT_OUT[kind]?.[field] : body[field];",
+    "new": "body[field];",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "marks no change between a field left out and the same said in so many words"
+      }
+    ]
+  },
+  {
+    "id": "f11b-allergy-words-left-out",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "item: { allergenTerms: [], sensitivity: 'none' },",
+    "new": "item: { sensitivity: 'none' },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "marks no change between a field left out and the same said in so many words"
+      }
+    ]
+  },
+  {
+    "id": "f11b-sensitivity-left-out-held",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "item: { allergenTerms: [], sensitivity: 'none' },",
+    "new": "item: { allergenTerms: [] },",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "marks no change between a field left out and the same said in so many words"
+      }
+    ]
+  },
+  {
+    "id": "f11b-recount-left-out-held",
+    "file": "apps/portal/src/components/presets/review.ts",
+    "old": "settings: { recountDays: null },",
+    "new": "settings: {},",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "apps/portal",
+        "file": "src/components/presets/review.test.ts",
+        "name": "marks no change between a field left out and the same said in so many words"
+      }
+    ]
+  },
+  {
+    "id": "0027-device-key-pinned",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "alter table sineobex.devices add constraint devices_team_id_key unique (team_id, id);",
+    "new": "alter table sineobex.devices add constraint devices_team_id_key unique (id, team_id);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "is unique on the team and the device",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-one-team-stock",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "create unique index stock_locations_team_stock on sineobex.stock_locations (team_id) where kind = 'team_stock';",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "keeps one team stock a team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-bag-is-its-preset",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "case when kind = 'bag' then bag_id is not distinct from id else bag_id is null end)",
+    "new": "true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "gives a bag its preset",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-owner-of-a-bag",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "check (kind = 'bag' or owner_user_id is null)",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "never team stock, have an owner",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-bag-preset-of-its-team",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "foreign key (team_id, bag_id) references sineobex.team_presets (team_id, id),",
+    "new": "foreign key (bag_id) references sineobex.team_presets (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "names a preset of its own team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-outing-ended-with-by",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "constraint bag_outings_ended_with_by check (num_nulls(ended_at, ended_by) in (0, 2))",
+    "new": "constraint bag_outings_ended_with_by check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "says when it ended and who ended it",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-outing-ends-once",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "  if old.ended_at is not null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "changes no more once ended",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-outing-keeps-the-rest",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "  where n.key <> all (array['ended_at', 'ended_by'])",
+    "new": "  where false and n.key <> all (array['ended_at', 'ended_by'])",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "keeps every column but the end",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-outing-only-the-end",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "  if new.ended_at is null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "refuses an update that is not the end",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-member-outing-of-its-team",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "  foreign key (team_id, outing_id) references sineobex.bag_outings (team_id, id)\n);",
+    "new": "  foreign key (outing_id) references sineobex.bag_outings (id)\n);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "takes a person once an outing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-members-written-once",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "create trigger bag_outing_members_append_only before update or delete on sineobex.bag_outing_members\n  for each row execute function sineobex.forbid_mutation();",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "bag_outing_members is written once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-bag-one-route-a-day",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "  constraint bag_outing_bags_one_route_a_day unique (team_id, location_id, service_date),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "takes a bag on one outing a day",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-bag-keeps-outing-day",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "foreign key (team_id, outing_id, service_date) references sineobex.bag_outings (team_id, id, service_date),",
+    "new": "foreign key (team_id, outing_id) references sineobex.bag_outings (team_id, id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "keeps its outing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-bag-never-team-stock",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "foreign key (team_id, location_id) references sineobex.stock_locations (team_id, bag_id)",
+    "new": "foreign key (team_id, location_id) references sineobex.stock_locations (team_id, id)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "never team stock, on an outing of its own team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-bag-position",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "  position      integer not null check (position >= 0),",
+    "new": "  position      integer not null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "orders an outing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-bags-written-once",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "create trigger bag_outing_bags_append_only before update or delete on sineobex.bag_outing_bags\n  for each row execute function sineobex.forbid_mutation();",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "bag_outing_bags is written once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-team-policies",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "  foreach t in array array['stock_locations', 'bag_outings', 'bag_outing_members', 'bag_outing_bags'] loop",
+    "new": "  foreach t in array array[]::text[] loop",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "hides each team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0027-never-deleted",
+    "file": "db/migrations/0027_stock_locations_outings.sql",
+    "old": "revoke delete on sineobex.stock_locations, sineobex.bag_outings from sineobex_app;",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "changes its owner, and is never deleted",
+        "cwd": "db"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/stock-locations.test.ts",
+        "name": "bag_outings is never deleted",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-quantity-range",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (quantity between -9999 and 9999)",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves between −9999 and 9999",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-zero-only-counted",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "quantity <> 0 or reason in ('setup_count', 'recount', 'not_carried'))",
+    "new": "true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves between −9999 and 9999",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-reason-list",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (reason in ('dispense', 'void', 'restock_out', 'restock_in',\n                         'received', 'setup_count', 'recount', 'not_carried', 'count_absorbed')),",
+    "new": ",",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "moves for one of nine reasons",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-order-with-reason",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check ((order_id is not null) = (reason in ('dispense', 'void')))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names its order exactly",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-one-per-order",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  constraint stock_movements_one_per_order unique (team_id, order_id, reason),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names its order exactly",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-absorbs-with-reason",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check ((absorbs_movement_id is not null) = (reason = 'count_absorbed'))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names the movement it absorbs",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-absorbed-once",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  constraint stock_movements_absorbed_once unique (team_id, absorbs_movement_id),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names the movement it absorbs",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-absorbs-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "constraint stock_movements_absorbs_its_line foreign key (team_id, absorbs_movement_id, location_id, item_id)\n    references sineobex.stock_movements (team_id, id, location_id, item_id),",
+    "new": "constraint stock_movements_absorbs_its_line foreign key (absorbs_movement_id) references sineobex.stock_movements (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "an absorbed movement of its own team",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F7 widened the key to the movement's line; the team is taken out with it, since no unique key on (id, location_id, item_id) exists for a key without the team"
+  },
+  {
+    "id": "0028-location-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  foreign key (team_id, location_id) references sineobex.stock_locations (team_id, id),\n  foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),\n  -- What a count absorbs",
+    "new": "  foreign key (location_id) references sineobex.stock_locations (id),\n  foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),\n  -- What a count absorbs",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "an absorbed movement of its own team",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F7's comment now follows the two keys (the third line told the movements' keys from the balances' and alerts')"
+  },
+  {
+    "id": "0028-item-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),\n  -- What a count absorbs",
+    "new": "  foreign key (item_id) references sineobex.team_presets (id),\n  -- What a count absorbs",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "an absorbed movement of its own team",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "as 0028-location-own-team"
+  },
+  {
+    "id": "0028-outing-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  foreign key (team_id, outing_id) references sineobex.bag_outings (team_id, id),\n  foreign key (team_id, device_id)",
+    "new": "  foreign key (outing_id) references sineobex.bag_outings (id),\n  foreign key (team_id, device_id)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "an absorbed movement of its own team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-device-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "foreign key (team_id, device_id) references sineobex.devices (team_id, id),",
+    "new": "foreign key (device_id) references sineobex.devices (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "an absorbed movement of its own team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-counted-with-reason",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (\n    (counted is not null) = (reason in ('setup_count', 'recount', 'not_carried')))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "says what was counted exactly",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-counted-not-negative",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "counted              integer check (counted >= 0),",
+    "new": "counted              integer,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "says what was counted exactly",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-not-carried-counts-none",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (reason <> 'not_carried' or counted = 0)",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "says what was counted exactly",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-note-required",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check ((note is not null) = (reason in ('recount', 'not_carried')))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "says why a count was corrected",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F6 made the note exactly for a recount and an item no longer carried"
+  },
+  {
+    "id": "0028-note-length",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "note                 text check (note is null or length(btrim(note)) between 3 and 300),",
+    "new": "note                 text,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "says why a count was corrected",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-one-per-act",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  constraint stock_movements_one_per_act unique (team_id, act_id, location_id, item_id, reason),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "writes a line of an act once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-not-after-receipt",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (effective_at <= received_at)",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "is never dated after the server received it",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-movements-append-only",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "create trigger stock_movements_append_only before update or delete on sineobex.stock_movements\n  for each row execute function sineobex.forbid_mutation();",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "stock_movements is written once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-movements-revoke",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "revoke update, delete on sineobex.stock_movements from sineobex_app;",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "stock_movements is written once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-new-row-carried",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "new.reason not in ('dispense', 'void', 'count_absorbed', 'not_carried'))",
+    "new": "true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "starts a row a dispense",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-new-row-absorbed",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "('dispense', 'void', 'count_absorbed', 'not_carried')",
+    "new": "('dispense', 'void', 'not_carried')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "starts a row a dispense",
+        "cwd": "db"
+      }
+    ],
+    "retired": "Retired by F7 (edd831f): cannot bite through separate statements. An absorbing row names a dispense or void of its own line (stock_movements_absorbs_its_line, and the guard's stock_movements_absorbs_order_movement), so that movement made the line's balance row first, not carried, and the absorbing row only updates it. The trigger's count_absorbed arm is reached only by an absorbing row inserted in the same statement before the movement it names, F7's same-statement limit (probes/f7-same-statement.mts), which no writer writes. The test's absorbed case was rewritten to the writer's order in F7, so it passes with count_absorbed taken out of the list (nothing failed, 1 ran)."
+  },
+  {
+    "id": "0028-not-carried-clears",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "        when new.reason = 'not_carried' then false\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "lists an item again",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-restock-lists",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "        when new.reason in ('restock_in', 'received', 'setup_count', 'recount') then true\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "lists an item again",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-balance-is-sum",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "set quantity = b.quantity + excluded.quantity,",
+    "new": "set quantity = excluded.quantity,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "is the sum of its movements after a random walk",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-balance-only-by-movements",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  if pg_trigger_depth() < 2 then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "is written only by a movement",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-balances-not-deleted",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "revoke delete on sineobex.stock_balances, sineobex.stock_alerts from sineobex_app;",
+    "new": "revoke delete on sineobex.stock_alerts from sineobex_app;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "is written only by a movement",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-alert-kind",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (kind in ('negative', 'below_minimum'))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "is negative or below the minimum",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-one-open-alert",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "create unique index stock_alerts_one_open on sineobex.stock_alerts (team_id, location_id, item_id, kind)\n  where closed_at is null;",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "keeps one open alert of a kind",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-closed-with-movement",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "check (num_nulls(closed_at, closed_by_movement_id) in (0, 2))",
+    "new": "check (true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "says when it closed and by which movement",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-alert-location-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  foreign key (team_id, location_id) references sineobex.stock_locations (team_id, id),\n  foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),\n  -- The movements that open and close an alert",
+    "new": "  foreign key (location_id) references sineobex.stock_locations (id),\n  foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),\n  -- The movements that open and close an alert",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names a location, an item, movements and an outing",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F7's comment and line keys now follow the alert's two keys"
+  },
+  {
+    "id": "0028-alert-opener-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "constraint stock_alerts_opener_of_its_line foreign key (team_id, opened_by_movement_id, location_id, item_id)\n    references sineobex.stock_movements (team_id, id, location_id, item_id),",
+    "new": "constraint stock_alerts_opener_of_its_line foreign key (opened_by_movement_id) references sineobex.stock_movements (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names a location, an item, movements and an outing",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F7 widened the key to the alert's line"
+  },
+  {
+    "id": "0028-alert-closer-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "constraint stock_alerts_closer_of_its_line foreign key (team_id, closed_by_movement_id, location_id, item_id)\n    references sineobex.stock_movements (team_id, id, location_id, item_id),",
+    "new": "constraint stock_alerts_closer_of_its_line foreign key (closed_by_movement_id) references sineobex.stock_movements (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names a location, an item, movements and an outing",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F7 widened the key to the alert's line"
+  },
+  {
+    "id": "0028-alert-outing-own-team",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  foreign key (team_id, outing_id) references sineobex.bag_outings (team_id, id),\n  constraint stock_alerts_closed_with_movement",
+    "new": "  foreign key (outing_id) references sineobex.bag_outings (id),\n  constraint stock_alerts_closed_with_movement",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "names a location, an item, movements and an outing",
+        "cwd": "db"
+      }
+    ],
+    "retired": "Retired by F7 (edd831f): cannot bite. An alert whose opener is found in its team is refused unless its outing is the opener's (stock_alerts_outing_of_opener), and the opener's outing is held to the team by the movement's own (team_id, outing_id) key; an alert whose opener is not found meets stock_alerts_opener_of_its_line first. So the alert's outing key can no longer be met: it stays as the relation's statement, and the bite's test passes with the team taken out of it (nothing failed, 1 ran)."
+  },
+  {
+    "id": "0028-alert-closes-once",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  if old.closed_at is not null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "closes an alert once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-alert-keeps-the-rest",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  where n.key <> all (array['closed_at', 'closed_by_movement_id'])",
+    "new": "  where false and n.key <> all (array['closed_at', 'closed_by_movement_id'])",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "keeps every column but the close",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-alert-only-the-close",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  if new.closed_at is null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "refuses an update that is not the close",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-alerts-not-deleted",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "revoke delete on sineobex.stock_balances, sineobex.stock_alerts from sineobex_app;",
+    "new": "revoke delete on sineobex.stock_balances from sineobex_app;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "stock_alerts is never deleted",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0028-team-policies",
+    "file": "db/migrations/0028_stock_movements.sql",
+    "old": "  foreach t in array array['stock_movements', 'stock_balances', 'stock_alerts'] loop",
+    "new": "  foreach t in array array[]::text[] loop",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/stock-movements.test.ts",
+        "name": "hides each team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-quantity-range",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "check (quantity between 1 and 999)",
+    "new": "check (quantity between 0 and 1000)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "gives 1 to 999 of an item",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-item-version",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "check (item_version >= 1)",
+    "new": "check (item_version >= 0)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "gives 1 to 999 of an item",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-bundle-version",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "bundle_version        integer check (bundle_version >= 1),",
+    "new": "bundle_version        integer,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "gives 1 to 999 of an item",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-source-list",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "source                text not null check (source in ('manual', 'bundle', 'mapping')),",
+    "new": "source                text not null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "comes from a hand, a bundle or a mapping",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-note-with-map",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  constraint encounter_orders_note_with_map check (map_id is null or note_id is not null),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "comes from a hand, a bundle or a mapping",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F8 changed the rule to: a map needs its note"
+  },
+  {
+    "id": "0029-result-length",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "lab_result            text check (lab_result is null or length(btrim(lab_result)) between 1 and 120),",
+    "new": "lab_result            text,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "gives a result of 1 to 120 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-lot-length",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "lot                   text check (lot is null or length(btrim(lot)) between 1 and 40),",
+    "new": "lot                   text,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "gives a result of 1 to 120 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-override-ids-count",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "                          cardinality(override_allergy_ids) between 1 and 30\n                          and sineobex.is_distinct_list(override_allergy_ids))),",
+    "new": "                          sineobex.is_distinct_list(override_allergy_ids))),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "overrides an allergy",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F6 added the list rule beside the count; only the count is taken out"
+  },
+  {
+    "id": "0029-override-reason-length",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "override_reason       text check (override_reason is null or length(btrim(override_reason)) between 3 and 300),",
+    "new": "override_reason       text,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "overrides an allergy",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-override-with-reason",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  constraint encounter_orders_override_with_reason check ((override_allergy_ids is null) = (override_reason is null)),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "overrides an allergy",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-review-flags-list",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "review_flags <@ array[",
+    "new": "true or review_flags <@ array[",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "flags only what the server checks",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-review-flags-required",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "review_flags          text[] not null default '{}'",
+    "new": "review_flags          text[] default '{}'",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses an order with a part missing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-encounter-required",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  encounter_id          uuid not null,\n",
+    "new": "  encounter_id          uuid,\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses an order with a part missing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-ordered-at-required",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  ordered_at            timestamptz not null,\n",
+    "new": "  ordered_at            timestamptz,\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses an order with a part missing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-clock-unverified-by-default",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "clock_verified        boolean not null default false,",
+    "new": "clock_verified        boolean not null default true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "fills in what a new order leaves out",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-not-after-receipt",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  constraint encounter_orders_not_after_receipt check (ordered_at <= received_at)\n",
+    "new": "  constraint encounter_orders_not_after_receipt check (true)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "is never dated after the server received it",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-void-with-reason",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  constraint encounter_orders_void_with_reason check (num_nulls(void_reason, voided_by, voided_at) in (0, 3)),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "says why, who and when, all three",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-void-reason-length",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "void_reason           text check (void_reason is null or length(btrim(void_reason)) between 3 and 300),",
+    "new": "void_reason           text,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "gives a reason of 3 to 300 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-visit-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, encounter_id) references sineobex.encounters (team_id, id),",
+    "new": "  foreign key (encounter_id) references sineobex.encounters (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-item-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, item_id) references sineobex.team_presets (team_id, id),",
+    "new": "  foreign key (item_id) references sineobex.team_presets (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-bag-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, location_id) references sineobex.team_presets (team_id, id),",
+    "new": "  foreign key (location_id) references sineobex.team_presets (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-bundle-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, bundle_id) references sineobex.team_presets (team_id, id),",
+    "new": "  foreign key (bundle_id) references sineobex.team_presets (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-map-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, map_id) references sineobex.team_presets (team_id, id),",
+    "new": "  foreign key (map_id) references sineobex.team_presets (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-outing-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, outing_id) references sineobex.bag_outings (team_id, id),",
+    "new": "  foreign key (outing_id) references sineobex.bag_outings (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-note-own-visit",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, encounter_id, note_id) references sineobex.encounter_notes (team_id, encounter_id, id),",
+    "new": "  foreign key (team_id, note_id) references sineobex.encounter_notes (team_id, id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-device-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  foreign key (team_id, created_device_id) references sineobex.devices (team_id, id),",
+    "new": "  foreign key (created_device_id) references sineobex.devices (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "names a visit, an item, a bag",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-guard-voided-once",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  if old.voided_at is not null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses a second void",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-guard-keeps",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  if v_kept is not null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "keeps every column but the void",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-guard-only-the-void",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  if new.voided_at is null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses an update that is not the void",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-guard-version",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  if new.version is distinct from old.version + 1 then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "moves the version by one with the void",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-guard-bookkeeping-versions",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  if new.field_versions is distinct from old.field_versions || '{\"voided\": 1}'::jsonb",
+    "new": "  if false",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses a void without its bookkeeping",
+        "cwd": "db"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "keeps the field meta it had",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-guard-bookkeeping-meta",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "     or new.field_meta is distinct from old.field_meta || jsonb_build_object('voided', new.field_meta -> 'voided')\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses a void without its bookkeeping",
+        "cwd": "db"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "keeps the field meta it had",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-guard-bookkeeping-by",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "     or new.field_meta -> 'voided' ->> 'by' is distinct from new.voided_by::text then",
+    "new": "     then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "refuses a void without its bookkeeping",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-touch",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "create trigger encounter_orders_touch before update on sineobex.encounter_orders\n  for each row execute function sineobex.touch_updated_at();\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "voids an order once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-team-policy",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "alter table sineobex.encounter_orders enable row level security;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "hides a team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-never-deleted",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "revoke delete on sineobex.encounter_orders from sineobex_app;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "is never deleted by the app role",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-visit-index",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "create index encounter_orders_encounter on sineobex.encounter_orders (team_id, encounter_id, ordered_at, id);",
+    "new": "create index encounter_orders_encounter on sineobex.encounter_orders (encounter_id);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "has the key other tables point at",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-movement-order-own-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  add foreign key (team_id, order_id, item_id) references sineobex.encounter_orders (team_id, id, item_id);",
+    "new": "  add foreign key (order_id) references sineobex.encounter_orders (id);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/encounter-orders.test.ts",
+        "name": "moves stock only for an order of its own team",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F7 widened the key to the order's item"
+  },
+  {
+    "id": "0029-poc-order-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "(select o.encounter_id from sineobex.encounter_orders o where o.team_id = v_team and o.id = p_record),",
+    "new": "(select o.encounter_id from sineobex.encounter_orders o where o.id = p_record),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-poc-held-order-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "where c.team_id = v_team and c.entity = 'encounter_order' and",
+    "new": "where c.entity = 'encounter_order' and",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-poc-order-branch",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "                     'encounter_order') then",
+    "new": "                     'encounter_order_unknown') then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0029-poc-order-held-create",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "c.entity = 'encounter_order' and",
+    "new": "c.entity = 'encounter_order_unknown' and",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-kind-list",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "kind              text not null check (kind in ('safety', 'clinical', 'other')),",
+    "new": "kind              text not null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "is a safety, clinical or other alert",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-text-length",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "text              text not null check (length(btrim(text)) between 1 and 200),",
+    "new": "text              text not null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "says 1 to 200 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-sensitive-required",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  sensitive         boolean not null,\n",
+    "new": "  sensitive         boolean not null default false,\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses an alert with a part missing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-patient-required",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  patient_id        uuid not null,\n",
+    "new": "  patient_id        uuid,\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses an alert with a part missing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-recorded-at-required",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  recorded_at       timestamptz not null,",
+    "new": "  recorded_at       timestamptz,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses an alert with a part missing",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-status-list",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "status            text not null default 'active' check (status in ('active', 'ended')),",
+    "new": "status            text not null default 'active',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "is active or ended",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-active-by-default",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "status            text not null default 'active' check",
+    "new": "status            text not null default 'ended' check",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "fills in what a new alert leaves out",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-clock-unverified-by-default",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "clock_verified    boolean not null default false,",
+    "new": "clock_verified    boolean not null default true,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "fills in what a new alert leaves out",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-end-reason-length",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "end_reason        text check (end_reason is null or length(btrim(end_reason)) between 3 and 300),",
+    "new": "end_reason        text,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "gives a reason of 3 to 300 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-end-with-status",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "    num_nulls(end_reason, ended_by, ended_at) = case when status = 'ended' then 0 else 3 end)",
+    "new": "    true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "says why, who and when, all three, only when it is ended",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-patient-own-team",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  foreign key (team_id, patient_id) references sineobex.patients (team_id, id),",
+    "new": "  foreign key (patient_id) references sineobex.patients (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "names a patient and a phone of its own team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-device-own-team",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  foreign key (team_id, created_device_id) references sineobex.devices (team_id, id),",
+    "new": "  foreign key (created_device_id) references sineobex.devices (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "names a patient and a phone of its own team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-guard-ended-once",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  if old.status = 'ended' then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses a second end",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-guard-keeps",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  if v_kept is not null then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "keeps every column but the end",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-guard-only-the-end",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  if new.status is distinct from 'ended' then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses an update that is not the end",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-guard-version",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  if new.version is distinct from old.version + 1 then",
+    "new": "  if false then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "moves the version by one with the end",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-guard-bookkeeping-versions",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "  if new.field_versions is distinct from old.field_versions || '{\"ended\": 1}'::jsonb",
+    "new": "  if false",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses an end without its bookkeeping",
+        "cwd": "db"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "keeps the field meta it had",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-guard-bookkeeping-meta",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "     or new.field_meta is distinct from old.field_meta || jsonb_build_object('ended', new.field_meta -> 'ended')\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses an end without its bookkeeping",
+        "cwd": "db"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "keeps the field meta it had",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-guard-bookkeeping-by",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "     or new.field_meta -> 'ended' ->> 'by' is distinct from new.ended_by::text then",
+    "new": "     then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "refuses an end without its bookkeeping",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-touch",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "create trigger patient_alerts_touch before update on sineobex.patient_alerts\n  for each row execute function sineobex.touch_updated_at();\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "ends an alert once",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-team-policy",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "alter table sineobex.patient_alerts enable row level security;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "hides a team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-never-deleted",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "revoke delete on sineobex.patient_alerts from sineobex_app;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "is never deleted by the app role",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-chart-index",
+    "file": "db/migrations/0030_patient_alerts.sql",
+    "old": "create index patient_alerts_patient on sineobex.patient_alerts (team_id, patient_id, status);",
+    "new": "create index patient_alerts_patient on sineobex.patient_alerts (patient_id);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-alerts.test.ts",
+        "name": "has the key other tables point at",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-poc-alert-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "select a.patient_id into v_patient from sineobex.patient_alerts a\n    where a.team_id = v_team and a.id = p_record;",
+    "new": "select a.patient_id into v_patient from sineobex.patient_alerts a\n    where a.id = p_record;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-poc-alert-branch",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "  elsif p_entity = 'patient_alert' then",
+    "new": "  elsif p_entity = 'patient_alert_unknown' then",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-poc-alert-held-create",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "    v_held_create := 'patient_alert';",
+    "new": "    v_held_create := null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0030-poc-held-create-team",
+    "file": "db/migrations/0029_encounter_orders.sql",
+    "old": "    where c.team_id = v_team and c.entity = v_held_create",
+    "new": "    where c.entity = v_held_create",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/patient-of-change-team.test.ts",
+        "name": "keeps both in the newest body",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-token-platform",
+    "file": "db/migrations/0031_push.sql",
+    "old": "platform    text not null check (platform in ('android', 'ios')),",
+    "new": "platform    text not null,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "is a token of 1 to 4096 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-token-length",
+    "file": "db/migrations/0031_push.sql",
+    "old": "check (length(token) between 1 and 4096 and token !~ '\\s')",
+    "new": "check (token !~ '\\s')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "is a token of 1 to 4096 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-token-no-space",
+    "file": "db/migrations/0031_push.sql",
+    "old": "check (length(token) between 1 and 4096 and token !~ '\\s')",
+    "new": "check (length(token) between 1 and 4096)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "is a token of 1 to 4096 characters",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-one-token-a-phone",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  primary key (team_id, device_id),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "is one token a phone",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-token-one-phone-in-team",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  constraint device_push_tokens_team_id_token_key unique (team_id, token)\n",
+    "new": "  constraint device_push_tokens_team_id_token_key unique (team_id, device_id, token)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "is one token a phone",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-token-touch",
+    "file": "db/migrations/0031_push.sql",
+    "old": "create trigger device_push_tokens_touch before update on sineobex.device_push_tokens\n  for each row execute function sineobex.touch_updated_at();\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "takes the token over",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-token-device-own-team",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  foreign key (team_id, device_id) references sineobex.devices (team_id, id),",
+    "new": "  foreign key (device_id) references sineobex.devices (id),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "names a phone of its own team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-message-key-list",
+    "file": "db/migrations/0031_push.sql",
+    "old": "check (message_key in ('stock_alert', 'note_incomplete', 'tasks_due'))",
+    "new": "check (message_key ~ '^[a-z_]+$')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "says one of the listed sentences",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-one-an-hour",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  constraint push_outbox_team_id_dedupe_key_key unique (team_id, dedupe_key),\n",
+    "new": "  constraint push_outbox_team_id_dedupe_key_key unique (team_id, dedupe_key, user_id, not_before, id),\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "is one row a team, person, sentence and hour",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-dedupe-code",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  constraint push_outbox_dedupe_key_check check (case\n    when message_key ~ '^[a-z_]+$'\n      then dedupe_key ~ ('^' || user_id::text || ':' || message_key || ':[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}$')\n    else true end)\n",
+    "new": "  constraint push_outbox_dedupe_key_check check (length(dedupe_key) between 1 and 200)\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "keeps its dedupe key and its error to codes",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F5 replaced the code pattern with the key's shape"
+  },
+  {
+    "id": "0031-error-code",
+    "file": "db/migrations/0031_push.sql",
+    "old": "check (last_error is null or last_error in ('unregistered', 'invalid_token',\n                 'sender_mismatch', 'rate_limited', 'provider_unavailable', 'auth_failed', 'provider_error'))",
+    "new": "check (last_error is null or length(last_error) <= 61)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "keeps its dedupe key and its error to codes",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F5 replaced the code pattern with the listed codes"
+  },
+  {
+    "id": "0031-count-from-one",
+    "file": "db/migrations/0031_push.sql",
+    "old": "count        integer not null default 1 check (count >= 1),",
+    "new": "count        integer not null default 1,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "counts from 1, tries from 0",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-attempts-from-zero",
+    "file": "db/migrations/0031_push.sql",
+    "old": "attempts     integer not null default 0 check (attempts >= 0),",
+    "new": "attempts     integer not null default 0,",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "counts from 1, tries from 0",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-sent-or-dropped",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  constraint push_outbox_sent_or_dropped check (sent_at is null or dropped_at is null),\n",
+    "new": "  constraint push_outbox_sent_or_dropped check (true),\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "counts from 1, tries from 0",
+        "cwd": "db"
+      }
+    ],
+    "repointed": "F5 added a constraint after it, so it ends in a comma"
+  },
+  {
+    "id": "0031-team-policies",
+    "file": "db/migrations/0031_push.sql",
+    "old": "  foreach t in array array['device_push_tokens', 'push_outbox'] loop",
+    "new": "  foreach t in array array[]::text[] loop",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "hides each team",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "0031-due-index",
+    "file": "db/migrations/0031_push.sql",
+    "old": "create index push_outbox_due on sineobex.push_outbox (team_id, not_before)\n  where sent_at is null and dropped_at is null;",
+    "new": "create index push_outbox_due on sineobex.push_outbox (team_id, not_before);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push.test.ts",
+        "name": "has the keys and indexes",
+        "cwd": "db"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-at-minimum",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "minimum !== null && after < minimum",
+    "new": "minimum !== null && after <= minimum",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "alertEffect"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-never-reopen",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "open: STOCK_ALERT_KINDS.filter((k) => under(k, i.after, i.minimum) && !i.openKinds.includes(k)),",
+    "new": "open: STOCK_ALERT_KINDS.filter((k) => under(k, i.after, i.minimum)),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "alertEffect"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "a long walk of one line"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-close-held-line",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "close: STOCK_ALERT_KINDS.filter((k) => !under(k, i.after, i.minimum) && i.openKinds.includes(k)),",
+    "new": "close: STOCK_ALERT_KINDS.filter((k) => !under(k, i.after, i.minimum)),",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "alertEffect"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-count-delta",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "return i.counted - i.current;",
+    "new": "return i.current - i.counted;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "countDelta"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-absorbs-after",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "return i.countsAt.some((count) => msOf(count) > at);",
+    "new": "return i.countsAt.some((count) => msOf(count) >= at);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "absorbs"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-absorbs-instants",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "return i.countsAt.some((count) => msOf(count) > at);",
+    "new": "return i.countsAt.some((count) => String(count) > String(i.movementAt));",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "absorbs"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-ended-at",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "if (i.endedAt !== null && msOf(i.endedAt) <= at) return true;",
+    "new": "if (i.endedAt !== null && msOf(i.endedAt) < at) return true;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "outingOver"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-window-hours",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "export const OUTING_WINDOW_HOURS = 36;",
+    "new": "export const OUTING_WINDOW_HOURS = 24;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "outingOver"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-underway-starts",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "return msOf(i.at) >= midnightOf(i.serviceDate) && !outingOver(i);",
+    "new": "return !outingOver(i);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "outingUnderway"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-named-first",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "if (i.named !== null && underway.some((o) => o.id === i.named)) return i.named;",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "outingOf"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-named-must-hold",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "if (i.named !== null && underway.some((o) => o.id === i.named)) return i.named;",
+    "new": "if (i.named !== null) return i.named;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "outingOf"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-lower-id",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "(o.serviceDate === best.serviceDate && o.id < best.id)",
+    "new": "(o.serviceDate === best.serviceDate && o.id > best.id)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "outingOf"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-minimum-holds",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "if (i.kind === 'below_minimum' && !i.minimumHolds) return 'hidden';",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "alertVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-phone-readers",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": ": i.hasInventoryManage || i.leadsAlertOuting;",
+    "new": ": i.hasInventoryView || i.leadsAlertOuting;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "alertVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "stock-ts-held-on-run",
+    "file": "services/api/src/inventory/rules.ts",
+    "old": "return i.onOutingUnderway ? 'held' : 'shown';",
+    "new": "return 'shown';",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "alertVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "stock-dart-ended-at",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "if (endedAt != null && !_toMillisecond(endedAt).isAfter(now)) return true;",
+    "new": "if (endedAt != null && _toMillisecond(endedAt).isBefore(now)) return true;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingOver"
+      }
+    ],
+    "repointed": "F3 reads both instants to the millisecond"
+  },
+  {
+    "id": "stock-dart-window-hours",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "const outingWindowHours = 36;",
+    "new": "const outingWindowHours = 24;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingOver"
+      }
+    ]
+  },
+  {
+    "id": "stock-dart-underway-starts",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "!_toMillisecond(at).isBefore(_midnightOf(serviceDate)) &&\n    ",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingUnderway"
+      }
+    ],
+    "repointed": "F3 reads the instant to the millisecond"
+  },
+  {
+    "id": "stock-dart-minimum-holds",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "if (kind == StockAlertKind.belowMinimum && !minimumHolds) return AlertShown.hidden;",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "alertVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "stock-dart-phone-readers",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "AlertSurface.phone => hasInventoryManage || leadsAlertOuting,",
+    "new": "AlertSurface.phone => hasInventoryView || leadsAlertOuting,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "alertVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "stock-dart-held-on-run",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "return onOutingUnderway ? AlertShown.held : AlertShown.shown;",
+    "new": "return AlertShown.shown;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "alertVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "stock-dart-in-stock-first",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "if (bag.items.any((line) => line.itemId == itemId && line.inStock)) return bag.id;",
+    "new": "if (bag.items.any((line) => line.itemId == itemId)) return bag.id;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "pickLocation"
+      }
+    ]
+  },
+  {
+    "id": "stock-dart-first-bag",
+    "file": "apps/mobile/lib/inventory/rules.dart",
+    "old": "return bags.isEmpty ? teamStockId : bags.first.id;",
+    "new": "return teamStockId;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "pickLocation"
+      }
+    ]
+  },
+  {
+    "id": "stock-vector-over-at-36h",
+    "file": "packages/contract/test-vectors/stock-rules.json",
+    "old": "\"at\": \"2025-01-07T12:00:00Z\"},\n        \"expected\": true",
+    "new": "\"at\": \"2025-01-07T12:00:00Z\"},\n        \"expected\": false",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "outingOver"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "outingOver"
+      }
+    ]
+  },
+  {
+    "id": "stock-vector-lead-shown",
+    "file": "packages/contract/test-vectors/stock-rules.json",
+    "old": "\"leadsAlertOuting\": true, \"onOutingUnderway\": false, \"kind\": \"negative\", \"minimumHolds\": false},\n        \"expected\": \"shown\"",
+    "new": "\"leadsAlertOuting\": true, \"onOutingUnderway\": false, \"kind\": \"negative\", \"minimumHolds\": false},\n        \"expected\": \"held\"",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "alertVisibleTo"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/inventory/rules_test.dart",
+        "name": "alertVisibleTo"
+      }
+    ]
+  },
+  {
+    "id": "stock-vector-walk-chains",
+    "file": "packages/contract/test-vectors/stock-rules.json",
+    "old": "\"walk\": \"one bag\",\n        \"input\": {\"openKinds\": [\"below_minimum\"], \"after\": 0, \"minimum\": 1},\n        \"expected\": {\"open\": [], \"close\": []}",
+    "new": "\"walk\": \"one bag\",\n        \"input\": {\"openKinds\": [], \"after\": 0, \"minimum\": 1},\n        \"expected\": {\"open\": [\"below_minimum\"], \"close\": []}",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/inventory-rules.test.ts",
+        "name": "follows each walk"
+      }
+    ]
+  },
+  {
+    "id": "preset-terms-count",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "allergenTerms: z.array(text(2, 60)).max(20).optional()",
+    "new": "allergenTerms: z.array(text(2, 60)).max(21).optional()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-terms-shortest",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "allergenTerms: z.array(text(2, 60)).max(20).optional()",
+    "new": "allergenTerms: z.array(text(1, 60)).max(20).optional()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-terms-longest",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "allergenTerms: z.array(text(2, 60)).max(20).optional()",
+    "new": "allergenTerms: z.array(text(2, 61)).max(20).optional()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-terms-not-filled",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "allergenTerms: z.array(text(2, 60)).max(20).optional()",
+    "new": "allergenTerms: z.array(text(2, 60)).max(20).default([])",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-sensitivity-levels",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "sensitivity: z.enum(ITEM_SENSITIVITIES).optional()",
+    "new": "sensitivity: z.string().optional()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-sensitivity-not-filled",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "sensitivity: z.enum(ITEM_SENSITIVITIES).optional()",
+    "new": "sensitivity: z.enum(ITEM_SENSITIVITIES).default('none')",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-sensitivity-optional",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "sensitivity: z.enum(ITEM_SENSITIVITIES).optional()",
+    "new": "sensitivity: z.enum(ITEM_SENSITIVITIES)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-recount-shortest",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "recountDays: z.int().min(7).max(365).nullable().optional()",
+    "new": "recountDays: z.int().min(0).max(365).nullable().optional()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-recount-longest",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "recountDays: z.int().min(7).max(365).nullable().optional()",
+    "new": "recountDays: z.int().min(7).max(366).nullable().optional()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-recount-null-off",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "recountDays: z.int().min(7).max(365).nullable().optional()",
+    "new": "recountDays: z.int().min(7).max(365).optional()",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-recount-not-filled",
+    "file": "packages/presets/src/schemas.ts",
+    "old": "recountDays: z.int().min(7).max(365).nullable().optional()",
+    "new": "recountDays: z.int().min(7).max(365).nullable().default(null)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/schemas.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-rise-only-lowering",
+    "file": "packages/presets/src/rules.ts",
+    "old": ".filter(\n      ([field, levels]) => levelOf(levels, valueAt(after, field)) < levelOf(levels, valueAt(before, field)),\n    )",
+    "new": ".filter(\n      ([field, levels]) => levelOf(levels, valueAt(after, field)) > levelOf(levels, valueAt(before, field)),\n    )",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/rules.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-rise-left-out-lowest",
+    "file": "packages/presets/src/rules.ts",
+    "old": "value === null ? 0 : levels.indexOf(value as string)",
+    "new": "value === null ? -1 : levels.indexOf(value as string)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/rules.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-rise-reported",
+    "file": "packages/presets/src/rules.ts",
+    "old": "    ...lowered,\n  ];",
+    "new": "  ];",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/rules.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "preset-rise-item-sensitivity",
+    "file": "packages/presets/src/rules.ts",
+    "old": "  item: { sensitivity: ITEM_SENSITIVITIES },\n};",
+    "new": "  item: {},\n};",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/rules.test.ts",
+        "cwd": "packages/presets"
+      }
+    ]
+  },
+  {
+    "id": "phone-terms-count",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "body.list('allergenTerms', 0, 20)",
+    "new": "body.list('allergenTerms', 0, 21)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-terms-length",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "_text(term, '${body.at('allergenTerms')}.$i', 2, 60)",
+    "new": "_text(term, '${body.at('allergenTerms')}.$i', 1, 60)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-terms-written-back",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "if (_allergenTerms case final terms?) 'allergenTerms': [...terms],",
+    "new": "'allergenTerms': [...allergenTerms],",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-sensitivity-written-back",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "'sensitivity': ?_sensitivity?.name,",
+    "new": "'sensitivity': sensitivity.name,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-sensitivity-default",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "ItemSensitivity get sensitivity => _sensitivity ?? ItemSensitivity.none;",
+    "new": "ItemSensitivity get sensitivity => _sensitivity ?? ItemSensitivity.sensitive;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-terms-default",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "List<String> get allergenTerms => _allergenTerms ?? const [];",
+    "new": "List<String> get allergenTerms => _allergenTerms ?? const ['Demo: none'];",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-sensitivity-levels",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "body.oneOf('sensitivity', ItemSensitivity.values)",
+    "new": "(ItemSensitivity.values.asNameMap()[body.value('sensitivity')] ?? ItemSensitivity.none)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-recount-written-back",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "if (holdsRecountDays) 'recountDays': recountDays,",
+    "new": "'recountDays': recountDays,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-recount-null-off",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "          ? body.whole('recountDays', 7, 365)\n          : null,\n      holdsRecountDays: body.has('recountDays'),",
+    "new": "          ? body.whole('recountDays', 7, 365)\n          : (body.has('recountDays') ? 30 : null),\n      holdsRecountDays: body.has('recountDays'),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-recount-bounds",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "body.whole('recountDays', 7, 365)",
+    "new": "body.whole('recountDays', 0, 365)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-reader-sensitivity",
+    "file": "apps/mobile/lib/presets/models.dart",
+    "old": "    [for (final s in ItemSensitivity.values) s.name],\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/presets/models_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "order-flag-medical",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "  if (i.itemMedical && !i.chartMedical) flags.push('needs_medical_credential');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-flag-ordering",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "if (i.behaviour === 'medication' && !i.orderMedications)",
+    "new": "if (i.behaviour !== 'supply' && !i.orderMedications)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-problem-none",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "if (result === null) return given === null ? null : 'result_invalid';",
+    "new": "if (result === null) return null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ],
+    "repointed": "F4 reads an empty value as none given (value is now given)"
+  },
+  {
+    "id": "order-problem-missing",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "if (given === null) return 'result_missing';",
+    "new": "if (given === null) return null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ],
+    "repointed": "as order-problem-none"
+  },
+  {
+    "id": "order-problem-exact",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "result.options.includes(given)",
+    "new": "result.options.some((o) => o.toLowerCase() === given.trim().toLowerCase())",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ],
+    "repointed": "as order-problem-none"
+  },
+  {
+    "id": "order-problem-number",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "const NUMBER = /^-?[0-9]+(\\.[0-9]+)?$/;",
+    "new": "const NUMBER = /^-?[0-9]+(\\.[0-9]+)?/;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-visible-author",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "    i.isAuthor ||\n    (i.canViewPatients &&",
+    "new": "    (i.canViewPatients &&",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-visible-patients",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "    (i.canViewPatients &&\n",
+    "new": "    (true &&\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-visible-note",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "      (i.fromNote === null || i.fromNote.readable) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-visible-medical",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "      (!i.itemMedical || i.readsMedical) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-visible-sensitive",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "      (i.sensitivity === 'none' || (i.viewSensitive && i.readsMedical)) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ],
+    "repointed": "F1 asks readsMedical too; the line is still taken out whole"
+  },
+  {
+    "id": "order-visible-treatment",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "(i.sensitivity !== 'treatment' || i.chartsMedical)",
+    "new": "true",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-void-reason-who",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "voidReasonShown: visible && i.voided && (i.isAuthor || i.isProgramAdmin)",
+    "new": "voidReasonShown: visible && i.voided",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "order-void-reason-voided",
+    "file": "services/api/src/orders/rules.ts",
+    "old": "voidReasonShown: visible && i.voided && (i.isAuthor || i.isProgramAdmin)",
+    "new": "voidReasonShown: visible && (i.isAuthor || i.isProgramAdmin)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/order-rules.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "phone-order-flag-medical",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "  if (itemMedical && !chartMedical) ReviewFlag.needsMedicalCredential,\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-order-flag-ordering",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "if (behaviour == CategoryBehaviour.medication && !orderMedications) ReviewFlag.needsOrderingCredential,",
+    "new": "if (behaviour != CategoryBehaviour.supply && !orderMedications) ReviewFlag.needsOrderingCredential,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-offer-patient",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "(visitKind != VisitKind.medical || !hasPatient || !chartMedical)",
+    "new": "(visitKind != VisitKind.medical || !chartMedical)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-offer-visit-kind",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "(visitKind != VisitKind.medical || !hasPatient || !chartMedical)",
+    "new": "(!hasPatient || !chartMedical)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-offer-credential",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "(visitKind != VisitKind.medical || !hasPatient || !chartMedical)",
+    "new": "(visitKind != VisitKind.medical || !hasPatient)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-offer-disabled",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "  if (behaviour == CategoryBehaviour.medication && !orderMedications) return ItemOffer.disabled;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-order-problem-none",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "if (result == null) return given == null ? null : OrderProblem.resultInvalid;",
+    "new": "if (result == null) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ],
+    "repointed": "F4, as order-problem-none"
+  },
+  {
+    "id": "phone-order-problem-missing",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "if (given == null) return OrderProblem.resultMissing;",
+    "new": "if (given == null) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ],
+    "repointed": "F4"
+  },
+  {
+    "id": "phone-order-problem-exact",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "ChoiceResult(:final options) => options.contains(given),",
+    "new": "ChoiceResult(:final options) => options.any((o) => o.toLowerCase() == given.trim().toLowerCase()),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ],
+    "repointed": "F4"
+  },
+  {
+    "id": "phone-order-problem-number",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "final _number = RegExp(r'^-?[0-9]+(\\.[0-9]+)?$');",
+    "new": "final _number = RegExp(r'^-?[0-9]+(\\.[0-9]+)?');",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-visible-author",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "      isAuthor ||\n      (canViewPatients &&",
+    "new": "      (canViewPatients &&",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-visible-patients",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "      (canViewPatients &&\n",
+    "new": "      (true &&\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-visible-note",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "          (fromNote == null || fromNote.readable) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-visible-medical",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "          (!itemMedical || readsMedical) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-visible-sensitive",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "          (sensitivity == ItemSensitivity.none || (viewSensitive && readsMedical)) &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ],
+    "repointed": "F1"
+  },
+  {
+    "id": "phone-visible-treatment",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "(sensitivity != ItemSensitivity.treatment || chartsMedical)",
+    "new": "true",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-void-reason-who",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "voidReasonShown: visible && voided && (isAuthor || isProgramAdmin)",
+    "new": "voidReasonShown: visible && voided",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-void-reason-voided",
+    "file": "apps/mobile/lib/orders/rules.dart",
+    "old": "voidReasonShown: visible && voided && (isAuthor || isProgramAdmin)",
+    "new": "voidReasonShown: visible && (isAuthor || isProgramAdmin)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/rules_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "allergy-entered-in-error",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "      if (allergy.status === 'entered_in_error') return false;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-short-substance",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "pointsIn(a) >= SHORTEST_RUN && pointsIn(b) >= SHORTEST_RUN && ",
+    "new": "pointsIn(a) >= SHORTEST_RUN && ",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ],
+    "repointed": "F2 counts code points"
+  },
+  {
+    "id": "allergy-short-side",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "pointsIn(a) >= SHORTEST_RUN && pointsIn(b) >= SHORTEST_RUN && ",
+    "new": "pointsIn(b) >= SHORTEST_RUN && ",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ],
+    "repointed": "F2 counts code points"
+  },
+  {
+    "id": "allergy-whole-words",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const runOf = (inner: string, outer: string): boolean => ` ${outer} `.includes(` ${inner} `);",
+    "new": "const runOf = (inner: string, outer: string): boolean => outer.includes(inner);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-in-order",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const runOf = (inner: string, outer: string): boolean => ` ${outer} `.includes(` ${inner} `);",
+    "new": "const runOf = (inner: string, outer: string): boolean => inner.split(' ').every((w) => outer.split(' ').includes(w));",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-a-run",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const runOf = (inner: string, outer: string): boolean => ` ${outer} `.includes(` ${inner} `);",
+    "new": "const runOf = (inner: string, outer: string): boolean => { let k = 0; const o = outer.split(' '); for (const w of inner.split(' ')) { k = o.indexOf(w, k) + 1; if (k === 0) return false; } return true; };",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-substance-inside-side",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "(runOf(a, b) || runOf(b, a))",
+    "new": "runOf(a, b)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-side-inside-substance",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "(runOf(a, b) || runOf(b, a))",
+    "new": "runOf(b, a)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-terms",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "[i.itemName, ...i.allergenTerms]",
+    "new": "[i.itemName]",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-name",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "[i.itemName, ...i.allergenTerms]",
+    "new": "[...i.allergenTerms]",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-normalize",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const substance = read(allergy.substance);",
+    "new": "const substance = k === 0 ? allergy.substance.toLowerCase() : read(allergy.substance);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ],
+    "repointed": "F2 reads each side two ways; the substance's name reading is lower-cased only, as the bite did"
+  },
+  {
+    "id": "allergy-nothing-matches-nothing",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "import { normalizeName } from '../patients/normalize.ts';",
+    "new": "import { normalizeName as normalized } from '../patients/normalize.ts';\nconst normalizeName = (s: string): string => normalized(s) ?? s;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-sorted",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "    .map((allergy) => allergy.id)\n    .sort();",
+    "new": "    .map((allergy) => allergy.id);",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-outcome-clear",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "  if (i.matches.length === 0) return 'clear';\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-outcome-every",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "i.matches.every((id) => i.overrideIds.includes(id))",
+    "new": "i.matches.some((id) => i.overrideIds.includes(id))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "allergy-outcome-names",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "i.matches.every((id) => i.overrideIds.includes(id))",
+    "new": "i.overrideIds.length > 0",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-entered-in-error",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "if (allergy.active && matches(allergy.substance)) allergy.id,",
+    "new": "if (matches(allergy.substance)) allergy.id,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ],
+    "repointed": "F2 moved the match into matches()"
+  },
+  {
+    "id": "phone-allergy-short-substance",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "a.runes.length >= _shortestRun && b.runes.length >= _shortestRun && ",
+    "new": "a.runes.length >= _shortestRun && ",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ],
+    "repointed": "F2 counts code points"
+  },
+  {
+    "id": "phone-allergy-short-side",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "a.runes.length >= _shortestRun && b.runes.length >= _shortestRun && ",
+    "new": "b.runes.length >= _shortestRun && ",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ],
+    "repointed": "F2 counts code points"
+  },
+  {
+    "id": "phone-allergy-whole-words",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "bool _runOf(String inner, String outer) => ' $outer '.contains(' $inner ');",
+    "new": "bool _runOf(String inner, String outer) => outer.contains(inner);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-in-order",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "bool _runOf(String inner, String outer) => ' $outer '.contains(' $inner ');",
+    "new": "bool _runOf(String inner, String outer) => inner.split(' ').every(outer.split(' ').contains);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-a-run",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "bool _runOf(String inner, String outer) => ' $outer '.contains(' $inner ');",
+    "new": "bool _runOf(String inner, String outer) { var k = 0; final o = outer.split(' '); for (final w in inner.split(' ')) { k = o.indexOf(w, k) + 1; if (k == 0) return false; } return true; }",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-substance-inside-side",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "(_runOf(a, b) || _runOf(b, a))",
+    "new": "_runOf(a, b)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-side-inside-substance",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "(_runOf(a, b) || _runOf(b, a))",
+    "new": "_runOf(b, a)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-terms",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "[itemName, ...allergenTerms]",
+    "new": "[itemName]",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-name",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "[itemName, ...allergenTerms]",
+    "new": "[...allergenTerms]",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-normalize",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "      final reading = read(substance);\n",
+    "new": "      final reading = k == 0 ? substance.toLowerCase() : read(substance);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ],
+    "repointed": "as allergy-normalize"
+  },
+  {
+    "id": "phone-allergy-nothing-matches-nothing",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "import '../patients/normalize.dart' show normalizeName;",
+    "new": "import '../patients/normalize.dart' as n show normalizeName;\n\nString? normalizeName(String s) => n.normalizeName(s) ?? s;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-sorted",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "  ]..sort();",
+    "new": "  ];",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-outcome-clear",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "  if (matches.isEmpty) return AllergyOutcome.clear;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-outcome-every",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "matches.every(overridden.contains)",
+    "new": "matches.any(overridden.contains)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-allergy-outcome-names",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "matches.every(overridden.contains)",
+    "new": "overridden.isNotEmpty",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "banner-active-only",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": ".filter((a) => a.status === 'active')",
+    "new": ".filter(() => true)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-kind-order",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "    ...of('safety'),\n    ...of('clinical'),\n",
+    "new": "    ...of('clinical'),\n    ...of('safety'),\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-result-before-other",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "    ...(newResult ? [{ key: 'new_test_result' as const, tone: TONES.new_test_result }] : []),\n    ...of('other'),\n",
+    "new": "    ...of('other'),\n    ...(newResult ? [{ key: 'new_test_result' as const, tone: TONES.new_test_result }] : []),\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-last-first",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "b.at - a.at ||",
+    "new": "a.at - b.at ||",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-tie-lower-id",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "(a.id < b.id ? -1 : a.id > b.id ? 1 : 0)",
+    "new": "(a.id < b.id ? 1 : a.id > b.id ? -1 : 0)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-instant-not-text",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "    .map((a) => ({ id: a.id, kind: a.kind, at: msOf(a.recordedAt) }))\n    .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));",
+    "new": "    .map((a) => ({ id: a.id, kind: a.kind, at: String(a.recordedAt) }))\n    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-new-edge",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "msOf(o.orderedAt) > since",
+    "new": "msOf(o.orderedAt) >= since",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-new-seven-days",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "export const NEW_RESULT_HOURS = 7 * 24;",
+    "new": "export const NEW_RESULT_HOURS = 6 * 24;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-voided",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "!o.voided && ",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-after-now",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "msOf(o.orderedAt) > since",
+    "new": "msOf(o.orderedAt) > since && msOf(o.orderedAt) <= msOf(i.now)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "banner-tone",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "  safety: 'danger',",
+    "new": "  safety: 'warning',",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "alert-shown-not-sensitive",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "return !i.sensitive || i.isAuthor || i.sensitiveProjection;",
+    "new": "return i.isAuthor || i.sensitiveProjection;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "alert-shown-author",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "return !i.sensitive || i.isAuthor || i.sensitiveProjection;",
+    "new": "return !i.sensitive || i.sensitiveProjection;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "alert-shown-projection",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "return !i.sensitive || i.isAuthor || i.sensitiveProjection;",
+    "new": "return !i.sensitive || i.isAuthor;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "alert-shown-hidden",
+    "file": "services/api/src/alerts/banners.ts",
+    "old": "return !i.sensitive || i.isAuthor || i.sensitiveProjection;",
+    "new": "return true;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/chart-banners.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "phone-banner-active-only",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "alerts.where((alert) => alert.active).toList()",
+    "new": "alerts.toList()",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-banner-kind-order",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "    ...of(PatientAlertKind.safety, BannerKey.safety),\n    ...of(PatientAlertKind.clinical, BannerKey.clinical),\n",
+    "new": "    ...of(PatientAlertKind.clinical, BannerKey.clinical),\n    ...of(PatientAlertKind.safety, BannerKey.safety),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-banner-result-before-other",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "    if (newResult) (key: BannerKey.newTestResult, alertId: null),\n    ...of(PatientAlertKind.other, BannerKey.other),\n",
+    "new": "    ...of(PatientAlertKind.other, BannerKey.other),\n    if (newResult) (key: BannerKey.newTestResult, alertId: null),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-banner-last-first",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "final byTime = _toMillisecond(b.recordedAt).compareTo(_toMillisecond(a.recordedAt));",
+    "new": "final byTime = _toMillisecond(a.recordedAt).compareTo(_toMillisecond(b.recordedAt));",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ],
+    "repointed": "F3 reads instants to the millisecond"
+  },
+  {
+    "id": "phone-banner-tie-lower-id",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "a.id.compareTo(b.id)",
+    "new": "b.id.compareTo(a.id)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-banner-new-edge",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "_toMillisecond(order.orderedAt).isAfter(since)",
+    "new": "!_toMillisecond(order.orderedAt).isBefore(since)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ],
+    "repointed": "F3"
+  },
+  {
+    "id": "phone-banner-new-seven-days",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "const newResultHours = 7 * 24;",
+    "new": "const newResultHours = 6 * 24;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-banner-voided",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "!order.voided && ",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-banner-after-now",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "_toMillisecond(order.orderedAt).isAfter(since)",
+    "new": "_toMillisecond(order.orderedAt).isAfter(since) && !_toMillisecond(order.orderedAt).isAfter(now)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ],
+    "repointed": "F3"
+  },
+  {
+    "id": "phone-banner-tone",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "  safety('safety', BannerTone.danger),",
+    "new": "  safety('safety', BannerTone.warning),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-alert-shown-not-sensitive",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "    !sensitive || isAuthor || sensitiveProjection;",
+    "new": "    isAuthor || sensitiveProjection;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-alert-shown-author",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "    !sensitive || isAuthor || sensitiveProjection;",
+    "new": "    !sensitive || sensitiveProjection;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-alert-shown-projection",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "    !sensitive || isAuthor || sensitiveProjection;",
+    "new": "    !sensitive || isAuthor;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "phone-alert-shown-hidden",
+    "file": "apps/mobile/lib/alerts/banners.dart",
+    "old": "    !sensitive || isAuthor || sensitiveProjection;",
+    "new": "    true;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/alerts/banners_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "push-key-listed",
+    "file": "services/api/src/push/messages.ts",
+    "old": "  if (!(PUSH_MESSAGE_KEYS as readonly string[]).includes(key)) throw new RangeError('key');\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push-messages.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "push-list-fixed",
+    "file": "services/api/src/push/messages.ts",
+    "old": "export const PUSH_MESSAGE_KEYS = ['stock_alert', 'note_incomplete', 'tasks_due'] as const;",
+    "new": "export const PUSH_MESSAGE_KEYS = ['stock_alert', 'note_incomplete', 'tasks_due', 'patient_seen'] as const;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push-messages.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "push-count-whole",
+    "file": "services/api/src/push/messages.ts",
+    "old": "if (!Number.isSafeInteger(count) || count < 1)",
+    "new": "if (count < 1)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push-messages.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "push-count-positive",
+    "file": "services/api/src/push/messages.ts",
+    "old": "if (!Number.isSafeInteger(count) || count < 1)",
+    "new": "if (!Number.isSafeInteger(count))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push-messages.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "push-singular-stock",
+    "file": "services/api/src/push/messages.ts",
+    "old": "n === 1 ? '1 supply item needs a restock.' : ",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push-messages.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "push-singular-note",
+    "file": "services/api/src/push/messages.ts",
+    "old": "n === 1 ? 'A note is waiting to be finished.' : ",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push-messages.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "push-singular-tasks",
+    "file": "services/api/src/push/messages.ts",
+    "old": "n === 1 ? '1 task due today' : ",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/push-messages.test.ts"
+      }
+    ]
+  },
+  {
+    "id": "platform-mark-naloxone",
+    "file": "packages/presets/data/platform.json",
+    "old": "      \"name\": \"Naloxone kit\",\n      \"categoryId\": \"order_category.otc\",\n      \"unit\": \"kit\",\n      \"medical\": true,\n      \"captureLot\": false,\n      \"result\": null,\n      \"sensitivity\": \"sensitive\"\n",
+    "new": "      \"name\": \"Naloxone kit\",\n      \"categoryId\": \"order_category.otc\",\n      \"unit\": \"kit\",\n      \"medical\": true,\n      \"captureLot\": false,\n      \"result\": null\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/presets",
+        "file": "test/platform-data.test.ts",
+        "name": "marks the six items sensitive"
+      }
+    ]
+  },
+  {
+    "id": "platform-mark-not-menstrual",
+    "file": "packages/presets/data/platform.json",
+    "old": "      \"name\": \"Menstrual care kit\",\n      \"categoryId\": \"order_category.supplies\",\n      \"unit\": \"kit\",\n      \"medical\": false,\n      \"captureLot\": false,\n      \"result\": null\n",
+    "new": "      \"name\": \"Menstrual care kit\",\n      \"categoryId\": \"order_category.supplies\",\n      \"unit\": \"kit\",\n      \"medical\": false,\n      \"captureLot\": false,\n      \"result\": null,\n      \"sensitivity\": \"sensitive\"\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/presets",
+        "file": "test/platform-data.test.ts",
+        "name": "marks the six items sensitive"
+      }
+    ]
+  },
+  {
+    "id": "platform-mark-taken-in-place",
+    "file": "packages/presets/src/rules.ts",
+    "old": "levelOf(levels, valueAt(after, field)) < levelOf(levels, valueAt(before, field))",
+    "new": "levelOf(levels, valueAt(after, field)) !== levelOf(levels, valueAt(before, field))",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/presets",
+        "file": "test/platform-data.test.ts",
+        "name": "gives the marks in place"
+      }
+    ]
+  },
+  {
+    "id": "platform-no-allergy-words",
+    "file": "packages/presets/data/platform.json",
+    "old": "      \"name\": \"Naloxone kit\",\n      \"categoryId\": \"order_category.otc\",\n      \"unit\": \"kit\",\n      \"medical\": true,\n      \"captureLot\": false,\n      \"result\": null,\n      \"sensitivity\": \"sensitive\"\n",
+    "new": "      \"name\": \"Naloxone kit\",\n      \"categoryId\": \"order_category.otc\",\n      \"unit\": \"kit\",\n      \"medical\": true,\n      \"captureLot\": false,\n      \"result\": null,\n      \"sensitivity\": \"sensitive\",\n      \"allergenTerms\": [\"naloxone\"]\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "cwd": "packages/presets",
+        "file": "test/platform-data.test.ts",
+        "name": "gives no item allergy words"
+      }
+    ]
+  },
+  {
+    "id": "x2-joined-reading-read-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten, asWrittenJoined];",
+    "new": "const READINGS: readonly ((text: string) => string | null)[] = [normalizeName, asWritten];",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      }
+    ]
+  },
+  {
+    "id": "x2-joined-reading-read-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "const List<String? Function(String)> _readings = [normalizeName, asWritten, asWrittenJoined];",
+    "new": "const List<String? Function(String)> _readings = [normalizeName, asWritten];",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      }
+    ]
+  },
+  {
+    "id": "x2-joined-drops-format-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "else if (!MARK.test(point) && !(joined && FORMAT.has(code))) out += ' ';",
+    "new": "else if (!MARK.test(point)) out += ' ';",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-joined-drops-format-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "} else if (!_mark.hasMatch(point) && !(joined && _format.contains(rune))) {",
+    "new": "} else if (!_mark.hasMatch(point)) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  },
+  {
+    "id": "x2-format-list-joiners-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "  [0x2060, 0x2064],\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "allergyMatches"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-format-list-joiners-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "  (0x2060, 0x2064),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "allergyMatches gives every answer the shared vectors give"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-format-list-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "  [0xe0020, 0xe007f],\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-format-list-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "  (0xe0020, 0xe007f),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-as-written-ts",
+    "file": "services/api/src/orders/allergy-check.ts",
+    "old": "const KEPT = /^[\\p{L}\\p{Nd}]$/u;",
+    "new": "const KEPT = /^[\\p{L}\\p{N}]$/u;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/allergy-check.test.ts",
+        "name": "reads every code point as the vectors' digest says, as the phone does"
+      }
+    ]
+  },
+  {
+    "id": "x2-digest-sees-as-written-dart",
+    "file": "apps/mobile/lib/orders/allergy_check.dart",
+    "old": "final _kept = RegExp(r'^[\\p{L}\\p{Nd}]$', unicode: true);",
+    "new": "final _kept = RegExp(r'^[\\p{L}\\p{N}]$', unicode: true);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/orders/allergy_check_test.dart",
+        "name": "reads every code point as the vectors' digest says, as the server does"
+      }
+    ]
+  }
+]

@@ -1,0 +1,2962 @@
+[
+  {
+    "id": "r6-sort-place",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (_hasPlace(node)) {\n        placed.add(node);",
+    "new": "      if (node.context != null) {\n        placed.add(node);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Tab goes on in reading order, passing it over"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the patient chart, its timeline past what its list lays out (day, 320 wide)"
+      }
+    ]
+  },
+  {
+    "id": "r6-start-kept",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      } else if (node == currentNode || currentNode.ancestors.contains(node)) {",
+    "new": "      } else if (node == currentNode && node != currentNode) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round it, ringed"
+      }
+    ]
+  },
+  {
+    "id": "r6-buildlists-placeless",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    final placed = current is FocusScopeNode || _hasPlace(current);",
+    "new": "    final placed = current is FocusScopeNode || current.context != null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Tab and Shift+Tab from it, the focus put on it by code, go on to the rows round it, ringed"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "go on from it in the page’s order (day, 320 wide)"
+      }
+    ]
+  },
+  {
+    "id": "r6-place-laidout",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "bool _laidOut(RenderObject object) => switch (object) {",
+    "new": "bool _laidOut(RenderObject object) => object.attached || switch (object) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "built under another and never shown"
+      }
+    ]
+  },
+  {
+    "id": "r6-place-painted",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_laidOut(p) || !p.paintsChild(child)) return false;",
+    "new": "    if (!_laidOut(p)) return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the patient chart, its timeline past what its list lays out (day, 320 wide)"
+      }
+    ]
+  },
+  {
+    "id": "r6-placeof-place",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "  if (box == null || !_placed(box)) return null;",
+    "new": "  if (box == null) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "throws nothing and scrolls nothing"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/summary_screen_test.dart",
+        "name": "once the phone has turned"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "once the phone has turned"
+      }
+    ]
+  },
+  {
+    "id": "r6-arrows-place",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    final last = scope.focusedChild;\n    return (last == null || _hasPlace(last)) && scope.traversalDescendants.every(_hasPlace);",
+    "new": "    return true;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "each arrow key from Change flags moves the focus to a control on the page, ringed (day, 320 wide)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each arrow key goes to the nearest button its way"
+      }
+    ]
+  },
+  {
+    "id": "r6-arrows-widen",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "        if (reach != null && _widen(_unbuiltIn(reach), () => inDirection(currentNode, direction))) return true;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each arrow key goes to the nearest button its way"
+      }
+    ]
+  },
+  {
+    "id": "r6-run-bound",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    } else if (frame - _runFrom >= _runFor) {\n      return;\n    }\n",
+    "new": "    }\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "is chased for a second at most"
+      }
+    ]
+  },
+  {
+    "id": "r6-away-follows",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (here != null && here != p.own && here != p.away) _parked[i] = (place: p.place, own: p.own, away: here);",
+    "new": "      if (here != null && here != p.own && here == p.away) _parked[i] = (place: p.place, own: p.own, away: here);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the focus put back on the button by code while a dialog that replaced the one it opened is open"
+      }
+    ]
+  },
+  {
+    "id": "r6-pinned-lead",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "  if (lead.isFinite || list is! RenderViewportBase || list.axisDirection != AxisDirection.down) return lead;\n",
+    "new": "  return lead;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines said above a pinned header not pinned yet bring the button it holds back in sight"
+      }
+    ]
+  },
+  {
+    "id": "r6-pinned-where",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "  return child.constraints.precedingScrollExtent + within + inPivot.top;\n",
+    "new": "  return within + inPivot.top;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines said above a pinned header not pinned yet bring the button it holds back in sight"
+      }
+    ]
+  },
+  {
+    "id": "v61-chart-round-100",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (_hasPlace(node)) {\n        placed.add(node);",
+    "new": "      if (node.context != null) {\n        placed.add(node);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the patient chart, its timeline past what its list lays out (day)"
+      }
+    ]
+  },
+  {
+    "id": "r5-lead",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!now.lead.isFinite || _at(now.lead, before.lead)) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the keyboard opening under a list that starts at its foot scrolls nothing of the ring’s"
+      }
+    ]
+  },
+  {
+    "id": "r5-width",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_at(now.width, before.width)) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the screen getting narrower (the phone turning) scrolls nothing of the ring’s"
+      }
+    ]
+  },
+  {
+    "id": "r5-scrolling",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    !position.isScrollingNotifier.value && _at(position.pixels, pixels);\n",
+    "new": "    _at(position.pixels, pixels);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a scroll bar’s thumb held as lines go in above the focused button still moves the list"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a trackpad pan held as lines go in above the focused button still moves the list"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard, a shorter one above it closing, glides its header in"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/note_screen_test.dart",
+        "name": "at 200% text, History of present illness opened from the keyboard glides into view, ringed"
+      }
+    ],
+    "retested": "62822c2 (card 1) gives no place to a control its list keeps without laying it out: the long section closing pushes the header 676 px above the list, past the 250 px the list lays out beyond its edge, so the look finds no place and asks nothing, and the bring-back this rule drops is never asked (the case still passes, and no longer fails without the rule). The shorter section (900 px) leaves the header 124 px above the list, laid out: the look asks for the bring-back and only this rule drops it."
+  },
+  {
+    "id": "r5-deferred",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    SchedulerBinding.instance.scheduleFrameCallback((_) => _bringBack(now));\n",
+    "new": "    _bringBack(now);\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard, a shorter one above it closing, glides its header in"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/note_screen_test.dart",
+        "name": "at 200% text, History of present illness opened from the keyboard glides into view, ringed"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Shift+Tab pressed just after lines go in above the focused button scrolls nothing for the button"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control in a scroll view whose place never settles does not keep the app drawing frames"
+      }
+    ],
+    "retested": "62822c2 (card 1) gives no place to a control its list keeps without laying it out: the long section closing pushes the header 676 px above the list, past the 250 px the list lays out beyond its edge, so the look finds no place and asks nothing, and the bring-back this rule drops is never asked (the case still passes, and no longer fails without the rule). The shorter section (900 px) leaves the header 124 px above the list, laid out: the look asks for the bring-back and only this rule drops it."
+  },
+  {
+    "id": "r5-same-offset",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    !position.isScrollingNotifier.value && _at(position.pixels, pixels);\n",
+    "new": "    !position.isScrollingNotifier.value;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a wheel turned as lines go in above the focused button leaves the list where the wheel put it"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard, a shorter one above it closing, whose header the app brings"
+      }
+    ],
+    "retested": "62822c2 (card 1) gives no place to a control its list keeps without laying it out: the long section closing pushes the header 676 px above the list, past the 250 px the list lays out beyond its edge, so the look finds no place and asks nothing, and the bring-back this rule drops is never asked (the case still passes, and no longer fails without the rule). The shorter section (900 px) leaves the header 124 px above the list, laid out: the look asks for the bring-back and only this rule drops it."
+  },
+  {
+    "id": "r5-look-offset",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_still(now.position, before.pixels)) return;\n",
+    "new": "    if (now.position.isScrollingNotifier.value) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a wheel turned as lines go in above the focused button leaves the list where the wheel put it"
+      }
+    ]
+  },
+  {
+    "id": "r5-bring-offset",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_still(place.position, place.pixels)) return;\n",
+    "new": "    if (place.position.isScrollingNotifier.value) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section opened from the keyboard, a shorter one above it closing, whose header the app brings"
+      }
+    ],
+    "retested": "62822c2 (card 1) gives no place to a control its list keeps without laying it out: the long section closing pushes the header 676 px above the list, past the 250 px the list lays out beyond its edge, so the look finds no place and asks nothing, and the bring-back this rule drops is never asked (the case still passes, and no longer fails without the rule). The shorter section (900 px) leaves the header 124 px above the list, laid out: the look asks for the bring-back and only this rule drops it."
+  },
+  {
+    "id": "r5-lost-focus",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!place.focused.mounted || FocusManager.instance.primaryFocus != place.node) return;\n",
+    "new": "    if (!place.focused.mounted) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Shift+Tab pressed just after lines go in above the focused button scrolls nothing for the button"
+      }
+    ]
+  },
+  {
+    "id": "r5-keyboard-down",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!attached || FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;\n",
+    "new": "    if (!attached) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a finger put on the list just after lines go in above the focused button scrolls nothing for"
+      }
+    ]
+  },
+  {
+    "id": "r5-kept",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _place = kept;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "1 then 2 lines going in above the focused button, the second in the frame that brings it back, bring it back twice"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "3 then 6 lines going in above the focused button, the second in the frame that brings it back, bring it back twice"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a section growing in above the focused button over 300 ms is followed frame by frame"
+      }
+    ]
+  },
+  {
+    "id": "r5-one-way",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (way != 0 && now.way != way) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control in a scroll view whose place never settles does not keep the app drawing frames"
+      }
+    ]
+  },
+  {
+    "id": "r5-parked",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    return parked.away.isActive ? last : parked.place;\n",
+    "new": "    return last;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dialog opened from the focused button, closed saying its answer above the button, brings the button back, ringed"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a page opened from the focused button, closed saying its answer above the button, brings the button back, ringed"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "two dialogs, one opened from the other, the second saying its answer above the button, closed one by one, bring the button back as the first closes"
+      }
+    ]
+  },
+  {
+    "id": "r5-came-back",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    return parked.away.isActive ? last : parked.place;\n",
+    "new": "    return parked.place;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the focus put back on the button by code while the dialog it opened is still open, as lines go in above it, scrolls nothing"
+      }
+    ]
+  },
+  {
+    "id": "r5-forget-other",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      (p) => !p.place.focused.mounted || (here == p.own && focus is! FocusScopeNode && focus != p.place.node),\n",
+    "new": "      (p) => !p.place.focused.mounted,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dialog that closes putting the focus on another row by code forgets the button it opened from"
+      }
+    ]
+  },
+  {
+    "id": "r5-forget-gone",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      (p) => !p.place.focused.mounted || (here == p.own && focus is! FocusScopeNode && focus != p.place.node),\n",
+    "new": "      (p) => here == p.own && focus is! FocusScopeNode && focus != p.place.node,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button that leaves the list while the dialog it opened is open is forgotten, even back with its focus node"
+      }
+    ]
+  },
+  {
+    "id": "r5-parked-touch",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _place = null;\n      _parked.clear();\n",
+    "new": "      _place = null;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dialog closed by a touch, saying its answer above the button, scrolls nothing, nor does a key pressed after"
+      }
+    ]
+  },
+  {
+    "id": "r5-run-ends",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    final way = _way;\n    _way = 0;\n",
+    "new": "    final way = _way;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines going in above the focused button, then taken away once it is scrolled up to the list’s top, bring it back each time"
+      }
+    ]
+  },
+  {
+    "id": "r5-same-list",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (now.node != before.node || now.list != before.list) return;\n",
+    "new": "    if (now.node != before.node) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a focused button the app moves into another list scrolls nothing of the ring’s there"
+      }
+    ]
+  },
+  {
+    "id": "r5-same-size",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_at(now.size.width, before.size.width) || !_at(now.size.height, before.size.height)) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button whose words grow as it is pressed, centred in a taller row at the list’s foot, scrolls nothing of the ring’s"
+      }
+    ]
+  },
+  {
+    "id": "k1-kit-every-scroll-view",
+    "file": "apps/mobile/test/design/tab_kit.dart",
+    "old": "    if (at is! RenderAbstractViewport) continue;",
+    "new": "    if (at is! RenderViewportBase) continue;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a stop a dialog’s own scroll view cuts off does not pass as shown (K1)"
+      }
+    ]
+  },
+  {
+    "id": "q2-any-scroll-view",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      other = object;",
+    "new": "      other = null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a stop taller than what its scroll view shows shows its top, both ways (question 2) a dialog’s own scroll view"
+      }
+    ]
+  },
+  {
+    "id": "q2-axis-list",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "if (object.axis == Axis.vertical && offset is ScrollPosition) found = (object, offset);",
+    "new": "if (offset is ScrollPosition) found = (object, offset);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a stop taller than what its scroll view shows shows its top, both ways (question 2) a list across the screen"
+      }
+    ]
+  },
+  {
+    "id": "q2-axis-scrollable",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "if (axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical) found = (other!, scrollable.position);",
+    "new": "if (axisDirectionToAxis(scrollable.axisDirection) == Axis.vertical || true) found = (other!, scrollable.position);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a stop taller than what its scroll view shows shows its top, both ways (question 2) a SingleChildScrollView across the screen"
+      }
+    ]
+  },
+  {
+    "id": "r1-keep",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _keep(frame);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines going in above the focused button in a list bring it back, with room for its ring"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines going in above the focused button in a dialog’s own scroll view bring it back too"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines going in above a stop taller than the list bring its top back, as Tab shows it"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines taken away above a button bring it back from under a pinned header, below it"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/summary_screen_test.dart",
+        "name": "Complete pressed from the keyboard and refused stays in sight"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "a button pressed from the keyboard and refused stays in sight"
+      }
+    ],
+    "repointed": "b98877d (card 4) gave _keep the frame's time stamp: the call in _watch is now `_keep(frame);`. Same rule: the look after each frame taken out."
+  },
+  {
+    "id": "r1-was-shown",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "if (before == null || now == null || !before.whole || now.whole) return;",
+    "new": "if (before == null || now == null || now.whole) return;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a drag that takes the focused button out of sight, then lines going in above it, scroll nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-same-node",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "if (now.node != before.node || now.list != before.list) return;",
+    "new": "if (now.list != before.list) return;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "focus moved by code onto a button below the list’s foot scrolls nothing"
+      }
+    ]
+  },
+  {
+    "id": "r1-same-offset",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_still(now.position, before.pixels)) return;\n",
+    "new": "    if (now.position.isScrollingNotifier.value) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a wheel turned as lines go in above the focused button leaves the list where the wheel put it"
+      }
+    ],
+    "repointed": "V4-2 folded the pixel line into _still (not scrolling, same pixels); the anchor is that line and the mutation keeps only its scrolling part, taking the pixel check out as before. Test: was 'a wheel that scrolls the focused button out of sight is not undone', which the lead check (V4-1) now refuses first (a scroll moves nothing in the content); now the wheel turned in the same frame as the lines, where only the pixel check refuses."
+  },
+  {
+    "id": "r1-same-place",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!now.lead.isFinite || _at(now.lead, before.lead)) return;\n",
+    "new": "    if (!now.lead.isFinite) return;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the keyboard opening under a list that starts at its foot scrolls nothing of the ring’s"
+      }
+    ],
+    "repointed": "V4-1 replaced the rect line (_same(now.shows, before.shows)) with the leading-offset line; the mutation takes out its 'same lead' part, so a list growing at its foot (the keyboard opening) is again taken for a line above. Same test."
+  },
+  {
+    "id": "r1-same-size",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_at(now.size.width, before.size.width) || !_at(now.size.height, before.size.height)) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button whose words grow as it is pressed, centred in a taller row at the list’s foot, scrolls nothing of the ring’s"
+      }
+    ],
+    "repointed": "test: was 'a field growing as it is typed in is scrolled only as Flutter scrolls it', which the place check (V4-1) and the scrolling check (V4-2: Flutter's caret scroll is animated) now refuse first"
+  },
+  {
+    "id": "r1-touch-forgets",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _place = null;\n      _parked.clear();\n",
+    "new": "      _parked.clear();\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "lines going in while the keyboard is put down are not brought back when a key is pressed"
+      }
+    ],
+    "repointed": "Question 1 made the one-line `_place = null` a block that also clears the parked places; the mutation takes out `_place = null` only (the parked clear has its own bite, r5-parked-touch). Same test."
+  },
+  {
+    "id": "r1-guard",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    _misses = misses;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control in a scroll view whose place never settles does not keep the app drawing frames"
+      }
+    ]
+  },
+  {
+    "id": "r1-overlay",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "  if (found case (final list, _) when !_drawnIn(focused.renderObject, list)) return null;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button an overlay draws over the list it is built in is never scrolled for, and is no fault"
+      }
+    ],
+    "retested": "The case keeps what the ring throws (FlutterError.onError) and checks it itself: with the rule out the ring throws twice, and the test binding printed both as faults of their own ahead of the case's takeException check, which run-bites3 rightly reads as no assertion (the same at c509508). Same case, same rule."
+  },
+  {
+    "id": "t1-scope-at-end",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (!_holdsStop(scope)) return _atEnd(scope, forward: forward);",
+    "new": "      if (!_holdsStop(scope) && forward != forward) return _atEnd(scope, forward: forward);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Patients tab as a notice, opened by touch: Tab moves round the bottom bar at every press"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Patients tab as a notice, opened by touch: Shift+Tab moves round the bottom bar at every press"
+      }
+    ]
+  },
+  {
+    "id": "t1-on-to-bar",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "        if (child == null) return forward ? parent.nextFocus() : parent.previousFocus();",
+    "new": "        if (child == null) return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Patients tab as a notice, opened by touch: Tab moves round the bottom bar at every press"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Patients tab as a notice, opened by touch: Shift+Tab moves round the bottom bar at every press"
+      }
+    ]
+  },
+  {
+    "id": "t1-pass-over",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (at == scope || at is! FocusScopeNode || _holdsStop(at) || outer == null) return true;",
+    "new": "    if (at == scope || at is! FocusScopeNode || !_holdsStop(at) || outer == null) return true;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Patients tab as a notice: Tab from Home moves round the bottom bar at every press"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Patients tab as a notice: Shift+Tab from Start moves round the bottom bar at every press"
+      }
+    ]
+  },
+  {
+    "id": "t1-wrap-nowhere",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!_holdsStop(scope)) return false;",
+    "new": "    if (!_holdsStop(scope) && forward != forward) return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "a top-level page holding only a page with nothing to focus: Tab and Shift+Tab leave the focus where it is"
+      }
+    ]
+  },
+  {
+    "id": "t2-no-list-at-once",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (unbuilt.every(holding.contains)) return false;",
+    "new": "      if (unbuilt.every(holding.contains) && forward != forward) return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "Tab from Home to Patients, in the bottom bar, builds no row and goes in the key’s own event"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "Shift+Tab from Start to Patients, in the bottom bar, builds no row and goes in the key’s own event"
+      }
+    ]
+  },
+  {
+    "id": "t2-unbuilt-stops",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (unbuilt.every(holding.contains)) return false;",
+    "new": "      if (unbuilt.every(holding.contains) || forward == forward) return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "New patient at 200% text, its list at the top with none of its stops built: Tab from the back button comes to the consent radios, not to Create patient below the list"
+      }
+    ]
+  },
+  {
+    "id": "t2-unseen-past-scope",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    final seen = next != null && next is! FocusScopeNode;",
+    "new": "    final seen = next != null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "a page with nothing to focus above a long list scrolled down: Tab past it, or on from it, comes to the list’s first row, on screen"
+      }
+    ]
+  },
+  {
+    "id": "t2-keep-press",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _moves.pressed.add(forward);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "two Tabs in one frame from Clear search, the first into the results’ list: Born, then the first row"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a Tab into the results’ list, a Tab and a Shift+Tab, in one frame: taken in the order sent"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a Tab into the results’ list then a Shift+Tab back out, in one frame: Born, then Clear search"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "two Tabs in one frame from Start, the first round into the page: the search box, then Clear search"
+      }
+    ]
+  },
+  {
+    "id": "t2-take-after-wait",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _takeWaiting();\n    }, debugLabel: 'FocusRing.buildLists');",
+    "new": "    }, debugLabel: 'FocusRing.buildLists');",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "two Tabs in one frame from Clear search, the first into the results’ list: Born, then the first row"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a Tab into the results’ list, a Tab and a Shift+Tab, in one frame: taken in the order sent"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a Tab into the results’ list then a Shift+Tab back out, in one frame: Born, then Clear search"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "two Tabs in one frame from Start, the first round into the page: the search box, then Clear search"
+      }
+    ]
+  },
+  {
+    "id": "t2-in-order",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      final press = _moves.pressed.removeAt(0);",
+    "new": "      final press = _moves.pressed.removeLast();",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a Tab into the results’ list, a Tab and a Shift+Tab, in one frame: taken in the order sent"
+      }
+    ],
+    "repointed": "efbc3f5 (card 2) made the waiting presses arrow keys too: the line is now `final press = ...removeAt(0)`. Same rule: presses taken in the order sent (last taken first in the bite)."
+  },
+  {
+    "id": "t2-after-focus-moved",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    scheduleMicrotask(() {\n      if (_moves.waiting || _moves.pressed.isEmpty) return;\n      final press = _moves.pressed.removeAt(0);\n      try {\n        final at = FocusManager.instance.primaryFocus;\n        if (at != null) {\n          switch (press) {\n            case final TraversalDirection direction:\n              inDirection(at, direction);\n            case final bool forward:\n              _move(at, forward: forward);\n          }\n        }\n      } finally {\n        _takeWaiting();\n      }\n    });",
+    "new": "    (() {\n      if (_moves.waiting || _moves.pressed.isEmpty) return;\n      final press = _moves.pressed.removeAt(0);\n      try {\n        final at = FocusManager.instance.primaryFocus;\n        if (at != null) {\n          switch (press) {\n            case final TraversalDirection direction:\n              inDirection(at, direction);\n            case final bool forward:\n              _move(at, forward: forward);\n          }\n        }\n      } finally {\n        _takeWaiting();\n      }\n    })();",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "two Tabs in one frame from Start, the first round into the page: the search box, then Clear search"
+      }
+    ],
+    "repointed": "efbc3f5 (card 2) changed the block's body (a press is a Tab or an arrow key); the bite still runs it at once instead of in a microtask after the focus moved."
+  },
+  {
+    "id": "t3-grid-left-alone",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (list is RenderSliverGrid) return false;",
+    "new": "    if (list is RenderSliverGrid && list.attached == false) return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the date picker’s years: Tab into them builds none and goes in the key’s own event"
+      }
+    ]
+  },
+  {
+    "id": "t3-into-grid",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (grid is! RenderSliverGrid || grid == _listOf(current)) return null;",
+    "new": "    if (grid is! RenderSliverGrid || grid == _listOf(current) || forward == forward) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell"
+      }
+    ]
+  },
+  {
+    "id": "t3-inside-grid",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (grid is! RenderSliverGrid || grid == _listOf(current)) return null;",
+    "new": "    if (grid is! RenderSliverGrid) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell"
+      }
+    ]
+  },
+  {
+    "id": "t3-grid-shown",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (_listOf(node) != grid || !node.rect.overlaps(shown)) continue;",
+    "new": "      if (_listOf(node) != grid) continue;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell"
+      }
+    ]
+  },
+  {
+    "id": "t3-grid-order",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (stop == null || (forward ? at < stopAt : at > stopAt)) (stop, stopAt) = (node, at);",
+    "new": "      if (stop == null || (forward ? at > stopAt : at < stopAt)) (stop, stopAt) = (node, at);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the date picker’s years: Tab from the month and year button lands among those it opened on, and Shift+Tab from the first goes up the grid (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a grid scrolled to its middle: Tab from above and Shift+Tab from below come in at the first and last cells it shows; inside it, each goes to the next cell"
+      }
+    ]
+  },
+  {
+    "id": "t4-top-part",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (spare.isFinite && spare < 0) room = Rect.fromLTWH(room.left, room.top, room.width, room.height + spare);",
+    "new": "    if (spare.isFinite && spare < -1e9) room = Rect.fromLTWH(room.left, room.top, room.width, room.height + spare);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the Patients tab’s results: Tab down to the twelfth row and Shift+Tab back up, each row its top and name below the search box, ringed (day, 200% text)"
+      }
+    ]
+  },
+  {
+    "id": "t4-kit-pinned",
+    "file": "apps/mobile/test/design/tab_kit.dart",
+    "old": "      if (geometry == null || geometry.maxScrollObstructionExtent <= 0) continue;",
+    "new": "      if (geometry == null || geometry.maxScrollObstructionExtent <= 1e9) continue;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "a row the pinned search box covers the top of does not pass as shown"
+      }
+    ]
+  },
+  {
+    "id": "t5-rounds-ringed",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "_Traversal(this._ring) : super(requestFocusCallback: _reveal, secondary: ReadingOrderTraversalPolicy());",
+    "new": "_Traversal(this._ring) : super(secondary: ReadingOrderTraversalPolicy());",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 200% text)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 320 wide)"
+      }
+    ]
+  },
+  {
+    "id": "t5-wrap-ringed",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    final had = stop.hasPrimaryFocus;\n    requestFocusCallback(stop);",
+    "new": "    final had = stop.hasPrimaryFocus;\n    stop.requestFocus();",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 200% text)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c), and each round, both ways, meets every condition and both buttons inside it, ringed (day, 320 wide)"
+      }
+    ]
+  },
+  {
+    "id": "t6-only-typing",
+    "file": "apps/mobile/lib/features/forms/date_field.dart",
+    "old": "  if (focus?.context?.findAncestorWidgetOfExactType<EditableText>() == null) return;",
+    "new": "  if (focus == null) return;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/note_screen_test.dart",
+        "name": "Continue pressed from the keyboard keeps the focus"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/summary_screen_test.dart",
+        "name": "Complete pressed with nothing on the summary focused, by touch"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/summary_screen_test.dart",
+        "name": "Complete pressed from the keyboard"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/summary_screen_test.dart",
+        "name": "Save & Close pressed from the keyboard, its question cancelled"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Save pressed with nothing in the sheet focused, by touch"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Save the correction pressed from the keyboard"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Make the change pressed from the keyboard"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Record that it was declined pressed from the keyboard"
+      }
+    ]
+  },
+  {
+    "id": "t6-typing-saved",
+    "file": "apps/mobile/lib/features/forms/date_field.dart",
+    "old": "  focus!.unfocus();\n  await Future<void>.delayed(Duration.zero);\n}\n\n/// `YYYY-MM-DD` of [day].",
+    "new": "  await Future<void>.delayed(Duration.zero);\n}\n\n/// `YYYY-MM-DD` of [day].",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Save pressed while the answer’s box is still being typed in"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/summary_screen_test.dart",
+        "name": "Complete and sign: the assessment typed, every note signed, the chart opens"
+      }
+    ]
+  },
+  {
+    "id": "t6-summary-key",
+    "file": "apps/mobile/lib/features/encounters/summary_screen.dart",
+    "old": "          key: const ValueKey('summary.complete'),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/summary_screen_test.dart",
+        "name": "Complete pressed from the keyboard"
+      }
+    ]
+  },
+  {
+    "id": "t6-correction-save-key",
+    "file": "apps/mobile/lib/features/encounters/correction_sheet.dart",
+    "old": "                key: const ValueKey('correction.save'),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Save the correction pressed from the keyboard"
+      }
+    ]
+  },
+  {
+    "id": "t6-correction-change-key",
+    "file": "apps/mobile/lib/features/encounters/correction_sheet.dart",
+    "old": "                key: const ValueKey('correction.change'),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Make the change pressed from the keyboard"
+      }
+    ]
+  },
+  {
+    "id": "t6-correction-declined-key",
+    "file": "apps/mobile/lib/features/encounters/correction_sheet.dart",
+    "old": "                key: const ValueKey('correction.declined'),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/correction_sheet_test.dart",
+        "name": "Record that it was declined pressed from the keyboard"
+      }
+    ]
+  },
+  {
+    "id": "w1-keeps-focus",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (ring.ancestors.contains(parent)) return true;",
+    "new": "    if (ring.ancestors.contains(parent)) return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "a page with no app bar: Tab from its last row comes round to its first, scrolled on screen"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "a page with no app bar: Shift+Tab from its first row comes round to its last, built and on screen"
+      }
+    ]
+  },
+  {
+    "id": "w1-wrap-reveal",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    final had = stop.hasPrimaryFocus;\n    requestFocusCallback(stop);",
+    "new": "    final had = stop.hasPrimaryFocus;\n    stop.requestFocus();",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Change flags sheet at 200% text: Tab from Reason comes round to its first stop, on screen"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "a page with no app bar: Tab from its last row comes round to its first, scrolled on screen"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "a page with no app bar: Shift+Tab from its first row comes round to its last, built and on screen"
+      }
+    ],
+    "repointed": "T3 added a second `requestFocusCallback(stop);` (the step into a grid, in _step), so the old line is found twice; the anchor now takes in the line above it, which only _wrap has. It is the same line of _wrap: the wrap focuses its stop without the reveal, so the stop it comes round to isn't scrolled on screen."
+  },
+  {
+    "id": "w3-popup-keeps-focus",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    return route is! PageRoute && route?.navigator?.focusNode == scope.parent;",
+    "new": "    return false;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_round_test.dart",
+        "name": "the Born sheet on the shell’s navigator: Tab and Shift+Tab come round inside it, never to the bar"
+      }
+    ]
+  },
+  {
+    "id": "w2-scroll-groups",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      FocusTraversalGroup(policy: policy, child: inner.buildOverscrollIndicator(context, child, details));",
+    "new": "      inner.buildOverscrollIndicator(context, child, details);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the conditions chooser: Shift+Tab from the first condition comes round to Done and Cancel (V-R2 c)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "Create patient (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "Update and save (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "at every run (V-R2) New patient (day)"
+      }
+    ]
+  },
+  {
+    "id": "w2-patients-order",
+    "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+    "old": "child: FocusTraversalOrder(\n                    order: const NumericFocusOrder(0),\n",
+    "new": "child: KeyedSubtree(\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "the Patients tab: Tab from Start comes round to the search box, then the results (V-R2 b)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "at every run (V-R2) the Patients tab’s results (day)"
+      }
+    ]
+  },
+  {
+    "id": "w2-build-lists",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child)) unbuilt.add(child);",
+    "new": "      if (child is RenderSliverMultiBoxAdaptor && _unbuilt(child) && child.attached == false) unbuilt.add(child);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "New patient: after the wrap, Tab comes back to the consent radios, the names and Date of birth (V-R2 a)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "at every run (V-R2) the Patients tab’s results (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "at every run (V-R2) edit patient (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "at every run (V-R2) New patient (day, 200% text)"
+      }
+    ],
+    "repointed": "T2 split the visit in _buildLists into gathering the unbuilt lists and then widening their viewports, so the `if` that opened a block is now one line that adds to the list. The same condition is made false the same way: no list is ever counted unbuilt, nothing is widened, and the move never waits for a list to build."
+  },
+  {
+    "id": "w2-step-after-build",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "          then();\n        } finally {\n          _moves.inside = false;\n        }\n      }\n      for",
+    "new": "        } finally {\n          _moves.inside = false;\n        }\n      }\n      for",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "New patient: after the wrap, Tab comes back to the consent radios, the names and Date of birth (V-R2 a)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/tab_order_test.dart",
+        "name": "at every run (V-R2) the Patients tab’s results (day)"
+      }
+    ],
+    "repointed": "efbc3f5 (card 2) moved the step after a list's build into _widen (shared by Tab and the arrow keys), where it is `then()`; the bite takes it out there."
+  },
+  {
+    "id": "r1-reveal-room",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "  var room = (Offset.zero & box.size).inflate(FieldRing.offset + FieldRing.width);",
+    "new": "  var room = Offset.zero & box.size;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Tab down a list brings each control on screen with room for its ring, every side shown"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Shift+Tab back up a list brings each control on screen with room for its ring, every side shown"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the Patients tab: Tab down the results brings each row on screen with room for its ring"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the Patients tab: Shift+Tab round from the bars below into the results shows the list’s last stop"
+      }
+    ],
+    "repointed": "T4 made the reveal's room a variable, cut to the top part of a stop taller than the list shows, so the `rect:` argument is gone. The same inflation is taken out the same way: the reveal shows the stop's box but not the ring round it (for a stop that fits, the cut changes nothing)."
+  },
+  {
+    "id": "r1-reveal-policy",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "_Traversal(this._ring) : super(requestFocusCallback: _reveal, secondary: ReadingOrderTraversalPolicy());",
+    "new": "_Traversal(this._ring) : super(secondary: ReadingOrderTraversalPolicy());",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "Tab down a list brings each control on screen with room for its ring, every side shown"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the Patients tab: Shift+Tab round from the bars below into the results shows the list’s last stop"
+      }
+    ]
+  },
+  {
+    "id": "r1-keys",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "actions: _keys,",
+    "new": "actions: const <Type, Action<Intent>>{},",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "day each control the keyboard reaches is ringed in the theme’s focus ring colour"
+      }
+    ]
+  },
+  {
+    "id": "r1-list-ends",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "if (!scrolled) room.add(RRect.fromRectAndRadius(_inRing(p, clip ?? p.paintBounds), Radius.zero));",
+    "new": "if (!scrolled) room.add(RRect.fromRectAndRadius(Rect.fromLTRB(_inRing(p, clip ?? p.paintBounds).left, -1e9, _inRing(p, clip ?? p.paintBounds).right, 1e9), Radius.zero));",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control at the very start or end of its list is ringed inside its edge"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control the app leaves flush with its list’s end is ringed inside its edge once a key is pressed"
+      }
+    ]
+  },
+  {
+    "id": "r2-preferred-wrapper",
+    "file": "apps/mobile/lib/features/patients/intake_screen.dart",
+    "old": "      Focus(\n        key: const ValueKey('intake.preferred'),\n        canRequestFocus: false,\n        skipTraversal: true,\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+    "new": "      Focus(\n        key: const ValueKey('intake.preferred'),\n        onFocusChange: (has) {\n          if (!has) unawaited(_check());",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/patients/intake_screen_test.dart",
+        "name": "Tab through New patient stops in each name field, never on a box round one"
+      }
+    ],
+    "repointed": "IF-keep put its key, intake.preferred, on this Focus; re-pointed with the key in place. Same rule, same test."
+  },
+  {
+    "id": "r2-legal-wrapper",
+    "file": "apps/mobile/lib/features/patients/intake_screen.dart",
+    "old": "        canRequestFocus: false,\n        skipTraversal: true,\n        onFocusChange: (has) {\n          if (has) return;",
+    "new": "        onFocusChange: (has) {\n          if (has) return;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/patients/intake_screen_test.dart",
+        "name": "Tab through New patient stops in each name field, never on a box round one"
+      }
+    ]
+  },
+  {
+    "id": "r3-outline",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "(RenderBox, RRect)? _segmentedOf(Element focused) {\n  Element? found;",
+    "new": "(RenderBox, RRect)? _segmentedOf(Element focused) {\n  if (focused.mounted) return null;\n  Element? found;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each segment of a segmented button is ringed inside the button’s outline, in on-accent on the chosen one"
+      }
+    ]
+  },
+  {
+    "id": "r3-tap-padding",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "Rect.fromLTRB(whole.left, whole.top + added / 2, whole.right, whole.bottom - added / 2)",
+    "new": "Rect.fromLTRB(whole.left, whole.top, whole.right, whole.bottom)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each segment of a segmented button is ringed inside the button’s outline, in on-accent on the chosen one"
+      }
+    ]
+  },
+  {
+    "id": "r3-room",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      room.add(shown);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each segment of a segmented button is ringed inside the button’s outline, in on-accent on the chosen one"
+      }
+    ]
+  },
+  {
+    "id": "r4-heading-skip",
+    "file": "apps/mobile/lib/features/patients/same_person_sheet.dart",
+    "old": "              autofocus: true,\n              skipTraversal: true,\n",
+    "new": "              autofocus: true,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/patients/intake_screen_test.dart",
+        "name": "Create’s question opened from the keyboard: no ring on its heading, and Tab never stops there"
+      }
+    ]
+  },
+  {
+    "id": "r4-add-node",
+    "file": "apps/mobile/lib/features/encounters/encounter_screen.dart",
+    "old": "          WideButton(\n            key: const ValueKey('encounter.addNoteType'),\n            label: addAnotherNoteType,\n            icon: LucideIcons.plus,\n            focusNode: _addFocus,\n            onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n          ),",
+    "new": "          Focus(\n            key: const ValueKey('encounter.addNoteType'),\n            focusNode: _addFocus,\n            skipTraversal: true,\n            child: WideButton(\n              label: addAnotherNoteType,\n              icon: LucideIcons.plus,\n              onPressed: () => unawaited(context.push('/encounters/${visit.encounterId}/note-types')),\n            ),\n          ),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/encounter_screen_test.dart",
+        "name": "from the keyboard, the Add button that Remove this note leaves focus on is ringed and Enter presses it"
+      }
+    ],
+    "repointed": "IF-keep put its key, encounter.addNoteType, on this WideButton; re-pointed with the key in place, which the replacement keeps on the row's Focus. Same rule, same test."
+  },
+  {
+    "id": "x-ring-ignores-clips",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    for (final clip in ring.clips) {\n      canvas.clipRRect(clip.shift(offset));\n    }\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control half scrolled up under the app bar is ringed only below the app bar"
+      }
+    ]
+  },
+  {
+    "id": "x-ring-offstage",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (!p.paintsChild(child)) return null;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a focused control Offstage takes off the screen is not ringed"
+      }
+    ]
+  },
+  {
+    "id": "x-ring-scope",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "if (node == null || node is FocusScopeNode || node.skipTraversal) return null;",
+    "new": "if (node == null || node.skipTraversal) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a page with nothing to focus is not ringed round its edge"
+      }
+    ]
+  },
+  {
+    "id": "x-ring-dropdown",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "  if (dropdown) decorator = _below<InputDecorator>(focused, 16);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dropdown field draws its own ring round its box, and the root none"
+      }
+    ]
+  },
+  {
+    "id": "r6-highlight-band",
+    "file": "apps/mobile/lib/design/tokens.dart",
+    "old": "    infoSoft: Color(0xFFE1EAF8),\n",
+    "new": "    infoSoft: Color(0xFFBDCDE7),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/contrast_test.dart",
+        "name": "day theme the focus ring on info-soft under the focus highlight (a home tile) meets 3:1"
+      }
+    ]
+  },
+  {
+    "id": "r6-overlay-band",
+    "file": "apps/mobile/lib/design/tokens.dart",
+    "old": "    accent: Color(0xFF0A6B66),\n    onAccent: Color(0xFFFFFFFF),\n",
+    "new": "    accent: Color(0xFF0A6B66),\n    onAccent: Color(0xFFBCBCBC),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/contrast_test.dart",
+        "name": "day theme the focus ring inside a filled button, under its focus overlay, meets 3:1"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/design/contrast_test.dart",
+        "name": "day theme the focus ring inside a chosen segment, under its focus overlay, meets 3:1"
+      }
+    ]
+  },
+  {
+    "id": "r-painter",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    canvas.drawDRRect(ring.outer.shift(offset), ring.inner.shift(offset), Paint()..color = ring.color);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each control the keyboard reaches is ringed"
+      }
+    ]
+  },
+  {
+    "id": "r-sides",
+    "file": "apps/mobile/lib/design/theme.dart",
+    "old": "(_grow(edge, offset + width), _grow(edge, offset));",
+    "new": "(_grow(edge, offset + width), _grow(edge, offset + width));",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each control the keyboard reaches is ringed"
+      }
+    ]
+  },
+  {
+    "id": "r-old-alpha",
+    "file": "apps/mobile/lib/design/tokens.dart",
+    "old": "  Color get focusRing => accent;",
+    "new": "  Color get focusRing => accent.withValues(alpha: 0.24);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/contrast_test.dart",
+        "name": "the focus ring on"
+      }
+    ]
+  },
+  {
+    "id": "r-touch-root",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return null;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "with a touch, nothing is ringed"
+      }
+    ]
+  },
+  {
+    "id": "r-touch-field",
+    "file": "apps/mobile/lib/design/theme.dart",
+    "old": "    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) return;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "with a touch, nothing is ringed"
+      }
+    ]
+  },
+  {
+    "id": "r-skip-traversal",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "if (node == null || node is FocusScopeNode || node.skipTraversal) return null;",
+    "new": "if (node == null || node is FocusScopeNode) return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a place focus is sent but Tab never stops draws no ring"
+      }
+    ]
+  },
+  {
+    "id": "r-scroll",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      onNotification: (_) {\n        _moved.tell();\n        return false;\n      },",
+    "new": "      onNotification: (_) {\n        return false;\n      },",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the ring moves with a focused row as its list scrolls, in the same frame"
+      }
+    ]
+  },
+  {
+    "id": "r-screen",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    _screen = value;\n    _tell();\n",
+    "new": "    _screen = value;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the ring moves with a control the keyboard pushes up"
+      }
+    ]
+  },
+  {
+    "id": "r-piggyback",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (SchedulerBinding.instance.hasScheduledFrame) {\n        markNeedsPaint();\n      } else if (_ring() == _painted) {",
+    "new": "      if (_ring() == _painted) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the ring keeps up, frame by frame"
+      }
+    ]
+  },
+  {
+    "id": "r-guard",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      } else if (_misses++ < 2) {\n        markNeedsPaint();\n      }",
+    "new": "      } else {\n        markNeedsPaint();\n      }",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a control whose place never settles"
+      }
+    ]
+  },
+  {
+    "id": "r-watch",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    _painted = ring;\n    _watch();\n",
+    "new": "    _painted = ring;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the ring follows a control that moves without a scroll"
+      }
+    ]
+  },
+  {
+    "id": "r-mode-repaint",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      _fieldOf(focused)?.decorator.renderObject?.markNeedsPaint();\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a field ringed from the keyboard loses the ring when touched"
+      }
+    ]
+  },
+  {
+    "id": "r-label-gap",
+    "file": "apps/mobile/lib/design/theme.dart",
+    "old": "      canvas.clipRect(Rect.fromLTRB(left, outer.top, left + extent, inner.top), clipOp: ClipOp.difference);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a text field draws the ring round its box, open where its label crosses it"
+      }
+    ]
+  },
+  {
+    "id": "r-on-accent",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "final color = ownFill?.toARGB32() == _colors.accent.toARGB32() ? _colors.onAccent : _colors.focusRing;",
+    "new": "final color = _colors.focusRing;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button filling a card that clips it is ringed inside"
+      }
+    ]
+  },
+  {
+    "id": "r-inside",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "    if (!room.any((r) => _cuts(r.outerRect, rect, outer.outerRect))) {",
+    "new": "    if (room.isNotEmpty) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the tabs of the bottom navigation are ringed inside their edge"
+      }
+    ]
+  },
+  {
+    "id": "r-corners",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (_at(r.left, rect.left) && _at(r.top, rect.top) && r.tlRadiusX > tl.x) tl = r.tlRadius;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a button the chip’s card clips is ringed inside, its corners the card’s"
+      }
+    ]
+  },
+  {
+    "id": "r-lerp",
+    "file": "apps/mobile/lib/design/theme.dart",
+    "old": "  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {\n    if (a is OutlineInputBorder) {",
+    "new": "  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {\n    if (identical(a, this) && a is OutlineInputBorder) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a field is ringed as soon as it takes the focus"
+      }
+    ]
+  },
+  {
+    "id": "r-error-border",
+    "file": "apps/mobile/lib/design/theme.dart",
+    "old": "      focusedErrorBorder: FieldFocusedBorder(\n        ring: c.focusRing,\n",
+    "new": "      focusedErrorBorder: OutlineInputBorder(\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a field with an error keeps its red border and is ringed"
+      }
+    ]
+  },
+  {
+    "id": "r-field-skip",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "      if (field.ringed) return null;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a text field draws the ring round its box, open where its label crosses it"
+      }
+    ]
+  },
+  {
+    "id": "r-above",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "          Actions(\n            actions: _keys,\n            child: FocusTraversalGroup(\n              policy: _traversal,\n              onFocusNodeCreated: (node) => _group = node,\n              child: ScrollConfiguration(behavior: _scrolling!, child: widget.child),\n            ),\n          ),\n          Positioned.fill(\n            child: _Ring(key: FocusRing.ringKey, moved: _moved, colors: c, screen: screen),\n          ),\n",
+    "new": "          Positioned.fill(\n            child: _Ring(key: FocusRing.ringKey, moved: _moved, colors: c, screen: screen),\n          ),\n          Actions(\n            actions: _keys,\n            child: FocusTraversalGroup(\n              policy: _traversal,\n              onFocusNodeCreated: (node) => _group = node,\n              child: ScrollConfiguration(behavior: _scrolling!, child: widget.child),\n            ),\n          ),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "a dialog’s focused button is ringed above the page and the dialog"
+      }
+    ]
+  },
+  {
+    "id": "r-app",
+    "file": "apps/mobile/lib/app.dart",
+    "old": "        child: FocusRing(\n          child: DemoFrame(enabled: config.isDemo, child: child ?? const SizedBox.shrink()),\n        ),",
+    "new": "        child: DemoFrame(enabled: config.isDemo, child: child ?? const SizedBox.shrink()),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "the app draws the ring on its own screens"
+      }
+    ]
+  },
+  {
+    "id": "r-pinned-top",
+    "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+    "old": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, FieldSpace.s1),",
+    "new": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, 0, FieldSpace.s4, FieldSpace.s1),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "search box keeps its ring and its label whole when pinned"
+      }
+    ]
+  },
+  {
+    "id": "r-pinned-bottom",
+    "file": "apps/mobile/lib/features/patients/patients_screen.dart",
+    "old": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, FieldSpace.s1),",
+    "new": "padding: const EdgeInsets.fromLTRB(FieldSpace.s4, FieldSpace.s3, FieldSpace.s4, 0),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "search box keeps its ring and its label whole when pinned"
+      }
+    ]
+  },
+  {
+    "id": "x-count-stays",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "\"UPDATE outbox SET stuck = stuck + 1, stuck_on = ?, retry_at = ? WHERE change_id = ? AND state = 'pending'\"",
+    "new": "\"UPDATE outbox SET stuck = stuck, stuck_on = ?, retry_at = ? WHERE change_id = ? AND state = 'pending'\"",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "x-backoff-never-grows",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "        store.answeredStuck(e, on, backoff: _backoff(e.stuck + 1));",
+    "new": "        store.answeredStuck(e, on, backoff: _backoff(1));",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "x-end-keeps-retry",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "'UPDATE outbox SET stuck = 0, stuck_on = NULL, retry_at = NULL WHERE change_id = ?'",
+    "new": "'UPDATE outbox SET stuck = 0, stuck_on = NULL WHERE change_id = ?'",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "x-no-wait",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "    [on.name, _nowMs + backoff.inMilliseconds, e.changeId],",
+    "new": "    [on.name, _nowMs + 0 * backoff.inMilliseconds, e.changeId],",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a change whose answers keep naming another hash backs off alone"
+      }
+    ]
+  },
+  {
+    "id": "x-no-v5-step-narrow",
+    "file": "apps/mobile/lib/sync/local_db.dart",
+    "old": "    if (version < 5 && target >= 5) _step(db, _v5, 5);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "a version 4 file opens with its changes kept, none counted and none backing off"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "a new file is made with the count, the kind of answer and the retry time"
+      }
+    ],
+    "note": "Narrowed from x-no-v5-step, whose whole-file run threw a SqliteException rather than failing an assertion."
+  },
+  {
+    "id": "x-card-heading-not-header",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "          Semantics(container: true, header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),",
+    "new": "          Text(_headingOf(entry, encounters), style: text.titleLarge),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "x-ring-no-own-shape",
+    "file": "apps/mobile/lib/design/widgets/focus_ring.dart",
+    "old": "        if (_same(at.outerRect, rect)) {",
+    "new": "        if (_same(at.outerRect, rect) && rect.isEmpty) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/design/focus_ring_test.dart",
+        "name": "each control the keyboard reaches is ringed"
+      }
+    ]
+  },
+  {
+    "id": "c-they",
+    "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+    "old": "                '${attention == 1 ? 'it' : 'they'} can sync.',",
+    "new": "                'it can sync.',",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with two refusals says they need attention before they can sync"
+      }
+    ]
+  },
+  {
+    "id": "h-b9-threshold-4",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "  static const syncFaultAfter = 3;",
+    "new": "  static const syncFaultAfter = 4;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ],
+    "note": "Narrowed: the fault card test threw a StateError with this rule out rather than failing an assertion; the sync test that bites is kept."
+  },
+  {
+    "id": "h-b10-snapshot-without-faults",
+    "file": "apps/mobile/lib/sync/sync_controller.dart",
+    "old": "      attention: [...store.needsAttention(), ...store.syncFaults()],",
+    "new": "      attention: store.needsAttention(),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a change whose answers keep naming another hash backs off alone"
+      }
+    ],
+    "note": "Narrowed: the fault card test threw a StateError with this rule out rather than failing an assertion; the sync test that bites is kept."
+  },
+  {
+    "id": "h-b11-no-fault-state",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "\"SELECT * FROM outbox WHERE state = 'pending' AND stuck >= ? ORDER BY seq\"",
+    "new": "\"SELECT * FROM outbox WHERE 0 AND state = 'pending' AND stuck >= ? ORDER BY seq\"",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ],
+    "note": "Narrowed: the fault card test threw a StateError with this rule out rather than failing an assertion; the sync test that bites is kept."
+  },
+  {
+    "id": "h-b12-no-fault-card",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "            else if (e.state == ChangeState.pending)\n              _SyncFaultCard(\n",
+    "new": "            else if (e.state == ChangeState.pending && e.state != ChangeState.pending)\n              _SyncFaultCard(\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart"
+      }
+    ]
+  },
+  {
+    "id": "s1-label",
+    "file": "apps/mobile/lib/features/sync/sync_labels.dart",
+    "old": "  'change_id_reused' =>",
+    "new": "  'change_id_reused_' =>",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/sync_labels_test.dart",
+        "name": "a change whose ID the server holds for another change says so"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "promises no fix (day)"
+      }
+    ]
+  },
+  {
+    "id": "s1-card-line",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": ": problem == 'change_id_reused'",
+    "new": ": problem == 'change_id_reused_'",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "promises no fix (day)"
+      }
+    ]
+  },
+  {
+    "id": "s4-hash-refused-branch",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "      return StuckAnswer.hashRefused;\n",
+    "new": "      return null;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "three refusals of the hash it sent make it a sync fault"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+      }
+    ]
+  },
+  {
+    "id": "s4-kind-stored",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "[on.name, _nowMs + backoff.inMilliseconds, e.changeId]",
+    "new": "[StuckAnswer.otherHash.name, _nowMs + backoff.inMilliseconds, e.changeId]",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "three refusals of the hash it sent make it a sync fault"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a refusal of the hash it sent is that kind of answer whatever else it carries"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+      }
+    ]
+  },
+  {
+    "id": "s4-label",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "Text(syncFaultLabel(entry.stuckOn), style: text.titleMedium)",
+    "new": "Text(syncFaultLabel(null), style: text.titleMedium)",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+      }
+    ]
+  },
+  {
+    "id": "s4-label-words",
+    "file": "apps/mobile/lib/features/sync/sync_labels.dart",
+    "old": "  StuckAnswer.hashRefused => 'The server can’t read this change the way this phone wrote it. Tell a Program Admin.',\n  StuckAnswer.otherHash ||\n  null =>",
+    "new": "  StuckAnswer.hashRefused || StuckAnswer.otherHash ||\n  null =>",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/sync_labels_test.dart"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+      }
+    ]
+  },
+  {
+    "id": "s5-default",
+    "file": "apps/mobile/lib/sync/sync_controller.dart",
+    "old": "Future<SyncOutcome?> syncNow({bool force = true, bool early = false}) async {",
+    "new": "Future<SyncOutcome?> syncNow({bool force = true, bool early = true}) async {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a save, an unlock and a resolved conflict leave a stuck change to its own backoff"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a save leaves a sync fault to its own backoff, and Sync now sends it at once"
+      }
+    ]
+  },
+  {
+    "id": "s5-controller-pass",
+    "file": "apps/mobile/lib/sync/sync_controller.dart",
+    "old": "outcome = await engine.syncAll(force: force, early: early);",
+    "new": "outcome = await engine.syncAll(force: force);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a save, an unlock and a resolved conflict leave a stuck change to its own backoff"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "Wait as the person signs out sends a sync fault at once"
+      }
+    ]
+  },
+  {
+    "id": "s5-home",
+    "file": "apps/mobile/lib/features/home/home_screen.dart",
+    "old": "onSyncNow: () => unawaited(sync.syncNow(early: true))",
+    "new": "onSyncNow: () => unawaited(sync.syncNow())",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a save leaves a sync fault to its own backoff, and Sync now sends it at once"
+      }
+    ]
+  },
+  {
+    "id": "s5-wait",
+    "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+    "old": "await widget.sync.syncNow(early: true);",
+    "new": "await widget.sync.syncNow();",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "Wait as the person signs out sends a sync fault at once"
+      }
+    ]
+  },
+  {
+    "id": "s7-fault",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "Semantics(container: true, header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),",
+    "new": "Semantics(header: true, child: Text(_headingOf(entry, encounters), style: text.titleLarge)),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+      }
+    ]
+  },
+  {
+    "id": "s8-made",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "          // What the person can tell a Program Admin, in the app's date and time.\n          Text(\n            'This change was made on ${shortDate(made, today)} at ${timeOfDay(context, made)}.',\n            style: text.bodyLarge,\n          ),\n          const SizedBox(height: FieldSpace.s1),\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault with no patient says when it was made, with no button"
+      }
+    ]
+  },
+  {
+    "id": "s8-chart",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "                onOpenChart: e.patientId != null && services != null\n                    ? () => unawaited(context.push('/patients/${e.patientId}'))\n                    : null,\n",
+    "new": "                onOpenChart: null,\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+      }
+    ]
+  },
+  {
+    "id": "s8-nothing-of-p1",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "          Text(syncFaultKeptLine, style: text.bodyMedium),\n",
+    "new": "          Text(syncFaultKeptLine, style: text.bodyMedium),\n          const Text('Del'),\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault the server refuses for its hash says so, and whom to tell (day)"
+      }
+    ]
+  },
+  {
+    "id": "s8-chart-patient",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "onOpenChart: e.patientId != null && services != null",
+    "new": "onOpenChart: services != null",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault with no patient says when it was made, with no button"
+      }
+    ]
+  },
+  {
+    "id": "s8-chart-route",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "? () => unawaited(context.push('/patients/${e.patientId}'))\n                    : null,\n              )",
+    "new": "? () => unawaited(context.push('/patients/${e.recordId}'))\n                    : null,\n              )",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "a sync fault says what happened and whom to tell, and Home counts it (day)"
+      }
+    ]
+  },
+  {
+    "id": "s8-body",
+    "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+    "old": "              faults == 0\n                  ? 'Signing out",
+    "new": "              faults >= 0\n                  ? 'Signing out",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault says it won’t sync until it’s fixed on the server (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+      }
+    ]
+  },
+  {
+    "id": "s8-body-kept",
+    "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+    "old": "              faults == 0\n                  ? 'Signing out",
+    "new": "              faults < 0\n                  ? 'Signing out",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a refusal and no sync fault keeps the words as they were"
+      }
+    ]
+  },
+  {
+    "id": "s8-fault-line",
+    "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+    "old": "            if (faults > 0) ...[",
+    "new": "            if (faults < 0) ...[",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault says it won’t sync until it’s fixed on the server (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+      }
+    ]
+  },
+  {
+    "id": "s8-rest",
+    "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+    "old": "${rest > 0 ? ' The rest finish syncing the next time you sign in here.' : ''}",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+      }
+    ]
+  },
+  {
+    "id": "s8-apart",
+    "file": "apps/mobile/lib/features/sync/sign_out_dialog.dart",
+    "old": "final attention = snapshot.attention.length - faults;",
+    "new": "final attention = snapshot.attention.length;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault says it won’t sync until it’s fixed on the server (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+      }
+    ]
+  },
+  {
+    "id": "s8-faults",
+    "file": "apps/mobile/lib/sync/sync_controller.dart",
+    "old": "int get faults => attention.where((e) => e.state == ChangeState.pending).length;",
+    "new": "int get faults => attention.length;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a refusal and no sync fault keeps the words as they were"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_fault_test.dart",
+        "name": "signing out with a sync fault, a refusal and other work counts each as it is"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-entity",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "  stored.entity === c.entity &&\n  stored.recordId",
+    "new": "  stored.recordId",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a receipt answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-record",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "  stored.recordId === c.recordId.toLowerCase() &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a receipt answers only its own change"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a change held for review answers only itself"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped"
+      },
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-op",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "  stored.op === c.op &&\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a receipt answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-field",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "  stored.op === c.op &&\n  stored.field === (c.field ?? null);",
+    "new": "  stored.op === c.op;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a receipt answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-lowercase",
+    "file": "services/api/src/sync/apply.ts",
+    "old": "stored.recordId === c.recordId.toLowerCase()",
+    "new": "stored.recordId === c.recordId",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a receipt answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-push-receipt",
+    "file": "services/api/src/sync/push.ts",
+    "old": "if (!mine || !sameChange(existing, change)) return reused",
+    "new": "if (!mine) return reused",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a receipt answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-push-held",
+    "file": "services/api/src/sync/push.ts",
+    "old": "      if (!sameChange(held, change)) return reused(change.changeId);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a change held for review answers only itself"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-heldFor",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "  return held !== undefined && sameChange(held, change) ? held.valueHash : null;",
+    "new": "  return held !== undefined ? held.valueHash : null;",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over under an ID this phone’s held change has, for another record, is refused, not wiped"
+      }
+    ]
+  },
+  {
+    "id": "s1-api-recordAudit",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "    return mine && existing.status === 'accepted' && sameChange(existing, change)\n",
+    "new": "    return mine && existing.status === 'accepted'\n",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "an activity log entry under an ID this phone’s entry has, for another record, is refused at a hand-over"
+      }
+    ]
+  },
+  {
+    "id": "s1-fake-receipt",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "return mine && existing.isFor(c) ? existing.result(this, id) : _reused(id);",
+    "new": "return mine ? existing.result(this, id) : _reused(id);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a change under an ID the server holds for another record is refused, not confirmed, and says so"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a receipt or a held change answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s1-fake-held",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "|| !_sameChange(quarantine[id]!, c)) return _reused(id);",
+    "new": ") return _reused(id);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/fake_parity_test.dart",
+        "name": "a receipt or a held change answers only its own change"
+      }
+    ]
+  },
+  {
+    "id": "s1-fake-handover",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "if (othersHeld || (other != null && !_sameChange(quarantine[id]!, c))) {",
+    "new": "if (othersHeld) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a hand-over under an ID the server holds for another record is not counted handed over"
+      }
+    ]
+  },
+  {
+    "id": "s1-fake-handover-audit",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "final taken = mine && existing.status == 'accepted' && existing.isFor(c);",
+    "new": "final taken = mine && existing.status == 'accepted';",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a hand-over under an ID the server holds for another record is not counted handed over"
+      }
+    ]
+  },
+  {
+    "id": "s2-api-handover-hash",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "          hash = held;\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "a hand-over of a change held under another value names the hash the server holds"
+      }
+    ]
+  },
+  {
+    "id": "s3-api-recorded-hash",
+    "file": "services/api/src/sync/devices.ts",
+    "old": "? recorded(existing.valueHash)",
+    "new": "? recorded(hash)",
+    "tests": [
+      {
+        "runner": "vitest",
+        "file": "test/sync.test.ts",
+        "name": "an activity log entry the chain holds under another value is answered with the hash the server holds"
+      }
+    ]
+  },
+  {
+    "id": "s2-fake-handover-hash",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "results.add({'changeId': id, 'status': 'quarantined', 'hash': valueHash(quarantine[id]!['value'])});",
+    "new": "results.add({'changeId': id, 'status': 'quarantined', 'hash': hash});",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a sync fault the server holds for review under another value isn’t counted handed over at a removal"
+      }
+    ]
+  },
+  {
+    "id": "s3-fake-recorded-hash",
+    "file": "apps/mobile/test/sync/fake_server.dart",
+    "old": "results.add(taken ? {'changeId': id, 'status': 'recorded', 'hash': existing.hash} : refused);",
+    "new": "results.add(taken ? {'changeId': id, 'status': 'recorded', 'hash': hash} : refused);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "an activity log sync fault the chain holds under another value isn’t counted handed over at a removal"
+      }
+    ]
+  },
+  {
+    "id": "s2-phone-locked-words",
+    "file": "apps/mobile/lib/sync/sync_controller.dart",
+    "old": "        if (held != null) {\n          // Every change the server didn't take",
+    "new": "        if (held != null && held.containsAll(engine.store.handOverIds())) {\n          // Every change the server didn't take",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a removal keeps on the phone, locked, every change the hand-over didn’t take"
+      }
+    ]
+  },
+  {
+    "id": "s2-phone-count",
+    "file": "apps/mobile/lib/sync/sync_controller.dart",
+    "old": "engine.store.unreadableCount() + engine.store.handOverIds().difference(held).length",
+    "new": "engine.store.unreadableCount() + 0 * engine.store.handOverIds().difference(held).length",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a removal keeps on the phone, locked, every change the hand-over didn’t take"
+      }
+    ]
+  },
+  {
+    "id": "s4-order",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "    if (r.status == SyncResultStatus.rejected && r.reason == RejectReason.hashMismatch) {\n      return StuckAnswer.hashRefused;\n    }\n    final held = r.status == SyncResultStatus.rejected && r.quarantined == true;\n    final named = (r.status == SyncResultStatus.accepted || held) && r.hash != null && r.hash != e.valueHash;\n    return named ? StuckAnswer.otherHash : null;",
+    "new": "    final held = r.status == SyncResultStatus.rejected && r.quarantined == true;\n    final named = (r.status == SyncResultStatus.accepted || held) && r.hash != null && r.hash != e.valueHash;\n    if (named) return StuckAnswer.otherHash;\n    if (r.status == SyncResultStatus.rejected && r.reason == RejectReason.hashMismatch) {\n      return StuckAnswer.hashRefused;\n    }\n    return null;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a refusal of the hash it sent is that kind of answer whatever else it carries"
+      }
+    ]
+  },
+  {
+    "id": "s4-ended",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "SET stuck = 0, stuck_on = NULL, retry_at = NULL WHERE",
+    "new": "SET stuck = 0, retry_at = NULL WHERE",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "its count is kept in the outbox across a restart"
+      }
+    ]
+  },
+  {
+    "id": "s4-engine-backoff",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "        store.answeredStuck(e, on, backoff: _backoff(e.stuck + 1));\n        stuck++;\n",
+    "new": "        store.answeredStuck(e, on, backoff: _backoff(e.stuck + 1));\n        unanswered++;\n",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "three refusals of the hash it sent make it a sync fault"
+      }
+    ]
+  },
+  {
+    "id": "s4-migration-default",
+    "file": "apps/mobile/lib/sync/local_db.dart",
+    "old": "ADD COLUMN stuck_on TEXT CHECK",
+    "new": "ADD COLUMN stuck_on TEXT DEFAULT 'otherHash' CHECK",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "a version 4 file opens with its changes kept"
+      }
+    ]
+  },
+  {
+    "id": "s4-check",
+    "file": "apps/mobile/lib/sync/local_db.dart",
+    "old": " CHECK (stuck_on IN ('otherHash', 'hashRefused'))",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/local_db_test.dart",
+        "name": "the kind of answer is one this app knows, or none"
+      }
+    ]
+  },
+  {
+    "id": "s5-engine",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "final outcome = await _once(force: force || i > 0, early: early && i == 0);",
+    "new": "final outcome = await _once(force: force || i > 0, early: force && i == 0);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a forced run that isn’t the person’s own try sends what came after it"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a save, an unlock and a resolved conflict leave a stuck change to its own backoff"
+      }
+    ]
+  },
+  {
+    "id": "s6-pending",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "\"SELECT * FROM outbox WHERE state = 'pending' AND stuck >= ? ORDER BY seq\"",
+    "new": "\"SELECT * FROM outbox WHERE stuck >= ? ORDER BY seq\"",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a sync fault folded into a conflict the person resolves on its field"
+      }
+    ]
+  },
+  {
+    "id": "s7-conflict",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "            container: true,\n            header: true,\n            child: Text(words?.heading ?? fieldLabel(entry.field!), style: text.titleLarge),",
+    "new": "            header: true,\n            child: Text(words?.heading ?? fieldLabel(entry.field!), style: text.titleLarge),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_test.dart",
+        "name": "two people changed a note’s answers: named by the form’s labels, chosen on the note, no codes"
+      }
+    ]
+  },
+  {
+    "id": "s7-problem",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "Semantics(container: true, header: true, child: Text(title ?? 'Problem', style: text.titleLarge)),",
+    "new": "Semantics(header: true, child: Text(title ?? 'Problem', style: text.titleLarge)),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/patients/needs_attention_patients_test.dart",
+        "name": "a problem Resolved on the server while this phone said Ongoing (day)"
+      }
+    ]
+  },
+  {
+    "id": "s7-rejection",
+    "file": "apps/mobile/lib/features/sync/needs_attention_screen.dart",
+    "old": "Semantics(container: true, header: true, child: Text(what, style: text.titleLarge)),",
+    "new": "Semantics(header: true, child: Text(what, style: text.titleLarge)),",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/features/encounters/needs_attention_test.dart",
+        "name": "a Complete the server refused: its sentence, and Open the note (day)"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/features/patients/needs_attention_patients_test.dart",
+        "name": "Choose a flag: its tier’s flags, the reason shown and editable; sent again, it settles (day)"
+      }
+    ]
+  },
+  {
+    "id": "h-b1-engine-backoff",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "    if (unanswered > 0) return _fail(done);",
+    "new": "    if (unanswered > 0 || stuck > 0) return _fail(done);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a change whose answers keep naming another hash backs off alone"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b2-row-end",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "      if (e.stuck > 0 || e.retryAt != null) store.stuckEnded(e);\n",
+    "new": "",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b3-early-every-batch",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "      final outcome = await _once(force: force || i > 0, early: early && i == 0);",
+    "new": "      final outcome = await _once(force: force || i > 0, early: early);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b3b-report-carries",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "      final report = await _once(force: true, early: false);",
+    "new": "      final report = await _once(force: true, early: true);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b4-clock-guard",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "    return retry != null && now.isBefore(retry) && (last == null || !now.isBefore(last));",
+    "new": "    return retry != null && now.isBefore(retry);",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b5-stuck-create-releases",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "        if (e.op == 'create') e.recordId: e.seq,",
+    "new": "        if (e.op == 'create' && e.stuck == 0) e.recordId: e.seq,",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b6-held-half",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "    final named = (r.status == SyncResultStatus.accepted || held) && r.hash != null && r.hash != e.valueHash;",
+    "new": "    final named = r.status == SyncResultStatus.accepted && held == held && r.hash != null && r.hash != e.valueHash;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b7-no-own-backoff",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "      } else if (early || !_backingOff(e, now)) {",
+    "new": "      } else if (early || now == now) {",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      },
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_controller_test.dart",
+        "name": "a change whose answers keep naming another hash backs off alone"
+      }
+    ]
+  },
+  {
+    "id": "h-b8-threshold-2",
+    "file": "apps/mobile/lib/sync/local_store.dart",
+    "old": "  static const syncFaultAfter = 3;",
+    "new": "  static const syncFaultAfter = 2;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b13-any-status",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "    final named = (r.status == SyncResultStatus.accepted || held) && r.hash != null && r.hash != e.valueHash;",
+    "new": "    final named = held == held && r.hash != null && r.hash != e.valueHash;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  },
+  {
+    "id": "h-b14-no-hash",
+    "file": "apps/mobile/lib/sync/sync_engine.dart",
+    "old": "    final named = (r.status == SyncResultStatus.accepted || held) && r.hash != null && r.hash != e.valueHash;",
+    "new": "    final named = (r.status == SyncResultStatus.accepted || held) && r.hash != e.valueHash;",
+    "tests": [
+      {
+        "runner": "flutter",
+        "file": "test/sync/sync_scenarios_test.dart",
+        "name": "a stuck change: its answers keep naming another hash, or refusing the one it sent"
+      }
+    ]
+  }
+]

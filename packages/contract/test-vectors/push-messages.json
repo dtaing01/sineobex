@@ -1,0 +1,60 @@
+{
+  "note": "Hand-written (phase 6 design 9, 5.6, 7; PRD main 746). The sentences a push may say: a title and a body for a listed key and a count, worded in the singular at 1, never a patient, an item, a bag or free text. A sentence joins the list only by being added here and to pushMessage in services/api/src/push/messages.ts, which must give every answer; the reader is services/api/test/push-messages.test.ts. The phone sends no push and has no copy. pushMessage is called with a case's `key` and `count`; a count is a whole number of at least 1, and a case whose expected answer is {throws} names what pushMessage refuses with a RangeError.",
+  "answeredBy": {
+    "pushMessage": ["services/api/src/push/messages.ts"]
+  },
+  "cases": {
+    "pushMessage": [
+      {
+        "name": "one stock alert",
+        "input": {"key": "stock_alert", "count": 1},
+        "expected": {"title": "Supplies to review", "body": "1 supply item needs a restock."}
+      },
+      {
+        "name": "two stock alerts",
+        "input": {"key": "stock_alert", "count": 2},
+        "expected": {"title": "Supplies to review", "body": "2 supply items need a restock."}
+      },
+      {
+        "name": "twelve stock alerts",
+        "input": {"key": "stock_alert", "count": 12},
+        "expected": {"title": "Supplies to review", "body": "12 supply items need a restock."}
+      },
+      {
+        "name": "one note waiting",
+        "input": {"key": "note_incomplete", "count": 1},
+        "expected": {"title": "Notes", "body": "A note is waiting to be finished."}
+      },
+      {
+        "name": "two notes waiting",
+        "input": {"key": "note_incomplete", "count": 2},
+        "expected": {"title": "Notes", "body": "2 notes are waiting to be finished."}
+      },
+      {
+        "name": "one task due",
+        "input": {"key": "tasks_due", "count": 1},
+        "expected": {"title": "Tasks", "body": "1 task due today"}
+      },
+      {
+        "name": "two tasks due",
+        "input": {"key": "tasks_due", "count": 2},
+        "expected": {"title": "Tasks", "body": "2 tasks due today"}
+      },
+      {
+        "name": "nothing to say is no message",
+        "input": {"key": "stock_alert", "count": 0},
+        "expected": {"throws": "count"}
+      },
+      {
+        "name": "a part of a count is no message",
+        "input": {"key": "tasks_due", "count": 1.5},
+        "expected": {"throws": "count"}
+      },
+      {
+        "name": "a key not on the list is no message",
+        "input": {"key": "patient_seen", "count": 1},
+        "expected": {"throws": "key"}
+      }
+    ]
+  }
+}
