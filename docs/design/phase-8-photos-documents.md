@@ -23,29 +23,31 @@ records, as phase 6’s alerts and lab orders ride, so the phone keeps attachmen
 `attachment` records (4.2, 6.6). `verifySigned` reads a JSON body, so a chunk sent with the device
 key travels as JSON (7.2). The live job runs no storage, so the S3 class is tested against a
 stand-in and then against the preview’s storage (10.2). The uploader runs as one of the sync
-controller’s refreshers, and the hand-over waits on files (6.3, 6.4). Sealed files live in a folder
-named for their database, which every wipe already deletes (4.2). The PRD’s photo at intake and the
-photos on the duplicate pair page were missing and are now in scope (section 1). In section 13,
-cards moved to where their Needs are met and where the change they follow lands: the phone’s
-registry and the test server’s entity joined U1 (U3-registry and U3-fake-entity became
-U1-phone-entity and U1-fake-entity), because the phone reads the shared sync vectors through its
-registry and the test server follows every change to the API’s sync rules; U4-validate’s two parts
-went to U0-access and U1-phone-entity, which need them first; U3-engine became U4-engine, after the
-uploader it runs, and U5-channel became U6-channel, after the providers it serves. Three cards were
-added (U0-path-visible, U0-read-rule, U7-pair-photos), two changed level (U4-chart-cache to T,
-U7-devices to S), and section 13 now has its waves. Every portal table has been one component,
-`<StackedTable>`, since phase 6’s I0-words, so the documents list is one and its tests run that
-unit’s checks (8.2, 10.2). The chart records U1-chart copies and that component are wave 5’s, which
-is not on the PR head yet, so wave 5 lands before U0 starts (section 2). Section 1 handed phases 10
-and 12 more than their designs take: neither builds the deletion jobs or a malware scan, and phase
-10’s data export carries each attachment’s row but not its file, so section 1 and risk 6 now say so.
-Phase 12 signs with the API task’s role in place of this phase’s two storage secrets, so the signer
-takes its credentials as an argument (7.2), and whichever of U0 and phase 10’s B0 lands second lists
-the other’s tables in `EXPORT_TABLES` (4.1). Smaller decisions sit where they apply: `Deps.blobs` is
-optional (7.2), the seed makes records without files, and the emulator job reads the gallery from
-outside the app (section 13). Left to check when the phase starts: what phase 6’s waves 6 to 9,
-phase 7 and phase 10 have landed by then in the files section 13 shares with them, the next free
-migration number and phone schema step, and `patient_of_change`’s newest body.
+controller’s refreshers, and the hand-over waits on files, each stored where its record is: a
+removed user’s file can belong to a record the chart already holds, which phase 6’s I1b-fix3 answers
+`recorded` (6.3, 6.4, 7.2). Sealed files live in a folder named for their database, which every wipe
+already deletes (4.2). The PRD’s photo at intake and the photos on the duplicate pair page were
+missing and are now in scope (section 1). In section 13, cards moved to where their Needs are met
+and where the change they follow lands: the phone’s registry and the test server’s entity joined U1
+(U3-registry and U3-fake-entity became U1-phone-entity and U1-fake-entity), because the phone reads
+the shared sync vectors through its registry and the test server follows every change to the API’s
+sync rules; U4-validate’s two parts went to U0-access and U1-phone-entity, which need them first;
+U3-engine became U4-engine, after the uploader it runs, and U5-channel became U6-channel, after the
+providers it serves. Three cards were added (U0-path-visible, U0-read-rule, U7-pair-photos), two
+changed level (U4-chart-cache to T, U7-devices to S), and section 13 now has its waves. Every portal
+table has been one component, `<StackedTable>`, since phase 6’s I0-words, so the documents list is
+one and its tests run that unit’s checks (8.2, 10.2). The chart records U1-chart copies and that
+component are wave 5’s, which is not on the PR head yet, so wave 5 lands before U0 starts (section
+2). Section 1 handed phases 10 and 12 more than their designs take: neither builds the deletion jobs
+or a malware scan, and phase 10’s data export carries each attachment’s row but not its file, so
+section 1 and risk 6 now say so. Phase 12 signs with the API task’s role in place of this phase’s
+two storage secrets, so the signer takes its credentials as an argument (7.2), and whichever of U0
+and phase 10’s B0 lands second lists the other’s tables in `EXPORT_TABLES` (4.1). Smaller decisions
+sit where they apply: `Deps.blobs` is optional (7.2), the seed makes records without files, and the
+emulator job reads the gallery from outside the app (section 13). Left to check when the phase
+starts: what phase 6’s waves 6 to 9, phase 7 and phase 10 have landed by then in the files section
+13 shares with them, the next free migration number and phone schema step, and `patient_of_change`’s
+newest body.
 
 ## Status (Dec 11): not started; each unit’s brief drafted ahead
 
@@ -297,13 +299,13 @@ The uploader (`apps/mobile/lib/attachments/uploader.dart`, which U4-uploader mak
 |---|---|
 | `LocalStore.unsynced` | `photos` counts attachments once each, by ID: those with a change in the outbox (not superseded) or a file not yet `stored`. `oldest` also takes an unstored file’s `created_at`, so the devices page’s day-old flag covers a file whose record has gone. `hasUnsynced` follows (`total > 0`), and `LocalStore.unsyncedIn` counts another team’s database the same way. Reason: the outbox alone would count a photo once for its create and miss its file once the create is confirmed |
 | D20 sign-out | Files count as unsynced work: sign-out keeps the key and the files |
-| D21 hand-over | `SyncEngine.uploadToQuarantine` sends each file not yet `stored` through the device-key routes (7.2) after the outbox, and `SyncController._covers` holds the wipe until every change ID is held **and** every file is `stored` |
+| D21 hand-over | `SyncEngine.uploadToQuarantine` sends each file not yet `stored` through the device-key routes (7.2) after the outbox, and `SyncController._covers` holds the wipe until the server holds every change handed over (held, or `recorded` under the phone’s hash, as `_covers` reads them at this base) **and** every file is `stored`. A file goes where its record is: to the chart when its create was accepted before the removal or answered `recorded` in the hand-over (phase 6’s I1b-fix3), to quarantine when it was held (section 3, item 6). Phase 6’s IF-keep-fix (its card C5, not built yet) names a Program Admin in the words after the wipe only when something was held; a file stored for the chart counts as saved, not held |
 | Remote wipe, tenth wrong PIN | Unchanged: the key is destroyed, so file keys are gone. The database’s `.att` folder goes with its file: `LocalDatabase.deleteFiles` deletes it (4.2) |
 | `LocalStore.purge` | Calls the attachments purge with the set of records in use; a chart with a file not yet stored counts as local work |
 | Phase 4's `noteContentHash`, sign-off and correction | Unchanged (5.6) |
 | The read rule (`services/api/src/sync/read-rules.ts`) | `readNeed` gives `attachment` `patients.view`, its default. `attachmentShown(tx, reader, mark)` is the one rule for a row: it reads the note in the reader’s team and asks `attachmentAccess(view)` with `pathVisible` (7.1), as `orderShown` reads an order’s note. The records read (the `asRead` of `fetchRecords` in `review.ts`), the review queue, the value an answer sends back (`fieldForAnswer` in `apply.ts`), the chart, and the list and content routes all ask it: a row is given to whoever it lets view it, and is absent otherwise (lifecycle 6.4 rule 7). U0-read-rule makes it, so that U1 and U2 both build on it |
 ### 6.5 What the fake must mirror (`apps/mobile/test/sync/fake_server.dart`, level X; plan risk 7, D52)
-Every row of 6.2, the Medical gate and the read rule included; `completeDecision`; chunk hash checking; "open is idempotent"; "complete is idempotent"; mismatch clears staging; the quarantine origin. The blob half lives in a new `apps/mobile/test/sync/fake_blob_server.dart` (U3-fake-blobs makes it), treated as level X too. `fake_parity_test.dart` gains one case per rule, each pinned to the real API’s answer.
+Every row of 6.2, the Medical gate and the read rule included; `completeDecision`; chunk hash checking; "open is idempotent"; "complete is idempotent"; mismatch clears staging; each session’s origin, chart or quarantine, the device-key routes’ included (6.4, D21 hand-over). The blob half lives in a new `apps/mobile/test/sync/fake_blob_server.dart` (U3-fake-blobs makes it), treated as level X too. `fake_parity_test.dart` gains one case per rule, each pinned to the real API’s answer.
 
 ### 6.6 What a phone holds
 | Thing | How it gets there | When it leaves |
@@ -326,7 +328,7 @@ So a photo in a sensitive note type, a substance use treatment section or a sens
 | `POST /v1/attachments/{id}/upload` | Creator of the record, on its device (or portal session) | none → `{state, chunkSize, chunkCount, have: int[]}` | 404 `attachment_unknown` (no accepted or quarantined create by this caller) | `attachment.upload_opened`, first time only |
 | `PUT /v1/attachments/{id}/chunks/{index}` | Same | body: raw bytes, header `x-chunk-sha256` → `{index, sha256}` | 409 `chunk_hash_mismatch`; 413 `chunk_too_large`; 400 `chunk_out_of_range`; 409 `already_stored` (treated as success by the phone, which then calls complete) | None: staging holds no chart data (section 9) |
 | `POST /v1/attachments/{id}/complete` | Same | none → `{state: 'stored', sha256, byteSize}` | 409 `chunks_missing {missing}`; 409 `hash_mismatch` | `attachment.stored`, or `attachment.upload_refused` |
-| `POST /v1/devices/{deviceId}/quarantine/attachments/{id}/upload`, `.../chunks/{index}`, `.../complete` | The device key, as the existing quarantine route: each body is the signed JSON `verifySigned` reads, its payload naming the purpose and the attachment ID. A chunk’s payload adds `index` and `sha256`, and its bytes ride base64 beside the payload, checked against that `sha256`. Reason: `verifySigned` signs a JSON payload, and a removed user’s upload is rare enough that the base64 third costs little | As above, as JSON | As above, plus the device-key refusals | Same events, `origin: 'quarantine'` |
+| `POST /v1/devices/{deviceId}/quarantine/attachments/{id}/upload`, `.../chunks/{index}`, `.../complete` | The device key, as the existing quarantine route: each body is the signed JSON `verifySigned` reads, its payload naming the purpose and the attachment ID. A chunk’s payload adds `index` and `sha256`, and its bytes ride base64 beside the payload, checked against that `sha256`. Reason: `verifySigned` signs a JSON payload, and a removed user’s upload is rare enough that the base64 third costs little | As above, as JSON | As above, plus the device-key refusals | Same events, each with its session’s `origin`: `chart` for a create the chart holds, `quarantine` for a held one (6.4, D21 hand-over) |
 | `GET /v1/patients/{patientId}/attachments` | `patients.view`; rows filtered by `attachmentAccess` | → metadata rows with `stored: bool`. The same rows ride in the chart answer as `attachments` (4.2) | 403 | `attachment.listed` (`patientId`, count) |
 | `GET /v1/attachments/{id}/content` | `attachmentAccess(view)` | → the bytes, `Cache-Control: no-store`, `Content-Disposition: inline` | 404 (unknown, or not for this reader); 409 `not_stored_yet` | `attachment.viewed`, committed before the first byte is sent |
 | `POST /v1/attachments` | `attachmentAccess(create)`; documents and profile photos only | The create value → the row | 400 with the validation codes; 403 | `attachment.created` (`source: 'portal'`) |
@@ -403,7 +405,7 @@ Runs against the fake (host test), against the real API (`tools/live-sync.sh`), 
 | Receipt row and audit event commit together | API test: an audit failure injected at complete leaves no `attachment_blobs` row |
 | A refused file never stops the others | Uploader test: file 1 answers `hash_mismatch` forever; files 2–5 store |
 | A rejected create is never dropped, and its file stays | Store test: validation rejection, then purge: file and row remain; fix re-points the file |
-| Quarantined record, quarantined bytes | API and fake: removed user; hand-over; the wipe happens only after the file's `stored` answer |
+| Quarantined record, quarantined bytes | API and fake: removed user; hand-over; the wipe happens only after the file's `stored` answer. A file whose create the chart already holds is stored for the chart, with `origin: 'chart'` |
 | Sign-out and "Log out anyway" keep files | Session test (D20): files present after sign-out, readable after the same user signs in |
 | Tenth wrong PIN and remote wipe make files unreadable | Vault test: after `destroy`, no key opens the file; the database’s `.att` folder is gone (`LocalDatabase.deleteFiles`) |
 | App killed mid-upload (PRD 608) | Step 5 above, in the fake and live |
@@ -570,7 +572,7 @@ briefs do. `apps/portal/src/components/SideBySide.tsx` is not changed.
 | | | **U3 Phone store and the blob test server (level X throughout)** | |
 | U3-local-schema | X | `phone/sync/local_db.dart`: `attachment_files` in the next schema step (`_v7` at this base), and `LocalDatabase.deleteFiles` deleting the database’s `.att` folder (4.2) | U1 |
 | U3-store | X | `phone/sync/local_store.dart`: `unsynced`, `hasUnsynced`, `unsyncedIn`, the purge hook, the file re-point on a fix (5.1, 6.4) | U3-local-schema |
-| U3-fake-blobs | X | `phone-test/sync/fake_blob_server.dart`, `fake_parity_test.dart`: the upload routes, `completeDecision`, the quarantine origin (6.5) | U2 |
+| U3-fake-blobs | X | `phone-test/sync/fake_blob_server.dart`, `fake_parity_test.dart`: the upload routes, `completeDecision`, both origins (6.5) | U2 |
 | | | **U4 Phone attachments domain (`phone/attachments/`)** | |
 | U4-tests | X | The test files of this unit’s T cards, under `phone-test/attachments/`, and the chart cache’s cases in `phone-test/patients/chart_cache_test.dart` | U3-store |
 | U4-rules | T | `rules.dart`: chunk, step, purge and cap functions | U4-tests |
