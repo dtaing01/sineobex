@@ -36,11 +36,16 @@ added (U0-path-visible, U0-read-rule, U7-pair-photos), two changed level (U4-cha
 U7-devices to S), and section 13 now has its waves. Every portal table has been one component,
 `<StackedTable>`, since phase 6’s I0-words, so the documents list is one and its tests run that
 unit’s checks (8.2, 10.2). The chart records U1-chart copies and that component are wave 5’s, which
-is not on the PR head yet, so wave 5 lands before U0 starts (section 2). Smaller decisions sit where
-they apply: `Deps.blobs` is optional (7.2), the seed makes records without files, and the emulator
-job reads the gallery from outside the app (section 13). Left to check when the phase starts: what
-phase 6’s waves 6 to 9 and phase 7’s W1 have landed by then in the files section 13 shares with
-them, the next free migration number and phone schema step, and `patient_of_change`’s newest body.
+is not on the PR head yet, so wave 5 lands before U0 starts (section 2). Section 1 handed phases 10
+and 12 more than their designs take: neither builds the deletion jobs or a malware scan, and phase
+10’s data export carries each attachment’s row but not its file, so section 1 and risk 6 now say so.
+Phase 12 signs with the API task’s role in place of this phase’s two storage secrets, so the signer
+takes its credentials as an argument (7.2), and whichever of U0 and phase 10’s B0 lands second lists
+the other’s tables in `EXPORT_TABLES` (4.1). Smaller decisions sit where they apply: `Deps.blobs` is
+optional (7.2), the seed makes records without files, and the emulator job reads the gallery from
+outside the app (section 13). Left to check when the phase starts: what phase 6’s waves 6 to 9,
+phase 7’s W1 and phase 10’s B0 have landed by then in the files section 13 shares with them, the
+next free migration number and phone schema step, and `patient_of_change`’s newest body.
 
 ## 1. Scope and Done when
 **Done when** (BP 111, plan phase table): five wound photos taken offline upload after reconnecting and never appear in the camera roll.
@@ -61,13 +66,13 @@ them, the next free migration number and phone schema step, and `patient_of_chan
 
 | Out | Who takes it |
 |---|---|
-| Retention periods and deletion jobs | Counsel first (PRD 489, 727); then phase 12 (S3 lifecycle) |
-| KMS keys, bucket policy, Object Lock, CloudTrail on the bucket | Phase 12 (PRD 621, 643) |
+| Retention periods and deletion jobs | Counsel first (PRD 489, 727; row CO-10 of `docs/decisions-for-review.md`). No phase builds the jobs yet: phase 12 sets no expiry on patient data until counsel answers, and its one lifecycle rule removes old versions of the staged chunks the API has deleted (its section 1.2; `stagingKey`, 5.4) |
+| The production bucket, with its KMS key, bucket policy and CloudTrail data events, and the API task’s role that reaches it | Phase 12 (PRD 623, 638, 690, 692). Its A1-task-credentials signs with that role in place of this phase’s two storage secrets (7.2). Its Object Lock is for the audit anchors, not this bucket (PRD 630, 690) |
 | Photos in the route cache (offline viewing of old photos) | Phase 7 owns the route cache; default here is none (section 11) |
 | A photo in the phone’s match list at intake (PRD 245) and a thumbnail in the team search index (PRD 273, off by default) | None this phase: the phone holds no stored photo (section 11, #6 and #14) |
 | "Wound history with dated photos and sizes" as a profile panel (PRD 728) | This phase supplies the list route and the viewer; the panel's sizes come from phase 4 notes. One card here places photos in it |
-| Export, download, share or print of a file | Not offered on mobile (PRD 602); desktop exports are phase 10 |
-| Video, audio, image annotation, OCR; malware scanning of desktop uploads | V2 or later; scanning in phase 12 (section 12, risk 6) |
+| Export, download, share or print of a file | Not offered on mobile (PRD 602). On desktop, phase 10’s data export carries each attachment’s row but not its file (its 11.1 #9), phase 12 leaves the files out too (its 11.1 #19), and no phase offers a file’s download (8.2) |
+| Video, audio, image annotation, OCR; malware scanning of desktop uploads | V2 or later. No phase builds scanning yet: phase 12’s design leaves it out too (its 11.1 #18, for the project lead; section 12, risk 6) |
 | The wound form, its body regions, and the `photo` field kind with its `max` | Phase 4 (forms 2.2, 2.3; `docs/design/phase-4/forms-inventory.md` rows 143, 278, 330). This phase fills the placeholder that kind draws (forms 6.8) |
 | Any change to what a signature covers, to corrections or to addenda | Phase 4 owns them (lifecycle 3.6, 4.5). Section 5.6 says how a photo sits beside them |
 ## 2. Ground truth
@@ -169,6 +174,8 @@ Indexes: `(team_id, patient_id, kind, corrected_time desc)`, `(team_id, note_id)
 `sineobex.attachment_blobs`: **the receipt. Append-only** (UPDATE and DELETE blocked by trigger and grants, as in `0003_audit.sql`). PK `attachment_id`; `team_id`; `storage_key` (`<team_id>/<attachment_id>`, no patient details); `sha256` (hash of the bytes read back from storage); `byte_size`; `stored_at`. A row here means the file is in storage and its hash was checked.
 
 **Row-level security**, all four tables: `enable row level security` and the team policy every table has (`0009_patients.sql` lines 484–488, as `0004_sync.sql` 185–195 and phase 6’s tables have it), with composite foreign keys on `(team_id, ...)` as `0009_patients.sql` has, the rule phase 4 states for every new table (lifecycle 2). `attachment_chunks` gets `team_id` too so it needs no join.
+
+**Phase 10’s export.** Phase 10’s `EXPORT_TABLES` (its 5.5, made by its card B0-tables, not built yet) must name every table with a `team_id`, and its schema test fails until it does, as the one for `CHART_TABLES` does. If B0-tables lands first, U0-migration lists the four tables in it; if U0 lands first, B0-tables does. All four are exported as rows: none holds a secret, and phase 10 leaves out only secrets, link tokens and its own output.
 ### 4.2 Phone tables (SQLCipher schema, the step after the highest `_vN` when it lands: `_v7` at this base, later if phase 7’s W1-local-db lands first; `apps/mobile/lib/sync/local_db.dart`, level X)
 `attachment_files`: `attachment_id` text PK; `kind`; `patient_id`; `parent_id` (note, or patient); `sha256`; `byte_size`; `chunk_count`; `file_key` blob(32); `state` (section 5.1); `have_json` (chunk indexes the server reported); `attempts` int; `last_problem` text (a code, never a message with details); `created_at`; `stored_at`. The sealed file is `<attachment_id>.sxa` in a folder named for its database, `<database file>.att/` (for example `sx_<who>_<team>.db.att/`), beside it in `<app support>/sync`. Reasons: the folder belongs to one user and team, as the database does; it is inside the folder already excluded from backup; `filesForUser` lists only names ending `.db`, so it is never taken for a database; and `LocalDatabase.deleteFiles` deletes it with the database’s own files (U3-local-schema), so every wipe, the tenth wrong PIN and D20’s erase take it with no new path. Server copies of attachment **metadata** come with the chart as records: the chart answer’s `attachments` (7.2) are `RecordSnapshot`s, which `importChart` imports as `attachment` records (`importServerRecord`, not opened) and whose IDs `_chart` keeps as `attachmentIds` (D44), as flag changes are kept at this base and phase 6’s I5-chart-cache keeps alerts and lab orders. Reason: the creator’s entered-in-error mark is a sync `set` on the record, and `LocalStore.setField` throws for a record the phone does not hold. Never with bytes.
 ## 5. Rules
@@ -308,7 +315,7 @@ So a photo in a sensitive note type, a substance use treatment section or a sens
 
 **Complete, in order.** (1) Read the session. If a blob row exists, answer `stored` again. (2) `completeDecision`. (3) Read the staged chunks in order, check size and SHA-256 against the session. On mismatch: delete staged objects and chunk rows, audit `attachment.upload_refused`, answer `hash_mismatch`. (4) Put the final object at `storageKey`. (5) Get it back from storage and hash it. (6) In one transaction: take the team lock, lock the session row and check again that no blob row exists, insert `attachment_blobs`, set the session `stored`, write `attachment.stored`. (7) Delete staged objects, best effort; `open` on a stored session deletes leftovers. An object can exist without a receipt row (harmless, overwritten on retry). A receipt row never exists without a checked object.
 
-**Storage interface** (`services/api/src/blobs/store.ts`, which U0-blob-store makes, added to `Deps` as `blobs`): `put(key, bytes)`, `get(key) → bytes | null`, `delete(key)`, `deletePrefix(prefix)`. Two implementations: memory (tests, local) and S3 API with SigV4 over `fetch` (one class for Supabase Storage and S3; it runs on Node and Deno, D3). Config, in `services/api/src/config.ts`: `BLOB_STORE` is `memory` by default where `APP_ENV` is `local` or `test` and `s3` by default elsewhere, and `memory` is refused outside `local` and `test`, as `IDENTITY_ADMIN=memory` is; with `s3`, `BLOB_ENDPOINT`, `BLOB_REGION`, `BLOB_BUCKET` and two secrets are each required. Reason for the default: every script that starts the API (the contract generator, the Edge smoke test, `tools/live-sync.sh`, the portal’s end-to-end tests) runs as `local` or `test`, so none of them changes. The store is built with the other `Deps` in `services/api/src/entry/bootstrap.ts`, and the API test harness (`services/api/test/harness.ts`) gives every test a memory store. `Deps.blobs` is optional, as phase 6’s I3 makes `Deps.push` (not built yet), so the contract generator and the tests that build their own `Deps` (section 2) stay as they are; an attachment route that finds no store fails as any unexpected error does, a fault `bootstrap` never makes. Rows for `docs/setup.md`.
+**Storage interface** (`services/api/src/blobs/store.ts`, which U0-blob-store makes, added to `Deps` as `blobs`): `put(key, bytes)`, `get(key) → bytes | null`, `delete(key)`, `deletePrefix(prefix)`. Two implementations: memory (tests, local) and S3 API with SigV4 over `fetch` (one class for Supabase Storage and S3; it runs on Node and Deno, D3). Config, in `services/api/src/config.ts`: `BLOB_STORE` is `memory` by default where `APP_ENV` is `local` or `test` and `s3` by default elsewhere, and `memory` is refused outside `local` and `test`, as `IDENTITY_ADMIN=memory` is; with `s3`, `BLOB_ENDPOINT`, `BLOB_REGION`, `BLOB_BUCKET` and two secrets are each required. Phase 12 signs with the API task’s temporary credentials in place of the two secrets, and signs its audit anchors’ requests with this class’s signer (its 11.1 #21, A1-task-credentials, A1-store-s3), so U2-s3-store keeps the signer a function of its own that takes the credentials, a session token among them. Reason for the default: every script that starts the API (the contract generator, the Edge smoke test, `tools/live-sync.sh`, the portal’s end-to-end tests) runs as `local` or `test`, so none of them changes. The store is built with the other `Deps` in `services/api/src/entry/bootstrap.ts`, and the API test harness (`services/api/test/harness.ts`) gives every test a memory store. `Deps.blobs` is optional, as phase 6’s I3 makes `Deps.push` (not built yet), so the contract generator and the tests that build their own `Deps` (section 2) stay as they are; an attachment route that finds no store fails as any unexpected error does, a fault `bootstrap` never makes. Rows for `docs/setup.md`.
 
 ## 8. Screens
 Every screen passes the accessibility checks in Day, Night run and High contrast, reflows at narrow width, and is tested offline (CLAUDE.md).
@@ -441,7 +448,7 @@ tools/decisions-check.mjs` checks the pair.
 3. **The fake now mirrors a second protocol** (plan risk 7). Mitigation: `completeDecision` is shared logic pinned by vectors, and parity tests cover each answer.
 4. **Supabase Storage’s S3 API may differ from S3** (errors, listing for `deletePrefix`). Mitigation: the interface is four calls, checked against a stand-in in the API tests and against the preview’s storage after each preview deploy (10.2); the live job runs no storage.
 5. **Orphans.** A phone lost before upload leaves a record with no file, for good. The chart says so; the devices page already shows the phone's unsynced photos; nothing can recover them (PRD 604 accepts this for remote wipe).
-6. **Desktop uploads are untrusted files.** Type is checked by signature, size is capped, files are served `inline` with `nosniff`. No malware scan until phase 12.
+6. **Desktop uploads are untrusted files.** Type is checked by signature, size is capped, files are served `inline` with `nosniff`. No malware scan: no phase builds one yet, since phase 12’s design leaves it out (its 11.1 #18, for the project lead, and its risk 9).
 7. **A browser can save a displayed image.** Stated by PRD 602; not solvable in a web app.
 8. **Flash storage keeps deleted blocks.** Mitigated by the per-file key: deleting the row is the erase.
 9. **Phase 4’s joins.** The `photo` field and its paths, `visibleAnswers`, the Medical gate and the `_chart` keys are the four joins. Phase 4 is built, and each was read against the code on Dec 11 (section 2); the one piece missing is `pathVisible` (risk 10). A unit that starts later reads them again.
@@ -472,15 +479,16 @@ card. Paths are short as in phase 4’s index: `api/` is `services/api/src/`, `a
 | 5 | U6 with U7 | The screens need U4 and U5, U6-channel first. The portal needs only U2, so U7 may start in an earlier wave when a place beside a running unit is free. They share no file |
 | 6 | U8 | The leak guard, the Done when on the test server, against the real API and on the emulator, and the close |
 
-Phase 8 runs on a second track, beside phase 6’s waves 6 to 9 and phase 7: it needs only what phases
-4 and 5 built and the patterns phase 6’s first five waves set (section 2). Where one of its units
-and another phase’s unit edit one file, whichever lands second merges the first’s change into its
-own.
+Phase 8 runs on a second track, beside phase 6’s waves 6 to 9, phase 7 and phase 10: it needs only
+what phases 4 and 5 built and the patterns phase 6’s first five waves set (section 2). Where one of
+its units and another phase’s unit edit one file, whichever lands second merges the first’s change
+into its own.
 
 **Files another phase or unit also edits.** With other phases (this phase’s cards first; "not built
 yet" is at `d3ccada`): `api/app.ts` (U0-routes; phase 6’s I3, not built yet; phase 7’s W2);
 `api/types.ts` (U0-blob-store; I3); `api-test/permissions.test.ts` (U0-routes; I3; phase 7’s W2);
 `api/patients/charts.ts` and `schemas.ts` (U0-migration, U1-chart; phase 7’s W1);
+`api/exports/tables.ts` (U0-migration, if phase 10’s B0-tables, which makes it, lands first; 4.1);
 `api/sync/entities/index.ts`, the generated contract and `apps/portal/src/lib/labels.ts` (U1; phase
 7’s W1 adds its own entities); `phone/sync/entities.dart`, `local_db.dart`, `local_store.dart` and
 the fake (U1, U3; phase 7’s W1); `phone/sync/sync_controller.dart` and `phone/app_providers.dart`
@@ -506,7 +514,7 @@ briefs do. `apps/portal/src/components/SideBySide.tsx` is not changed.
 |---|---|---|---|
 | | | **U0 Schema, contract and core rules (first, alone)** | |
 | U0-vectors-upload, U0-vectors-rules | X | `vectors/attachment-chunks.json`, `attachment-steps.json`, `sealed-file.json`; then `attachment-rules.json`, `mime-sniff.json`, `jpeg-strip.json` | |
-| U0-migration | X | `db/migrations/<n>_attachments.sql`: four tables, policies, append-only triggers, `patient_of_change` from its newest body; its DB test; `attachments` in `CHART_TABLES` (`api/patients/charts.ts`) as `'group'` (4.1) | |
+| U0-migration | X | `db/migrations/<n>_attachments.sql`: four tables, policies, append-only triggers, `patient_of_change` from its newest body; its DB test; `attachments` in `CHART_TABLES` (`api/patients/charts.ts`) as `'group'`; the four tables in phase 10’s `EXPORT_TABLES` (`api/exports/tables.ts`) if its B0-tables has landed first (4.1) | |
 | U0-path-visible | X | `packages/forms/src/interp/visible.ts`, `packages/forms/src/index.ts`, `phone/forms/visible.dart`: `pathVisible` in both languages (section 12, risk 10), with its cases in `vectors/forms-conformance.json` and both readers of that file (`packages/forms/test/conformance.test.ts`, `phone-test/forms/conformance_test.dart`); then the forms export CLAUDE.md asks for after a change to the interpreter | |
 | U0-access | X | `api/auth/permissions.ts`, `phone/patients/access.dart`, `vectors/access.json`: `attachmentAccess` in both languages, its cases in a list of their own beside the three rules’ cases, read by `api-test/permissions.test.ts` and `phone-test/patients/access_test.dart` | U0-vectors-rules |
 | U0-read-rule | X | `api/sync/read-rules.ts`: `attachmentShown(tx, reader, mark)`, the one rule every read of an attachment asks (6.4) | U0-access, U0-path-visible |
