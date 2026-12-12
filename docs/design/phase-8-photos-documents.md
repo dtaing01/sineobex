@@ -47,6 +47,27 @@ outside the app (section 13). Left to check when the phase starts: what phase 6�
 phase 7 and phase 10 have landed by then in the files section 13 shares with them, the next free
 migration number and phone schema step, and `patient_of_change`’s newest body.
 
+## Status (Dec 11): not started; each unit’s brief drafted ahead
+
+Nothing of this phase is built. Each unit’s brief was drafted on Dec 11 against `d3ccada`, in
+`docs/plan/phase-8-photos-documents/units/` (new); the phase’s handoff,
+`docs/plan/phase-8-photos-documents/README.md` (new), says what must be on the branch before each
+unit starts and who can build it, and holds the work in flight once it does. Keep this table
+current as units land: each row gets the date it landed, what is on the branch, its reviews’ count
+of findings and what closed them, and what is left, as phase 6’s table does.
+
+| Unit | State | Needs first | What it builds |
+|---|---|---|---|
+| U0 Schema, contract and core rules | Not started | Phase 6’s wave 5 on the branch (I2 and I0-words, each with its fix round); this design’s review (`CLAUDE.md`, "How a phase is run", step 1); section 11’s rows in `docs/decisions-for-review.md` | The migration’s four tables with their policies and triggers, and `patient_of_change`; `attachments` in `CHART_TABLES`; the six vector files; `pathVisible`, `attachmentAccess` and `attachmentShown`; the blob store’s interface and memory store; the pure functions and value checks; every route of 7.2, answering 501; the contract |
+| U1 Sync entity | Not started | U0 | The `attachment` entity on the server, its read rule in every read, and the chart’s `attachments`; the contract and `sync-values.json`; the phone’s registry with its Dart value checks; the test server’s mirror |
+| U2 Server upload, receipt and reads | Not started | U0 | Upload sessions from an accepted or a held create, chunks, complete with its read-back and receipt, the device-key variants, the list and content reads, the portal’s create and mark, the S3 class with its config and the preview’s round trip, the seed |
+| U3 Phone store and blob test server | Not started | U1 and U2 | `attachment_files` in the next schema step and the `.att` folder in every delete; the unsynced counts, the purge hook and the re-point on a fix; the test server’s upload routes |
+| U4 Phone attachments domain | Not started | U3; phase 6’s IF-keep-fix, whose card C5 changes the removal’s hand-over in the two sync files U4-engine edits | The rules, the JPEG strip, the sealed file, the file vault, the uploader, the repository, the reader, the providers, the chart cache’s records, and the engine’s hand-over and refresher |
+| U5 Native capture | Not started | Nothing; it runs beside U3 and U4 | In-memory capture on Android (CameraX) and iOS (AVFoundation), the platform view, the camera permission, the files’ protection on iOS |
+| U6 Phone screens | Not started | U4 and U5; phase 6’s IF-keep-fix, which changes the focus ring every screen uses | Capture and review, the tile, the photo field, a note’s photos, the viewer, the image cache cleared at lock, the profile photo with its step at intake, documents, Needs attention and the log-out line |
+| U7 Portal | Not started | U2; phase 6’s portal-post, whose guard holds every portal form to posting | The file route, the upload with its body limits, the Documents page, photos on the patient, visit and duplicate pair pages, the devices label’s test, the end-to-end and accessibility tests |
+| U8 Leak guards and the Done when | Not started | Every other unit | The leak guard and its CI job; the Done when on the test server, against the real API and on the emulator; the iOS device checklist; then the whole-phase review and the close |
+
 ## 1. Scope and Done when
 **Done when** (BP 111, plan phase table): five wound photos taken offline upload after reconnecting and never appear in the camera roll.
 
