@@ -44,8 +44,8 @@ takes its credentials as an argument (7.2), and whichever of U0 and phase 10’s
 the other’s tables in `EXPORT_TABLES` (4.1). Smaller decisions sit where they apply: `Deps.blobs` is
 optional (7.2), the seed makes records without files, and the emulator job reads the gallery from
 outside the app (section 13). Left to check when the phase starts: what phase 6’s waves 6 to 9,
-phase 7’s W1 and phase 10’s B0 have landed by then in the files section 13 shares with them, the
-next free migration number and phone schema step, and `patient_of_change`’s newest body.
+phase 7 and phase 10 have landed by then in the files section 13 shares with them, the next free
+migration number and phone schema step, and `patient_of_change`’s newest body.
 
 ## 1. Scope and Done when
 **Done when** (BP 111, plan phase table): five wound photos taken offline upload after reconnecting and never appear in the camera roll.
@@ -94,9 +94,9 @@ next free migration number and phone schema step, and `patient_of_change`’s ne
 | The phone has no camera, picker, share or image-cache package, and nothing in the app uses `Image.file`, `Image.network` or a temporary directory | `apps/mobile/pubspec.yaml`, `apps/mobile/lib/` |
 | 23 permission keys; derived rules live beside them (`ACCESS_RULES`) and are pinned by `access.json`, mirrored on the phone | `services/api/src/auth/permissions.ts`, `packages/contract/test-vectors/access.json`, `apps/mobile/lib/patients/access.dart` |
 | `Deps` (`config`, `db`, `verifier`, `identityAdmin`, `log`, `now`) has no blob store yet, though D3 names one. The running API builds it in `bootstrap`; the contract generator, the API test harness and three test files build their own | `services/api/src/types.ts`, `services/api/src/entry/bootstrap.ts`, `packages/contract/scripts/generate.ts`, `services/api/test/harness.ts`, `services/api/test/bypass-scope.ts`, `services/api/test/presets-store.test.ts`, `db/test/demo-inventory.test.ts` |
-| Migrations run to `0031` (phase 4 took `0017` to `0022`, phase 5 `0023` to `0025`, phase 6 `0026` to `0031`). The next free number is `0032`, unless another phase’s migration lands first (phase 7’s W1 plans three); a unit takes the next free number when it lands | `db/migrations/` |
-| `patient_of_change` names every synced entity by hand, each lookup naming the team; `lockTeamWrites` is the first statement of every online writer | `db/migrations/0029_encounter_orders.sql` holds its newest body at this base (phase 7’s W1 replaces it too; the newest when the unit lands holds the body to copy), `services/api/src/sync/locks.ts` |
-| There is no `apps/mobile/integration_test/` (U8-emulator makes it), no emulator job and no iOS build in CI. The live job runs the API against Postgres only, with no storage. The preview deploys the API as a Supabase Edge Function | `ls apps/mobile`, `.github/workflows/ci.yml` (`mobile-live`), `.github/workflows/deploy-preview.yml`, plan risk 5 |
+| Migrations run to `0031` (phase 4 took `0017` to `0022`, phase 5 `0023` to `0025`, phase 6 `0026` to `0031`). The next free number is `0032`, unless another phase’s migration lands first (phase 7’s W1 plans three, phase 10’s B0 three); a unit takes the next free number when it lands | `db/migrations/` |
+| `patient_of_change` names every synced entity by hand, each lookup naming the team; `lockTeamWrites` is the first statement of every online writer | `db/migrations/0029_encounter_orders.sql` holds its newest body at this base (phase 7’s W1 and phase 10’s B0-migration-payer replace it too; the newest when the unit lands holds the body to copy), `services/api/src/sync/locks.ts` |
+| There is no `apps/mobile/integration_test/` (U8-emulator makes it), no emulator job and no iOS build in CI, and the Android debug build runs only in CI’s `mobile-android` job, since `tools/ci-local.sh` skips it for want of the Android SDK. The live job runs the API against Postgres only, with no storage. The preview deploys the API as a Supabase Edge Function | `ls apps/mobile`, `.github/workflows/ci.yml` (`mobile-live`), `.github/workflows/deploy-preview.yml`, plan risk 5 |
 
 **What earlier phases built, and what this phase takes from them.** Phases 4 and 5 are built; phase
 6 is being built (waves 1 to 5 are in this base, waves 6 to 9 are not); phase 7 is designed, not
@@ -124,7 +124,7 @@ built. The names below are as built, read at `d3ccada`.
 10. **No new permission keys.** A wound photo follows its note: phase 4's Medical gate to add one, phase 4's `visibleAnswers` to see one. Profile photos and documents follow `patients.edit` and `patients.view` (section 7.1).
 11. **A photo hangs on a note's `photo` field; it is not an answer.** It names the note and the field's path, entry included. It has its own author, time and file hash, as an addendum has its own author. So it is outside what a signature covers, a correction cannot touch it, and phase 4's hash, sign-off and correction stay exactly as designed (5.6).
 ## 4. Data model
-One migration, taking **the next free number** when it lands (`0032` at this base, later if phase 7’s W1 lands first): `<n>_attachments.sql`. It also replaces `patient_of_change` with its newest body plus `attachment`, as phase 4’s `0020` and phase 6’s `0029` do for their entities (lifecycle 2.4); every lookup keeps its team condition, and a new one names the team too (`docs/plan/patterns/synced-entity.md`, step 1).
+One migration, taking **the next free number** when it lands (`0032` at this base, later if phase 7’s W1 or phase 10’s B0 lands first): `<n>_attachments.sql`. It also replaces `patient_of_change` with its newest body plus `attachment`, as phase 4’s `0020` and phase 6’s `0029` do for their entities (lifecycle 2.4); every lookup keeps its team condition, and a new one names the team too (`docs/plan/patterns/synced-entity.md`, step 1).
 ### 4.1 `<n>_attachments.sql` (tables, policies, triggers: level X)
 `sineobex.attachments`: one row per photo or document page. `wound_photo` is the kind of every photo taken in a note's `photo` field, in any note type. **Append-only**, except the three `entered_in_error_*` columns, which a trigger lets move from null to a value once.
 
@@ -485,21 +485,24 @@ its units and another phase’s unit edit one file, whichever lands second merge
 into its own.
 
 **Files another phase or unit also edits.** With other phases (this phase’s cards first; "not built
-yet" is at `d3ccada`): `api/app.ts` (U0-routes; phase 6’s I3, not built yet; phase 7’s W2);
-`api/types.ts` (U0-blob-store; I3); `api-test/permissions.test.ts` (U0-routes; I3; phase 7’s W2);
-`api/patients/charts.ts` and `schemas.ts` (U0-migration, U1-chart; phase 7’s W1);
-`api/exports/tables.ts` (U0-migration, if phase 10’s B0-tables, which makes it, lands first; 4.1);
-`api/sync/entities/index.ts`, the generated contract and `apps/portal/src/lib/labels.ts` (U1; phase
-7’s W1 adds its own entities); `phone/sync/entities.dart`, `local_db.dart`, `local_store.dart` and
-the fake (U1, U3; phase 7’s W1); `phone/sync/sync_controller.dart` and `phone/app_providers.dart`
-(U4-engine; phase 6’s I3 and I4, not built yet); `phone/patients/chart_cache.dart` (U4-chart-cache;
-phase 6’s I5, not built yet; phase 7’s W3); `phone/app.dart` and
-`phone/features/patients/patient_screen.dart` (U6; I4 and I5; phase 7’s W4);
-`phone/features/sync/sync_labels.dart` and `needs_attention_screen.dart` (U6-needs-attention; I4;
-phase 7’s W1); `phone/features/encounters/summary_screen.dart` (U6-note-photos; I4); the portal’s
-patient page and visit page (U7-photos; phase 6’s I6b, not built yet);
-`apps/portal/e2e/a11y.spec.ts` (U7-tests; phase 6’s I6a and I6b, not built yet); `db/seed/seed.ts`
-(U2-seed; phase 7’s W2); `tools/live-sync.sh` (U8-live; phase 6’s I7, not built yet; phase 7’s W6);
+yet" is at `d3ccada`): `api/app.ts` (U0-routes; phase 6’s I3, not built yet; phase 7’s W2; phase
+10’s B1 and B2); `api/types.ts` (U0-blob-store; I3); `api-test/permissions.test.ts` (U0-routes; I3;
+phase 7’s W2; phase 10’s B1-permissions and B2-permissions); `api/patients/charts.ts` and
+`schemas.ts` (U0-migration, U1-chart; phase 7’s W1; phase 10’s B0-migration-payer, B0-migration-runs
+and B3-chart-read); `api/exports/tables.ts` (U0-migration, if phase 10’s B0-tables, which makes it,
+lands first; 4.1); `api/sync/entities/index.ts`, the generated contract and
+`apps/portal/src/lib/labels.ts` (U1; phase 7’s W1 and phase 10’s B3 add their own entities);
+`phone/sync/entities.dart`, `local_db.dart`, `local_store.dart` and the fake (U1, U3; phase 7’s W1;
+phase 10’s B3-phone-entity and B3-fake); `phone/sync/sync_controller.dart` and
+`phone/app_providers.dart` (U4-engine; phase 6’s I3 and I4, not built yet);
+`phone/patients/chart_cache.dart` (U4-chart-cache; phase 6’s I5, not built yet; phase 7’s W3; phase
+10’s B3-chart-cache); `phone/app.dart` and `phone/features/patients/patient_screen.dart` (U6; I4 and
+I5; phase 7’s W4; phase 10’s B3-chart-rows); `phone/features/sync/sync_labels.dart` and
+`needs_attention_screen.dart` (U6-needs-attention; I4; phase 7’s W1; phase 10’s B3-labels);
+`phone/features/encounters/summary_screen.dart` (U6-note-photos; I4); the portal’s patient page and
+visit page (U7-photos; phase 6’s I6b, not built yet); `apps/portal/e2e/a11y.spec.ts` (U7-tests;
+phase 6’s I6a and I6b, not built yet); `db/seed/seed.ts` (U2-seed; phase 7’s W2);
+`tools/live-sync.sh` (U8-live; phase 6’s I7, not built yet; phase 7’s W6; phase 10’s B3-live);
 `IMPLEMENTATION_PLAN.md` (U8-plan; each phase’s close). Within this phase:
 `api/routes/attachments.ts` (U0-routes declares every route, then each U2 card wires its own), the
 generated contract (U0-contract, then U1-contract), `phone-test/sync/fake_parity_test.dart`
