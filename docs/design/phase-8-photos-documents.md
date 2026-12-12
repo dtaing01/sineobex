@@ -33,11 +33,14 @@ registry and the test server follows every change to the API’s sync rules; U4-
 went to U0-access and U1-phone-entity, which need them first; U3-engine became U4-engine, after the
 uploader it runs, and U5-channel became U6-channel, after the providers it serves. Three cards were
 added (U0-path-visible, U0-read-rule, U7-pair-photos), two changed level (U4-chart-cache to T,
-U7-devices to S), and section 13 now has its waves. Smaller decisions sit where they apply:
-`Deps.blobs` is optional (7.2), the seed makes records without files, and the emulator job reads the
-gallery from outside the app (section 13). Left to check when the phase starts: what phase 6’s waves
-6 to 9 and phase 7’s W1 have landed by then in the files section 13 shares with them, the next free
-migration number and phone schema step, and `patient_of_change`’s newest body.
+U7-devices to S), and section 13 now has its waves. Every portal table has been one component,
+`<StackedTable>`, since phase 6’s I0-words, so the documents list is one and its tests run that
+unit’s checks (8.2, 10.2). The chart records U1-chart copies and that component are wave 5’s, which
+is not on the PR head yet, so wave 5 lands before U0 starts (section 2). Smaller decisions sit where
+they apply: `Deps.blobs` is optional (7.2), the seed makes records without files, and the emulator
+job reads the gallery from outside the app (section 13). Left to check when the phase starts: what
+phase 6’s waves 6 to 9 and phase 7’s W1 have landed by then in the files section 13 shares with
+them, the next free migration number and phone schema step, and `patient_of_change`’s newest body.
 
 ## 1. Scope and Done when
 **Done when** (BP 111, plan phase table): five wound photos taken offline upload after reconnecting and never appear in the camera roll.
@@ -101,7 +104,7 @@ built. The names below are as built, read at `d3ccada`.
 | 4 Encounters, lifecycle | `noteContentHash` (lifecycle 4.5, D57). This phase leaves it as it is: a photo is not in it (5.6) | `services/api/src/encounters/content-hash.ts` |
 | 4 Encounters, lifecycle | The chart answer’s `timeline` and `recentVisits`, which the phone keeps in `_chart` under keys `chart_cache.dart` names by hand (lifecycle 5.2, D67). The visit read and the portal’s visit page (lifecycle 5.1, 9.11). `GET /v1/me/counts`, which names no patient (lifecycle 5.6) | `services/api/src/patients/charts.ts`, `apps/mobile/lib/patients/chart_cache.dart` (`ChartMeta`, `importChart`), `apps/portal/src/app/(app)/encounters/[encounterId]/page.tsx` and `NoteView.tsx`, `services/api/src/routes/encounters.ts` |
 | 5 Admin configuration | Team settings exist, as the team’s one `settings` preset, versioned and sent to phones (PL-21); a later phase’s setting joins it as an optional field with a default. This phase adds none: the cap is the field’s `max`, which a team already edits through its note types, and the size limits guard memory and storage cost, not a team’s practice, so they stay constants (section 11, #8) | `packages/presets/src/schemas.ts` (`Settings`) |
-| 6 Orders, inventory, alerts | Nothing this phase needs. Its built waves set the patterns followed here: the team named in every load (I0-sweep), the read rule and the chart’s extra records (I1b, I2), `CHART_TABLES` (I1a). Its waves 6 to 9 edit files this phase edits too (section 13) | `services/api/src/sync/read-rules.ts`, `services/api/src/patients/charts.ts` |
+| 6 Orders, inventory, alerts | The patterns its first five waves set, which this phase follows: the team named in every load (I0-sweep), `CHART_TABLES` (I1a), the read rule and the chart’s extra records (I1b, I2), and one component for every portal table, `<StackedTable>`, with the checks its pages’ tests run (I0-words). Wave 5 (I2 and I0-words, each with its fix round) is in this base but not on the PR head `de23687`, so it lands before U0 starts. Nothing of waves 6 to 9, which edit files this phase edits too (section 13) | `services/api/src/sync/read-rules.ts`, `services/api/src/patients/charts.ts` (`alertsAndLabOrders`), `apps/portal/src/components/StackedTable.tsx`, `apps/portal/e2e/helpers.ts` (`expectTableWords`, `expectReflowWithSpacing`) |
 | 7 Routes | Nothing. Photos are not in the route cache (section 11). Its W1 adds migrations, a phone schema step and a `patient_of_change` body, so numbers are taken when a unit lands | `docs/design/phase-7-routes-runs.md` |
 ## 3. The design in one page
 1. **An attachment is two things with two receipts.** A small synced record (who, what, which note, and the SHA-256 of the file) goes through the existing change protocol. The bytes go through upload routes. The phone deletes the file only when both are confirmed. Reason: the record is small and reuses every sync rule; the bytes need chunks.
@@ -328,7 +331,7 @@ The photo field stays a plain widget, as phase 4 requires of every field widget 
 ### 8.2 Portal (`apps/portal/src/app/(app)/patients/[patientId]/`)
 | Page | Shows | States | Notes |
 |---|---|---|---|
-| Documents tab | List; viewer; "Upload document" (type, date, file); "Mark entered in error" with a reason | Empty; uploading with progress; failed with "Try again" (the chosen file stays in the form, PRD 606); refused type or size | JPEG, PNG, PDF; 20 MiB. The server action hashes, creates, chunks and completes server-side; nothing is written to disk or browser storage. Next.js refuses a server action’s body over 1 MB and a request through `apps/portal/src/proxy.ts` over 10 MiB by default, so `apps/portal/next.config.ts` raises `experimental.serverActions.bodySizeLimit` and `experimental.proxyClientMaxBodySize` to 21 MiB, and the action refuses a file over 20 MiB as `file_too_large` |
+| Documents tab | List; viewer; "Upload document" (type, date, file); "Mark entered in error" with a reason | Empty; uploading with progress; failed with "Try again" (the chosen file stays in the form, PRD 606); refused type or size | The list is a `<StackedTable>` (`apps/portal/src/components/StackedTable.tsx`), the one component every portal table has been since phase 6’s I0-words (plan risk 14). JPEG, PNG, PDF; 20 MiB. The server action hashes, creates, chunks and completes server-side; nothing is written to disk or browser storage. Next.js refuses a server action’s body over 1 MB and a request through `apps/portal/src/proxy.ts` over 10 MiB by default, so `apps/portal/next.config.ts` raises `experimental.serverActions.bodySizeLimit` and `experimental.proxyClientMaxBodySize` to 21 MiB, and the action refuses a file over 20 MiB as `file_too_large` |
 | Photos in wound history, and under each note on phase 4's visit page (lifecycle 9.11) | Dated photos per wound | "Still on the phone of the person who took it" for a record with no file yet | Sizes come from phase 4. No photo from a sensitive exam section in the history |
 | Profile header | Covered until clicked; the click fetches, and the fetch is the logged read | | |
 | Duplicate pair page (`apps/portal/src/app/(app)/team/duplicates/[pairId]/page.tsx`) | Each record’s current profile photo, covered until clicked, beside the other (PRD 250, 262) | No photo; covered; shown | Fetched through the list and file routes, each a logged read. The shared `SideBySide.tsx` is not changed |
@@ -386,7 +389,7 @@ Runs against the fake (host test), against the real API (`tools/live-sync.sh`), 
 | Row-level security | DB test: another team's `app.team_id` sees no row in the four tables |
 | The fake agrees with the API | `fake_parity_test.dart` cases for 6.2 and the three upload answers |
 | Both runtimes | The store’s tests run each case against the memory store and the S3 class. The S3 class runs against a stand-in for the S3 API inside the API tests, which checks each request’s SigV4 signature against AWS’s published examples; the Edge bundle’s smoke test under Deno (`services/api/scripts/smoke-edge.sh`) loads it (D3). After each preview deploy, `.github/workflows/deploy-preview.yml` puts, reads back and deletes one object in the preview’s storage. Reason: the live job runs no storage (section 2), and section 12, risk 4 needs a check against Supabase Storage itself |
-| Portal | Playwright: upload a demo PDF, see it listed, open it, mark it entered in error; axe in three themes; no `localStorage`, IndexedDB or cache entry after |
+| Portal | Playwright: upload a demo PDF, see it listed, open it, mark it entered in error; axe in three themes; the list held by `expectTableWords` and `expectReflowWithSpacing`, on a case for each of `LONG`’s two data sets, as every portal table is (`apps/portal/e2e/helpers.ts`); no `localStorage`, IndexedDB or cache entry after |
 ### 10.3 What the native code must do, and how each claim is tested
 | Claim | Android | iOS | Test |
 |---|---|---|---|
@@ -486,8 +489,9 @@ phase 6’s I5, not built yet; phase 7’s W3); `phone/app.dart` and
 `phone/features/patients/patient_screen.dart` (U6; I4 and I5; phase 7’s W4);
 `phone/features/sync/sync_labels.dart` and `needs_attention_screen.dart` (U6-needs-attention; I4;
 phase 7’s W1); `phone/features/encounters/summary_screen.dart` (U6-note-photos; I4); the portal’s
-patient page and visit page (U7-photos; phase 6’s I6b, not built yet); `db/seed/seed.ts` (U2-seed;
-phase 7’s W2); `tools/live-sync.sh` (U8-live; phase 6’s I7, not built yet; phase 7’s W6);
+patient page and visit page (U7-photos; phase 6’s I6b, not built yet);
+`apps/portal/e2e/a11y.spec.ts` (U7-tests; phase 6’s I6a and I6b, not built yet); `db/seed/seed.ts`
+(U2-seed; phase 7’s W2); `tools/live-sync.sh` (U8-live; phase 6’s I7, not built yet; phase 7’s W6);
 `IMPLEMENTATION_PLAN.md` (U8-plan; each phase’s close). Within this phase:
 `api/routes/attachments.ts` (U0-routes declares every route, then each U2 card wires its own), the
 generated contract (U0-contract, then U1-contract), `phone-test/sync/fake_parity_test.dart`
@@ -563,7 +567,7 @@ briefs do. `apps/portal/src/components/SideBySide.tsx` is not changed.
 | U6-documents | R | `documents_screen.dart`, `add_document_screen.dart`, `patient_screen.dart` (the Documents section), and their routes in `phone/app.dart` | U6-review, U6-profile-photo |
 | U6-needs-attention | R | `phone/features/sync/sync_labels.dart` (`entityLabel` "A photo", `categoryLabel` "Photos"), `needs_attention_screen.dart`, `sign_out_dialog.dart`: the row, Send again, "Photos: 2 of 6" | U3-store |
 | | | **U7 Portal** | |
-| U7-tests | X | The test files of U7-file-route and U7-upload, and `apps/portal/e2e/documents.spec.ts` (upload, view, mark; axe in three themes, reflow, and no browser storage, through the checks in `apps/portal/e2e/helpers.ts`) | U2 |
+| U7-tests | X | The test files of U7-file-route and U7-upload, and `apps/portal/e2e/documents.spec.ts` (upload, view, mark, through the checks in `apps/portal/e2e/helpers.ts`: `expectAccessible`, `expectReflowWithSpacing`, `expectTableWords` on a case for each of `LONG`’s two data sets, `expectNothingStored`); this phase’s pages join `apps/portal/e2e/a11y.spec.ts`, as each phase’s pages have | U2 |
 | U7-file-route | T | `portal/patients/[patientId]/files/[attachmentId]/route.ts`: proxy, `no-store`, generic title | U7-tests |
 | U7-upload | T | `apps/portal/src/app/actions/attachments.ts`, `apps/portal/src/lib/chunks.ts`, `apps/portal/next.config.ts`: hash, create, chunk, complete, in memory; the two body limits (8.2) | U7-tests |
 | U7-documents | R | `portal/patients/[patientId]/documents/page.tsx`, its form component | U7-file-route, U7-upload |
